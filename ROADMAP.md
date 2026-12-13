@@ -153,6 +153,13 @@ Bestätigen und Einlesen von Hand. Als Nächstes:
 
 ## Danach
 
+- 0.10.29 umgesetzt: Launcherübergreifende PC-Zeilen, plattformbezogene Mehrspielerdaten,
+  kombinierbare Plattformfilter, LAN-Spielerzahl bis zehn, Zufallsspiel aus den Filtern und
+  durchgehender Meta-PC-Preisvergleich. Als Nächstes bei Bedarf kurze Gameplay-Clips je Fassung
+  kuratieren, sobald eine belastbare Quelle die Clips eindeutig zuordnet. Aktuell führt der
+  Medienlink zur verifizierten Steam-Spielseite. Geprüft mit 151 Tests einschließlich Chromium;
+  die Zuordnung weiterer Spiele in einer bestehenden Sammlung ist nach dem Abgleich prüfbar.
+
 - Flat-to-VR, Schritt 2 (nach 0.10.28): ähnliche Namen (Editionen, Remakes), die der Abgleich bewusst nicht zuordnet,
   als Liste unter „Zu erledigen“ mit „passt“ und „falsch“; Source-Ports auch für Retro-Spiele, wenn gewünscht.
   Nur verlinken, nicht auslesen: PCVR Central (keine offene Lizenz), UEVR Deluxe (keine dokumentierte Schnittstelle).

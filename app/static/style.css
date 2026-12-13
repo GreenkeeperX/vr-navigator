@@ -131,6 +131,8 @@ a.bm:active{cursor:grabbing}
 .mini-t td{padding:3px 12px 3px 0;vertical-align:top;text-align:left;border-bottom:1px solid var(--line)}
 .mini-t tr:last-child td{border-bottom:0}
 .scroll{overflow-x:auto}
+.scroll:has(>table>thead){max-height:68dvh}
+:where(.scroll) > table > thead{position:sticky;top:0;z-index:2;background:var(--card);box-shadow:0 1px var(--line)}
 dialog{border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);width:min(560px,calc(100vw - 32px));padding:16px}
 dialog::backdrop{background:rgba(0,0,0,.4)}
 dialog h2{margin:0 0 10px;font-size:18px}
@@ -338,10 +340,13 @@ details.op .ux{color:var(--warn)}
   .gr:not(.nph):not(.open):hover{background:var(--hov);box-shadow:-10px 0 0 var(--hov),10px 0 0 var(--hov)}
   .vl tbody tr:hover,.mini-t tbody tr:hover{background:var(--hov)}
 }
-.gr.nph{padding-top:4px;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);align-items:end;border-bottom:1px solid var(--line)}
+.gr.nph{position:sticky;top:var(--stick,0px);z-index:3;background:var(--card);padding-top:4px;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);align-items:end;border-bottom:1px solid var(--line)}
 .gr.nph .sth{cursor:pointer;user-select:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gr.nph .sth:hover,.gr.nph .sth.on{color:var(--ink)}
 .gr.nph .sth .sa{font-size:9px;margin-left:2px}
+.gp-media{display:grid;justify-items:start;gap:6px;margin:6px 10px 12px}
+.gp-media img{width:min(100%,360px);height:auto;aspect-ratio:16/9;object-fit:contain;border-radius:6px}
+.vwl .r small{display:block;color:var(--muted)}
 .gr .r{text-align:right;white-space:nowrap}
 .gr>span{min-width:0}
 .gr .t{min-width:0;display:flex;align-items:baseline;gap:4px;white-space:nowrap;overflow:hidden}

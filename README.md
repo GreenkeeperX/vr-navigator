@@ -1,5 +1,24 @@
 # VR-Navigator
 
+**Neu in 0.10.29:** Unter **Sammlung → Alle → Plattformen** lassen sich PC, VR, Switch, Switch 2
+und ältere Systeme kombinieren. Die Schnellwahlen liefern PC + VR, zusätzlich beide Switch-Generationen
+oder alle Systeme ohne Nintendo. Die Einzelreiter bleiben als Schnellzugriff erhalten.
+
+PC-Spiele mit gleichem Namen und passenden Angaben stehen einmal in der Liste, mit ihren Launchern
+und verfügbaren Links in den Einzelheiten. Steam-IDs ohne bekannte Importquelle bleiben bis zur
+Bestätigung als Vermutung gekennzeichnet. Bei fehlender eindeutiger Spielseite führt der Link, sofern
+verfügbar, zur gekennzeichneten Suche im jeweiligen Store. Steam-Einzelspieler und plattformbezogene
+IGDB-Mehrspielerdaten werden beim nächsten regulären Abgleich eingelesen.
+
+Für einen Spieleabend lässt sich ein **Zufallsspiel** aus den aktuellen Treffern ziehen.
+„max. Spieler“ bietet jede Stufe von 2 bis 10. Bei aktivem LAN-Filter zählt die LAN-Kapazität.
+Ein Vorschlag zeigt bei vorhandenen Steam-Daten eine Spielszene und verlinkt auf die Steam-Medien.
+
+In Jetzt und auf der VR-Wunschliste zählt beim Meta-Vergleich der niedrigste PC-Preis aus Steam,
+Händler und Keyshop. Die Spalte **PC** zeigt Preis und Herkunft. Die Spaltenköpfe der Listen
+bleiben beim Scrollen sichtbar, wenn die Ansicht als Tabelle dargestellt wird.
+Ein günstiger gg.deals-Preis mit Tiefstpreisbeleg kann auch ohne Steam-Aktion in „Jetzt“ erscheinen.
+
 Deine Spielesammlung über alle Systeme (PC, VR, Konsolen, Retro) und eine VR-Wunschliste mit der
 Frage: Wo kaufe ich einen Titel, bei Meta oder bei Steam?
 
@@ -7,7 +26,7 @@ Vorbild und Unterbau ist der [eShopKompass](https://github.com/GreenkeeperX/esho
 Python ohne Zusatzpakete, Daten als JSON-Dateien, Oberfläche in reinem JavaScript, gehärteter
 Docker-Container.
 
-**Stand 0.10.28:** Wunschliste (VR mit Abgleich gegen die Wunschlisten der Läden, PC als Spiegel der gg.deals-Wunschliste mit Preisen und Spielinfos), Jetzt für VR- und PC-Wünsche, Sammlung (alle Spiele je System als Liste mit Spalten wie im eShopKompass, dazu der Reiter VR mit deinen VR-Titeln, Mein Stand, Filter und Vorschläge, Retro-Liste aus dem ROM-Ordner mit Spielinfos aus der libretro-database und deinen Ordner-Listen), Konten (Steam, gg.deals, Sharenite), Zuordnung aller Titel, Tief über beide Läden, Meinungen aus der Recherche, Meta-Lesezeichen, Importe und Live-Preise von QuestStoreDB (Meta), Steam
+**Stand 0.10.29:** Wunschliste (VR mit Abgleich gegen die Wunschlisten der Läden, PC als Spiegel der gg.deals-Wunschliste mit Preisen und Spielinfos), Jetzt für VR- und PC-Wünsche, Sammlung (alle Spiele je System als Liste mit Spalten wie im eShopKompass, dazu der Reiter VR mit deinen VR-Titeln, Mein Stand, Filter und Vorschläge, Retro-Liste aus dem ROM-Ordner mit Spielinfos aus der libretro-database und deinen Ordner-Listen), Konten (Steam, gg.deals, Sharenite), Zuordnung aller Titel, Tief über beide Läden, Meinungen aus der Recherche, Meta-Lesezeichen, Importe und Live-Preise von QuestStoreDB (Meta), Steam
 und gg.deals, dazu Gemessenes: Steam-Spieler und -Updates, Crossbuy, Version und Meta-Wertung von
 VRDB, daraus das Urteil „wo kaufen“ je Wunschtitel.
 Neu in 0.9.7: Spiele aus dem Steam-Konto ohne Playnite-Eintrag stehen in der Sammlung (Herkunft „Steam-Konto“),
@@ -663,7 +682,7 @@ Quelle, Auffälligkeiten der Selbstprüfung, Fehler im letzten Lauf. Einzelheite
   wenn eine Tabellenzeile da ist, sonst als von Hand.
 - **Sammlung** (bis 0.5.5 „Entdecken“): die ganze Sammlung aus dem Playnite-Export, der Retro-Liste und
   (ab 0.7.3, mit `ESHOP_URL`) der Switch-Sammlung des eShopKompass, mit einem Reiter je
-  System („Alle“ vorn, nur bei mehr als einem System aus Playnite und Retro-Liste, dann PC, VR
+  System („Alle“ vorn, wenn mehrere Plattformen vorhanden sind, dann PC, VR
   und die Konsolen mit Zahl). Beim Öffnen gilt PC; der gewählte Reiter ist in der Farbe seiner
   Familie unterstrichen (Nintendo rot, PlayStation blau, PC grün, VR türkis).
   Aufbau wie „Spiele“ im eShopKompass (0.6.0): je Spiel eine Zeile mit Spalten, die nur
@@ -718,8 +737,8 @@ Quelle, Auffälligkeiten der Selbstprüfung, Fehler im letzten Lauf. Einzelheite
   mit den Spalten Besitz, Crossbuy (Herkunft im Tooltip, „T“ aus der Tabelle, violett „Recherche“
   aus der Recherche), Meta- und Steam-Wertung, Steam-Spieler jetzt, letztes Update und Recherche. Filter
   Besitz, Wertung, Mein Stand und Crossbuy. Die Einzelheiten zeigen dieselben Fakten, Recherche
-  und Klappe (Links, bearbeiten) wie die Wunschliste. Unter „Alle“ stehen VR-Titel nicht, am PC
-  meist ohnehin unter PC.
+  und Klappe (Links, bearbeiten) wie die Wunschliste. Unter „Alle“ lässt sich VR zu anderen
+  Plattformen dazuwählen oder ausblenden.
   Filter, Mischungen und Zufall gelten im gewählten Reiter; unter „Alle“ trägt ein Konsolenspiel
   sein System als Marke. Steam-Abgleich und Steam-Wertung gibt es nur für PC-Spiele. Filter nach
   Genre (Menü mit Suche und Häkchen, umschaltbar zwischen

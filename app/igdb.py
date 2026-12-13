@@ -14,7 +14,7 @@ from .probes import IGDB_PLATFORMS, search_name
 
 API = "https://api.igdb.com/v4/"
 TWITCH = "https://id.twitch.tv/oauth2/token"
-V = 2               # Stand der knappen Fassung; ändert er sich, liest der Abgleich alles neu (2: Koop-Spielerzahlen, 0.9.5)
+V = 3               # Mehrspieler-Angaben je Plattform
 CHUNK = 400         # Kennungen je Anfrage (IGDB erlaubt bis 500 Treffer)
 FIELDS = ("fields name,first_release_date,genres.name,game_modes.name,aggregated_rating,aggregated_rating_count,"
           "total_rating,total_rating_count,summary,involved_companies.company.name,involved_companies.developer,"
@@ -118,9 +118,16 @@ def _date(ts):
         return ""
 
 
-def compact(g):
+def compact(g, system=None):
     """Knappe Fassung eines IGDB-Spiels für collection.json."""
     mm = [m for m in g.get("multiplayer_modes") or [] if isinstance(m, dict)]
+    platform = IGDB_PLATFORMS.get(system)
+    platforms = {platform}
+    if system == "PC":
+        platforms.update((3, 14))  # Linux und Mac zählen zur PC-Sammlung
+    scoped = [m for m in mm if not m.get("platform") or m["platform"] in platforms] if platform else mm
+    foreign_modes = len(scoped) < len(mm)
+    mm = scoped
     num = lambda k: max([int(m.get(k) or 0) for m in mm] or [0])
     comp = [c for c in g.get("involved_companies") or [] if isinstance(c, dict) and isinstance(c.get("company"), dict)]
     out = {"id": int(g.get("id") or 0), "name": str(g.get("name") or "")[:200],
@@ -130,6 +137,7 @@ def compact(g):
            "coop_on": any(m.get("onlinecoop") for m in mm), "coop_off": any(m.get("offlinecoop") for m in mm),
            "split": any(m.get("splitscreen") for m in mm), "lan": any(m.get("lancoop") for m in mm),
            "coop_on_n": num("onlinecoopmax"), "coop_off_n": num("offlinecoopmax"),
+           "foreign_modes": foreign_modes,
            "year": _year(g.get("first_release_date")), "date": _date(g.get("first_release_date")),
            "desc": " ".join(str(g.get("summary") or "").split())[:900],
            "dev": next((c["company"].get("name") for c in comp if c.get("developer")), "") or "",
@@ -156,7 +164,7 @@ def times(rows):
 
 def mp_kinds(ig):
     """Mehrspieler-Arten (wie collection.MP_LABEL) aus Spielmodi und Mehrspieler-Angaben."""
-    modes = {m.casefold() for m in ig.get("modes") or []}
+    modes = {m.casefold() for m in ig.get("modes") or []} if not ig.get("foreign_modes") else set()
     out = []
     if ig.get("on", 0) > 1 or ig.get("coop_on"):
         out.append("online")

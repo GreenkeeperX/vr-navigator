@@ -205,8 +205,19 @@ STEAM_MP = {"multi": {1, 9, 20, 24, 27, 36, 37, 38, 39, 44, 47, 48, 49}, "online
 STEAM_VR = {31, 53, 54}
 
 
-DETAILS_V = 3                  # 3 (0.10.0): Crossplay aus der Kategorie „Plattformübergreifender Mehrspielermodus“
+DETAILS_V = 4                  # Einzelspieler und Vorschaubild aus den Steam-Details
 STEAM_XP = 27
+
+
+def _steam_screenshot(d, appid):
+    root = r"https://(?:shared|cdn)\.(?:akamai|cloudflare|fastly)\.steamstatic\.com"
+    path = rf"/(?:store_item_assets/)?steam/apps/{re.escape(str(appid))}/[\w/.-]+\.(?:jpe?g|png)"
+    for s in d.get("screenshots") or []:
+        if isinstance(s, dict):
+            url = str(s.get("path_thumbnail") or "").split("?", 1)[0]
+            if re.fullmatch(root + path, url, re.ASCII):
+                return url
+    return ""
 
 
 def steam_details(text, appid):
@@ -244,7 +255,8 @@ def steam_details(text, appid):
             "recs": int(((d.get("recommendations") or {}).get("total")) or 0),
             "mc": mc, "desc": desc[:400], "date": str((d.get("release_date") or {}).get("date") or "")[:30],
             "devs": names("developers"), "pubs": names("publishers"), "langs": len(langs),
-            "de": any(x.strip().casefold() in ("deutsch", "german") for x in langs), "xp": STEAM_XP in cats, "v": DETAILS_V}
+            "de": any(x.strip().casefold() in ("deutsch", "german") for x in langs), "xp": STEAM_XP in cats,
+            "solo": 2 in cats and not cats & STEAM_MP["multi"], "screenshot": _steam_screenshot(d, appid), "v": DETAILS_V}
 
 
 def steam_search(text):

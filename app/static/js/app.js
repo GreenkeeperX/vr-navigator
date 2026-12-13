@@ -303,8 +303,8 @@ function factsHtml(r){
 /* Filter für Jetzt und Wunschliste (gemeinsam, je Reiter nur die passenden) */
 V.lf = {cb: false, sale: false, best: false, good: false};
 const LF = [["cb", "Crossbuy", r => r.crossbuy === true],
-  ["sale", "Im Angebot", r => (r.live.meta?.discount || 0) + (r.live.steam?.discount || 0) > 0],
-  ["best", "Am Tief", r => ["meta", "steam"].some(s => (r.best?.[s]?.all_level ?? r.best?.[s]?.level) === "best")],
+  ["sale", "Im Angebot", r => r.pc_deal || (r.live.meta?.discount || 0) + (r.live.steam?.discount || 0) > 0],
+  ["best", "Am Tief", r => ["meta", "steam", "gg"].some(s => (r.best?.[s]?.all_level ?? r.best?.[s]?.level) === "best")],
   ["good", "Gut bewertet", r => (r.rating?.score || 0) >= 85]];
 const lfOk = (r, keys) => LF.every(([k, , f]) => !keys.includes(k) || !V.lf[k] || f(r));
 // Sortierschlüssel, kleiner zuerst
@@ -319,7 +319,7 @@ const menuAttr = k => `data-menu="${k}"${V.menu === k ? " open" : ""}`;
 const sortTable = k => k === "wish" ? "vrw" : k === "pc" ? "pcw" : V.nowKind === "pc" ? "pcw" : V.nowKind === "vr" ? "vrw" : "all";
 /* 0.10.9 (Entscheidung 02.11.2026): statt „nach Spalte“ steht die Spalte selbst in der Auswahl, mit Richtung
    („Preis ▲“); gibt es dieselbe Wahl schon, ist sie gewählt */
-const COL_LABEL = {title: "Name", pl: "max. Spieler", price: "Preis", meta: "Meta", steam: "Steam", low: "überm Tief", art: "Art", wo: "Wo",
+const COL_LABEL = {title: "Name", pl: "max. Spieler", price: "Preis", meta: "Meta", steam: "PC", low: "überm Tief", art: "Art", wo: "Wo",
   sc: "Wertung", rev: "Rezensionen", genre: "Genre", hours: "Spielzeit", play: "Aktiv", year: "Jahr", upd: "Update"};
 function sortOpts(sorts, cur, col, label){
   if(!col) return sorts.map(([v, l]) => `<option value="${v}"${cur === v ? " selected" : ""}>${l}</option>`).join("");
@@ -564,8 +564,8 @@ function vrWishView(){
 // Sortierschlüssel: wie nah der günstigere Shop am Tief beider Läden liegt (1 = am Tief)
 function nearBest(r){
   const low = r.best_all?.best;
-  const q = ["meta", "steam"].map(s => r.best?.[s] && r.live[s] ? r.live[s].price / (low || r.best[s].best) : null).filter(x => x != null);
-  return q.length ? Math.min(...q) : 1e9;
+  const now = vrBestOffer(r);
+  return now && low != null ? low === 0 ? (now[0] === 0 ? 1 : 1e9) : now[0] / low : 1e9;
 }
 
 /* Preise: zwei feste Felder, Meta links, Steam rechts (fehlt ein Laden, bleibt sein Feld grau).
@@ -574,7 +574,21 @@ function nearBest(r){
    klein darunter der Tiefstpreis des Ladens selbst zum Vergleich. Violett, wenn ein Bestpreis aus einer
    fremden Quelle stammt, solange der eigene Verlauf zu kurz ist. Der günstigere Laden bekommt einen
    grünen Rahmen und den Betrag (ab 1 €). */
-const SHOP = {meta: "Meta", steam: "Steam"};
+const SHOP = {meta: "Meta", steam: "Steam", gg: "gg.deals"};
+function vrPcPrice(r){
+  return r.pc_best?.price ?? r.live.steam?.price ?? null;
+}
+function vrBestOffer(r){
+  const meta = r.live.meta?.price, pc = vrPcPrice(r);
+  if(meta != null && (pc == null || meta <= pc)) return [meta, "meta"];
+  return pc != null ? [pc, "steam"] : null;
+}
+function vrPcOffer(r){
+  if(!r.pc_best || r.pc_best.src === "Steam") return null;
+  const g = r.live.gg;
+  return {price: r.pc_best.price, at: g.at, stale: g.stale,
+    url: g.url || linkOf(r, "gg.deals"), label: r.pc_best.src.includes("Keyshop") ? "Keyshop" : "Händler"};
+}
 /* Tooltip zum Tief (0.10.7, wie im eShopKompass): der Tiefstpreis selbst mit Laden und Tag, der Preis jetzt und der
    Abstand; „am Tief“ gilt bis 2 % darüber */
 function lowTip(low, now, where, at, src){
@@ -621,17 +635,16 @@ function shopCell(key, v, b, A, win, extra, url){
     ${bestLine(v, b, A, key)}${extra || ""}${win ? `<div class="cheap">${win}</div>` : ""}</div>`;
 }
 function shopsHtml(r){
-  const L = r.live, B = r.best || {}, g = L.gg, pc = r.pc_best;
-  if(!L.meta && !L.steam && !(g && g.retail != null)) return "";
-  // Betrag gegenüber dem günstigsten PC-Angebot (Steam oder Händler bei gg.deals); unter 1 € kein Rahmen
+  const L = r.live, B = r.best || {}, pc = vrPcOffer(r);
+  if(!L.meta && vrPcPrice(r) == null) return "";
   const gap = r.gap_now, big = gap != null && Math.abs(gap) >= 1;
   const metaWin = big && gap < 0 ? `${eur(-gap)} günstiger` : "";
-  const pcWin = big && gap > 0 ? `${eur(gap)} günstiger${pc?.src === "gg.deals Keyshop" ? " im Keyshop" : pc?.src !== "Steam" ? " bei Händlern" : ""}` : "";
-  // Günstigstes Angebot bei gg.deals (Händler oder Keyshop) unter Steam: als Zeile im Steam-Feld
-  const gb = g ? [[g.retail, "Händler"], [g.keyshops, "Keyshop"]].filter(x => x[0] != null).sort((a, b) => a[0] - b[0])[0] : null;
-  const deal = gb && (!L.steam || gb[0] < L.steam.price - 0.005)
-    ? `<div class="bl" title="${esc([`Günstigstes Angebot laut gg.deals`, g.retail != null && `Händler ${eur(g.retail)}`, g.keyshops != null && `Keyshop ${eur(g.keyshops)}`, L.steam && `Steam ${eur(L.steam.price)}`].filter(Boolean).join("\n"))}">${gb[1]} ${extLink(g.url || linkOf(r, "gg.deals"), eur(gb[0]), "Angebote bei gg.deals")} <span class="hint">(gg.deals)</span></div>` : "";
-  return `<div class="shops">${shopCell("meta", L.meta, B.meta, r.best_all, metaWin, "", linkOf(r, "Meta"))}${shopCell("steam", L.steam, B.steam, r.best_all, pcWin, deal, linkOf(r, "Steam"))}</div>`;
+  const pcWin = big && gap > 0 ? `${eur(gap)} günstiger` : "";
+  const steamUrl = linkOf(r, "Steam");
+  const extra = pc ? `<div class="bl">${pc.label}${L.steam ? ` · Steam ${extLink(steamUrl, eur(L.steam.price))}` : ""}</div>` : "";
+  const pcCell = pc ? shopCell("gg", pc, B.gg, r.best_all, pcWin, extra, pc.url)
+    : shopCell("steam", L.steam, B.steam, r.best_all, pcWin, "", steamUrl);
+  return `<div class="shops">${shopCell("meta", L.meta, B.meta, r.best_all, metaWin, "", linkOf(r, "Meta"))}${pcCell}</div>`;
 }
 V.more = new Set();
 // Was selten entscheidet, steht in der Klappe; ihre Zeile nennt, was drin ist: „Tiefstpreise · gg.deals · Tabelle · Links“
@@ -678,7 +691,9 @@ function buyBadge(r){
   if(!b) return "";
   const tip = `Wo kaufen, aus dem Gemessenen: ${b.why.map(x => (x.shop === "meta" ? "Meta" : "Steam") + ": " + x.text).join("; ") || "nichts unterscheidet die Läden"}`
     + (b.grade ? `. Preis dort: ${WB_GRADE[b.grade]}` : "");
-  return woChip(b.shop === "egal" ? "egal" : WB_SHOP[b.shop], WO_CLS[b.shop], `data-vr="${esc(r.key)}"`, tip);
+  const pc = b.shop === "steam" && vrPcOffer(r);
+  return woChip(pc ? pc.label : b.shop === "egal" ? "egal" : WB_SHOP[b.shop], pc ? pc.label === "Keyshop" ? "wo-key" : "" : WO_CLS[b.shop],
+    `data-vr="${esc(r.key)}"`, tip);
 }
 // PC (0.9.4): wo der günstigste Preis ist; bei Händlern der Laden laut IsThereAnyDeal, wenn er den Preis hat
 function pcWo(r){
@@ -694,7 +709,7 @@ function buyHtml(r){
   const one = x => x.guess ? `<span class="gxc" title="Abgeleitet oder aus der Recherche, zählt halb">${esc(x.text)}</span>` : esc(x.text);
   const part = k => {
     const xs = b.why.filter(x => x.shop === k);
-    return xs.length ? `<span class="${b.shop !== "egal" && b.shop !== k ? "mut" : ""}">${k === "meta" ? "Meta" : "Steam"}: ${xs.map(one).join(", ")}</span>` : "";
+    return xs.length ? `<span class="${b.shop !== "egal" && b.shop !== k ? "mut" : ""}">${k === "meta" ? "Meta" : "PC"}: ${xs.map(one).join(", ")}</span>` : "";
   };
   const order = b.shop === "steam" ? ["steam", "meta"] : ["meta", "steam"];
   return `<div class="facts wbl">${fact("Wo", order.map(part).filter(Boolean).join(" · "), "Gründe je Laden; der mit mehr Gewicht gewinnt, bei Gleichstand ist es egal")}</div>`;
@@ -735,22 +750,27 @@ function vrDetail(r, from, to, gg = 9){
    Wertung (die bessere, mit Trend), Steam-Spieler jetzt, letztes Update */
 // 0.9.4: max. Spieler als zweite Spalte, dann die Preise beider Läden, überm Tief und Wo wie unter „Jetzt, Alle“, Genre aus den Spielinfos
 const VR_COLS = "minmax(210px,2.2fr) 88px 96px 96px 90px 80px 70px 88px minmax(0,1fr) 56px 62px";
-const vrGap = r => { const n = ["meta", "steam"].map(k => r.live?.[k]?.price).filter(x => x != null), b = r.best_all?.best;
-  return n.length && b != null ? Math.min(...n) - b : null; };
-const VR_KEYS = {title: r => r.name, pl: r => plSort(vrG(r)), meta: r => r.live?.meta?.price ?? null, steam: r => r.live?.steam?.price ?? null,
+const vrGap = r => { const n = vrBestOffer(r), b = r.best_all?.best;
+  return n && b != null ? n[0] - b : null; };
+const VR_KEYS = {title: r => r.name, pl: r => plSort(vrG(r)), meta: r => r.live?.meta?.price ?? null, steam: vrPcPrice,
   low: vrGap, wo: r => r.buy?.shop || null, sc: r => r.rating?.score ?? null, rev: r => r.rating?.steam?.n ?? null,
   genre: r => vrG(r).genres[0] || null, play: r => r.measured?.players?.now ?? null,
   upd: r => r.measured?.update ? -Date.parse(r.measured.update.date) : null};
 function vrTable(rows, t = "vrw"){
   rows = sortRows(t, rows, VR_KEYS);
   const th = (k, l, tip, cls, d0) => gTh(k, l, tip, cls, d0, t);
-  const head = `<div class="gr nph" role="row">${th("title", "Spiel", "")}${th("pl", "max. Spieler", T_PL, "r", -1)}${th("meta", "Meta", "Preis jetzt im Meta Store", "r")}${th("steam", "Steam", "Preis jetzt bei Steam; günstigere Angebote bei gg.deals in den Einzelheiten", "r")}${th("low", "überm Tief", T_LOW, "r")}${th("wo", "Wo", T_WO)}${th("sc", "Wertung", "Die bessere Wertung von Meta und Steam; Pfeil: Trend der letzten 30 Tage bei Steam", "r", -1)}${th("rev", "Rezensionen", "Zahl der Steam-Rezensionen; Meta-Bewertungen im Tooltip", "r", -1)}${th("genre", "Genre", "Von Steam und IGDB; violett: nur eine Quelle")}${th("play", "Aktiv", "Steam-Spieler gerade eben", "r", -1)}${th("upd", "Update", "Letztes Steam-Update laut Entwickler", "r")}</div>`;
+  const head = `<div class="gr nph" role="row">${th("title", "Spiel", "")}${th("pl", "max. Spieler", T_PL, "r", -1)}${th("meta", "Meta", "Preis jetzt im Meta Store", "r")}${th("steam", "PC", "Günstigster Preis bei Steam, Händlern oder Keyshops", "r")}${th("low", "überm Tief", T_LOW, "r")}${th("wo", "Wo", T_WO)}${th("sc", "Wertung", "Die bessere Wertung von Meta und Steam; Pfeil: Trend der letzten 30 Tage bei Steam", "r", -1)}${th("rev", "Rezensionen", "Zahl der Steam-Rezensionen; Meta-Bewertungen im Tooltip", "r", -1)}${th("genre", "Genre", "Von Steam und IGDB; violett: nur eine Quelle")}${th("play", "Aktiv", "Steam-Spieler gerade eben", "r", -1)}${th("upd", "Update", "Letztes Steam-Update laut Entwickler", "r")}</div>`;
   return `<div class="glist box vwl" style="--gcols:${VR_COLS}">${head}${rows.map(vrRow).join("")}</div>`;
 }
 // Spielinfos eines VR-Titels (0.9.4) als Zeile der Sammlung, für max. Spieler und Genre
 const vrG = r => Object.assign({mp: [], mpc: [], genres: [], gc: [], players: 0, srcs: []}, r.info, {key: r.key, name: r.name});
 const vrGenre = (r, open) => { const g = vrG(r); return `<span class="c-gen${g.genres.length ? "" : " nil"}" data-l="Genre">${g.genres.length ? gGenres(g, false) : G_NIL}</span>`; };
 function vrPrice(r, k){
+  const pc = k === "steam" && vrPcOffer(r);
+  if(pc){
+    const tip = `${pc.label} laut gg.deals${r.live.steam?.price != null ? ` · Steam ${eur(r.live.steam.price)}` : ""}${pc.stale ? ` · Stand ${ago(pc.at)}` : ""}`;
+    return extLink(pc.url, `${eur(pc.price)} <small>${pc.label}</small>`, tip, pc.stale ? "gxc" : "");
+  }
   const v = r.live[k], b = r.best?.[k];
   if(!v) return "";
   const tip = [`${SHOP[k]} jetzt ${eur(v.price)}`, v.discount && `−${v.discount} %${v.kind === "coupon" ? " mit Gutschein" : ""}, Normalpreis ${eur(v.base || v.price)}`,
@@ -759,11 +779,11 @@ function vrPrice(r, k){
 }
 // Zellen einer VR-Zeile, auch für „Jetzt, Alle“ (0.8.27)
 function vrCells(r){
-  const L = r.live, A = r.best_all;
-  const now = ["meta", "steam"].filter(k => L[k]).map(k => [L[k].price, k]).sort((a, b) => a[0] - b[0])[0];
+  const A = r.best_all, now = vrBestOffer(r);
   let gap = "";
   if(now && A?.best != null){
-    const tip = lowTip(A.best, now[0], SHOP[A.shop], A.at, A.src) + ` (am günstigsten jetzt: ${SHOP[now[1]]})`;
+    const source = now[1] === "steam" ? r.pc_best?.src || "Steam" : "Meta";
+    const tip = lowTip(A.best, now[0], SHOP[A.shop], A.at, A.src) + ` (am günstigsten jetzt: ${source})`;
     gap = now[0] <= A.best * 1.02 + 0.005 ? `<span class="g-buy${A.src ? " gxc" : ""}" title="${esc(tip)}">am Tief</span>`
       : `<span class="over" title="${esc(tip)}">+${eur(Math.round((now[0] - A.best) * 100) / 100)}</span>`;
   }
@@ -783,7 +803,7 @@ const cellOf = (l, v, cls) => `<span class="${cls || ""}${v ? "" : " nil"}" data
 function vrRow(r){
   const open = V.vwOpen === r.key, cell = cellOf, {gap, score, pl, up, rev} = vrCells(r);
   return `<div class="gr${open ? " open" : ""}"><span class="t"><button class="link g-n" data-act="vwopen" data-s="${esc(r.key)}" aria-expanded="${open}" title="${esc(r.name)} · Einzelheiten">${esc(r.name)}</button>${badges(r, true)}</span>` +
-    cell("max. Spieler", gMaxPl(vrG(r)), "r") + cell("Meta", vrPrice(r, "meta"), "r") + cell("Steam", vrPrice(r, "steam"), "r") + cell("überm Tief", gap, "r") + cell("Wo", buyBadge(r)) +
+    cell("max. Spieler", gMaxPl(vrG(r)), "r") + cell("Meta", vrPrice(r, "meta"), "r") + cell("PC", vrPrice(r, "steam"), "r") + cell("überm Tief", gap, "r") + cell("Wo", buyBadge(r)) +
     cell("Wertung", score, "r") + cell("Rezensionen", rev, "r") + vrGenre(r, open) + cell("Aktiv", pl, "r") + cell("Update", up, "r") + `</div>` +
     (open ? vrDetail(r, 3, 7) : "");
 }
@@ -833,7 +853,7 @@ function allPcRow(r){
    ersten Öffnen geladen). Filter, Sortierung und Zufall laufen im Browser; der Zustand steht in der
    Adresse (#sammlung?…), so lässt sich eine Mischung als Lesezeichen merken. */
 let C = null, cLoading = false;
-const D0 = {sys: "PC", sw: "", how: [], hr: 0, usk: "", mp: [], min: 0, g: [], gnot: [], gop: "", y0: 0, y1: 0, st: "", sc: 0, old: 0, lang: "", me: "", pl: "", cb: 0, vm: 0, wh: 0, vr: 0, xp: 0, q: "", sort: "score", seed: 0, mix: "", n: 100};
+const D0 = {sys: "PC", pf: [], sw: "", how: [], hr: 0, usk: "", mp: [], min: 0, g: [], gnot: [], gop: "", y0: 0, y1: 0, st: "", sc: 0, old: 0, lang: "", me: "", pl: "", cb: 0, vm: 0, wh: 0, vr: 0, xp: 0, q: "", sort: "score", seed: 0, mix: "", n: 100};
 V.d = Object.assign({}, D0);
 if(LIB_IN) V.d.sys = "VR";
 V.gOpen = null;
@@ -849,6 +869,7 @@ const D_SORTS = [["score", "Wertung"], ["gem", "Geheimtipp"], ["known", "Bekannt
 // Mischungen: ein Klick setzt Filter und Sortierung (alles andere zurück); pick: zeigt drei Vorschläge.
 // vr: auch im Reiter VR sinnvoll
 const MIXES = [
+  ["one", "Zufallsspiel", "Ein Spiel aus den aktuellen Filtern ziehen", null, true],
   ["surprise", "Überrasch mich", "Drei Spiele per Zufall aus dem, was die Filter gerade zeigen; gut bewertete und Geheimtipps kommen öfter", null, true],
   ["duo", "Koop zu zweit", "Koop-Spiele für zwei, die besten zuerst", {mp: ["coop"], min: 2}],
   ["couch", "Couch-Abend", "Lokal an einem Rechner: Couch-Koop oder Splitscreen", {mp: ["couch"]}],
@@ -874,7 +895,8 @@ const G_STF = [["", "egal"], ["open", "nicht durchgespielt"], ["backlog", "Backl
   ["fav", "Favoriten"], ["ign", "ignoriert"], ["none", "ohne Stand"]];
 // Ignorieren (0.10.2): Gegenstück zu Favorit, nie mehr in Mischungen und Vorschlägen; in der Liste bleibt das Spiel
 // Switch-Spiele aus dem eShopKompass (0.7.3): Mein Stand von dort, hier nur lesend
-const mine = g => g.eshop ? g.mine || {} : (S.marks || {})[g.key] || {};
+const markKey = g => [g.key, ...(g.aliases || [])].find(k => S.marks?.[k]) || g.key;
+const mine = g => g.eshop ? g.mine || {} : S.marks?.[markKey(g)] || {};
 const ESH = "Laut eShopKompass";
 // Namen der Mehrspieler-Arten: aus der Sammlung, sonst aus dem Stand (0.9.4, für Wunschliste und Jetzt)
 const MPL = () => C?.mp_label || S.mp_label || {};
@@ -941,7 +963,7 @@ function allGames(){
     GM = {s: S, c: C, list: ((C && C.games) || []).concat((S.library || []).map(r => ({mp: [], mpc: [], players: 0, genres: [], gc: [], srcs: [], year: "", dev: "", pub: "",
       ...(r.info || {}), key: "vr:" + r.key, lib: r, name: r.name, system: "VR",   // 0.9.5: Genre, Spieler aus den VR-Spielinfos
       store: vrStore(r), guess: false, score: vrOwnScore(r)?.v ?? null, reviews: r.rating?.steam?.n ?? null,
-      added: r.added || "", rel: "", desc: "", gem: 0, url: "", wheel: r.wheel || null, pt: r.pt ?? null, lp: r.lp || ""})))};
+      added: r.added || "", rel: "", desc: "", gem: 0, url: "", launcher_links: r.steam_sure ? r.links : [], wheel: r.wheel || null, pt: r.pt ?? null, lp: r.lp || ""})))};
   return GM.list;
 }
 /* Genres in fester Reihenfolge, in jeder Zeile gleich (wie im eShopKompass): zuerst das in der Sammlung
@@ -964,8 +986,8 @@ function langOk(g, f){
   const de = (g.langs || []).includes(g.eshop ? "german" : "De"), miss = deMiss(g);
   return f === "de" ? de : f === "miss" ? miss : f === "nde" ? !!(g.retro || g.eshop && g.langs?.length) && !de && !miss : true;
 }
-// „Alle“ heißt alle Systeme aus Playnite und der Retro-Liste; VR-Titel stehen nur unter VR, am PC
-// meist ohnehin auch unter PC
+const platformOf = g => g.sw1 ? "Switch" : g.system;
+const gameStores = g => g.stores?.length ? g.stores : g.store ? [g.store] : [];
 // Familien (0.7.4): oben nur Alle, PC, VR und je Familie ein Reiter; die einzelnen Konsolen klappen rechts
 // daneben heraus, sobald die Familie gewählt ist. Alles außer PlayStation und Nintendo steht unter „Weitere“
 // (Entscheidung 27.10.2026). Eine Familie mit nur einem System steht als dieses System da
@@ -973,7 +995,7 @@ const FAMS = [["@ps", "PlayStation", n => /^PS/.test(n)], ["@nin", "Nintendo", n
   ["@more", "Weitere", n => n !== "PC" && n !== "VR"]];
 const famOf = n => (FAMS.find(f => f[2](n)) || [""])[0];
 const famName = k => (FAMS.find(f => f[0] === k) || [k, k])[1];
-const inSys = (g, sys) => sys ? (sys[0] === "@" ? famOf(g.system) === sys : g.system === sys) : g.system !== "VR";
+const inSys = (g, sys) => !sys || (sys[0] === "@" ? famOf(g.system) === sys : g.system === sys);
 // Erscheinungsjahr als Zahl (0: unbekannt). „ab“ schließt das Jahr ein, „vor“ nicht; ohne Jahr fällt ein Spiel
 // heraus, sobald einer der beiden Filter gesetzt ist (0.10.27)
 const yearOf = g => Number(g.year) || 0;
@@ -981,13 +1003,14 @@ const yearOk = (g, d) => { const y = yearOf(g); return y > 0 && y >= d.y0 && (!d
 const yLabel = d => [d.y0 && `ab ${d.y0}`, d.y1 && `vor ${d.y1}`].filter(Boolean).join(", ");
 function dFilter(d){
   const q = d.q.trim().toLowerCase(), cut = new Date(Date.now() - 730 * 864e5).toISOString().slice(0, 10);
-  return allGames().filter(g => inSys(g, d.sys) && (!d.sw || (d.sw === "s1") === !!g.sw1) && kFilter(g, d) && d.mp.every(m => g.mp.includes(m))
+  return allGames().filter(g => inSys(g, d.sys) && (d.sys || !d.pf.length || d.pf.includes(platformOf(g)))
+    && (!d.sw || (d.sw === "s1") === !!g.sw1) && kFilter(g, d) && d.mp.every(m => g.mp.includes(m))
     // Spielerzahl unbekannt: ein Mehrspieler-Spiel zählt als zwei
-    && (!d.min || (g.players ? g.players >= d.min : d.min <= 2 && g.mp.includes("multi")))
+    && (!d.min || (d.mp.includes("lan") ? (g.plm?.lan?.[0] || 2) : g.players || (g.mp.includes("multi") ? 2 : 0)) >= d.min)
     // mehrere Genres: eines davon genügt, mit gop „and“ alle
     && (!d.g.length || (d.gop === "and" ? d.g.every(x => g.genres.includes(x)) : d.g.some(x => g.genres.includes(x))))
     // ausgeschlossene Genres (0.10.27): eines davon genügt, und das Spiel fällt heraus
-    && !d.gnot.some(x => g.genres.includes(x)) && (!(d.y0 || d.y1) || yearOk(g, d)) && (!d.st || g.store === d.st) && (!d.sc || (g.score ?? -1) >= d.sc)
+    && !d.gnot.some(x => g.genres.includes(x)) && (!(d.y0 || d.y1) || yearOk(g, d)) && (!d.st || gameStores(g).includes(d.st)) && (!d.sc || (g.score ?? -1) >= d.sc)
     && (!d.old || (g.added && g.added < cut)) && (!d.lang || langOk(g, d.lang)) && (!d.me || meOk(mine(g), d.me)) && (!d.mix || d.me === "ign" || !mine(g).ign) && (!d.pl || plOk(g, d.pl)) && (!d.cb || g.lib?.crossbuy === true) && (!d.vm || vrMod(g)) && (!d.wh || !!g.wheel) && (!d.xp || !!g.xp?.on) && (!d.vr || (g.vr && !g.vr_guess))
     && (!q || g.name.toLowerCase().includes(q) || g.dev.toLowerCase().includes(q) || (g.pub || "").toLowerCase().includes(q) || g.genres.some(x => x.toLowerCase().includes(q))
       || !!g.lib?.note?.toLowerCase().includes(q) || (g.own && [g.own.series, g.own.coll, g.own.genre, g.own.sub, g.fname].some(x => (x || "").toLowerCase().includes(q)))));
@@ -1040,15 +1063,15 @@ function setMix(k){
     // würfeln, bis mindestens drei Spiele übrig bleiben
     const kinds = ["coop", "couch", "online", "lan", "", ""], r = mulberry(newSeed());
     for(let i = 0; i < 30; i++){
-      const d = Object.assign({}, D0, {sys: V.d.sys, mp: [kinds[Math.floor(r() * kinds.length)]].filter(Boolean),
+      const d = Object.assign({}, D0, {sys: V.d.sys, pf: V.d.pf, mp: [kinds[Math.floor(r() * kinds.length)]].filter(Boolean),
         g: [C.genres[Math.floor(r() * C.genres.length)]].filter(Boolean), sc: r() < .5 ? 70 : 0});
       if(dFilter(d).length >= 3 || i === 29){ V.d = d; break; }
     }
-  } else if(m[3]) V.d = Object.assign({}, D0, m[3], {sys: V.d.sys});
+  } else if(m[3]) V.d = Object.assign({}, D0, m[3], {sys: V.d.sys, pf: V.d.pf});
   V.d.mix = k;
   V.d.seed = newSeed();
   V.d.n = D0.n;
-  delete V.sorts.find;
+  if(k !== "one") delete V.sorts.find;
 }
 const dLabel = d => [d.how.map(h => (K_HOW.find(x => x[0] === h) || [h, h])[1]).join(" + "), d.mp.map(m => C.mp_label[m] || m).join(" + "),
   d.hr && (d.hr > 0 ? `bis ${d.hr} h` : `ab ${-d.hr} h`), d.usk && `USK bis ${d.usk}`, d.min && `ab ${d.min} Spieler`, d.g.join(d.gop === "and" ? " und " : " oder "), d.gnot.map(x => `ohne ${x}`).join(", "), yLabel(d) && `erschienen ${yLabel(d)}`, d.st,
@@ -1222,7 +1245,11 @@ function vrScoreCell(g){
 // Launcher bei PC-Spielen (laut Playnite; nur vermutet: violett), sonst das System, solange der Reiter es nicht schon sagt
 function gSrc(g){
   if(g.system !== "PC") return V.d.sys && V.d.sys[0] !== "@" ? "" : esc(g.system);
-  return g.store ? `<span class="${g.guess ? "gxc" : ""}" title="${g.guess ? "Launcher nur vermutet (Kennung ohne Angabe des Launchers)" : chk(g) ? "Von Steam bestätigt" : "Laut Playnite"}">${esc(g.store)}</span>` : "";
+  const stores = gameStores(g);
+  const tip = g.store_doubt ? "Die numerische ID gehört bei Steam zu einem anderen Spiel. Der Launcher ist im Import nicht angegeben."
+    : g.guess ? "Steam vermutet: Playnite lieferte eine kurze numerische ID, aber keine bekannte Quelle oder Kategorie."
+    : (g.srcs || []).join(", ");
+  return stores.length ? `<span class="${g.guess ? "gxc" : ""}" title="${esc(tip)}">${esc(stores.join(" · "))}</span>` : "";
 }
 // Sprache eines Retro-Spiels: Deutsch vor Englisch vor Japanisch, violett wenn nur aus der Region geschätzt
 const LANG_SHORT = {De: "DE", En: "EN", Ja: "JP"};
@@ -1587,7 +1614,9 @@ function gDetail(g, gc = 2, shownCols = new Set()){
   const nSrc = srcs.length + (g.src === "steam" ? 1 : 0);      // Playnite und Steam zählen einzeln
   const src = srcs.length ? `<span title="${esc("Angaben aus:\n" + srcs.join("\n"))}">${nSrc === 1 ? "1 Quelle" : `${nSrc} Quellen`}</span>` : "";
   const tdbUrl = g.tdb_id ? `https://www.gametdb.com/${{GameCube: "Wii", Wii: "Wii", DS: "DS", "3DS": "3DS"}[g.system] || "Wii"}/${encodeURIComponent(g.tdb_id)}` : "";
-  const small = [langs, g.added && `hinzugefügt am ${day(g.added)}`, src, safeUrl(g.url) && `<a href="${esc(g.url)}" target="_blank" rel="noopener noreferrer">Seite im Launcher</a>`,
+  const links = (g.launcher_links || []).filter(l => safeUrl(l.url)).map(l => extLink(l.url, esc(l.label)));
+  if(g.system === "PC" && !links.length) links.push(g.store ? "Keine Spielseite für diesen Launcher hinterlegt" : "Im Import fehlt eine bekannte Launcher-Angabe");
+  const small = [langs, g.added && `hinzugefügt am ${day(g.added)}`, src, ...links,
     tdbUrl && `<a href="${esc(tdbUrl)}" target="_blank" rel="noopener noreferrer">GameTDB</a>`,
     g.wp && `<a href="https://de.wikipedia.org/wiki/${encodeURIComponent(g.wp.replace(/ /g, "_"))}" target="_blank" rel="noopener noreferrer">Wikipedia</a>`,
     g.wd && `<a href="https://www.wikidata.org/wiki/${encodeURIComponent(g.wd)}" target="_blank" rel="noopener noreferrer">Wikidata</a>`,
@@ -1765,6 +1794,20 @@ function moreOnScroll(){
 // Farbe eines System-Reiters: Nintendo rot, PlayStation blau, PC grün, VR im Türkis des Tools
 const NINTENDO = new Set(["Switch 2", "Switch", "Wii U", "Wii", "GameCube", "N64", "SNES", "NES", "3DS", "DS", "GBA", "GBC", "GB", "VB", "Pokémon Mini"]);
 const sysFam = n => n === "PC" ? "fam-pc" : n === "VR" ? "fam-vr" : n === "@ps" || /^PS/.test(n) ? "fam-ps" : n === "@nin" || NINTENDO.has(n) ? "fam-nin" : "";
+function platformMenu(d, games){
+  if(d.sys) return "";
+  const platforms = [...new Set(games.map(platformOf))];
+  const preset = (v, label) => `<button type="button" class="link" data-act="dplatform" data-v="${v}">${label}</button>`;
+  return `<details class="menu" ${menuAttr("pf")}><summary>Plattformen${d.pf.length ? ` <span class="cnt">${platforms.filter(p => d.pf.includes(p)).length}</span>` : ""}</summary><div class="pop">
+    <div class="chips">${preset("all", "Alle")}${preset("pc", "PC + VR")}${preset("switch", "PC + VR + Switch / Switch 2")}${preset("nonin", "Ohne Nintendo")}</div>
+    ${platforms.map(p => `<label><input type="checkbox" data-dpf="${esc(p)}"${!d.pf.length || d.pf.includes(p) ? " checked" : ""}> ${esc(p)}</label>`).join("")}</div></details>`;
+}
+function pickMedia(g){
+  const steam = (g.launcher_links || []).find(l => l.label === "Steam");
+  if(!steam) return "";
+  const picture = safeUrl(g.screenshot) ? `<img src="${esc(g.screenshot)}" alt="${esc(g.name)} – Spielszene" loading="lazy" referrerpolicy="no-referrer">` : "";
+  return `<div class="gp-media">${picture}${extLink(steam.url, "Spielbilder und Trailer auf Steam")}</div>`;
+}
 function findView(){
   if(!C){ loadCollection(); return `<p class="hint">Lädt die Sammlung …</p>`; }
   if(C.error) return `<p class="err">Sammlung nicht lesbar: ${esc(C.error)}</p>`;
@@ -1782,8 +1825,7 @@ function findView(){
   const famKeys = Object.keys(fams).filter(f => fams[f].length > 1);
   if(d.sys === "Switch"){ d.sys = "Switch 2"; d.sw = "s1"; }      // Lesezeichen von vor 0.7.5
   if(d.sys && !sys.some(([n]) => n === d.sys) && !famKeys.includes(d.sys)) d.sys = sys.length === 1 ? sys[0][0] : "";
-  // „Alle“ nur, wenn Playnite und Retro-Liste mehr als ein System liefern
-  const nAll = C.games.length, multi = (C.systems || []).length > 1;
+  const nAll = allGames().length, multi = sys.length > 1;
   if(!d.sys && !multi && sys.length) d.sys = sys[0][0];
   const curFam = d.sys && (d.sys[0] === "@" ? d.sys : famKeys.includes(famOf(d.sys)) ? famOf(d.sys) : "");
   // Herausgleiten nur beim Öffnen der Familie, nicht bei jedem neuen Zeichnen
@@ -1801,13 +1843,15 @@ function findView(){
     top.push(tab(f, famName(f), fams[f].reduce((a, [, x]) => a + x, 0), open && d.sys !== f ? " part" : "", `Alle Spiele von ${famName(f)}; ein Klick zeigt die Konsolen einzeln`) +
       (open ? `<span class="subtabs${anim ? " anim" : ""}"${anim && since > 30 ? ` style="animation-delay:-${since}ms"` : ""}>${fams[f].map(([m, x]) => tab(m, m, x, " sub")).join("")}</span>` : ""));
   }
-  const tabs = sys.length > 1 ? `<div class="systabs" role="tablist" aria-label="System">${multi ? tab("", "Alle", nAll, "", "Alle Systeme aus Playnite, der Retro-Liste und dem eShopKompass; deine VR-Titel stehen unter VR") : ""}${top.join("")}</div>` : "";
+  const tabs = multi ? `<div class="systabs" role="tablist" aria-label="System">${tab("", "Alle", nAll, "", "Alle Systeme einschließlich VR; Plattformen lassen sich kombinieren")}${top.join("")}</div>` : "";
   const inTab = allGames().filter(g => inSys(g, d.sys)), vr = d.sys === "VR";
   const filtered = dFilter(d), cols = colsFor(d, inTab), rows = dSort(filtered, d, cols);
   G_SHOWN = {rows, cols, sys: d.sys};
-  const pick = d.mix === "surprise" || d.mix === "wild" ? dPick(filtered, d.seed) : [];
+  const single = d.mix === "one", picking = single || d.mix === "surprise" || d.mix === "wild";
+  const pick = single && filtered.length ? [filtered[Math.floor(mulberry(d.seed || 1)() * filtered.length)]]
+    : picking ? dPick(filtered, d.seed) : [];
   const opt = (list, cur) => list.map(([v, l]) => `<option value="${esc(v)}"${String(v) === String(cur) ? " selected" : ""}>${esc(l)}</option>`).join("");
-  const stores = [...new Set(inTab.map(g => g.store).filter(Boolean))].sort();
+  const stores = [...new Set(inTab.flatMap(gameStores))].sort();
   const genresIn = [...new Set(inTab.flatMap(g => g.genres))].sort((a, b) => a.localeCompare(b, "de"));
   const mpIn = Object.keys(C.mp_label || {}).filter(k => inTab.some(g => g.mp.includes(k)));
   // ein Klick auf die gewählte Mischung nimmt sie wieder zurück; nur Mischungen, die im Reiter etwas finden können
@@ -1857,7 +1901,7 @@ function findView(){
   const swMenu = sw ? `<details class="menu" ${menuAttr("sw")}><summary>${d.sw ? esc(SW.find(x => x[0] === d.sw)[1]) : "System"}</summary><div class="pop">
     ${SW.map(([k, l]) => `<label><input type="radio" name="dsw" data-dset="sw" value="${k}"${(d.sw || "") === k ? " checked" : ""}> ${l}</label>`).join("")}</div></details>` : "";
   const filters = `<div class="dfilter">${genres}${kv ? how : kinds}${years}
-      ${inTab.some(g => g.players) ? `<label title="Höchste Spielerzahl">max. Spieler <select data-dset="min">${opt([[0, "egal"], [2, "ab 2"], [3, "ab 3"], [4, "ab 4"], [8, "ab 8"]], d.min)}</select></label>` : ""}
+      ${platformMenu(d, inTab)}${inTab.some(g => g.players || g.mp.includes("multi")) ? `<label title="Höchste Spielerzahl">max. Spieler <select data-dset="min">${opt([[0, "egal"], ...Array.from({length: 9}, (_, i) => [i + 2, "ab " + (i + 2)])], d.min)}</select></label>` : ""}
       ${stores.length > 1 ? `<label>${vr ? "Besitz" : "Launcher"} <select data-dset="st">${opt([["", "alle"]].concat(stores.map(x => [x, x])), d.st)}</select></label>` : ""}
       ${inTab.some(g => g.score != null) ? `<label>Wertung <select data-dset="sc">${opt(kv ? [[0, "egal"], [70, "ab 70"], [80, "ab 80"], [90, "ab 90"]] : [[0, "egal"], [60, "ab 60 %"], [70, "ab 70 %"], [80, "ab 80 %"], [90, "ab 90 %"]], d.sc)}</select></label>` : ""}
       ${kv ? `<label>Spielzeit <select data-dset="hr">${opt([[0, "egal"], [5, "bis 5 h"], [10, "bis 10 h"], [20, "bis 20 h"], [-40, "ab 40 h"]], d.hr)}</select></label>
@@ -1883,8 +1927,9 @@ function findView(){
   const gcols = `minmax(180px,1.5fr) ${cols.map(c => c.w).join(" ")}`;
   // Einzelheiten ab 0.9.8 im Raster der Zeile: Mein Stand unter der Spalte Genre (gCol), vorher eigenes Raster 3 zu 5
   const glist = (list, head) => `<div class="glist${head ? " box" : ""}" style="--gcols:${gcols}">${head || ""}${list}</div>`;
-  const pickCard = pick.length || d.mix === "surprise" || d.mix === "wild" ? `<div class="card gpick"><h2>${d.mix === "wild" ? "Wilde Mischung" : "Vorschlag"}${label ? ` <span class="n">${esc(label)}</span>` : ""}</h2>
+  const pickCard = picking ? `<div class="card gpick"><h2>${single ? "Zufallsspiel" : d.mix === "wild" ? "Wilde Mischung" : "Vorschlag"}${label ? ` <span class="n">${esc(label)}</span>` : ""}</h2>
     ${pick.length ? glist(pick.map(g => gRow(g, cols, true)).join("")) : `<p class="hint">Nichts passt zu den Filtern.</p>`}
+    ${single && pick.length ? pickMedia(pick[0]) : ""}
     <div class="actions"><button data-act="dpickoff">Schließen</button><button class="primary" data-act="dmix" data-v="${d.mix}">Noch mal</button></div></div>` : "";
   const at = S.imports.collection?.at, rat = S.imports.retro?.at;
   const nRetro = inTab.filter(g => g.retro).length, nEsh = inTab.filter(g => g.eshop).length, nPn = inTab.length - nRetro - nEsh, pcTab = !d.sys || d.sys === "PC";
@@ -1924,7 +1969,7 @@ function nowView(){
   // Reiter wie in Wunschliste und Sammlung (0.8.17, statt des Schalters): Alle, PC, VR an derselben Stelle
   const kb = (v, l, n, cls, tip) => `<button role="tab" aria-selected="${kind === v}" data-act="nowk" data-v="${v}" class="${cls}${kind === v ? " on" : ""}" title="${tip}">${l} <span class="n">${n}</span></button>`;
   const tabs = `<div class="systabs" role="tablist" aria-label="Welche Wünsche">${kb("", "Alle", S.now.length + pcAll.length, "", "VR- und PC-Wünsche")}${kb("pc", "PC", pcAll.length, "fam-pc", "PC-Wünsche von gg.deals nah am bisherigen Tief")}${kb("vr", "VR", S.now.length, "fam-vr", "VR-Wünsche bei Meta und Steam")}</div>`;
-  const vr = `<p class="hint">VR: Wunschtitel, die gerade bei Meta oder Steam reduziert sind und höchstens 15 % oder 2 € über dem Tief beider Läden liegen. Letzter Abruf: ${when(last) || "–"}.</p>
+  const vr = `<p class="hint">VR: Angebote bei Meta und Steam sowie günstige Preise bei gg.deals, höchstens 15 % oder 2 € über dem gemeinsamen Tief. Letzter Abruf: ${when(last) || "–"}.</p>
     ${rows.length ? vrTable(rows) : `<p class="hint">${S.now.length ? "Kein Treffer." : "Gerade ist kein Wunschtitel nah am Tief reduziert."}</p>`}
 `;
   // 0.8.27: „Alle“ als eine Liste. Ab 0.9.4 ohne die Gruppe der VR-Wünsche weit über dem Tief (keine Kaufempfehlung, Entscheidung 28.10.2026)
@@ -2693,6 +2738,15 @@ document.addEventListener("click", async ev => {
   else if(a === "gopen"){
     // Aufgeklappt rückt das Fenster nach, bis die Einzelheiten ganz zu sehen sind (wie im eShopKompass)
     const k = el.dataset.s;
+    if(el.closest(".gpick")){
+      const index = G_SHOWN.rows.findIndex(g => g.key === k);
+      V.d.n = Math.max(V.d.n, index + 1);
+      V.gAll = false;
+      V.gOpen = k;
+      render();
+      document.querySelector(".gr.open")?.scrollIntoView({block: "center"});
+      return;
+    }
     if(V.gAll){ if(V.gShut.has(k)) V.gShut.delete(k); else V.gShut.add(k); keepRow(el, render); return; }
     V.gOpen = V.gOpen === k ? null : k; keepRow(el, render);
     showOpen(V.gOpen);
@@ -2705,7 +2759,7 @@ document.addEventListener("click", async ev => {
   else if(a === "todogo"){
     // 0.10.15: aus „Zu erledigen“ zu den Einzelheiten; gesucht wird nach dem Namen, die Zeile ist aufgeklappt
     const w = el.dataset.w, k = el.dataset.s, n = el.dataset.n;
-    if(w === "lib"){ V.tab = "find"; V.d = Object.assign({}, D0, {sys: el.dataset.sys, q: n, sort: V.d.sort, seed: V.d.seed}); V.gAll = false; V.gOpen = k; V.q = ""; }
+    if(w === "lib"){ V.tab = "find"; V.d = Object.assign({}, D0, {sys: el.dataset.sys, q: n, sort: V.d.sort, seed: V.d.seed}); V.gAll = false; V.gOpen = allGames().find(g => g.aliases?.includes(k))?.key || k; V.q = ""; }
     else { V.tab = "wish"; V.wsub = w; V.q = n; V.pwOpen = w === "pc" ? k : null; V.vwOpen = w === "vr" ? k : null; V.pcMp = []; for(const f in V.lf) V.lf[f] = false; }
     render(); scrollTo(0, 0);
     requestAnimationFrame(() => document.querySelector(".gr.open")?.scrollIntoView({block: "start"}));
@@ -2717,7 +2771,8 @@ document.addEventListener("click", async ev => {
   else if(a === "gall"){ V.gAll = !!v; V.gShut.clear(); V.gOpen = null; render(); }
   else if(a === "gmark"){
     // Sofort zeigen, dann speichern; ein Fehler lädt den Stand des Servers neu
-    const key = el.dataset.s, k = el.dataset.k, val = k === "fav" || k === "ign" ? !!v : v || null;
+    const game = allGames().find(g => g.key === el.dataset.s);
+    const key = game ? markKey(game) : el.dataset.s, k = el.dataset.k, val = k === "fav" || k === "ign" ? !!v : v || null;
     const m = Object.assign({}, (S.marks = S.marks || {})[key]);
     if(val) m[k] = val; else delete m[k];
     // Favorit und ignorieren schließen sich aus
@@ -2726,7 +2781,7 @@ document.addEventListener("click", async ev => {
     if(Object.keys(m).length) S.marks[key] = m; else delete S.marks[key];
     // 0.10.7: ohne Filter oder Mischung nach Mein Stand nur Knöpfe und Zeichen am Namen austauschen statt alles neu zu
     // zeichnen; so zuckt die Tabelle beim Klicken nicht
-    const g = !V.d.me && !V.d.mix && V.tab === "find" && allGames().find(x => x.key === key);
+    const g = !V.d.me && !V.d.mix && V.tab === "find" && game;
     if(!g || !patchMarks(g)) render();
     api("/api/mark", {key, k, v: val}).then(r => { S.marks = r.marks; }).catch(e => { toast(e.message); load(); });
   }
@@ -2743,8 +2798,15 @@ document.addEventListener("click", async ev => {
   else if(a === "dmix"){ setMix(v); render(); }
   else if(a === "dmixoff" || a === "dpickoff"){
     // Mischung zurücknehmen: Vorschläge weg; ihre Filter bleiben nur bei „Schließen“
-    if(a === "dmixoff" && V.d.mix !== "surprise") V.d = Object.assign({}, D0, {sys: V.d.sys}); else V.d.mix = "";
+    if(a === "dmixoff" && !["surprise", "one"].includes(V.d.mix)) V.d = Object.assign({}, D0, {sys: V.d.sys, pf: V.d.pf}); else V.d.mix = "";
     render();
+  }
+  else if(a === "dplatform"){
+    const all = [...new Set(allGames().map(platformOf))];
+    V.d.pf = v === "all" ? [] : all.filter(p => v === "nonin" ? !NINTENDO.has(p)
+      : p === "PC" || p === "VR" || v === "switch" && (p === "Switch" || p === "Switch 2"));
+    if(v !== "all" && !V.d.pf.length) V.d.pf = ["-"];
+    V.d.mix = ""; V.d.n = D0.n; V.menu = "pf"; render();
   }
   else if(a === "dgoff" || a === "dmpoff" || a === "dhowoff"){ const f = a === "dgoff" ? "g" : a === "dhowoff" ? "how" : "mp"; V.d[f] = V.d[f].filter(x => x !== v); V.d.mix = ""; V.d.n = D0.n; render(); }
   else if(a === "dgop"){ V.d.gop = v; V.d.mix = ""; V.d.n = D0.n; V.menu = "g"; render(); }
@@ -2910,6 +2972,15 @@ document.addEventListener("change", async ev => {
   if("shop" in dt){ V.nowShop = t.value; render(); return; }
   if(dt.lf){ V.lf[dt.lf] = t.checked; V.menu = "lf"; render(); return; }
   if(dt.pmp){ V.pcMp = t.checked ? V.pcMp.concat(dt.pmp) : V.pcMp.filter(y => y !== dt.pmp); V.menu = "pmp"; render(); return; }
+  if(dt.dpf){
+    const all = [...new Set(allGames().map(platformOf))];
+    const selected = new Set(V.d.pf.length ? V.d.pf : all);
+    if(t.checked) selected.add(dt.dpf); else selected.delete(dt.dpf);
+    const chosen = all.filter(p => selected.has(p));
+    V.d.pf = chosen.length === all.length ? [] : chosen.length ? chosen : ["-"];
+    V.d.mix = ""; V.d.n = D0.n; V.menu = "pf"; render();
+    return;
+  }
   if(dt.dg || dt.dmp || dt.dhow){
     const f = dt.dg ? "g" : dt.dhow ? "how" : "mp", x = dt.dg || dt.dmp || dt.dhow;
     V.d[f] = t.checked ? V.d[f].concat(x) : V.d[f].filter(y => y !== x);

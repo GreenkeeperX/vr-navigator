@@ -537,6 +537,55 @@ Fleet Night,,itch.io,,"","Supports LAN or System-Link Play, Massively Multiplaye
 
 
 class TestCollection(unittest.TestCase):
+    def test_pc_launcher_variants_and_platform_specific_multiplayer(self):
+        from app import igdb
+
+        games = collection.parse("Name,Spiel-ID,Quelle,Plattformen,Features\n"
+                                 "City Lines,3700101,Steam,PC,Local Multiplayer\n"
+                                 "City Lines,880001,GOG,PC,\n"
+                                 "City Lines,citylines,Nintendo,Switch,Local Multiplayer\n")
+        hit = {"id": 175, "name": "City Lines", "game_modes": [{"name": "Co-operative"}],
+               "multiplayer_modes": [{"platform": 130, "offlinemax": 4, "offlinecoop": True}]}
+        app = {"success": True, "data": {"type": "game", "name": "City Lines", "categories": [{"id": 2}],
+               "screenshots": [{"path_thumbnail": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/3700101/ss_test.jpg?t=1"}]}}
+        games["steam:3700101"].update(steam=dict(prices.steam_details(json.dumps({"3700101": app}), "3700101"), ok=True),
+                                     igdb=igdb.compact(hit))
+        games["gog:880001"]["igdb"] = igdb.compact(hit, "PC")
+        console = next(g for g in games.values() if g.get("system") == "Switch")
+        console["igdb"] = igdb.compact(hit, "Switch")
+        rows = {r["system"]: r for r in collection.view({"games": games})["games"]}
+        self.assertEqual(len(collection.view({"games": games})["games"]), 2)
+        self.assertEqual(set(rows["PC"]["stores"]), {"Steam", "GOG"})
+        self.assertEqual(rows["PC"]["aliases"], ["gog:880001"])
+        self.assertEqual({l["label"] for l in rows["PC"]["launcher_links"]}, {"Steam", "GOG (Suche)"})
+        self.assertFalse(rows["PC"]["mp"])
+        self.assertEqual(rows["PC"]["players"], 0)
+        self.assertTrue(rows["PC"]["screenshot"].endswith("/ss_test.jpg"))
+        self.assertEqual(rows["Switch 2"]["players"], 4)
+        self.assertFalse(igdb.mp_kinds(games["gog:880001"]["igdb"]))
+        self.assertEqual(len(games), 3)
+        games["gog:880001"]["igdb"]["id"] = 176
+        self.assertEqual(len(collection.view({"games": games})["games"]), 3)
+
+    def test_launcher_search_for_unconfirmed_and_non_steam_games(self):
+        games = collection.parse("Name,Spiel-ID,Quelle\n"
+                                 "Outer Field,1234,\n"
+                                 "Lunar & Sky,external-id,Epic Games\n")
+        rows = {r["name"]: r for r in collection.view({"games": games})["games"]}
+        self.assertTrue(rows["Outer Field"]["guess"])
+        self.assertEqual(rows["Outer Field"]["launcher_links"][0]["label"], "Steam (Suche)")
+        self.assertIn("Lunar%20%26%20Sky", rows["Lunar & Sky"]["launcher_links"][0]["url"])
+        guessed = games["steam:1234"]
+        guessed.update(steam={"ok": True, "name": "City Lines"}, rev={"n": 300, "pct": 90})
+        row = next(r for r in collection.view({"games": games})["games"] if r["key"] == "steam:1234")
+        self.assertTrue(row["store_doubt"])
+        self.assertIsNone(row["reviews"])
+        self.assertEqual(row["launcher_links"][0]["label"], "Steam (Suche)")
+        guessed["steam"]["name"] = "Outer Field"
+        row = next(r for r in collection.view({"games": games})["games"] if r["key"] == "steam:1234")
+        self.assertFalse(row["guess"])
+        self.assertEqual(row["launcher_links"][0]["label"], "Steam")
+
     def test_parse(self):
         g = collection.parse(COLLECTION)
         self.assertEqual(sorted(g), ["epic:abc123def", "name:fleet night", "steam:3000101", "steam:3000103"])
@@ -865,6 +914,24 @@ class TestCollection(unittest.TestCase):
 
 
 class TestLibrary(unittest.TestCase):
+    def test_vr_comparison_uses_cheapest_pc_offer(self):
+        t = {"name": "City Lines", "steam_appid": "3700101", "meta_id": "1234567890123456", "wish": True,
+             "live": {"meta": {"price": 23, "low": 22}, "steam": {"price": 38, "discount": 10},
+                      "gg": {"retail": 25, "keyshops": 9, "keyshops_low": 8}}}
+        row = library.row("city", t)
+        self.assertEqual(row["gap_now"], 14)
+        self.assertEqual(row["pc_best"], {"price": 9, "src": "gg.deals Keyshop"})
+        self.assertEqual(row["best_all"]["best"], 8)
+        self.assertEqual(library.where_buy(row)["shop"], "steam")
+        self.assertIn("Keyshop", library.where_buy(row)["why"][0]["text"])
+        self.assertTrue(library._near(row))
+        del t["live"]["steam"]
+        row = library.row("city", t)
+        self.assertEqual((row["gap_now"], row["best_all"]["shop"]), (14, "gg"))
+        self.assertEqual([r["key"] for r in library.view({"titles": {"city": t}})["now"]], ["city"])
+        t["live"]["gg"].update(retail=7)
+        self.assertEqual(library.row("city", t)["pc_best"], {"price": 7, "src": "gg.deals Händler"})
+
     def test_best_fallback(self):
         """Ohne eigenen Verlauf gilt das Allzeit-Tief einer anderen Quelle als Bestpreis (≈)."""
         d = empty()
@@ -2479,7 +2546,7 @@ class TestSync(unittest.TestCase):
         rows = {r["key"]: r for r in collection.view({"games": g})["games"]}
         q = rows["steam:3000103"]
         self.assertEqual((q["score"], q["score_src"], q["reviews"], q["guess"], q["gem"], q["gem_guess"]),
-                         (92, "Steam", 300, False, 0.37, False))
+                         (92, "Steam", 300, True, 0.37, False))
         self.assertEqual((rows["steam:3000101"]["score"], rows["steam:3000101"]["reviews"]), (None, 10))   # unter 50 Rezensionen
         self.assertIn("reviews", store.load_json("sync.json", {})["sources"])
         self.assertIsNone(prices.steam_reviews('{"success": 2}'))

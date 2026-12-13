@@ -65,6 +65,26 @@ f.addEventListener("load", () => {
         yr = dFilter(Object.assign({}, D0, {y0: 2019, y1: 2021}));
         return {all: all.length, puzzle: all.filter(g => g.genres.includes("Puzzle")).length, left: no.length, bad: no.filter(g => g.genres.includes("Puzzle")).length,
                 noYear: all.filter(g => !g.year).length, years: yr.map(g => g.year).sort(), label: dLabel(Object.assign({}, D0, {gnot: ["Puzzle"], y0: 2019, y1: 2021}))}; })()`);
+      w.eval(`V.tab = "find"; V.d = {...D0, sys: ""}; V.folds["d-filter"] = false; V.menu = "pf"; render()`);
+      w.document.querySelector('[data-act="dplatform"][data-v="nonin"]').click();
+      const platforms = w.eval(`G_SHOWN.rows.map(platformOf)`);
+      if(!platforms.includes("PC") || !platforms.includes("VR") || platforms.includes("GB") || platforms.includes("SNES")){
+        res.errors.push("Plattformwahl schließt Nintendo nicht aus oder blendet PC/VR aus");
+      }
+      const options = [...w.document.querySelectorAll('[data-dset="min"] option')].map(o => Number(o.value));
+      if([5, 6, 7, 8, 9, 10].some(n => !options.includes(n))) res.errors.push("Spielerzahlfilter unvollständig");
+      w.eval(`V.d.q = G_SHOWN.rows[0].name; render(); document.querySelector('[data-act="dmix"][data-v="one"]').click()`);
+      const picked = w.document.querySelectorAll(".gpick .gr");
+      if(picked.length !== 1 || !w.eval(`dFilter(V.d).some(g => g.key === document.querySelector(".gpick .g-n")?.dataset.s)`)){
+        res.errors.push("Zufallsspiel übernimmt die Filter nicht");
+      }
+      const price = w.eval(`(() => {
+        const r = {live: {meta: {price: 20}, steam: {price: 39}, gg: {url: "https://gg.deals/game/city-lines/"}},
+          pc_best: {price: 8, src: "gg.deals Keyshop"}, best_all: {best: 7, shop: "gg"}, gap_now: 12};
+        return vrCells(r).now[0] === 8 && vrGap(r) === 1 && vrPrice(r, "steam").includes("Keyshop") &&
+          shopsHtml(r).includes("12 € günstiger");
+      })()`);
+      if(!price) res.errors.push("VR-Preisvergleich verwendet den günstigen Keyshop nicht durchgängig");
     }catch(e){ res.errors.push(String(e)); }
     done();
   };

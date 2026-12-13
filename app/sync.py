@@ -1763,7 +1763,7 @@ def _igdb(settings, log):
         for k in part:
             hit = by.get(of.get(str(games[k]["id"])))
             if hit:
-                got[k] = igdb.compact(hit)
+                got[k] = igdb.compact(hit, "PC")
             else:
                 unlinked.append(k)
     # Ohne Steam-ID, danach Steam-Spiele, die IGDB nicht mit der Steam-ID verknüpft hat: über den Namen
@@ -1788,7 +1788,7 @@ def _igdb(settings, log):
                 break
         if res is None and not hit:
             continue                    # Fehler: nicht als „kein Treffer“ merken
-        got[k] = igdb.compact(hit) if hit else None
+        got[k] = igdb.compact(hit, g.get("system") or "PC") if hit else None
         if own:
             tried_own.add(k)
     ids = sorted({r["id"] for r in got.values() if r and r.get("id")})
@@ -2107,7 +2107,7 @@ def _pcwish_info(settings, log):
                     stamp = titles.now_iso()
                     for k in part:
                         hit = by.get(of.get(due[k]))
-                        c = igdb.compact(hit) if hit else None
+                        c = igdb.compact(hit, "PC") if hit else None
                         if c and hours.get(c["id"]):
                             c["hours"] = hours[c["id"]]
                         ig[k] = dict(c, at=stamp, v=igdb.V) if c else {"none": True, "at": stamp, "v": igdb.V}
@@ -2210,7 +2210,7 @@ def _vr_info(settings, log):
                 for part in igdb.chunks(hit_ids):
                     hours.update(igdb.times(ask("game_time_to_beats", igdb.times_query(part), "Spielzeiten")) or {})
                 for k, hit in found_all.items():
-                    c = igdb.compact(hit) if hit else None
+                    c = igdb.compact(hit, "PC") if hit else None
                     if c and hours.get(c["id"]):
                         c["hours"] = hours[c["id"]]
                     ig[k] = dict(c, at=stamp, v=igdb.V) if c else {"none": True, "at": stamp, "v": igdb.V}

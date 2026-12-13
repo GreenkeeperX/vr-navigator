@@ -233,15 +233,24 @@ Nur mit einer Sammlung. Ohne Schlüssel, nach den Rezensionen.
 
 Steam-Genres werden auf die Genre-Gruppen der Sammlung abgebildet (Action, Strategie, Rollenspiel,
 Casual, Rennen, Sport, Abenteuer, Simulation), Kategorien auf die Mehrspieler-Arten. Was Playnite
-und Steam beide sagen, gilt als bestätigt; der Rest bleibt mit „≈“. Liefert Steam die App, ist
-ein nur vermuteter Laden bestätigt. Abgelegt je Spiel unter `steam` in `collection.json`
+und Steam beide sagen, gilt als bestätigt; der Rest bleibt als einzelne Quelle gekennzeichnet.
+Ein vermuteter Launcher wird bestätigt, wenn die App zum Namen passt. Rezensionen allein
+bestätigen den Launcher nicht. Abgelegt je Spiel unter `steam` in `collection.json`
 (`ok: false`, wenn Steam die App nicht kennt); ein neuer Playnite-Export behält es.
+
+Seit 0.10.29 (Details v4) werden die eindeutige Kategorie „Einzelspieler“ und der erste
+Steam-Screenshot der App gespeichert. Der Zufallsvorschlag lädt das Vorschaubild erst bei Bedarf
+im Browser. Der bestehende Abruf übernimmt ältere Details mit den üblichen Grenzen.
 
 ## IGDB (Sammlung, ab 0.8.0)
 
 Nur mit Twitch-Schlüssel (Client-ID und Secret in den Einstellungen). Nach den Steam-Wertungen. Je
 Anfrage 0,3 Sekunden Pause (IGDB erlaubt vier je Sekunde), Ende bei 403 und 429 wie überall.
 Switch-Spiele aus dem eShopKompass fragt es nicht an.
+Seit 0.10.29 (IGDB v3) werden Multiplayer-Einträge auf die Plattform der Sammlungszeile
+eingegrenzt. Am PC zählen Windows, macOS und Linux. Wenn IGDB Einträge anderer Plattformen
+liefert, zählen für diesen Titel die konkreten Angaben zur Plattform statt der allgemeinen
+Spielmodi. Vorhandene Einträge werden im normalen Abgleich aufgefrischt.
 
 | Abruf | Adresse | Wie oft | Liefert |
 |---|---|---|---|

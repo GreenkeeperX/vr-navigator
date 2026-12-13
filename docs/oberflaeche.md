@@ -1,5 +1,13 @@
 # Oberfläche: Farben, Marken, Klappen
 
+Seit 0.10.29 lässt sich die Sammlung unter „Alle“ nach mehreren Plattformen gleichzeitig filtern.
+Switch und Switch 2 sind einzeln wählbar. Die Zeile eines zusammengefassten PC-Spiels nennt alle
+Launcher, verfügbare Spielseiten und beschriftete Ladensuchen stehen in den Einzelheiten. Der
+Zufallsvorschlag übernimmt die aktuellen Filter. Mit LAN zählt die Zahl der LAN-Spieler.
+Die VR-Preisspalte „PC“ zeigt Steam oder das günstigere Angebot von Händler oder Keyshop.
+Breite Raster halten ihre Spaltenköpfe unter der Kopfleiste, Tabellen mit eigenem Scrollkasten
+halten den Kopf am oberen Rand ihres Kastens.
+
 Verbindliche Regeln für `app/static/` (`index.html`, `style.css`, `js/app.js`), übernommen aus
 dem eShopKompass. Wer Farben, Marken oder Bezeichnungen ändert, passt diese Datei und die
 README im selben Commit an.
