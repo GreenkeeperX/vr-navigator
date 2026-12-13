@@ -1,0 +1,261 @@
+"use strict";
+
+/* ---------------------------------------------------------------- Abrufe */
+const SOURCES = [["steamacc", "Steam-Konto (Besitz, Wunschliste)"], ["ggwish", "gg.deals-Wunschliste"], ["sharenite", "Sharenite (Playnite)"],
+  ["qsdb", "QuestStoreDB (Meta-Preise)"], ["steam", "Steam-Store"], ["gg", "gg.deals"], ["reviews", "Steam-Rezensionen (Sammlung)"], ["details", "Steam-Details (Sammlung)"], ["rating", "Steam-Wertungen (Wunschliste, Sammlung VR)"],
+  ["players", "Steam-Spieler und Updates"], ["active", "Aktive Spieler PC (Wunschliste, Sammlung)"], ["vrdb", "VRDB (Crossbuy, Version, Meta-Wertung)"], ["retro", "Retro-Fassungen (No-Intro, Redump, Retool)"], ["gametdb", "GameTDB (GameCube, Wii, DS, 3DS, PS3)"], ["deku", "DekuDeals (Spielinfos PC und Konsolen)"], ["wiki", "Wikidata und Wikipedia (deutsche Beschreibung der Retro-Spiele)"], ["igdb", "IGDB (Spielinfos der Sammlung)"], ["pcinfo", "PC-Wunschliste, Spielinfos (Steam, IGDB)"], ["vrinfo", "VR-Titel, Spielinfos (Steam, IGDB)"], ["itad", "IsThereAnyDeal (Läden einzeln, PC-Wunschliste)"], ["pcgw", "PCGamingWiki (VR per Mod)"], ["flat2vr", "Flat2VR Index und UEVR Hub (VR-Ports, UEVR-Profile)"], ["nexus", "Nexus Mods (Mods je PC-Spiel)"], ["wheel", "Sim-Racing (Steam-Schlagwörter, Listen von SimHub und Simucube)"], ["eshop", "eShopKompass (Switch-Sammlung)"]];
+const ACCOUNT_SET = {igdb: se => se.igdb_set, steamacc: se => se.steam_id, ggwish: se => se.gg_wish_set, sharenite: se => se.sharenite};
+/* Eine Tabellenzeile je Quelle (0.6.2, kompakt wie im eShopKompass): Name, Zustand farbig, wann, Abrufe und Meldung */
+function srcRow(k, l, x){
+  const td = (a, b, c) => `<tr><td>${l}</td><td>${a}</td><td class="hint">${b}</td><td class="hint">${c}</td></tr>`;
+  if(!x) return td(`<span class="hint">${k === "gg" && !S.settings?.gg_key_set ? "ohne Schlüssel aus" : "noch nicht gelaufen"}</span>`, "", "");
+  if(x.manual) return td(`<span class="warnc" title="gg.deals zeigt dem Server eine Prüfseite; dein Browser kommt durch">per Lesezeichen</span>`, S.imports.ggwish ? when(S.imports.ggwish.at) : "noch nie gelesen", "");
+  const rest = x.until && new Date(x.until) > new Date();
+  const st = x.ok ? `<span class="ok">ok</span>` : rest ? `<span class="warnc">ruht bis ${esc(whenDay(new Date(x.until)) + clock(new Date(x.until)))}</span>` : `<span class="err">Problem</span>`;
+  return td(st, when(x.at), `${x.requests ?? 0} Abrufe${x.errors ? `, ${x.errors} Fehler` : ""}${!x.ok && x.msg ? ` · ${esc(x.msg)}` : ""}`);
+}
+/* ---------------------------------------------------------------- Einstellungen
+   Drei feste Karten (Abgleich, Importe, Sicherung), oben „Derselbe Titel?“, wenn etwas zu
+   entscheiden ist. Klappbar sind die Teile darin, nicht die Karten: Protokoll, Verbindungstest,
+   Zeitplan und jeder Import. Jede Klappzeile nennt im zugeklappten Zustand das Nötigste. */
+function box(id, title, info, body){
+  return `<div class="card" id="${id}"><h2>${title}${info ? ` <span class="n">${info}</span>` : ""}</h2>${body}</div>`;
+}
+function sub(k, title, info, body, shut, id){
+  return `<details class="sub" ${foldAttr(k, shut)}${id ? ` id="${id}"` : ""}><summary><b>${title}</b>${info ? ` <span class="n">${info}</span>` : ""}</summary>${body}</details>`;
+}
+/* „Zu erledigen“ herunterladen und als Auftrag (0.10.24): je Liste eine CSV-Datei mit dem, was dort steht; wo eine
+   Recherche helfen kann, dazu ein Auftrag wie bei den Meinungen (Text aus aufgaben.py, Antwort unter Einlesen) */
+const TODO_TASK = {steamtodo: "steam", metatodo: "meta", pcids: "pcid", sug: "sug", retronear: "near", retroown: "own", wheel: "wheel", vrmod: "vrmod"};
+function todoReg(id, title, head, rows){ (V.todoCsv = V.todoCsv || {})[id] = {title, head, rows}; }
+function todoTools(id){
+  const t = TODO_TASK[id], task = t && S.todo_tasks?.[t], reg = V.todoCsv?.[id];
+  const n = id === "vrmod" ? S.research?.vrmod_n || 0 : reg?.rows.length || 0, per = id === "vrmod" ? S.research?.vrmod_batch || 100 : S.todo_batch || 50;
+  return `<div class="bar slim">${reg ? `<button data-act="tododl" data-v="${id}" title="Diese Liste als CSV-Datei, etwa für Excel oder LibreOffice">herunterladen</button>` : ""}${task ? ` <button data-act="todotask" data-v="${t}" title="Auftrag für eine Claude-Routine oder einen Chat; die Antwort liest du unter Einlesen, „Datei oder Text“ ein und siehst erst eine Vorschau">Auftrag kopieren${n > per ? ` (${per} von ${num(n)})` : ""}</button>` : ""}</div>`;
+}
+// Werkzeuge hinter den ersten Absatz der Liste
+const withTools = (id, html) => { const i = html.indexOf("</p>"); return i < 0 ? todoTools(id) + html : html.slice(0, i + 4) + todoTools(id) + html.slice(i + 4); };
+function csvFile(name, head, rows){
+  const cell = v => { v = String(v ?? ""); return /[";\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v; };
+  const lines = [head, ...rows].map(r => r.map(cell).join(";"));
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob(["\ufeff" + lines.join("\r\n")], {type: "text/csv;charset=utf-8"}));
+  a.download = name; document.body.appendChild(a); a.click(); a.remove();
+}
+function todoDownload(id){
+  const all = id === "all", R = V.todoCsv || {};
+  const ids = all ? Object.keys(R).filter(k => R[k].rows.length) : [id];
+  if(!ids.length) return;
+  if(all){
+    // Eine Datei für alles: Liste, Name und die übrigen Angaben in einer Spalte
+    const rows = ids.flatMap(k => R[k].rows.map(r => [R[k].title, r[0], R[k].head.slice(1).map((h, i) => r[i + 1] ? `${h}: ${r[i + 1]}` : "").filter(Boolean).join(" · ")]));
+    csvFile("zu-erledigen.csv", ["Liste", "Name", "Angaben"], rows);
+    toast(`${num(rows.length)} Einträge als zu-erledigen.csv`);
+    return;
+  }
+  const r = R[id], name = "zu-erledigen-" + r.title.toLowerCase().replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + ".csv";
+  csvFile(name, r.head, r.rows);
+  toast(`${num(r.rows.length)} Einträge als ${name}`);
+}
+const originPlain = r => (r?.origin || []).map(o => `${o.label}${o.detail ? ", " + o.detail : ""}${o.at ? " (" + day(o.at) + ")" : ""}${o.guess ? " (vermutet)" : ""}`).join(" · ");
+// Letzte Zeile des Protokolls ohne Uhrzeit, etwa „fertig, 58 Titel aktualisiert“
+const lastLine = sy => { const l = sy.log || []; return {end: (l[l.length - 1] || "").replace(/^\d\d:\d\d:\d\d /, "")}; };
+function settingsView(){
+  const sy = S.sync || {}, se = S.settings || {}, src = sy.sources || {}, sug = S.suggestions.length;
+  const hours = se.hours || 6, last = sy.started ? new Date(sy.started) : null;
+  const next = last && se.auto ? new Date(+last + hours * 3600000) : null;
+  const shown = SOURCES.filter(([k]) => !ACCOUNT_SET[k] || ACCOUNT_SET[k](se));
+  const rows = shown.map(([k, l]) => srcRow(k, l, src[k])).join("");
+  // „per Lesezeichen“ (gg.deals-Wunschliste hinter Cloudflare) ist kein Fehler, sondern der Weg
+  const isBad = k => src[k] && !src[k].ok && !src[k].manual;
+  const bad = shown.filter(([k]) => isBad(k)).length, okN = shown.filter(([k]) => src[k]?.ok).length;
+  // Wie im eShopKompass: grün, was läuft, rot mit Namen, was nicht läuft
+  const badNames = shown.filter(([k]) => isBad(k)).map(([k]) => SRC_NAME[k] || k).join(", ");
+  const srcInfo = [okN && `<b class="ok">${okN} ok</b>`, bad && `<b class="err">${bad} mit Problem</b> (${esc(badNames)})`].filter(Boolean).join(", ") || "noch nicht gelaufen";
+  const todo = S.todo || [], lists = S.lists || [], near = S.retro_near || [], rown = S.retro_own || [], rde = S.retro_de || [], pcIds = S.pcwish_ids || [];
+  // Besitz mit zweiter Quelle (0.10.2): Widersprüche nur gemeldet, der Besitz bleibt
+  const oc = S.own_check || {doubt: []}, own = oc.doubt || [];
+  const rs = S.research || {}, rwh = rs.wheel || [];
+  const open = sug + todo.length + lists.length + near.length + rown.length + rde.length + pcIds.length + own.length + rwh.length;
+  const jumps = [(open || rs.vrmod_n) && ["todo", "Zu erledigen"], ["importe", "Einlesen"], ["abgleich", "Abgleich"], ["sicherung", "Sicherung"]].filter(Boolean);
+  const sugList = `<p class="hint">Diese Paare heißen fast gleich, einer stammt aus Meta, der andere vom PC. Zusammenführen heißt: ein Eintrag mit beiden Seiten, unter dem Namen, den du anklickst. Der andere Name bleibt für spätere Importe bekannt, und unter „bearbeiten“ kannst du jederzeit umbenennen.</p>
+    <div class="list">${S.suggestions.map(x => `<div class="item"><span class="nm">${todoGo(x.a_name, x.a, "vr")} ↔ ${todoGo(x.b_name, x.b, "vr")}</span>
+      <span class="row2">Zusammenführen als
+        <button data-act="merge" data-a="${esc(x.a)}" data-b="${esc(x.b)}" title="Ein Eintrag mit diesem Namen">„${esc(x.a_name)}“</button>
+        <button data-act="merge" data-a="${esc(x.b)}" data-b="${esc(x.a)}" title="Ein Eintrag mit diesem Namen">„${esc(x.b_name)}“</button>
+        oder <button data-act="notsame" data-a="${esc(x.a)}" data-b="${esc(x.b)}">Verschieden</button></span></div>`).join("")}</div>`;
+  const steamTodo = todo.filter(x => x.kind === "steam"), metaTodo = todo.filter(x => x.kind === "meta"), opTodo = todo.filter(x => x.kind === "opinion").sort((x, y) => !x.owned - !y.owned || (y.row?.added || "").localeCompare(x.row?.added || ""));
+  const steamList = `<p class="hint">Diese Steam-IDs stammen nur aus einem Namen, und die Prüfung im Steam-Store hat sie nicht bestätigt.</p>
+    <div class="list">${steamTodo.map(x => `<div class="item"><span class="nm">${todoGo(x.name, x.key, "vr")} <a href="https://store.steampowered.com/app/${esc(x.steam_appid)}/" target="_blank" rel="noopener noreferrer">Steam ${esc(x.steam_appid)}</a></span>
+      <span class="row2"><span class="hint">${esc(x.why)}</span>
+        <button data-act="steamok" data-k="${esc(x.key)}" title="Die App gehört zu diesem Titel">passt</button>
+        <button data-act="steamwrong" data-k="${esc(x.key)}" title="Steam-ID entfernen; diese App schlägt das Tool nicht wieder vor">falsch</button></span></div>`).join("")}</div>`;
+  const metaList = `<p class="hint">QuestStoreDB fand diese Titel unter keinem ihrer Namen. Unter „bearbeiten“ kannst du einen Link oder die Meta-ID eintragen, dann holt das Tool den Rest.</p>
+    <div class="list">${metaTodo.map(x => `<div class="item"><span class="nm">${todoGo(x.name, x.key, "vr")}</span>
+      <span class="row2"><span class="hint">${esc(x.why)}${x.row?.origin?.length ? `. Herkunft: ${originText(x.row)}` : ""}</span>
+        <a href="https://queststoredb.com/all_apps/?release_status=all&amp;q=${encodeURIComponent(x.name)}" target="_blank" rel="noopener noreferrer">suchen</a>
+        <button class="link" data-act="edit" data-k="${esc(x.key)}">bearbeiten</button></span></div>`).join("")}</div>`;
+  // Meinung fehlt (0.9.2): Wünsche ohne Recherche; der Auftrag geht an eine Claude-Routine, die Antwort kommt über Einlesen zurück
+  const opList = `<p class="hint">Für diese VR-Wünsche fehlt noch die Recherche, ob Meta oder Steam die bessere Wahl ist, ab 0.10.25 auch für deine VR-Sammlung, solange du nur eine Fassung hast (lohnt die andere zusätzlich?). Der Auftrag nimmt erst die Wünsche, dann die Sammlung; Mehrspieler-Titel kommen nach sechs Monaten wieder (die Lobbys ändern sich). „Auftrag kopieren“ nimmt bis zu ${S.opinion_batch || 25} davon mit Kennungen und dem verlangten Aufbau; füg ihn in deine Claude-Routine oder einen Chat ein und lies die Antwort unter Einlesen, „Datei oder Text“ ein. Danach verschwinden die Titel von hier.</p>
+    <div class="bar"><button class="primary" data-act="opcopy" title="Die zuletzt gewünschten zuerst; nach dem Einlesen der Antwort kommen die nächsten">Auftrag kopieren${opTodo.length > S.opinion_batch ? ` (${S.opinion_batch} von ${opTodo.length})` : ""}</button></div>
+    <div class="list">${opTodo.map(x => `<div class="item"><span class="nm">${todoGo(x.name, x.key, "vr")}</span>
+      <span class="row2"><span class="hint">${[x.meta_id && "Meta", x.steam_appid && "Steam"].filter(Boolean).join(" und ") || "ohne Kennung"}${x.owned ? ` · Sammlung, gekauft bei ${esc(x.owned)}` : ""}${x.old ? ` · ${esc(x.why)}` : ""}</span>
+        ${(x.row?.links || []).filter(l => l.label === "Reddit" || l.label === "Google").map(l => `<a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.label)}</a>`).join(" ")}</span></div>`).join("")}</div>`;
+  // PC-Wunschliste (0.8.24): Steam-ID nur nach der Grundform des Namens, oder mehrere Vorschläge zur Wahl
+  const sLink = (id, name) => `<a href="https://store.steampowered.com/app/${esc(id)}/" target="_blank" rel="noopener noreferrer">${esc(name || "Steam " + id)}</a>`;
+  const pcIdList = `<p class="hint">Für diese PC-Wünsche fand die Steam-Suche keinen genau gleichen Namen. Ohne Steam-ID gibt es keine Preise, Wertung und Spielinfos. „passt“ oder ein Vorschlag übernimmt die ID; „keins“ verwirft die Vorschläge, sie kommen nicht wieder.</p>
+    <div class="list">${pcIds.map(x => `<div class="item"><span class="nm">${todoGo(x.name, x.key, "pc")}</span>
+      <span class="row2">${x.kind === "near" ? `<span class="hint">übernommen: ${sLink(x.appid, x.steam)}</span>
+        <button data-act="pcid" data-k="${esc(x.key)}" data-v="${esc(x.appid)}" title="Die App gehört zu diesem Wunsch">passt</button>`
+        : `<span class="hint">Vorschläge:</span> ${x.cands.map(c => `${sLink(c.appid, c.name)} <button data-act="pcid" data-k="${esc(x.key)}" data-v="${esc(c.appid)}" title="Diese App übernehmen">dieses</button>`).join(" ")}`}
+        <button data-act="pcid" data-k="${esc(x.key)}" data-v="" title="Keine davon; diese Vorschläge kommen nicht wieder">${x.kind === "near" ? "falsch" : "keins"}</button></span></div>`).join("")}</div>`;
+  const ownSum = k => { const c = oc[k] || {}; return c.both || c.one ? `${k === "steam" ? "Steam" : "Meta"}: ${c.both || 0} von ${(c.both || 0) + (c.one || 0)} von einer zweiten Quelle bestätigt` : ""; };
+  const ownDoubt = `<p class="hint">Eine Quelle nennt diese Spiele als gekauft, die maßgebliche nicht (bei Steam das Steam-Konto, bei Meta die eingelesenen Meta-Käufe). Das Tool ändert am Besitz nichts, prüf es bei Gelegenheit. ${[ownSum("steam"), ownSum("meta")].filter(Boolean).join("; ")}.</p>
+    <div class="list">${own.map(x => `<div class="item"><span class="nm">${todoGo(x.name, x.key, "vr")} <span class="hint">(${x.kind === "steam" ? "Steam" : "Meta"})</span></span>
+      <span class="row2"><span class="hint">${esc(x.why)}</span></span></div>`).join("")}</div>`;
+  // Retro (0.8.4): Titel ohne Treffer in der Fassungsliste, dort aber ein ähnlicher
+  const nearList = `<p class="hint">Diese Retro-Spiele stehen nicht unter ihrem Namen in der Fassungsliste (No-Intro oder Redump), dort aber ein ähnlicher Titel. Ist es dasselbe Spiel, prüft das Tool darüber, ob es eine Fassung mit Deutsch gab.</p>
+    <div class="list">${near.map(x => `<div class="item"><span class="nm">${todoGo(x.name, x.key, "g", x.system)} <span class="hint">(${esc(x.system)})</span></span>
+      <span class="row2"><span class="hint">ähnlich: „${esc(x.near)}“</span>
+        <button data-act="nearok" data-k="${esc(x.key)}" title="Dasselbe Spiel; der Titel der Liste gilt fortan">dasselbe</button>
+        <button data-act="nearno" data-k="${esc(x.key)}" title="Ein anderes Spiel; dieser Vorschlag kommt nicht wieder">anderes</button></span></div>`).join("")}</div>`;
+  // Retro (0.8.8): andere Quellen widersprechen deinem Genre aus der Ordner-Liste
+  const ownList = `<p class="hint">Deine Ordner-Liste gilt zuerst. Hier nennen libretro und IGDB beide ein anderes Genre und sind sich darin einig (ab 0.8.12; was nur eine Quelle anders sieht, steht nur in den Einzelheiten, ihr Genre kommt in der Zeile dazu). „Liste gilt“ blendet den Hinweis aus. „Quellen gelten“ (ab 0.9.6) nimmt im Tool das Genre von libretro und IGDB statt deinem; deine Liste bleibt, wie sie ist. Ändert sich ein Wert, kommt der Hinweis wieder.</p>
+    <div class="bar"><button data-act="ownok" data-k="" title="Für alle hier: deine Liste gilt">Alle: Liste gilt</button> <button data-act="ownok" data-k="" data-take="1" title="Für alle hier: das Genre, in dem libretro und IGDB einig sind, gilt">Alle: Quellen gelten</button></div>
+    <div class="list">${rown.slice(0, 300).map(x => `<div class="item"><span class="nm">${todoGo(x.name, x.key, "g", x.system)} <span class="hint">(${esc(x.system)})</span></span>
+      <span class="row2"><span class="hint">deins: ${esc(x.diff[0].own)}; ${x.diff.map(d => `${esc(d.src)}: ${esc(d.other)}`).join("; ")}</span>
+        <button data-act="ownok" data-k="${esc(x.key)}" title="Dein Genre gilt; der Hinweis verschwindet">Liste gilt</button>
+        <button data-act="ownok" data-k="${esc(x.key)}" data-take="1" title="Das Genre von libretro und IGDB gilt statt deinem; deine Liste bleibt">Quellen gelten</button></span></div>`).join("")}</div>${rown.length > 300 ? `<p class="hint">… und ${rown.length - 300} weitere</p>` : ""}`;
+  // Retro (0.10.12): alle Spiele mit „DE fehlt“ auf einen Blick, je System; „ignorieren“ blendet die Marke aus
+  const deSys = [...new Set(rde.map(x => x.system))];
+  const deList = `<p class="hint">Von diesen Spielen gab es laut No-Intro, Redump oder Retool eine Fassung mit Deutsch, deine Datei hat keins. „ignorieren“, wenn dir deine Fassung reicht: Die Marke „DE fehlt“ verschwindet, das Spiel zählt dann als „ohne Deutsch“. Zurück holst du es in den Einzelheiten des Spiels mit „wieder melden“.</p>
+    <div class="bar"><button data-act="deign" data-k="" data-v="1" title="Alle hier ignorieren">Alle ignorieren</button></div>
+    ${deSys.map(sy => { const xs = rde.filter(x => x.system === sy); return `<h4 class="dehd">${esc(sy)} <span class="n">${xs.length}</span>${deSys.length > 1 ? ` <button class="link" data-act="deign" data-k="" data-sys="${esc(sy)}" data-v="1" title="Alle von ${esc(sy)} ignorieren">alle ${esc(sy)} ignorieren</button>` : ""}</h4>
+    <div class="list">${xs.map(x => `<div class="item"><span class="nm">${todoGo(x.name, x.key, "g", x.system)}</span>
+      <span class="row2"><span class="hint${x.guess ? " gxc" : ""}"${x.guess ? ' title="Deutsch dieser Fassung nur aus der Region geschätzt"' : ""}>gesucht: ${esc(x.alt)}</span>
+        <button data-act="deign" data-k="${esc(x.key)}" data-v="1" title="Deine Fassung reicht; „DE fehlt“ verschwindet">ignorieren</button></span></div>`).join("")}</div>`; }).join("")}`;
+  V.todoCsv = {};
+  listsHtml();      // meldet die Gruppen der Wunschliste an (todoReg)
+  todoReg("sug", "Derselbe Titel", ["Name A", "Name B"], S.suggestions.map(x => [x.a_name, x.b_name]));
+  todoReg("owndoubt", "Besitz widerspricht sich", ["Name", "Laden", "Grund"], own.map(x => [x.name, x.kind === "steam" ? "Steam" : "Meta", x.why]));
+  todoReg("steamtodo", "Steam-ID prüfen", ["Name", "Steam-ID", "Grund", "Steam-Seite"], steamTodo.map(x => [x.name, x.steam_appid, x.why, `https://store.steampowered.com/app/${x.steam_appid}/`]));
+  todoReg("metatodo", "Ohne Meta-ID", ["Name", "Grund", "Herkunft"], metaTodo.map(x => [x.name, x.why, originPlain(x.row)]));
+  todoReg("optodo", "Meinung fehlt", ["Name", "Meta-ID", "Steam-ID", "Stand"], opTodo.map(x => [x.name, x.meta_id, x.steam_appid, x.owned ? `Sammlung (${x.owned}), ${x.why}` : x.why]));
+  todoReg("pcids", "PC-Wunsch Steam-ID", ["Name", "Steam-IDs", "Art"], pcIds.map(x => [x.name, x.kind === "near" ? `${x.appid} ${x.steam || ""}`.trim() : x.cands.map(c => `${c.appid} ${c.name || ""}`.trim()).join(" | "), x.kind === "near" ? "übernommen, bestätigen" : "Vorschläge"]));
+  todoReg("retronear", "Retro ähnlicher Name", ["Name", "System", "Ähnlich in der Liste"], near.map(x => [x.name, x.system, x.near]));
+  todoReg("retrode", "Retro DE fehlt", ["Name", "System", "Gesucht"], rde.map(x => [x.name, x.system, x.alt]));
+  todoReg("wheel", "Lenkrad prüfen", ["Name", "Steam-Schlagwörter"], rwh.map(x => [x.name, x.tags]));
+  todoReg("retroown", "Retro Genre weicht ab", ["Name", "System", "Dein Genre", "Andere"], rown.map(x => [x.name, x.system, x.diff[0].own, x.diff.map(d => d.other).join("; ")]));
+  // Zahlen, die etwas zu tun bedeuten, violett und fett (0.7.4, wie im eShopKompass „offen“)
+  const tn = n => `<b class="warnc">${n}</b>`;
+  // 0.10.26: Recherche zur Sammlung: Lenkrad für Rennspiele mit nur Schlagwörtern, VR-Mods für Spiele ohne VR
+  const wheelList = `<p class="hint">Diese Spiele deiner Sammlung tragen bei Steam Schlagwörter wie Racing, stehen aber in keiner Liste der Rennsimulationen. Die Recherche prüft, ob ein Lenkrad mit Force Feedback geht; „ja“ und „teilweise“ zeigen die Marke SimRacing violett, „nein“ nimmt den Hinweis weg.</p>
+    <div class="list">${rwh.map(x => `<div class="item"><span class="nm">${todoGo(x.name, x.key, "g", "PC")}</span><span class="row2"><span class="hint">${esc(x.tags)}</span></span></div>`).join("")}</div>`;
+  const vrmodList = `<p class="hint">${num(rs.vrmod_n || 0)} Spiele deiner Sammlung am PC haben keine VR-Fassung und laut PCGamingWiki keinen VR-Mod. Die Recherche prüft je Auftrag ${rs.vrmod_batch || 100} davon, die besser bewerteten zuerst, ob es einen Mod gibt (UEVR, Flat2VR, Luke Ross …). Geprüfte kommen nicht wieder; Treffer zeigt die Sammlung als „VR per Mod“ (violett), auch im Filter VR-Mod.</p>`;
+  const sugCard = open || rs.vrmod_n ? box("todo", "Zu erledigen", open ? `${tn(open)} offen` : "", `
+    <p class="hint">Was das Tool nicht selbst klären konnte. Alles andere ordnet es bei jedem Abgleich von allein zu. Jede Liste lässt sich herunterladen; wo eine Recherche helfen kann, gibt es dazu einen Auftrag wie bei den Meinungen.</p>
+    <div class="bar slim"><button data-act="tododl" data-v="all" title="Alle Listen in einer CSV-Datei">alles herunterladen</button></div>
+    ${listsHtml()}
+    ${sug ? sub("sug", "Derselbe Titel?", `${tn(S.suggestions.length)} ${S.suggestions.length === 1 ? "Paar" : "Paare"}`, withTools("sug", sugList)) : ""}
+    ${own.length ? sub("owndoubt", "Besitz: Quellen widersprechen sich", tn(own.length), withTools("owndoubt", ownDoubt)) : ""}
+    ${steamTodo.length ? sub("steamtodo", "Steam-ID prüfen", tn(steamTodo.length), withTools("steamtodo", steamList)) : ""}
+    ${metaTodo.length ? sub("metatodo", "Ohne Meta-ID", tn(metaTodo.length), withTools("metatodo", metaList)) : ""}
+    ${opTodo.length ? sub("optodo", "Meinung fehlt", tn(opTodo.length), withTools("optodo", opList)) : ""}
+    ${pcIds.length ? sub("pcids", "PC-Wunsch: Steam-ID", tn(pcIds.length), withTools("pcids", pcIdList)) : ""}
+    ${near.length ? sub("retronear", "Retro: ähnlicher Name", tn(near.length), withTools("retronear", nearList)) : ""}
+    ${rde.length ? sub("retrode", "Retro: DE fehlt", tn(rde.length), withTools("retrode", deList)) : ""}
+    ${rown.length ? sub("retroown", "Retro: Genre weicht von deiner Liste ab", tn(rown.length), withTools("retroown", ownList)) : ""}
+    ${rwh.length ? sub("wheel", "Sim-Racing: Lenkrad prüfen", tn(rwh.length), withTools("wheel", wheelList)) : ""}
+    ${rs.vrmod_n ? sub("vrmod", "Recherche: VR-Mods", `${num(rs.vrmod_n)} ungeprüft`, withTools("vrmod", vrmodList), true) : ""}`) : "";
+  const ll = lastLine(sy);
+  const logInfo = sy.running ? "läuft" : !sy.started ? "noch keins" : `${when(sy.started)}${sy.ok === false ? `, <span class="err">mit Fehlern</span>` : ""}${ll.end ? " · " + esc(ll.end) : ""}`;
+  const abgleich = box("abgleich", "Abgleich", sy.running ? "läuft" : `Stand ${ago(sy.started)}${next ? ` · nächster ca. ${next < new Date() ? "in Kürze" : whenDay(next) + clock(next)}` : se.auto === false ? " · Zeitplan aus" : ""}`, `
+    <form data-form="sched" class="bar sched"><label><input type="checkbox" name="auto" data-sched="1"${se.auto ? " checked" : ""}> automatisch alle</label>
+      <input type="number" name="hours" min="2" max="48" value="${esc(hours)}" aria-label="Abstand in Stunden" data-sched="1"> Stunden <span class="err" id="s-err"></span></form>
+    <p class="hint">Liest deine Konten, ordnet alle Titel zu und holt Preise und Messwerte. Die Quellen laufen gleichzeitig; an jeden Server geht nur ein Abruf zur Zeit, mit Pausen dazwischen, darum dauert ein Lauf einige Minuten. Nach einer Sperre ruht eine Quelle 24 Stunden.</p>
+    ${sub("quellen", "Quellen", srcInfo, `<div class="scroll"><table class="mini-t"><tbody>${rows}</tbody></table></div>`, !bad)}
+    <div class="bar slim" style="margin-top:10px"><button class="primary" data-act="sync" ${sy.running ? "disabled" : ""}>${sy.running ? "Läuft …" : "Aktualisieren"}</button>
+      <button data-act="sync" data-v="fast" ${sy.running ? "disabled" : ""} title="Ein Lauf mit 5-mal so vielen Abrufen je Quelle, für das erste Auffüllen einer großen Sammlung. Die Pausen bleiben, darum dauert er etwa eine Stunde.">Beschleunigt auffüllen</button>
+      <button data-act="diag" ${V.diagRunning ? "disabled" : ""} title="Fragt jede Quelle einmal an und zeigt, was zurückkommt; dauert bis zu einer Minute und speichert nichts">${V.diagRunning ? "Test läuft …" : "Verbindung testen"}</button></div>
+    ${V.diag ? sub("diagbox", "Verbindungstest", `${esc(V.diagAt || "")} · <button class="link" data-act="copy" data-v="diag">Ergebnis kopieren</button>`, `<pre class="log" id="diag">${esc(V.diag.join("\n"))}</pre>`) : ""}
+    ${sub("logbox", "Protokoll", logInfo + (sy.started ? ` · <button class="link" data-act="copy" data-v="log">kopieren</button>` : ""), `<pre class="log" id="log"></pre>`, sy.ok !== false && !sy.running, "logfold")}
+`);
+  const importe = box("importe", "Einlesen", "", `<p class="hint">Bringt Käufe und Wünsche ins Tool: Konten automatisch, Meta per Lesezeichen, alles andere als Datei. Gelöscht wird nichts.</p>
+    ${accountsCard()}${metaCard()}${fileCard()}${retroCard()}`);
+  // Wie im eShopKompass: drei Knöpfe; der dritte öffnet die Dateiwahl
+  const sicherung = box("sicherung", "Sicherung", "", `<p class="hint">Enthält alle Titel mit Notizen, Zuordnungen und zuletzt gelesenen Preisen, dazu Mein Stand, die ganze Sammlung und die PC-Wunschliste, keine Schlüssel und keine Konten. Einlesen ersetzt alles.</p>
+     <div class="bar"><a class="btn" href="/api/abgleich" download="vr-navigator-abgleich.json" title="Stand und Protokoll des Abgleichs, Preisverlauf und Einstellungen ohne Schlüssel, zum Nachprüfen. Zum Einlesen nicht nötig.">Abgleichsdaten herunterladen</a>
+     <a class="btn" href="/api/export" download="vr-navigator-sicherung.json">Sicherung herunterladen</a>
+     <button data-act="pickrestore">Sicherung einlesen</button><input type="file" id="restoreFile" accept=".json,application/json" data-file="restore" hidden aria-label="Sicherung wählen"></div>`);
+  return banners() + `<div class="jump" role="navigation" aria-label="Abschnitte">${jumps.map(([id, l]) => `<a href="#${id}" data-act="jump" data-v="${id}">${l}</a>`).join("")}${foldAll}</div>` +
+    sugCard + importe + abgleich + sicherung;
+}
+/* Wunschliste abgleichen: das Tool führt deine Wünsche, die Wunschlisten der Läden sind Spiegel.
+   Je Gruppe eine Aktion für alle, je Titel dieselbe einzeln; Links führen zur Liste im Laden,
+   wo du einen Eintrag selbst entfernst (das Tool schreibt nirgends hin). */
+const LIST_GROUPS = [
+  ["owned", "Gekauft, noch auf der Wunschliste", "Du besitzt diese Titel schon. Nimm sie von der Wunschliste; steht ein Titel noch bei Steam, gg.deals oder Meta, zeigt der Link dorthin. „behalten“, wenn du die Fassung im anderen Laden willst.",
+    [["drop", "von der Wunschliste"], ["keep", "behalten"]]],
+  ["off", "Im Tool entfernt, im Laden noch gewünscht", "Du hast sie im Tool entfernt, die Liste im Laden führt sie noch. Entferne sie dort, dann verschwindet der Hinweis beim nächsten Abgleich; oder wünsche sie wieder.",
+    [["wish", "wieder wünschen"]]],
+  ["missing", "Fehlt auf einer Laden-Wunschliste", "Gewünscht, aber in einem Laden, der den Titel führt, nicht auf deiner Wunschliste: Meta schickt dir dann keine Rabatt-Mail, Steam und gg.deals keinen Hinweis. „+ Meta“ und „+ gg.deals“ öffnen die Seite zum Eintragen; der nächste Abgleich (Meta: das nächste Lesezeichen) ordnet ihn dann zu. „so lassen“, wenn du nur die eine Fassung willst.",
+    [["ok", "so lassen"]]],
+  ["table", "Nur aus der alten Tabelle", "Diese Wünsche stehen auf keiner Wunschliste, nur in deiner Vergleichstabelle. Am schnellsten: mit „+ Meta“ und „+ gg.deals“ dort eintragen, dann ordnet das Tool sie beim nächsten Lesen selbst zu. Oder „behalten“ (nur im Tool, von Hand) oder „entfernen“.",
+    [["keep", "behalten"], ["drop", "entfernen"]]]];
+/* 0.10.15: Namen unter „Zu erledigen“ führen zu den Einzelheiten: VR-Titel auf die Wunschliste VR, sonst in die
+   Sammlung, Reiter VR; PC-Wünsche auf die Wunschliste PC; Spiele der Sammlung (Retro) in ihr System. Gesucht wird
+   nach dem Namen, damit die Zeile oben steht; „Suche leeren“ zeigt wieder alles. Ohne Ziel bleibt der Name Text. */
+function todoGo(name, key, w, sys){
+  const vrWish = w === "vr" && (S.wishlist || []).some(r => r.key === key), lib = w === "vr" && !vrWish && (S.library || []).some(r => r.key === key);
+  const pc = w === "pc" && (S.pcwish?.rows || []).some(r => r.key === key && !pcIsVr(r));
+  const to = vrWish ? ["vr", key, "", "Wunschliste VR"] : lib ? ["lib", "vr:" + key, "VR", "Sammlung, VR"] : pc ? ["pc", key, "", "Wunschliste PC"]
+    : w === "g" && key ? ["lib", key, sys || "", `Sammlung${sys ? ", " + sys : ""}`] : null;
+  if(!to) return esc(name);
+  return `<button class="link" data-act="todogo" data-w="${to[0]}" data-s="${esc(to[1])}" data-sys="${esc(to[2])}" data-n="${esc(name)}" title="${esc(`Einzelheiten zeigen (${to[3]})`)}">${esc(name)}</button>`;
+}
+function listsHtml(){
+  const L = S.lists || [], st = S.lists_stale || [];
+  const metaWish = st.find(x => x.src === "metawish");
+  // Erst lesen, dann entscheiden: was auf der Meta-Wunschliste steht, ordnet das Tool selbst zu
+  const first = metaWish && L.some(x => x.kind === "table")
+    ? `<p class="banner">${metaWish.at ? `Deine Meta-Wunschliste hast du zuletzt ${ago(metaWish.at)} gelesen` : "Deine Meta-Wunschliste hat das Tool noch nie gelesen"}. Öffne zuerst ${metaWishLink()} und klick dort das Lesezeichen „Seite lesen“: Was dort steht, ordnet das Tool selbst zu, hier bleiben nur die echten Reste. <a href="#importe" data-act="jump" data-v="importe">zum Lesezeichen</a></p>` : "";
+  const groups = LIST_GROUPS.map(([kind, title, hint, acts]) => {
+    const rows = L.filter(x => x.kind === kind);
+    if(!rows.length) return "";
+    const keys = rows.map(x => x.key).join(",");
+    todoReg("lists-" + kind, title, ["Name", "Grund", "Links"], rows.map(x => [x.name, x.why, (x.links || []).map(l => l.url).join(" ")]));
+    const bulk = acts.map(([a, l]) => `<button data-act="lists" data-v="${a}" data-keys="${esc(keys)}">alle ${rows.length} ${l}</button>`).join(" ") +
+      ` <button data-act="tododl" data-v="lists-${kind}" title="Diese Liste als CSV-Datei, etwa für Excel oder LibreOffice">herunterladen</button>`;
+    const list = rows.map(x => `<div class="item"><span class="nm">${todoGo(x.name, x.key, "vr")}</span>
+      <span class="row2"><span class="hint">${esc(x.why)}</span>
+        ${kind === "table" || kind === "missing" ? addLinks(x.links) : x.links.filter(l => safeUrl(l.url)).map(l => `<a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.label)}</a>`).join(" ")}
+        ${acts.map(([a, l]) => `<button data-act="lists" data-v="${a}" data-keys="${esc(x.key)}">${l}</button>`).join(" ")}</span></div>`).join("");
+    return sub("lists-" + kind, title, `<b class="warnc">${rows.length}</b>`, `<p class="hint">${hint}</p><div class="bar">${bulk}</div><div class="list">${list}</div>`, kind === "table" && rows.length > 20);
+  }).join("");
+  return groups ? first + groups : "";
+}
+
+/* Protokoll: Zeiten kommen in UTC, gezeigt in der Zeit des Browsers; die Box folgt der neuesten
+   Zeile, solange du nicht hochgescrollt hast */
+function localStamp(line){
+  const m = /^(\d\d):(\d\d):(\d\d)( .*)$/s.exec(line);
+  if(!m) return line;
+  const d = new Date(); d.setUTCHours(+m[1], +m[2], +m[3], 0);
+  return FMT.time.format(d) + m[4];
+}
+function partText(p){ return `${p[0]}${p[2] ? ` (${p[1]}/${p[2]})` : ""}`; }
+function logText(){
+  const sy = S.sync || {};
+  if(!(sy.log || []).length) return "Noch kein Protokoll.";
+  const head = `Abgleich vom ${new Date(sy.started).toLocaleString("de-DE")}, v${S.version}${sy.running ? ", läuft" : sy.ok === false ? ", mit Fehlern" : ""}\n`;
+  // 0.10.21: jede Quelle schreibt ihren Block, wenn sie fertig ist; bis dahin steht sie unter „läuft gerade“
+  const parts = sy.running ? (sy.parts || []) : [];
+  return head + sy.log.map(localStamp).join("\n") + (parts.length ? "\n\nläuft gerade:\n" + parts.map(p => "  " + partText(p)).join("\n") : "");
+}
+function showLog(){
+  const l = $("log");
+  if(!l) return;
+  const atEnd = l.scrollHeight - l.scrollTop - l.clientHeight < 30;
+  l.textContent = logText();
+  if(atEnd || !l.dataset.seen){ l.scrollTop = l.scrollHeight; l.dataset.seen = "1"; }
+}

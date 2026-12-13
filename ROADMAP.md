@@ -153,6 +153,12 @@ Bestätigen und Einlesen von Hand. Als Nächstes:
 
 ## Danach
 
+- 0.10.30: Die Oberfläche ist nach Zuständigkeit aufgeteilt. Der Wegweiser in `CLAUDE.md` zeigt
+  die Einstiegspunkte und gezielten Tests. Der Vergleich mit 0.10.29 bestätigt dieselben Anweisungen
+  in derselben Ladereihenfolge. Alle 151 Tests einschließlich Chromium sind grün. Je 24 Ansichten bei
+  390 und 1280 Pixeln lieferten dieselben Browserergebnisse wie 0.10.29. Weitere Aufteilungen sind
+  sinnvoll, wenn eine konkrete Änderung dadurch weniger Quelltext und Abhängigkeiten lesen muss.
+
 - 0.10.29 umgesetzt: Launcherübergreifende PC-Zeilen, plattformbezogene Mehrspielerdaten,
   kombinierbare Plattformfilter, LAN-Spielerzahl bis zehn, Zufallsspiel aus den Filtern und
   durchgehender Meta-PC-Preisvergleich. Als Nächstes bei Bedarf kurze Gameplay-Clips je Fassung

@@ -14,11 +14,23 @@ import urllib.parse
 import urllib.request
 import zipfile
 from http.server import ThreadingHTTPServer
+from pathlib import Path
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 os.environ["DATA_DIR"] = tempfile.mkdtemp()
 
 from app import accounts, aufgaben, collection, imports, library, lists, prices, retro, server, sources, store, sync, titles, wheel  # noqa: E402
+
+STATIC = Path(__file__).resolve().parents[1] / "app" / "static"
+
+
+def ui_scripts(page):
+    return re.findall(r'<script src="(js/[a-z-]+\.js)"></script>', page)
+
+
+def ui_js():
+    scripts = ui_scripts((STATIC / "index.html").read_text(encoding="utf-8"))
+    return "\n".join((STATIC / name).read_text(encoding="utf-8") for name in scripts)
 
 # Erfundene Beispiele im Format der eigenen Vergleichstabelle und der Exporte; keine echten Daten
 SHEET = """Spiel,Aufschlag,gg.deals best,Bestpreis,Gutschein,,Vergleich,meta,Rabatt,Crossbuy,https://queststoredb.com/on_sale/
@@ -1081,7 +1093,7 @@ class TestLibrary(unittest.TestCase):
 
     def test_ui_0103(self):
         """0.10.3: VR-Einzelheiten im Raster, ✕ und Klick daneben im Preisverlauf, Crossplay als Marke."""
-        js = open(os.path.join(os.path.dirname(__file__), "..", "app", "static", "js", "app.js"), encoding="utf-8").read()
+        js = ui_js()
         for name in ("function vrDetail", 'class="vlx"', "function pcPair", "PC_ALT = 0.08, PC_ALT_LOW = 0.1", "function cbOff", "const mIcon", 'data-dset="xp"', "überm Tief</th>", "pcAlt(s.p, upto, r.low)", ">Crossplay</span>", 'querySelector(".gmarks")',
                      "nSrc === 1"):
             self.assertIn(name, js)
@@ -1101,9 +1113,8 @@ class TestLibrary(unittest.TestCase):
 
     def test_ui_0107(self):
         """0.10.7: Tooltips mit tatsächlichem Tief, Mein Stand ohne Neuaufbau, Wertung farbig, Zeile unter der Maus."""
-        base = os.path.join(os.path.dirname(__file__), "..", "app", "static")
-        js = open(os.path.join(base, "js", "app.js"), encoding="utf-8").read()
-        css = open(os.path.join(base, "style.css"), encoding="utf-8").read()
+        js = ui_js()
+        css = (STATIC / "style.css").read_text(encoding="utf-8")
         for name in ("function lowTip", "function patchMarks", "const pcLowTip", "gxu", "Tief aller Läden"):
             self.assertIn(name, js)
         self.assertIn("@media (hover:hover)", css)
@@ -1111,9 +1122,8 @@ class TestLibrary(unittest.TestCase):
 
     def test_ui_0108(self):
         """0.10.8: Zeile bleibt beim Aufklappen stehen, PC-Genres unter Genre, Sortieren-Auswahl und Spalte."""
-        base = os.path.join(os.path.dirname(__file__), "..", "app", "static")
-        js = open(os.path.join(base, "js", "app.js"), encoding="utf-8").read()
-        css = open(os.path.join(base, "style.css"), encoding="utf-8").read()
+        js = ui_js()
+        css = (STATIC / "style.css").read_text(encoding="utf-8")
         for name in ("function keepRow", "function sortSel", "nach Spalte", "pcDetail(r, 6, 9)", "--gg:${gg - gc + 1}"):
             self.assertIn(name, js)
         self.assertEqual(css.count("--hov:"), 3)
@@ -1137,7 +1147,7 @@ class TestLibrary(unittest.TestCase):
     def test_ui_0109(self):
         """0.10.9: Spalte in der Sortieren-Auswahl, Lesezeichen bis 200 Seiten, nur Launcher-Namen, Abbruch bei 403/429."""
         from app import imports
-        js = open(os.path.join(os.path.dirname(__file__), "..", "app", "static", "js", "app.js"), encoding="utf-8").read()
+        js = ui_js()
         for name in ("function sortOpts", "COL_LABEL", "const last=Math.min(200,", "r.status===403||r.status===429", "it.ctx=slim("):
             self.assertIn(name, js)
         self.assertNotIn(">nach Spalte<", js)
@@ -1650,7 +1660,12 @@ class TestServer(unittest.TestCase):
         code, page = self.call("/")
         self.assertEqual(code, 200)
         self.assertIn(b"VR-Navigator", page)
-        self.assertEqual(self.call("/js/app.js")[0], 200)
+        scripts = ui_scripts(page.decode("utf-8"))
+        self.assertCountEqual(scripts, [f"js/{p.name}" for p in (STATIC / "js").glob("*.js")])
+        self.assertEqual(scripts[-1], "js/app.js")  # Start erst nach den Ansichten
+        for path in scripts:
+            with self.subTest(path=path):
+                self.assertEqual(self.call("/" + path)[0], 200)
         self.assertEqual(self.call("/../app/server.py")[0], 404)
         code, raw = self.call("/api/import", {"kind": "sheet", "text": SHEET, "dry": True})
         self.assertEqual(json.loads(raw)["n"], 4)
@@ -4389,17 +4404,15 @@ class TestAccounts(unittest.TestCase):
 
 
 class TestUi(unittest.TestCase):
-    """Oberfläche ohne Zusatzpakete: Jede Adresse, die app.js ruft, gibt es; die dunklen Farben
+    """Oberfläche ohne Zusatzpakete: Jede Adresse, die die Skripte rufen, gibt es; die dunklen Farben
     stehen in style.css zweimal gleich (wie das Gerät und Wahl „Dunkel“)."""
-    STATIC = os.path.join(os.path.dirname(__file__), "..", "app", "static")
 
     def read(self, name):
-        with open(os.path.join(self.STATIC, name), encoding="utf-8") as f:
-            return f.read()
+        return (STATIC / name).read_text(encoding="utf-8")
 
     def test_every_api_path_exists(self):
         import re
-        js = self.read("js/app.js") + self.read("index.html")
+        js = ui_js() + self.read("index.html")
         paths = set(re.findall(r'"(/api/[a-z_/]+)"', js))
         self.assertGreater(len(paths), 8)
         with open(os.path.join(os.path.dirname(__file__), "..", "app", "server.py"), encoding="utf-8") as f:
@@ -4410,7 +4423,7 @@ class TestUi(unittest.TestCase):
     def test_ui_097(self):
         """0.9.7: Crossbuy goldgelb in eigenen Tokens, Keyshop ohne Pink, „2+“ für Mehrspieler ohne Zahl,
         Spieler und Koop als eigene Zeilen, sortierbare Köpfe in Jetzt und Wunschliste."""
-        js, css = self.read("js/app.js"), self.read("style.css")
+        js, css = ui_js(), self.read("style.css")
         self.assertIn('class="b cb"', js)
         self.assertIn(".b.cb{background:var(--cb-bg);color:var(--cb)}", css)
         self.assertNotIn("#a3247a", css)
@@ -4469,7 +4482,7 @@ class TestUi(unittest.TestCase):
 
     def test_ui_1028(self):
         """0.10.28: Ports laut Flat2VR Index als „VR per Mod“, UEVR-Profile als Hinweis, beide in den Einzelheiten."""
-        js = self.read("js/app.js")
+        js = ui_js()
         for name in ("g.f2vr?.length || g.uevr", "const f2Live = g =>", "function f2Port(p)", "function uevrHtml(u)",
                      "...(g.f2vr || []).map(f2Port), g.uevr && uevrHtml(g.uevr)", '["flat2vr", "Flat2VR Index und UEVR Hub',
                      "ein Profil heißt nicht, dass das Spiel gut läuft", 'safeUrl(p.src) ? p.src'):
@@ -4479,7 +4492,7 @@ class TestUi(unittest.TestCase):
 
     def test_ui_1027(self):
         """0.10.27: Sammlung nach Erscheinungsjahr filtern („ab“, „vor“) und Genres ausschließen („ohne“)."""
-        js, css = self.read("js/app.js"), self.read("style.css")
+        js, css = ui_js(), self.read("style.css")
         self.assertRegex(js, r"const D0 = \{[^}]*gnot: \[\][^}]*y0: 0, y1: 0")
         for name in ("const yearOk = (g, d) =>", "!d.gnot.some(x => g.genres.includes(x))", "(!(d.y0 || d.y1) || yearOk(g, d))",
                      'data-act="dgnot"', 'data-act="dgnotoff"', 'data-act="dyoff"', 'data-act="dyclear"', 'menuAttr("yr")',
@@ -4499,7 +4512,7 @@ class TestUi(unittest.TestCase):
 
     def test_ui_100(self):
         """0.10.0: Marke „üblich −x %“, Kasten „Was dein Preisverlauf zeigt“, Rhythmus im Preisverlauf, Crossplay."""
-        js, css = self.read("js/app.js"), self.read("style.css")
+        js, css = ui_js(), self.read("style.css")
         for name in ("usualMark(r.usual)", "function musterHtml", "gapText(s.gap)", "xpMark(g.xp)", 'row(g.xp ? xpLabel(g.xp)', 'fact("Üblich"'):
             self.assertIn(name, js)
         self.assertIn(".b.usq{", css)
@@ -4507,7 +4520,7 @@ class TestUi(unittest.TestCase):
 
     def test_ui_099(self):
         """0.9.9: das Lesezeichen liest auch die gg.deals-Sammlung, mit Launcher je Karte; die Vorschau zählt je Launcher."""
-        js = self.read("js/app.js")
+        js = ui_js()
         self.assertIn("const META_HV = 10;", js)
         self.assertIn('kind:coll?"gg-sammlung":"gg-wunschliste"', js)
         self.assertIn('https://gg.deals/collection/', js)
@@ -4517,7 +4530,7 @@ class TestUi(unittest.TestCase):
     def test_ui_098(self):
         """0.9.8: Ladenfarben, alle Läden im Preisverlauf an/ab, Marken und Genres kürzen auf allen Reitern,
         Einzelheiten im Raster der Zeile, immer nur ein Eintrag offen."""
-        js, css = self.read("js/app.js"), self.read("style.css")
+        js, css = ui_js(), self.read("style.css")
         for cls in ("wo-steam", "wo-ms", "wo-humble", "wo-fan", "wo-gmg", "wo-key"):
             self.assertIn(f".{cls}{{color:var(--{cls})}}", css)
         self.assertIn('data-act="vlall"', js)
@@ -4543,7 +4556,7 @@ class TestUi(unittest.TestCase):
     def test_colors_have_one_meaning(self):
         # Farbregeln aus docs/oberflaeche.md: Rabatt blau (deal), Tiefstpreis Gold mit ★ (best),
         # prüfen violett (warn); grün nicht für Rabatte
-        js = self.read("js/app.js")
+        js = ui_js()
         self.assertNotIn('class="b go">−', js)
         self.assertIn('class="b deal">−', js)
         self.assertIn('class="star"', js)
