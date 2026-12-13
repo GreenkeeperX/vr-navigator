@@ -1,5 +1,7 @@
 # VR-Navigator
 
+**Neu in 0.10.32:** Docker und Portainer können den Betriebszustand des VR-Navigators anzeigen.
+
 **Neu in 0.10.31:** Die Versionsnummer im Kopf öffnet **Was ist neu?**. Nach einem Update
 erscheint ein Hinweis. **Gelesen** blendet ihn in diesem Browser aus.
 
@@ -33,7 +35,7 @@ Vorbild und Unterbau ist der [eShopKompass](https://github.com/GreenkeeperX/esho
 Python ohne Zusatzpakete, Daten als JSON-Dateien, Oberfläche in reinem JavaScript, gehärteter
 Docker-Container.
 
-**Stand 0.10.31:** Wunschliste (VR mit Abgleich gegen die Wunschlisten der Läden, PC als Spiegel der gg.deals-Wunschliste mit Preisen und Spielinfos), Jetzt für VR- und PC-Wünsche, Sammlung (alle Spiele je System als Liste mit Spalten wie im eShopKompass, dazu der Reiter VR mit deinen VR-Titeln, Mein Stand, Filter und Vorschläge, Retro-Liste aus dem ROM-Ordner mit Spielinfos aus der libretro-database und deinen Ordner-Listen), Konten (Steam, gg.deals, Sharenite), Zuordnung aller Titel, Tief über beide Läden, Meinungen aus der Recherche, Meta-Lesezeichen, Importe und Live-Preise von QuestStoreDB (Meta), Steam
+**Stand 0.10.32:** Wunschliste (VR mit Abgleich gegen die Wunschlisten der Läden, PC als Spiegel der gg.deals-Wunschliste mit Preisen und Spielinfos), Jetzt für VR- und PC-Wünsche, Sammlung (alle Spiele je System als Liste mit Spalten wie im eShopKompass, dazu der Reiter VR mit deinen VR-Titeln, Mein Stand, Filter und Vorschläge, Retro-Liste aus dem ROM-Ordner mit Spielinfos aus der libretro-database und deinen Ordner-Listen), Konten (Steam, gg.deals, Sharenite), Zuordnung aller Titel, Tief über beide Läden, Meinungen aus der Recherche, Meta-Lesezeichen, Importe und Live-Preise von QuestStoreDB (Meta), Steam
 und gg.deals, dazu Gemessenes: Steam-Spieler und -Updates, Crossbuy, Version und Meta-Wertung von
 VRDB, daraus das Urteil „wo kaufen“ je Wunschtitel.
 Neu in 0.9.7: Spiele aus dem Steam-Konto ohne Playnite-Eintrag stehen in der Sammlung (Herkunft „Steam-Konto“),
@@ -807,6 +809,10 @@ nicht ins Repository. Schlüssel, Konten und der Preisverlauf (`history.json`) s
 
 ## Betrieb und Sicherheit
 
+- Der Container prüft den Betrieb über `/healthz`. Der Endpunkt meldet 200 bei beschreibbarem
+  Datenordner und laufendem Zeitplan-Thread, sonst 503 mit einem kurzen Grund. Bei `AUTO_SYNC=0`
+  genügt der beschreibbare Datenordner. Die Prüfung liest keine Datendateien und fragt keine
+  externen Quellen ab.
 - Der Server nimmt nur JSON-Anfragen bis 1 MB an (Importe und Sicherungen bis 50 MB) und
   antwortet nur unter IP-Adressen, Namen ohne Punkt, Namen im eigenen Netz und Namen aus
   `ALLOWED_HOSTS` (Schutz gegen DNS-Rebinding).

@@ -16,6 +16,16 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from . import aufgaben, besitz, collection, flat2vr, imports, library, lists, muster, pcwish, retro, sources, store, sync, titles, verlauf, wheel
 
 STATIC = os.path.join(os.path.dirname(__file__), "static")
+_scheduler = None
+
+
+def health():
+    """Prüft den Datenordner und den Thread des Zeitplans für den Container."""
+    if not os.path.isdir(store.DATA_DIR) or not os.access(store.DATA_DIR, os.W_OK | os.X_OK):
+        return False, "Datenordner nicht beschreibbar"
+    if _scheduler is not None and not _scheduler.is_alive():
+        return False, "Zeitplan läuft nicht mehr"
+    return True, ""
 
 # Namen, die nur im eigenen Netz aufgelöst werden (RFC 8375 und üblich): Eine fremde Domain kann
 # nicht auf sie zeigen, deshalb gelten sie ohne Eintrag
@@ -481,6 +491,9 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(200, state())
             elif path == "/api/neuigkeiten":
                 self._send(200, sources.NEUIGKEITEN)
+            elif path == "/healthz":
+                ok, why = health()
+                self._send(200 if ok else 503, {"ok": ok, "why": why, "version": sources.VERSION})
             elif path == "/api/diag":
                 self._send(200, diag_view())
             elif path == "/api/status":
@@ -716,10 +729,16 @@ WARM_S = 3
 
 
 def main():
+    global _scheduler
     port = int(os.environ.get("PORT", "8788"))
     srv = ThreadingHTTPServer(("0.0.0.0", port), Handler)
+    try:
+        os.makedirs(store.DATA_DIR, exist_ok=True)
+    except OSError:
+        print("Datenordner konnte nicht bereitgestellt werden", file=sys.stderr, flush=True)
     if os.environ.get("AUTO_SYNC", "1") != "0":
-        threading.Thread(target=sync.scheduler, daemon=True).start()
+        _scheduler = threading.Thread(target=sync.scheduler, daemon=True)
+        _scheduler.start()
     threading.Thread(target=_warm, daemon=True).start()
     print(f"VR-Navigator läuft auf Port {port}", flush=True)
     srv.serve_forever()

@@ -15,6 +15,7 @@ import urllib.request
 import zipfile
 from http.server import ThreadingHTTPServer
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 os.environ["DATA_DIR"] = tempfile.mkdtemp()
@@ -1650,6 +1651,21 @@ class TestServer(unittest.TestCase):
         self.assertEqual(notes, json.loads(json.dumps(sources.NEUIGKEITEN)))
         self.assertEqual(notes[0][0], sources.VERSION)
         self.assertEqual(notes[0][0], json.loads(self.call("/api/state")[1])["version"])
+
+    def test_healthz(self):
+        with tempfile.TemporaryDirectory() as data_dir, mock.patch.object(store, "DATA_DIR", data_dir):
+            with mock.patch.object(store, "_load", side_effect=AssertionError("Datendatei gelesen")):
+                status, raw = self.call("/healthz")
+            self.assertEqual((status, json.loads(raw)), (200, {"ok": True, "why": "", "version": sources.VERSION}))
+            self.assertFalse(os.listdir(data_dir))
+            with mock.patch.object(server, "_scheduler", threading.Thread()):
+                status, raw = self.call("/healthz")
+            self.assertEqual((status, json.loads(raw)["why"]), (503, "Zeitplan läuft nicht mehr"))
+            with mock.patch.object(server.os, "access", return_value=False):
+                status, raw = self.call("/healthz")
+            self.assertEqual((status, json.loads(raw)["why"]), (503, "Datenordner nicht beschreibbar"))
+        with mock.patch.dict(os.environ, {"ALLOWED_HOSTS": ""}):
+            self.assertEqual(self.call("/healthz", host="unbekannt.example")[0], 421)
 
     def call(self, path, body=None, ctype="application/json", host=None):
         data = None if body is None else json.dumps(body).encode()
