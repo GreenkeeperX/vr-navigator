@@ -30,6 +30,26 @@ Weitere feste Regeln (wie im eShopKompass):
   `app/sources.py`, aktueller README und aktueller ROADMAP.md,
 - alte Datendateien müssen nach einem Update weiter laden.
 
+## Wegweiser
+
+Bei Änderungen mit dem passenden Einstieg beginnen. Symbole wie `vrBestOffer`, `dFilter` oder
+`metaHelper` gezielt mit `rg -n` suchen. API und Datenquellen bei Bedarf vom aufgerufenen Endpunkt in
+`app/server.py` aus verfolgen.
+
+| Bereich | Einstieg unter `app/static/js/` | Gezielte Tests in `tests.test_all` |
+|---|---|---|
+| Rahmen, Zustand, API, Theme | `basis.js` | `TestUi`, `TestServer` |
+| Wunschliste, Preiszellen und Meta-PC-Vergleich | `wunschliste.js` | `TestLibrary`, `TestPrices` |
+| Jetzt und Preisverlauf | `jetzt.js`; Preiszellen in `wunschliste.js` | `TestLibrary`, `TestUi` |
+| Sammlung, Plattformen, Genres, LAN und Zufall | `sammlung.js` für die Ansicht, `sammlung-filter.js` für Auswahl und Filter | `TestCollection`, `TestUi` |
+| Spielzeilen, Details, Wertungen und VR-Mods | `spielanzeige.js` | `TestCollection`, `TestFlat2vr`, `TestUi` |
+| Einstellungen, Abgleichstatus und Aufgaben | `einstellungen.js` | `TestSync`, `TestAufgaben` |
+| Import, Lesezeichen und Titel bearbeiten | `importe.js`; Benutzeraktionen in `app.js` | `TestImports`, `TestServer` |
+| Start, Klicks und Formularereignisse | `app.js` | `TestUi.test_mobile_selftest` |
+
+Gezielt starten, etwa mit `python3 -m unittest tests.test_all.TestCollection`. Bei Änderungen an
+der Ladereihenfolge oder an gemeinsamen Bedienelementen und für Versionen läuft die ganze Suite mit Chromium.
+
 ## Aufbau
 
 - `app/sources.py`: Netzabruf (`request`, `fetch`, nur öffentliche Ziele), `VERSION`
@@ -83,8 +103,10 @@ Weitere feste Regeln (wie im eShopKompass):
   aus der Tabelle), Aktionen für ganze Gruppen, lange nicht gelesene Lesezeichen-Listen
 - `app/library.py`: Zeilen für Jetzt, Wunschliste und den Reiter VR der Sammlung, ab 0.10.2 Pakete gegen Einzelpreise (`bundle_deals`)
 - `app/server.py`: Webserver und JSON-Schnittstelle
-- `app/static/`: Oberfläche, reines JavaScript ohne Build (`index.html`, `style.css`, `js/app.js`);
-  Farben, Marken und Klappen nach `docs/oberflaeche.md`
+- `app/static/`: Oberfläche, reines JavaScript ohne Build. `index.html` bestimmt die Ladereihenfolge
+  der klassischen Skripte. Sie teilen den globalen Zustand. Ein Aufruf auf Dateiebene darf nur auf
+  bereits geladene Definitionen zugreifen. `js/app.js` lädt zuletzt und startet die Oberfläche.
+  Farben, Marken und Klappen nach `docs/oberflaeche.md`.
 - `tests/test_all.py`: alle Tests, mit `tests/ui_selbsttest.html` (Oberfläche bei 390 px in Chromium); Antworten der Quellen sind erfundene Nachbauten im echten
   Aufbau, keine gespeicherten Seiten
 

@@ -8,7 +8,7 @@ Die VR-Preisspalte „PC“ zeigt Steam oder das günstigere Angebot von Händle
 Breite Raster halten ihre Spaltenköpfe unter der Kopfleiste, Tabellen mit eigenem Scrollkasten
 halten den Kopf am oberen Rand ihres Kastens.
 
-Verbindliche Regeln für `app/static/` (`index.html`, `style.css`, `js/app.js`), übernommen aus
+Verbindliche Regeln für `app/static/` (`index.html`, `style.css`, `js/*.js`), übernommen aus
 dem eShopKompass. Wer Farben, Marken oder Bezeichnungen ändert, passt diese Datei und die
 README im selben Commit an.
 
