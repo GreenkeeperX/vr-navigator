@@ -13,7 +13,20 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.10.30"
+VERSION = "0.10.31"
+
+# Nur redaktionelle Hinweise zur Bedienung. Keine Laufzeitdaten übernehmen.
+NEUIGKEITEN = [
+    ("0.10.31", "14.12.2026", [
+        "Ein Klick auf die Versionsnummer in der Kopfzeile öffnet „Was ist neu?“.",
+        "Nach einem Update weist die Startseite auf die neue Version hin. Mit „Gelesen“ blendest du den Hinweis in diesem Browser aus.",
+    ]),
+    ("0.10.29", "13.12.2026", [
+        "Unter Sammlung → Alle kannst du Plattformen kombinieren, die Spielerzahl bis zehn filtern und ein Zufallsspiel aus den Treffern ziehen.",
+        "Übereinstimmende PC-Spiele aus mehreren Launchern stehen in einer Zeile. Die Spieldetails führen zu den verfügbaren Launchern.",
+        "In „Jetzt“ und auf der Wunschliste zählt für den Vergleich mit Meta das günstigste verfügbare PC-Angebot einschließlich Keyshops.",
+    ]),
+]
 
 # Das Tool gibt sich immer als es selbst zu erkennen. Antwortet eine Quelle mit
 # einer Sperre (403, 429) oder einer Prüfseite, hört es auf, statt sich zu tarnen.

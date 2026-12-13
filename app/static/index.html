@@ -13,16 +13,28 @@
   <div class="stick" id="stick">
   <header class="top">
     <h1><a class="home" href="/"><span class="brand">VR</span>-Navigator</a></h1>
-    <div class="meta" id="meta"></div>
+    <div class="meta"><span id="meta"></span><span id="versionInfo" hidden> · <button class="link" id="versionBtn" type="button" title="Was ist neu?" aria-haspopup="dialog"></button></span></div>
     <div class="thm"><button id="thmBtn" data-act="thm" aria-haspopup="true" aria-expanded="false"></button><div class="thm-m" id="thmMenu" role="menu" hidden></div></div>
     <button class="primary" id="syncBtn" data-act="sync" title="Abgleich jetzt starten: Konten, Zuordnung, Preise">Aktualisieren</button>
   </header>
   <nav id="nav"></nav>
   </div>
+  <aside class="version-note" id="versionNote" hidden>
+    <strong id="versionNotice"></strong>
+    <button class="link" id="versionDetails" type="button" aria-haspopup="dialog">Was ist neu?</button>
+    <button id="versionSeen" type="button">Gelesen</button>
+  </aside>
   <main id="main"><p class="hint">Lädt …</p></main>
 </div>
 <dialog id="edit"></dialog>
 <dialog id="verlauf" class="vl" aria-label="Preisverlauf"></dialog>
+<dialog id="versionDialog" aria-labelledby="versionTitle">
+  <header class="version-head">
+    <h2 id="versionTitle">Was ist neu?</h2>
+    <form method="dialog"><button type="submit" autofocus>Schließen</button></form>
+  </header>
+  <div id="versionEntries" aria-live="polite"></div>
+</dialog>
 <script src="js/basis.js"></script>
 <script src="js/wunschliste.js"></script>
 <script src="js/sammlung-filter.js"></script>

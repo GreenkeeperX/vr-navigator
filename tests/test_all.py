@@ -1643,6 +1643,14 @@ class TestServer(unittest.TestCase):
         finally:
             server._state_core = real
 
+    def test_versionshinweise(self):
+        status, body = self.call("/api/neuigkeiten")
+        self.assertEqual(status, 200)
+        notes = json.loads(body)
+        self.assertEqual(notes, json.loads(json.dumps(sources.NEUIGKEITEN)))
+        self.assertEqual(notes[0][0], sources.VERSION)
+        self.assertEqual(notes[0][0], json.loads(self.call("/api/state")[1])["version"])
+
     def call(self, path, body=None, ctype="application/json", host=None):
         data = None if body is None else json.dumps(body).encode()
         req = urllib.request.Request(self.base + path, data=data, method="POST" if body is not None else "GET")

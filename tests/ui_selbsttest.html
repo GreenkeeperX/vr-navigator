@@ -17,6 +17,31 @@ f.addEventListener("load", () => {
   const wait = () => { if(ready()) run(); else if(n++ < 100) setTimeout(wait, 100); else { res.errors.push("Zustand nicht geladen"); done(); } };
   const run = async () => {
     try{
+      const byId = id => w.document.getElementById(id);
+      const version = w.eval("S.version"), note = byId("versionNote"), dialog = byId("versionDialog");
+      if(!note.hidden || w.localStorage.getItem("vn.version") !== version) throw new Error("Erstbesuch zeigt einen Update-Hinweis");
+      w.localStorage.setItem("vn.version", "0.0.0");
+      w.eval("renderHead()");
+      if(note.hidden || !byId("versionNotice").textContent.includes(version)) throw new Error("Update-Hinweis fehlt");
+      byId("versionDetails").click();
+      for(let i = 0; i < 50 && !dialog.querySelector("li"); i++) await new Promise(r => setTimeout(r, 100));
+      if(!dialog.open || !dialog.querySelector("h3")?.textContent.includes(version)) throw new Error("Versionshinweise fehlen");
+      for(const width of [390, 1280]){
+        f.style.width = width + "px";
+        const bounds = dialog.getBoundingClientRect();
+        if(bounds.left < 0 || bounds.right > w.document.documentElement.clientWidth || dialog.scrollWidth > dialog.clientWidth){
+          throw new Error(`Versionsdialog passt nicht bei ${width} px`);
+        }
+      }
+      f.style.width = "390px";
+      dialog.querySelector("form button").click();
+      if(dialog.open) throw new Error("Versionsdialog bleibt offen");
+      byId("versionSeen").click();
+      w.eval("renderHead()");
+      if(!note.hidden || w.localStorage.getItem("vn.version") !== version) throw new Error("Update-Hinweis bleibt sichtbar");
+      byId("versionBtn").click();
+      if(!dialog.open) throw new Error("Versionsnummer öffnet den Dialog nicht");
+      dialog.close();
       const views = w.eval("TABS.map(x => x[0])").map(t => [t, `V.q = ''; V.wsub = 'vr'; V.tab = '${t}'`])
         .concat([["wish:suche", "V.tab = 'wish'; V.q = 'sky'"], ["wish:zu", "V.q = ''; V.folds['w-open'] = true"],
                  ["wish:wertung", "V.folds['w-open'] = false; V.sort = 'rating'; V.lf.cb = true"],

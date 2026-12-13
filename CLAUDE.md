@@ -38,7 +38,7 @@ Bei Änderungen mit dem passenden Einstieg beginnen. Symbole wie `vrBestOffer`, 
 
 | Bereich | Einstieg unter `app/static/js/` | Gezielte Tests in `tests.test_all` |
 |---|---|---|
-| Rahmen, Zustand, API, Theme | `basis.js` | `TestUi`, `TestServer` |
+| Rahmen, Zustand, API, Theme, Versionshinweise | `basis.js`; Texte in `app/sources.py` | `TestUi`, `TestServer` |
 | Wunschliste, Preiszellen und Meta-PC-Vergleich | `wunschliste.js` | `TestLibrary`, `TestPrices` |
 | Jetzt und Preisverlauf | `jetzt.js`; Preiszellen in `wunschliste.js` | `TestLibrary`, `TestUi` |
 | Sammlung, Plattformen, Genres, LAN und Zufall | `sammlung.js` für die Ansicht, `sammlung-filter.js` für Auswahl und Filter | `TestCollection`, `TestUi` |
@@ -49,6 +49,9 @@ Bei Änderungen mit dem passenden Einstieg beginnen. Symbole wie `vrBestOffer`, 
 
 Gezielt starten, etwa mit `python3 -m unittest tests.test_all.TestCollection`. Bei Änderungen an
 der Ladereihenfolge oder an gemeinsamen Bedienelementen und für Versionen läuft die ganze Suite mit Chromium.
+
+Bei einer neuen Version die jüngste Notiz in `sources.NEUIGKEITEN` und `sources.VERSION` gemeinsam
+pflegen. In die Versionsnotiz kommen nur veröffentlichungsfähige Änderungen aus Nutzersicht.
 
 ## Aufbau
 
