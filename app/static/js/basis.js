@@ -184,14 +184,26 @@ function renderVersion(){
 }
 let VER_CUR = null, VER_CUR_LOAD = false;
 
+// Ist Version a neuer als b? Zahlen je Stelle, nicht als Text („0.11.10“ nach „0.11.9“); ohne b nie
+function verNewer(a, b){
+  if(!b) return false;
+  const x = String(a).split(".").map(Number), y = String(b).split(".").map(Number);
+  for(let i = 0; i < Math.max(x.length, y.length); i++){
+    if((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0);
+  }
+  return false;
+}
 async function showVersions(){
   const d = $("versionDialog"), entries = $("versionEntries");
   entries.textContent = "Versionshinweise werden geladen …";
   d.showModal();
+  // 0.11.8: Versionen nach der zuletzt mit „Verstanden“ quittierten sind „neu für dich“ (je Browser)
+  let seen = null;
+  try{ seen = localStorage.getItem(VERSION_SEEN); }catch(e){}
   try{
     const all = await api("/api/neuigkeiten");
     entries.innerHTML = all.map(([v, date, notes]) =>
-      `<h3>Version ${esc(v)} <span class="hint">${esc(date)}</span></h3>` +
+      `<h3${verNewer(v, seen) ? ' class="neu"' : ""}>Version ${esc(v)} <span class="hint">${esc(date)}</span>${verNewer(v, seen) ? ' <span class="b neu-dich">neu für dich</span>' : ""}</h3>` +
       `<ul>${notes.map(note => `<li>${esc(note)}</li>`).join("")}</ul>`).join("");
   }catch(e){ entries.textContent = "Die Versionshinweise konnten nicht geladen werden."; }
 }

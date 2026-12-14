@@ -225,8 +225,10 @@ wöchentlich und nur für Spiele mit Profil im UEVR Hub.
 
 Versionsanzeige wie im Pokédex und ganze Versionsgeschichte im Dialog (Entscheidung 15.12.2026): 0.11.6.
 
-VR-Platzbedarf aus PCGamingWiki und den Steam-Details (Spielfläche, Mindestfläche, Filter): 0.11.7. Offen: die Spielmodi
-der Meta-Titel aus VRDB, sobald eine echte Seite als Probe vorliegt (Aufbau des Feldes unbekannt, hier nicht abrufbar).
+VR-Platzbedarf aus PCGamingWiki und den Steam-Details (Spielfläche, Mindestfläche, Filter): 0.11.7. Meta-Titel ohne
+Steam-Angabe über das Feld „komfort“ der Recherche, „neu für dich“ im Versionsdialog, `mods.mod_url` entfernt: 0.11.8.
+Später möglich: die Spielmodi direkt aus VRDB, sobald eine echte Seite als Probe vorliegt (Aufbau des Feldes unbekannt,
+aus der Entwicklungsumgebung nicht abrufbar).
 
 ## Von den Geschwistern
 

@@ -2,6 +2,21 @@
 
 Neueste Version zuerst. Bis 0.10.28 standen diese Einträge oben in der README; sie sind hier unverändert gesammelt.
 
+## 0.11.8
+
+„Was ist neu?“: Versionen, die nach der in diesem Browser zuletzt mit „Verstanden“ quittierten erschienen sind, tragen die
+Marke „neu für dich“ (Vergleich je Stelle der Nummer, `verNewer`). Wer noch nie quittiert hat, sieht keine Marke.
+
+Spielfläche für Meta-Titel ohne VRDB: VRDB nennt die Spielmodi des Meta Store, ist aber von der Entwicklungsumgebung aus
+nicht erreichbar, und ohne echte Seite als Vorlage liest das Tool kein Feld auf Verdacht. Stattdessen nutzt es das Feld
+„komfort“ der Meinungen-Recherche, die ihre Quellen nennt (meist eben die Spielmodi laut VRDB oder Store): Nennt Steam für
+den Titel keine Arten, liest `platz.from_text` daraus „im Sitzen“, „im Stehen“, „Roomscale“, „nur Roomscale“ und eine
+Mindestfläche; Verneinungen wie „kein Roomscale nötig“ zählen nicht (gilt jetzt auch für die Steam-Zeile). Angezeigt
+violett mit „laut Recherche“ im Tooltip. Der Auftrag für die Recherche fragt die Spielfläche laut Store und die
+Mindestfläche jetzt ausdrücklich ab.
+
+Aufgeräumt: `mods.mod_url` ohne Aufruf entfernt (siehe [entfernt.md](entfernt.md)).
+
 ## 0.11.7
 
 VR-Platzbedarf, nur aus dokumentierten Angaben (`app/platz.py`). PCGamingWiki führt in der Vorlage „VR support“ je Art

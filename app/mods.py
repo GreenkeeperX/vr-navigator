@@ -139,8 +139,4 @@ def mods(text):
     return {"top": pick(m.get("top")), "vr": vr}
 
 
-def mod_url(dom, mid):
-    return f"https://www.nexusmods.com/{dom}/mods/{int(mid)}"
-
-
 GQL = NEXUS_GQL

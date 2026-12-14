@@ -61,6 +61,7 @@ button.ver.frisch{color:var(--brand);border-color:var(--brand);font-weight:600}
 .version-head .x{width:32px;height:32px;padding:0;border-radius:50%;font-size:15px}
 #versionEntries{overflow:auto;padding:4px 20px 16px}
 #versionDialog h3{margin:14px 0 4px;font-size:15px}
+#versionDialog .neu-dich{background:transparent;border:1px solid var(--brand);color:var(--brand);vertical-align:1px}   /* 0.11.8 */
 #versionEntries ul{margin:0 0 10px;padding-inline-start:22px}
 button,select,input,textarea{font:inherit;color:inherit}
 button{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 12px;cursor:pointer}

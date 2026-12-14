@@ -57,7 +57,7 @@ kennt (Meta-ID, Steam-App-ID oder Name). Gespeichert wird nur im Datenordner, ni
 | `aktueller`, `aktueller_grund` | ab 0.10.17: `quest`, `pc` (Steam) oder `gleich`: welche Fassung den neueren Inhalt und Patchstand hat, auch ob die PC-Fassung im Meta Store der bei Steam nachläuft; zählt halb in „wo kaufen“ |
 | `deutsch`, `deutsch_grund` | ab 0.10.17: `true` oder `false`, ob es deutsche Texte oder Sprache gibt, mit Beleg |
 | `umfang` | ab 0.10.17: Spielzeit und Inhalt (Kampagne, Level, Modi) |
-| `komfort` | Bewegung, Sitzen oder Stehen, Spieldauer |
+| `komfort` | Bewegung, Spieldauer und Spielfläche (im Sitzen, im Stehen, Roomscale laut Store, Mindestfläche); ab 0.11.8 liest das Tool daraus die Spielfläche, wenn Steam nichts nennt |
 | `warnungen` | Bugs, Abbruch der Entwicklung, Bezahlinhalte |
 | `zweitkauf`, `zweitkauf_grund` | ab 0.10.25, nur bei Titeln mit „gekauft“: `true` oder `false`, ob sich die Fassung im anderen Laden zusätzlich lohnt, mit Grund |
 | `quellen` | Links (nur http/https) mit Titel und Datum |

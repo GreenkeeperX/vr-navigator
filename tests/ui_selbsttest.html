@@ -30,6 +30,9 @@ f.addEventListener("load", () => {
       for(let i = 0; i < 50 && !dialog.querySelector("li"); i++) await new Promise(r => setTimeout(r, 100));
       if(!dialog.open || !dialog.querySelector("h3")?.textContent.includes(version)) throw new Error("Versionshinweise fehlen");
       if(!dialog.querySelector("h3:last-of-type")?.textContent.includes("0.1.0")) throw new Error("Versionsgeschichte unvollständig");
+      // „neu für dich“: alles nach der quittierten Version 0.0.0, also jede; nach „Verstanden“ keine
+      if(dialog.querySelectorAll(".neu-dich").length !== dialog.querySelectorAll("h3").length) throw new Error("„neu für dich“ fehlt");
+      if(!w.eval("verNewer('0.11.10', '0.11.9') && !verNewer('0.11.9', '0.11.10') && !verNewer('1.0.0', null)")) throw new Error("Versionsvergleich falsch");
       for(const width of [390, 1280]){
         f.style.width = width + "px";
         const bounds = dialog.getBoundingClientRect();
@@ -46,6 +49,8 @@ f.addEventListener("load", () => {
       if(byId("versionBtn").classList.contains("frisch")) throw new Error("Versionspille bleibt hervorgehoben");
       byId("versionBtn").click();
       if(!dialog.open) throw new Error("Versionsnummer öffnet den Dialog nicht");
+      for(let i = 0; i < 50 && !dialog.querySelector("li"); i++) await new Promise(r => setTimeout(r, 100));
+      if(dialog.querySelector(".neu-dich")) throw new Error("„neu für dich“ bleibt nach „Verstanden“");
       dialog.dispatchEvent(new w.MouseEvent("click", {bubbles: true}));
       if(dialog.open) throw new Error("Klick neben den Versionsdialog schließt ihn nicht");
       const views = w.eval("TABS.map(x => x[0])").map(t => [t, `V.q = ''; V.wsub = 'vr'; V.tab = '${t}'`])

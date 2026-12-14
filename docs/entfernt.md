@@ -17,5 +17,12 @@ Definition) und `git log -S` (eingeführt in 0.8.17 bzw. 0.10.16, nie aufgerufen
 tests.test_all`) laufen danach unverändert durch. Keine Auswirkung auf Daten, Einstellungen oder Schnittstellen:
 Keine der Funktionen schrieb etwas oder stand in einer Antwort des Servers.
 
-Ebenfalls ohne Aufruf, aber noch nicht entfernt (nicht Teil des Befunds, erst nach Rückfrage): `mods.mod_url`. Die
-Oberfläche baut diese Links selbst.
+## 0.11.8: `mods.mod_url` (nach Rückfrage, Entscheidung 15.12.2026)
+
+| Was | Seit | Wo verwendet | Warum nicht mehr nötig | Ersatz |
+|---|---|---|---|---|
+| `mods.mod_url(dom, mid)` (Link zu einem Mod bei Nexus Mods) | 0.8.1 | nur in einem Test, der die Funktion selbst prüfte; kein Aufruf in `app/` oder `app/static/` | Die Oberfläche baut die Links zu einzelnen Mods selbst (`spielanzeige.js`, `nxLink`, mit `encodeURIComponent` und `Number`) | `nxLink` |
+
+Geprüft mit `grep -rn mod_url` über `app/`, `app/static/`, `tests/`, `docs/`, README und ROADMAP (nur Definition, die
+Testzeile und dieser Hinweis) und `git log -S "def mod_url"`. Die Testzeile prüfte nur die entfernte Funktion und fällt mit
+ihr weg. Keine Auswirkung auf Daten, Einstellungen oder Schnittstellen.

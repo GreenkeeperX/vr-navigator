@@ -13,10 +13,15 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.11.7"
+VERSION = "0.11.8"
 
 # Nur redaktionelle Hinweise zur Bedienung. Keine Laufzeitdaten übernehmen.
 NEUIGKEITEN = [
+    ("0.11.8", "15.12.2026", [
+        "„Was ist neu?“ markiert alle Versionen, die seit deinem letzten „Verstanden“ dazugekommen sind, mit „neu für dich“.",
+        "Meta-Titel ohne Steam-Angabe zeigen die Spielfläche aus der Recherche (Feld Komfort), violett gekennzeichnet.",
+        "Der Auftrag für die Recherche fragt die Spielfläche laut Store und die Mindestfläche ausdrücklich ab.",
+    ]),
     ("0.11.7", "15.12.2026", [
         "VR-Platzbedarf: Die Einzelheiten nennen die Spielfläche (im Sitzen, im Stehen, Roomscale) und eine Mindestfläche, wo PCGamingWiki oder Steam sie angeben.",
         "Neuer Filter „Spielfläche“ in der Sammlung, etwa für Spiele, die im Sitzen gehen oder ohne Roomscale auskommen.",
