@@ -161,7 +161,7 @@ def info(t):
         if top > (inf.get("players") or 0) or not inf.get("players"):
             inf["players"], inf["pl_src"] = top, ", ".join(sorted({x for v in plm.values() if v[0] == top for x in v[1].split(", ")}))
     # 0.11.7: Spielfläche laut Steam-Details der Steam-Fassung
-    pa = platz.merge(None, ok("sdet").get("pa"))
+    pa = platz.merge(None, ok("sdet").get("pa"), platz.from_text(op.get("komfort")))      # 0.11.8: sonst die Recherche
     if pa:
         inf["pa"] = pa
     return {f: inf[f] for f in INFO if f in inf}

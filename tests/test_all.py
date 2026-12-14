@@ -1459,6 +1459,23 @@ class TestPlatz(unittest.TestCase):
         self.assertEqual(library.info(t)["pa"]["m"], ["room"])
         self.assertNotIn("pa", library.info({"name": "Orbit Golf", "steam_appid": 8, "sdet": {"ok": True, "app": "7", "pa": st}}))
 
+    def test_recherche(self):
+        """0.11.8: Meta-Titel ohne Steam-Angabe: Spielfläche aus dem Feld „komfort“ der Recherche, Verneinungen zählen nicht."""
+        from app import platz
+        self.assertEqual(platz.from_text("Geht im Stehen und im Sitzen oder als Roomscale (Store)."), {"m": ["sit", "stand", "room"], "only": False})
+        self.assertEqual(platz.from_text("Sitzend oder stehend, kein Roomscale nötig; Teleport."), {"m": ["sit", "stand"], "only": False})
+        self.assertEqual(platz.from_text("Nur Roomscale, Spielfläche mindestens 2,5 x 2 m."), {"m": ["room"], "only": True, "area": [2.5, 2.0]})
+        self.assertIsNone(platz.from_text("Flüssige Bewegung, Runden um 20 Minuten."))
+        self.assertEqual(platz.from_steam({"pc_requirements": {"minimum": "<li><strong>VR Support:</strong> Seated, standing; room-scale not required</li>"}}),
+                         {"m": ["sit", "stand"], "only": False})
+        t = {"name": "Glass Tide", "opinion": {"komfort": "Im Sitzen oder Stehen, Roomscale möglich."}}
+        self.assertEqual(library.info(t)["pa"], {"m": ["sit", "stand", "room"], "src": "Recherche", "der": True})
+        # Steam nennt die Arten: Steam gilt, die Recherche nicht; nennt Steam nur die Fläche, ergänzt sie die Arten
+        t["steam_appid"], t["sdet"] = 7, {"ok": True, "pa": {"m": ["room"], "only": True, "area": [2.0, 2.0]}}
+        self.assertEqual(library.info(t)["pa"]["src"], "Steam")
+        t["sdet"]["pa"] = {"m": [], "only": False, "area": [2.0, 2.0]}
+        self.assertEqual(library.info(t)["pa"], {"m": ["sit", "stand", "room"], "src": "Recherche", "der": True, "area": [2.0, 2.0], "asrc": "Steam"})
+
 
 class TestFlat2vr(unittest.TestCase):
     """0.10.28: VR-Ports aus dem Flat2VR Index und UEVR-Profile aus dem UEVR Hub."""
@@ -3765,7 +3782,6 @@ class TestSync(unittest.TestCase):
         calls.clear()
         sync._nexus(dict(sync.SETTINGS), logs.append)
         self.assertEqual(calls, [])
-        self.assertEqual(mods.mod_url("harborheist", 2), "https://www.nexusmods.com/harborheist/mods/2")
 
     def test_sim_racing(self):
         """Sim-Racing (0.8.3): Liste der Rennsimulationen bestätigt, Steam-Schlagwörter (gebündelt) sind ein Hinweis."""

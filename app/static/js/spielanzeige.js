@@ -167,7 +167,7 @@ function paText(p){
   return [modes, p.area && `<span class="gxc">${paArea(p)}</span>`].filter(Boolean).join(" · ");
 }
 const paTip = p => !p ? "" : [p.m?.length && `Arten laut ${p.src}${p.der ? " (aus dem Text der Anforderungen gelesen)" : ""}`,
-  p.area && `Mindestfläche laut ${p.asrc || "Steam"}, aus dem Text des Spiels gelesen`, p.doubt && `Widerspruch: ${p.doubt}`].filter(Boolean).join("; ");
+  p.area && `Mindestfläche laut ${p.asrc || "Steam"}, aus dem Text gelesen`, p.doubt && `Widerspruch: ${p.doubt}`].filter(Boolean).join("; ");
 // Filter „Spielfläche“: geht im Sitzen, geht ohne Roomscale (Sitzen oder Stehen), Roomscale möglich
 const PA_FILTER = [["", "egal"], ["sit", "im Sitzen"], ["stand", "ohne Roomscale"], ["room", "Roomscale"]];
 const paOk = (g, k) => { const m = g.pa?.m || []; return k === "stand" ? !g.pa?.only && (m.includes("sit") || m.includes("stand")) : m.includes(k); };

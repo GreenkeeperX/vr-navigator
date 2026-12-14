@@ -797,7 +797,7 @@ OPINION_FIELDS = (
     "crossbuy: true oder false, nur mit Beleg (Store-Seite, Test); crossbuy_grund: der Beleg",
     "crossplay: true oder false; crossplay_grund: warum",
     "spieler_online, spieler_lokal: höchste Zahl der Spieler in einer Partie online bzw. an einem Gerät oder im selben Raum, als Zahl (leer, wenn es die Art nicht gibt oder keine Quelle es nennt)",
-    "komfort: Bewegung, Sitzen oder Stehen, Spieldauer",
+    "komfort: Bewegung, Spieldauer und die Spielfläche: im Sitzen, im Stehen oder Roomscale laut Store (Meta Store „Unterstützte Spielmodi“, Steam „Spielbereich“), mit Mindestfläche in Metern, wenn genannt",
     "deutsch: true oder false, ob es deutsche Texte oder Sprache gibt (Quest-Fassung zuerst); deutsch_grund: Beleg",
     "umfang: Spielzeit und Inhalt (Kampagne, Level, Modi), damit sich der Preis einordnen lässt",
     "warnungen: Bugs, Abbruch der Entwicklung, Bezahlinhalte (sonst leer)",
