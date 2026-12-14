@@ -123,6 +123,13 @@ function gMaxPl0(g){
   if(g.pl_src === "Recherche") return `<span class="gxc" title="${esc(from + (kinds ? `\n${kinds}` : ""))}">${g.players}</span>`;
   return `<span class="${g.pl_src && !g.pl_src.includes("IGDB") && !g.pl_src.includes("PCGamingWiki") && g.ig && !g.pl_tdb && !g.pl_deku && !g.pl_wd ? "gxc" : ""}" title="${esc(from + (g.pl_deku && g.pl_src !== "IGDB" ? "; DekuDeals nennt dieselbe Zahl" : "") + (g.pl_wd && g.pl_src !== "IGDB" ? "; Wikidata nennt dieselbe Zahl" : "") + (kinds ? `\n${kinds}` : ""))}">${g.players}</span>`;
 }
+function gLan(g, d){
+  return lanVersions(g, d).sort((a, b) => lanSize(b) - lanSize(a)).map(v => {
+    const n = lanSize(v), label = g.system === "PC" ? lanLauncher(v) || "Launcher unbekannt" : g.system;
+    const tip = n ? PL_SRC(v.plm.lan[1]) : "LAN möglich, Höchstzahl unbekannt";
+    return `<span title="${esc(tip)}">${esc(label)} <b>${n || "2+"}</b></span>`;
+  }).join(" · ");
+}
 /* Spieler je Art, ab 0.9.7 die Zahl fett vorn: „8 online · 4 lokal · 2+ LAN“, Koop in einer eigenen Zeile darunter
    („4 online · 2 lokal“); ohne Zahl „2+“. html: mit Marken (violett, was nur eine Quelle nennt; Quelle im Tooltip),
    sonst Text für Tooltips */
@@ -147,11 +154,13 @@ function plKinds(g, html){
   if(html) return {main: main.join(" · ") || (coop.length ? `<b>${g.players || "2+"}</b>` : ""), coop: coop.join(" · ")};
   return [main.length && main.join(", "), coop.length && `Koop: ${coop.join(", ")}`].filter(Boolean).join("\n");
 }
-// Zeilen „Spieler“ und „Koop“ der Einzelheiten; Einzelspieler bekommen keine (0.9.7)
-function plRows(g, row){
+// Zeilen „Spieler“ und „Koop“ der Einzelheiten; bei abweichenden Angaben mit Launcher
+function plRows(g, row, store = ""){
   const k = plKinds(g, true);
-  return row("Spieler", k.main, "Je Art die höchste Zahl (IGDB, PCGamingWiki); „2+“: Zahl unbekannt; violett: nur eine Quelle") +
-    row("Koop", k.coop, "Gemeinsam gegen das Spiel, je Art die höchste Zahl") +
+  const launcher = store ? ` · ${esc(store)}` : "";
+  const players = k.main || (store ? gMaxPl(g) : "");
+  return row("Spieler" + launcher, players, "Je Art die höchste Zahl (IGDB, PCGamingWiki); „2+“: Zahl unbekannt; violett: nur eine Quelle") +
+    row("Koop" + launcher, k.coop, "Gemeinsam gegen das Spiel, je Art die höchste Zahl") +
     row(g.xp ? xpLabel(g.xp) : "Crossplay", xpText(g.xp), g.xp ? (g.xp.on ? xpTip(g.xp) : `Laut ${g.xp.src} kein Crossplay`) : "");
 }
 function vrScoreCell(g){
@@ -371,9 +380,18 @@ function kDetail(g, side, gc = 2){
     `laut eShopKompass${C.eshop_at ? `, gelesen ${day(C.eshop_at)}` : ""}`].filter(Boolean).join(" · ");
   return `<div class="gd" style="--gc:${gc}"><div class="gdf">${facts}</div>${side}<p class="hint gds">${small}</p></div>`;
 }
-// Nur Switch-Spiele mit der Zeile aus dem eShopKompass: dessen Spalten (0.7.5)
-const colsFor = (d, rows) => rows.length && rows.every(kOn) ? K_COLS : COLS.filter(c => (c.both || (d.sys === "VR") === !!c.vr) && (!c.only || c.only(d)) && rows.some(g => c.cell(g)))
-  .map(c => c.k === "store" && d.sys !== "PC" && rows.every(g => g.system !== "PC") ? Object.assign({}, c, {l: "System"}) : c);   // 0.8.23
+function colsFor(d, rows){
+  const lan = d.mp.includes("lan");
+  // Nur Switch-Spiele mit der Zeile aus dem eShopKompass: dessen Spalten (0.7.5)
+  const cols = rows.length && rows.every(kOn) ? K_COLS : COLS.filter(c => (c.both || (d.sys === "VR") === !!c.vr)
+    && (!c.only || c.only(d)) && (lan && c.k === "pl" || rows.some(g => c.cell(g))));
+  return cols.map(c => {
+    if(lan && (c.k === "pl" || c.k === "kmax")) return {...c, l: "LAN-Spieler", w: "124px", cls: "r lan-cell",
+      tip: "LAN-Spielerzahl der passenden Fassungen. 2+: LAN möglich, Höchstzahl unbekannt.",
+      cell: g => gLan(g, d), sort: g => Math.max(0, ...lanVersions(g, d).map(lanSize)) || null};
+    return c.k === "store" && d.sys !== "PC" && rows.every(g => g.system !== "PC") ? {...c, l: "System"} : c;
+  });
+}
 /* Marken hinter dem Namen, knapp: Mein Stand, VR, Geheimtipp, Retro (DE fehlt, Homebrew, Hack, nicht mehr
    in der Liste), bei VR-Titeln Wunsch, Bundle und was zu prüfen ist */
 const GEM_MIN = 0.4;
@@ -524,7 +542,9 @@ function gDetail(g, gc = 2, shownCols = new Set()){
   const tdbRows = row("Deutscher Titel", g.dtitle ? esc(g.dtitle) : "", g.dtitle_src === "Wikidata" ? "Laut Wikidata" : "Laut GameTDB") +
     row(g.age?.[0] || "USK", g.age ? `<span class="${g.age[0] === "USK" && ["16", "18"].includes(g.age[1]) ? "usk" + g.age[1] : ""}">${esc(g.age[1])}</span>` : "", g.age_src === "DekuDeals" || g.age_src === "Wikidata" ? `Laut ${g.age_src}` : "Laut GameTDB, für die gefundene Fassung") +
     row("Online", g.tdb_online ? `bis ${g.tdb_online} Spieler` : "", "Nintendo Wi-Fi Connection laut GameTDB; die Dienste sind abgeschaltet");
-  const facts = row("Wertung", score) + plRows(g, row) + row("Spielzeit", hltb, `HowLongToBeat, über DekuDeals${g.ihours ? `; IGDB: ${hrs(g.ihours)}` : ""}`) + row("Erschienen", esc(date), who) + tdbRows +
+  const alternatives = (g.launcher_players || []).filter(other => other.different);
+  const players = plRows(g, row, alternatives.length ? g.store : "") + alternatives.map(other => plRows(other, row, other.store)).join("");
+  const facts = row("Wertung", score) + players + row("Spielzeit", hltb, `HowLongToBeat, über DekuDeals${g.ihours ? `; IGDB: ${hrs(g.ihours)}` : ""}`) + row("Erschienen", esc(date), who) + tdbRows +
     row("VR per Mod", vrModHtml(g)) + row("Sim-Racing", wheelHtml(g)) + row("Mods", nexusHtml(g), "Nexus Mods") +
     row("Gesucht", g.de?.st !== "missing" ? "" : g.de.ign ? `<span class="hint">${esc(g.de.alt)}, ignoriert</span> <button class="link" data-act="deign" data-k="${esc(g.key)}" data-v="" title="„DE fehlt“ wieder an diesem Spiel und unter Zu erledigen zeigen">wieder melden</button>` : esc(g.de.alt), "Die Fassung mit Deutsch laut No-Intro, Redump oder Retool") + row("Dateien", esc(files), "Regionen, Fassungen oder Discs desselben Spiels") + ownRows;
   // 0.10.3 (Entscheidung 02.11.2026): in der Zeile nur „n Quellen“, welche und wie im Tooltip

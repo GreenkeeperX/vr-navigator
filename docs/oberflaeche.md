@@ -3,7 +3,11 @@
 Seit 0.10.29 lässt sich die Sammlung unter „Alle“ nach mehreren Plattformen gleichzeitig filtern.
 Switch und Switch 2 sind einzeln wählbar. Die Zeile eines zusammengefassten PC-Spiels nennt alle
 Launcher, verfügbare Spielseiten und beschriftete Ladensuchen stehen in den Einzelheiten. Der
-Zufallsvorschlag übernimmt die aktuellen Filter. Mit LAN zählt die Zahl der LAN-Spieler.
+Zufallsvorschlag übernimmt die aktuellen Filter. Mit aktivem LAN-Filter prüft der VR-Navigator
+die Fassungen einzeln. LAN-Kapazität, Launcher und gewählte Mehrspielerarten müssen in derselben
+Fassung passen. Die Spalte „LAN-Spieler“ nennt jede passende Fassung mit Zahl. Im Tooltip steht die Quelle.
+„2+“ steht für bestätigtes LAN mit unbekannter Kapazität. Abweichende Spielerangaben stehen auch
+in den Einzelheiten beim jeweiligen Launcher.
 Die VR-Preisspalte „PC“ zeigt Steam oder das günstigere Angebot von Händler oder Keyshop.
 Breite Raster halten ihre Spaltenköpfe unter der Kopfleiste, Tabellen mit eigenem Scrollkasten
 halten den Kopf am oberen Rand ihres Kastens.

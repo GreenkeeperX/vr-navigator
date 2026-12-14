@@ -447,6 +447,11 @@ def launcher_links(g, direct):
 
 def group_pc(rows):
     """Eine Zeile je PC-Spiel mit mehreren eindeutig verschiedenen Launchern."""
+    def player_modes(r):
+        counts = {mode: value[0] for mode, value in (r.get("plm") or {}).items()}
+        modes = (set(r.get("mp") or []), r.get("players") or 0, counts)
+        return (*modes, not any(modes) and bool(r.get("solo_src")))
+
     groups = {}
     for r in rows:
         if r["system"] == "PC" and r["store"] and not r["guess"] and not r.get("retro"):
@@ -462,6 +467,15 @@ def group_pc(rows):
         main["aliases"] = [r["key"] for r in others]
         main["stores"] = list(dict.fromkeys(s for r in group for s in r.get("stores") or [r["store"]]))
         main["launcher_links"] = list({l["url"]: l for r in group for l in r.get("launcher_links", ())}.values())
+        main_modes = player_modes(main)
+        launcher_players = []
+        for r in others:
+            modes = player_modes(r)
+            if any(modes):
+                fields = ("store", "stores", "mp", "mpc", "players", "plm", "pl_src", "solo_src", "src", "ig")
+                launcher_players.append(dict({k: r[k] for k in fields if r.get(k)}, different=modes != main_modes))
+        if launcher_players:
+            main["launcher_players"] = launcher_players
     return [r for r in rows if r["key"] not in hidden]
 
 

@@ -620,6 +620,28 @@ class TestCollection(unittest.TestCase):
         self.assertFalse(row["guess"])
         self.assertEqual(row["launcher_links"][0]["label"], "Steam")
 
+    def test_group_pc_retains_different_launcher_player_modes(self):
+        games = collection.parse("Name,Spiel-ID,Quelle,Features\n"
+                                 "Moss Lantern,3700101,Steam,\n"
+                                 "Moss Lantern,340001,GOG,Single Player\n")
+        steam, gog = games["steam:3700101"], games["gog:340001"]
+        steam["steam"] = {"ok": True, "name": "Moss Lantern"}
+        row, = collection.view({"games": games})["games"]
+        other, = row["launcher_players"]
+        self.assertEqual((row["store"], other["store"], other["solo_src"]), ("Steam", "GOG", "Playnite"))
+        self.assertNotIn("solo_src", row)
+        steam["steam"]["solo"] = True
+        row, = collection.view({"games": games})["games"]
+        other, = row["launcher_players"]
+        self.assertFalse(other["different"])
+        gog["igdb"] = {"id": 51, "on": 8, "lan": True}
+        row, = collection.view({"games": games})["games"]
+        other, = row["launcher_players"]
+        self.assertEqual((row["solo_src"], row["mp"], other["players"], other["plm"]["online"]),
+                         ("Steam", [], 8, [8, "IGDB"]))
+        self.assertIn("lan", other["mp"])
+        self.assertTrue(other["different"])
+
     def test_playnite_solo_feature_is_a_fallback(self):
         games = collection.parse("Name,Spiel-ID,Quelle,Features,Tags\n"
                                  "Moss Lantern,340001,GOG,Single Player,\n"
@@ -4494,7 +4516,7 @@ class TestUi(unittest.TestCase):
         self.assertNotIn("#a3247a", css)
         self.assertNotIn("#e98bc9", css)
         self.assertIn('title="${esc(`Mehrspieler, keine Quelle nennt eine Zahl', js)
-        self.assertIn('row("Koop", k.coop', js)
+        self.assertIn('row("Koop" + launcher, k.coop', js)
         for part in ('function pcTable(rows, t = "pcw")', 'function vrTable(rows, t = "vrw")', 'sortRows("all", items, ALL_KEYS)'):
             self.assertIn(part, js)
 
@@ -4688,6 +4710,15 @@ class TestUi(unittest.TestCase):
                 game["igdb"] = {"id": 176, "modes": ["Single player"]}
             col["games"]["steam:" + i] = game
         col["games"].update(collection.parse("Name,Spiel-ID,Quelle,Features\nSignal Garden Import,340001,GOG,Single Player\n"))
+        col["games"].update(collection.parse("Name,Spiel-ID,Quelle,Features\nSignal Garden Fassungen,3000205,Steam,\n"
+                                             "Signal Garden Fassungen,340002,GOG,Single Player\n"))
+        for i, name, shop, lan in (("3000206", "LAN Probe Wechsel", "Steam", 4), ("340003", "LAN Probe Wechsel", "GOG", 10),
+                                  ("3000207", "LAN Probe Gleichstand", "Steam", 8), ("lab-1", "LAN Probe Gleichstand", "Epic", 8),
+                                  ("3000208", "LAN Probe Offen", "Steam", 0)):
+            game = {"name": name, "store": shop, "id": i, "system": "PC"}
+            game["pcgw"] = {"page": name, "mp": ["online", "lan"], "pl": {"online": 12, "lan": lan},
+                            "coop": ["online"] if lan == 4 else []}
+            col["games"][shop.lower() + ":" + i] = game
         collection.replace(col, collection.parse("Name,Spiel-ID,Quelle,Plattformen,Features,Genres\n"
                                                  "Harbor Heist,CUSA00101_00,PlayStation,Sony PlayStation 4,\"Local Co-Op\",Shooter\n"
                                                  "Pixel Kart,,,Nintendo Super Nintendo Entertainment System,,Racing\n"))

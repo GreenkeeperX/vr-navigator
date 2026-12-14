@@ -156,16 +156,27 @@ const inSys = (g, sys) => !sys || (sys[0] === "@" ? famOf(g.system) === sys : g.
 const yearOf = g => Number(g.year) || 0;
 const yearOk = (g, d) => { const y = yearOf(g); return y > 0 && y >= d.y0 && (!d.y1 || y < d.y1); };
 const yLabel = d => [d.y0 && `ab ${d.y0}`, d.y1 && `vor ${d.y1}`].filter(Boolean).join(", ");
+const hasLan = g => !!g.plm?.lan || !!g.mp?.includes("lan");
+const lanLauncher = g => !g.guess && (g.aliases?.length || gameStores(g).length <= 1) ? g.store || "" : "";
+const lanSize = g => g.plm?.lan?.[0] || 0;
+function lanVersions(g, d){
+  return [g, ...(g.launcher_players || [])].filter(v => hasLan(v)
+    && (!d.st || (g.system === "PC" ? lanLauncher(v) === d.st : gameStores(v).includes(d.st)))
+    && d.mp.every(m => m === "lan" || v.mp?.includes(m))
+    && (lanSize(v) || 2) >= d.min);
+}
 function dFilter(d){
   const q = d.q.trim().toLowerCase(), cut = new Date(Date.now() - 730 * 864e5).toISOString().slice(0, 10);
+  const lan = d.mp.includes("lan");
   return allGames().filter(g => inSys(g, d.sys) && (d.sys || !d.pf.length || d.pf.includes(platformOf(g)))
-    && (!d.sw || (d.sw === "s1") === !!g.sw1) && kFilter(g, d) && d.mp.every(m => g.mp.includes(m))
-    // Spielerzahl unbekannt: ein Mehrspieler-Spiel zählt als zwei
-    && (!d.min || (d.mp.includes("lan") ? (g.plm?.lan?.[0] || 2) : g.players || (g.mp.includes("multi") ? 2 : 0)) >= d.min)
+    && (!d.sw || (d.sw === "s1") === !!g.sw1) && kFilter(g, d)
+    && (lan ? lanVersions(g, d).length > 0 : d.mp.every(m => g.mp.includes(m))
+      && (!d.min || (g.players || (g.mp.includes("multi") ? 2 : 0)) >= d.min)
+      && (!d.st || gameStores(g).includes(d.st)))
     // mehrere Genres: eines davon genügt, mit gop „and“ alle
     && (!d.g.length || (d.gop === "and" ? d.g.every(x => g.genres.includes(x)) : d.g.some(x => g.genres.includes(x))))
     // ausgeschlossene Genres (0.10.27): eines davon genügt, und das Spiel fällt heraus
-    && !d.gnot.some(x => g.genres.includes(x)) && (!(d.y0 || d.y1) || yearOk(g, d)) && (!d.st || gameStores(g).includes(d.st)) && (!d.sc || (g.score ?? -1) >= d.sc)
+    && !d.gnot.some(x => g.genres.includes(x)) && (!(d.y0 || d.y1) || yearOk(g, d)) && (!d.sc || (g.score ?? -1) >= d.sc)
     && (!d.old || (g.added && g.added < cut)) && (!d.lang || langOk(g, d.lang)) && (!d.me || meOk(mine(g), d.me)) && (!d.mix || d.me === "ign" || !mine(g).ign) && (!d.pl || plOk(g, d.pl)) && (!d.cb || g.lib?.crossbuy === true) && (!d.vm || vrMod(g)) && (!d.wh || !!g.wheel) && (!d.xp || !!g.xp?.on) && (!d.vr || (g.vr && !g.vr_guess))
     && (!q || g.name.toLowerCase().includes(q) || g.dev.toLowerCase().includes(q) || (g.pub || "").toLowerCase().includes(q) || g.genres.some(x => x.toLowerCase().includes(q))
       || !!g.lib?.note?.toLowerCase().includes(q) || (g.own && [g.own.series, g.own.coll, g.own.genre, g.own.sub, g.fname].some(x => (x || "").toLowerCase().includes(q)))));
