@@ -59,6 +59,7 @@ f.addEventListener("load", () => {
                  ["find:vr", "V.tab = 'find'; V.d = Object.assign({}, D0, {sys: 'VR'})", "V.gOpen = 'vr:' + S.library[0].key; render()"],
                  ["find:offen", "V.d = Object.assign({}, D0, {sys: 'PC'}); V.sorts.find = {k: 'sc', dir: -1}; S.marks = {}", "V.gOpen = allGames().find(g => g.system === 'PC').key; S.marks[V.gOpen] = {s: 'started', fav: true}; render()"],
                  ["settings:zu", "V.tab = 'settings'", "document.querySelector('[data-act=foldall][data-v=\"\"]').click(); render()"],
+                 ["settings:f2vr", "V.tab = 'settings'; V.folds.f2vrnear = true; S.f2vr_near = [{keys: ['steam:1', 'gog:2'], key: 'steam:1', name: 'Ein sehr langer Spielname: Definitive Edition mit noch mehr Wörtern', system: 'PC', id: 'p:x', kind: 'ports', src: 'Ein sehr langer Name eines VR-Ports mit vielen Wörtern', why: 'ähnlicher Name (andere Fassung)', url: 'https://example.org/' + 'x'.repeat(90)}, {keys: ['steam:3'], key: 'steam:3', name: 'Echo', system: 'PC', id: 'u:echo', kind: 'uevr', src: 'Echo', why: 'der Name passt zu 2 Spielen', url: 'https://example.org/'}]"],
                  ["find:wild", "V.tab = 'find'; V.gOpen = null; delete V.sorts.find; V.folds['d-filter'] = false", "setMix('wild'); render()"],
                  ["find:zufall", "V.d = Object.assign({}, D0, {sort: 'random', seed: 7})"],
                  ["find:system", "V.d = Object.assign({}, D0, {sys: 'PS4'})", "document.querySelector('[data-act=dsys][data-v=\"\"]').click()"],

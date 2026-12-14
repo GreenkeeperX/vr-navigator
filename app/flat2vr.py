@@ -10,8 +10,11 @@ Beide Dateien nennen keine Steam-ID. Zugeordnet wird deshalb vorsichtig über de
 - ein Zusatz in Klammern muss passen: ein Jahr gegen das Erscheinungsjahr, ein System („GameCube“) gegen das
   System des Spiels, alles andere („Remake“) nur gegen einen Namen, der ihn auch trägt;
 - ohne Systemzusatz nur Spiele der Sammlung PC;
-- passen zwei Spiele desselben Systems zum selben Namen, bekommt keines den Eintrag;
+- passen zwei Spiele desselben Systems zum selben Namen, bekommt keines den Eintrag; ab 0.11.9 außer es ist dasselbe Spiel
+  in mehreren Launchern (`same_game`, wie collection.group_pc);
 - Spiele mit eingebautem VR bekommen keinen.
+Ab 0.11.9 kommen ähnliche Namen, die so nicht zugeordnet werden, als Vorschlag unter „Zu erledigen“ (`assign` mit near);
+deine Entscheidung „passt“ oder „falsch“ liegt am Spiel in eingaben.json (`f2vr_ok`).
 Abgerufen in sync._flat2vr; die Dateien flat2vr.json und uevr.json liegen im Datenordner, die Sammlung bleibt unberührt.
 """
 import json
@@ -137,7 +140,7 @@ def parse_uevr(text):
 
 def _split(name, sys_of):
     """(Name ohne Zusatz, Art des Zusatzes, Wert): Art "" ohne Zusatz, "year", "sys" oder "exact" (der Zusatz
-    gehört zum Namen, etwa „Remake“)."""
+    gehört zum Namen, etwa „Remake“; Wert ist dann der Zusatz)."""
     m = _QUAL.match(name)
     if not m:
         return name, "", ""
@@ -150,48 +153,103 @@ def _split(name, sys_of):
     s = sys_of(q) if sys_of else ""
     if s and s != "PC":
         return m.group(1), "sys", s
-    return name, "exact", ""
+    return name, "exact", q
 
 
 def _wants(names, sys_of):
-    """Je Name einer Quelle (mit „ / “ getrennte Spiele einzeln) die Bedingung zum Zuordnen: (Schlüssel, System, Jahr)."""
+    """Je Name einer Quelle (mit „ / “ getrennte Spiele einzeln) die Bedingung zum Zuordnen: (Schlüssel, System, Jahr,
+    Name ohne Zusatz, Zusatz); die letzten beiden nur bei einem Zusatz, der zum Namen gehört (für ähnliche Namen)."""
     out = []
     for n in names:
         for part in re.split(r"\s+/\s+", n):
             base, kind, val = _split(part.strip(), sys_of)
             k = titles.norm(base)
             if k:
-                out.append((k, val if kind == "sys" else "PC", val if kind == "year" else ""))
+                bare = titles.norm(_QUAL.match(base).group(1)) if kind == "exact" else ""
+                out.append((k, val if kind == "sys" else "PC", val if kind == "year" else "", bare, val if kind == "exact" else ""))
     return out
 
 
-def assign(items, ports, uevr, sys_of=None):
+# 0.11.9: Zusätze am Ende eines Namens, die nur eine Fassung unterscheiden (nach titles.norm). Ein Name, der sich nur
+# darin unterscheidet, wird nie von allein zugeordnet, sondern unter „Zu erledigen“ vorgeschlagen.
+_EDITION = re.compile(r"(?:\s+(?:\d+(?:st|nd|rd|th)\s+)?(?:game of the year|goty|definitive|enhanced|complete|special|deluxe|gold|"
+                      r"ultimate|anniversary|directors cut|remastered|remaster|remake|redux|hd)(?:\s+edition)?|\s+edition)+$")
+
+
+def core(k):
+    """Name (nach titles.norm) ohne Fassungszusatz am Ende: „foo game of the year edition“ wird „foo“. Bleibt nichts
+    Sinnvolles übrig (unter drei Zeichen), gilt der Name selbst."""
+    c = _EDITION.sub("", k).strip()
+    return c if len(c) >= 3 else k
+
+
+def same_game(hits):
+    """Mehrere Spiele mit demselben Namen sind dasselbe Spiel in mehreren Launchern (wie collection.group_pc): jedes aus
+    einem anderen Laden, und kein Widerspruch bei Jahr oder IGDB-Kennung."""
+    return (len({h.get("store") or "" for h in hits}) == len(hits)
+            and all(len({str(h.get(f)) for h in hits if h.get(f)}) <= 1 for f in ("year", "ig")))
+
+
+def near_id(field, val):
+    """Kennung eines Eintrags für die Entscheidung zu einem ähnlichen Namen: Port nach Slug, UEVR nach Spielname."""
+    return "p:" + val["slug"] if field == "ports" else "u:" + titles.norm(val["name"])
+
+
+def assign(items, ports, uevr, sys_of=None, near=None):
     """Ports und UEVR-Profile zu Spielen der Sammlung. items: Dicts mit key, names (Name, Steam- und IGDB-Name),
-    system, year und vr (eingebautes VR). Ergebnis: {key: {"ports": [...], "uevr": {...}}} und die Zahl der
-    Namen, die mehr als ein Spiel trafen (nicht zugeordnet)."""
-    idx = {}
+    system, year, vr (eingebautes VR), ab 0.11.9 store, ig (IGDB-Kennung) und ok (deine Entscheidungen zu ähnlichen
+    Namen: {near_id: True/False}). Ergebnis: {key: {"ports": [...], "uevr": {...}}} und die Zahl der Namen, die mehr
+    als ein Spiel trafen (nicht zugeordnet).
+
+    near: eine Liste, in die ähnliche Namen kommen, die der Abgleich bewusst nicht zuordnet (0.11.9): ein Zusatz, der
+    nicht passt („Remake“, ein anderes Jahr), ein Fassungszusatz nur auf einer Seite („Definitive Edition“) oder ein
+    Name, der zu mehreren verschiedenen Spielen passt. Mit „passt“ (ok True) bekommt das Spiel den Eintrag, mit „falsch“
+    (False) kommt der Vorschlag nicht wieder."""
+    idx, cidx = {}, {}
     for it in items:
         sysname = it.get("system") or "PC"
         for k in {titles.norm(n) for n in it.get("names") or [] if n}:
             if k:
                 idx.setdefault((sysname, k), []).append(it)
-    out, amb = {}, set()
+                c = core(k)
+                if c != k:
+                    cidx.setdefault((sysname, c), []).append(it)
+    out, amb, cands = {}, set(), []
+
+    def place(it, field, val):
+        slot = out.setdefault(it["key"], {})
+        if field == "ports":
+            if all(p["slug"] != val["slug"] for p in slot.get("ports", [])):
+                slot.setdefault("ports", []).append(val)
+        else:
+            slot.setdefault("uevr", val)
 
     def put(want, field, val):
-        k, sysname, year = want
+        k, sysname, year, bare, qual = want
         hits = idx.get((sysname, k)) or []
         if year:
-            hits = [h for h in hits if str(h.get("year") or "") == year]
-        if len(hits) > 1:
+            fit = [h for h in hits if str(h.get("year") or "") == year]
+            if not fit:
+                cands.extend((h, field, val, f"laut Quelle von {year}, dein Spiel " + (f"von {h['year']}" if h.get("year") else "ohne Jahr"))
+                             for h in hits)
+            hits = fit
+        if len(hits) > 1 and not same_game(hits):
             amb.add((sysname, k))
+            cands.extend((h, field, val, f"der Name passt zu {len(hits)} Spielen") for h in hits)
             return
-        if hits and not hits[0].get("vr"):
-            slot = out.setdefault(hits[0]["key"], {})
-            if field == "ports":
-                if all(p["slug"] != val["slug"] for p in slot.get("ports", [])):
-                    slot.setdefault("ports", []).append(val)
-            else:
-                slot.setdefault("uevr", val)
+        if not hits:
+            if bare:
+                cands.extend((h, field, val, f"Zusatz „{qual}“") for h in idx.get((sysname, bare)) or [])
+            c = core(k)
+            seen = set()
+            for h in (idx.get((sysname, c)) or [] if c != k else []) + (cidx.get((sysname, k)) or []) + (cidx.get((sysname, c)) or [] if c != k else []):
+                if h["key"] not in seen:
+                    seen.add(h["key"])
+                    cands.append((h, field, val, "ähnlicher Name (andere Fassung)"))
+            return
+        for h in hits:
+            if not h.get("vr"):
+                place(h, field, val)
 
     for p in ports or []:
         for w in _wants(p["games"], sys_of):
@@ -200,6 +258,22 @@ def assign(items, ports, uevr, sys_of=None):
         for w in _wants([g["name"]], sys_of):
             if w[1] == "PC":
                 put(w, "uevr", g)
+    listed = set()
+    for it, field, val, why in cands:
+        if it.get("vr"):
+            continue
+        slot, nid = out.get(it["key"]) or {}, near_id(field, val)
+        if (field == "ports" and any(p["slug"] == val["slug"] for p in slot.get("ports", []))) or (field == "uevr" and slot.get("uevr")):
+            continue
+        ok = (it.get("ok") or {}).get(nid)
+        if ok is True:
+            place(it, field, val)
+        elif ok is None and near is not None and (it["key"], nid) not in listed:
+            listed.add((it["key"], nid))
+            near.append({"key": it["key"], "name": next((n for n in it.get("names") or [] if n), ""), "system": it.get("system") or "PC",
+                         "id": nid, "kind": field, "src": val["name"], "why": why,
+                         "store": it.get("store") or "", "year": it.get("year") or "", "ig": it.get("ig") or "",
+                         "url": (val.get("home") or val.get("dl") or PORTS_HOME) if field == "ports" else (val.get("dir") or UEVR_HOME)})
     return out, len(amb)
 
 

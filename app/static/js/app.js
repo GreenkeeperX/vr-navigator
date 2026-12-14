@@ -276,6 +276,16 @@ document.addEventListener("click", async ev => {
     }catch(e){ toast(e.message); }
     render();
   }
+  else if(a === "f2ok" || a === "f2no"){
+    // 0.11.9: ähnlicher Name zu einem VR-Port oder UEVR-Profil; Rückgängig nimmt die Entscheidung zurück
+    const keys = el.dataset.k.split(",").filter(Boolean), id = el.dataset.v, ok = a === "f2ok";
+    const x = (S.f2vr_near || []).find(y => y.id === id && y.keys.join(",") === el.dataset.k) || {};
+    const set = v => api("/api/f2vr/near", {keys, id, ok: v}).then(r => { patchC(r); S.f2vr_near = r.f2vr_near; render(); });
+    try{
+      await set(ok);
+      toast(ok ? `„${x.src}“ gehört jetzt zu „${x.name}“` : `Vorschlag „${x.src}“ für „${x.name}“ verworfen`, () => set(null));
+    }catch(e){ toast(e.message); }
+  }
   else if(a === "lists"){
     const keys = el.dataset.keys.split(",").filter(Boolean);
     const res = await act("/api/wishes", {kind: v, keys});

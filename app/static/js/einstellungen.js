@@ -127,8 +127,8 @@ function settingsView(){
   const todo = S.todo || [], lists = S.lists || [], near = S.retro_near || [], rown = S.retro_own || [], rde = S.retro_de || [], pcIds = S.pcwish_ids || [];
   // Besitz mit zweiter Quelle (0.10.2): Widersprüche nur gemeldet, der Besitz bleibt
   const oc = S.own_check || {doubt: []}, own = oc.doubt || [];
-  const rs = S.research || {}, rwh = rs.wheel || [], ruv = rs.uevr || [];
-  const open = sug + todo.length + lists.length + near.length + rown.length + rde.length + pcIds.length + own.length + rwh.length;
+  const rs = S.research || {}, rwh = rs.wheel || [], ruv = rs.uevr || [], f2n = S.f2vr_near || [];
+  const open = sug + todo.length + lists.length + near.length + rown.length + rde.length + pcIds.length + own.length + rwh.length + f2n.length;
   const jumps = [(open || rs.vrmod_n || ruv.length) && ["todo", "Zu erledigen"], ["importe", "Einlesen"], ["abgleich", "Abgleich"], ["sicherung", "Sicherung"], ["betrieb", "Betrieb"]].filter(Boolean);
   const sugList = `<p class="hint">Diese Paare heißen fast gleich, einer stammt aus Meta, der andere vom PC. Zusammenführen heißt: ein Eintrag mit beiden Seiten, unter dem Namen, den du anklickst. Der andere Name bleibt für spätere Importe bekannt, und unter „bearbeiten“ kannst du jederzeit umbenennen.</p>
     <div class="list">${S.suggestions.map(x => `<div class="item"><span class="nm">${todoGo(x.a_name, x.a, "vr")} ↔ ${todoGo(x.b_name, x.b, "vr")}</span>
@@ -171,6 +171,13 @@ function settingsView(){
       <span class="row2"><span class="hint">ähnlich: „${esc(x.near)}“</span>
         <button data-act="nearok" data-k="${esc(x.key)}" title="Dasselbe Spiel; der Titel der Liste gilt fortan">dasselbe</button>
         <button data-act="nearno" data-k="${esc(x.key)}" title="Ein anderes Spiel; dieser Vorschlag kommt nicht wieder">anderes</button></span></div>`).join("")}</div>`;
+  // Flat-to-VR (0.11.9): ähnliche Namen zu VR-Ports und UEVR-Profilen, die der Abgleich nicht von allein zuordnet
+  const f2Link = x => `<a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.src)}</a>`;
+  const f2List = `<p class="hint">Der Flat2VR Index (VR-Ports) und der UEVR Hub (Profile) nennen keine Steam-ID; das Tool ordnet nur gleiche Namen zu. Diese hier heißen ähnlich: ein anderer Zusatz („Remake“, ein anderes Jahr), eine andere Fassung („Definitive Edition“) oder der Name passt zu mehreren Spielen. „passt“ zeigt den Port oder das Profil am Spiel, „falsch“ verwirft den Vorschlag; beides übersteht jeden neuen Export.</p>
+    <div class="list">${f2n.map(x => `<div class="item"><span class="nm">${todoGo(x.name, x.keys[0], "g", x.system)}${[x.system !== "PC" && x.system, x.store, x.year].filter(Boolean).length ? ` <span class="hint">(${esc([x.system !== "PC" && x.system, x.store, x.year].filter(Boolean).join(", "))})</span>` : ""}</span>
+      <span class="row2"><span class="hint">${x.kind === "ports" ? "Port" : "UEVR-Profil"} ${f2Link(x)} · ${esc(x.why)}</span>
+        <button data-act="f2ok" data-k="${esc(x.keys.join(","))}" data-v="${esc(x.id)}" title="Gehört zu diesem Spiel">passt</button>
+        <button data-act="f2no" data-k="${esc(x.keys.join(","))}" data-v="${esc(x.id)}" title="Ein anderes Spiel; dieser Vorschlag kommt nicht wieder">falsch</button></span></div>`).join("")}</div>`;
   // Retro (0.8.8): andere Quellen widersprechen deinem Genre aus der Ordner-Liste
   const ownList = `<p class="hint">Deine Ordner-Liste gilt zuerst. Hier nennen libretro und IGDB beide ein anderes Genre und sind sich darin einig (ab 0.8.12; was nur eine Quelle anders sieht, steht nur in den Einzelheiten, ihr Genre kommt in der Zeile dazu). „Liste gilt“ blendet den Hinweis aus. „Quellen gelten“ (ab 0.9.6) nimmt im Tool das Genre von libretro und IGDB statt deinem; deine Liste bleibt, wie sie ist. Ändert sich ein Wert, kommt der Hinweis wieder.</p>
     <div class="bar"><button data-act="ownok" data-k="" title="Für alle hier: deine Liste gilt">Alle: Liste gilt</button> <button data-act="ownok" data-k="" data-take="1" title="Für alle hier: das Genre, in dem libretro und IGDB einig sind, gilt">Alle: Quellen gelten</button></div>
@@ -195,6 +202,7 @@ function settingsView(){
   todoReg("optodo", "Meinung fehlt", ["Name", "Meta-ID", "Steam-ID", "Stand"], opTodo.map(x => [x.name, x.meta_id, x.steam_appid, x.owned ? `Sammlung (${x.owned}), ${x.why}` : x.why]));
   todoReg("pcids", "PC-Wunsch Steam-ID", ["Name", "Steam-IDs", "Art"], pcIds.map(x => [x.name, x.kind === "near" ? `${x.appid} ${x.steam || ""}`.trim() : x.cands.map(c => `${c.appid} ${c.name || ""}`.trim()).join(" | "), x.kind === "near" ? "übernommen, bestätigen" : "Vorschläge"]));
   todoReg("retronear", "Retro ähnlicher Name", ["Name", "System", "Ähnlich in der Liste"], near.map(x => [x.name, x.system, x.near]));
+  todoReg("f2vrnear", "VR-Port ähnlicher Name", ["Name", "System", "Art", "Eintrag", "Grund", "Link"], f2n.map(x => [x.name, x.system, x.kind === "ports" ? "Port" : "UEVR-Profil", x.src, x.why, x.url]));
   todoReg("retrode", "Retro DE fehlt", ["Name", "System", "Gesucht"], rde.map(x => [x.name, x.system, x.alt]));
   todoReg("wheel", "Lenkrad prüfen", ["Name", "Steam-Schlagwörter"], rwh.map(x => [x.name, x.tags]));
   todoReg("uevr", "UEVR Qualität prüfen", ["Name", "Profile im UEVR Hub", "Art"], ruv.map(x => [x.name, x.n, x.again ? "erneut prüfen" : "neu"]));
@@ -218,6 +226,7 @@ function settingsView(){
     ${metaTodo.length ? sub("metatodo", "Ohne Meta-ID", tn(metaTodo.length), withTools("metatodo", metaList)) : ""}
     ${opTodo.length ? sub("optodo", "Meinung fehlt", tn(opTodo.length), withTools("optodo", opList)) : ""}
     ${pcIds.length ? sub("pcids", "PC-Wunsch: Steam-ID", tn(pcIds.length), withTools("pcids", pcIdList)) : ""}
+    ${f2n.length ? sub("f2vrnear", "VR per Mod: ähnlicher Name", tn(f2n.length), withTools("f2vrnear", f2List)) : ""}
     ${near.length ? sub("retronear", "Retro: ähnlicher Name", tn(near.length), withTools("retronear", nearList)) : ""}
     ${rde.length ? sub("retrode", "Retro: DE fehlt", tn(rde.length), withTools("retrode", deList)) : ""}
     ${rown.length ? sub("retroown", "Retro: Genre weicht von deiner Liste ab", tn(rown.length), withTools("retroown", ownList)) : ""}

@@ -383,7 +383,8 @@ Abgelegt in `flat2vr.json` und `uevr.json` im Datenordner (`v`, `at`, `checked`,
 letzten 50 weggefallenen Einträgen und den Spielen, an denen sie hingen). Weniger als 20 Ports oder 50 Spiele mit
 Profil gelten als unlesbar, die alte Liste gilt weiter. Beide Dateien nennen keine Steam-ID; `flat2vr.assign` ordnet
 über die Namen laut Playnite, Steam und IGDB zu (Klammerzusatz muss passen, Doppelte und Spiele mit eingebautem VR
-bekommen nichts). Die Sammlung rechnet die Zuordnung beim Aufbau (`collection.f2vr_match`), `collection.json` bleibt
+bekommen nichts; ab 0.11.9 ist dasselbe Spiel in mehreren Launchern kein Doppelname, und ähnliche Namen kommen als
+Vorschlag unter „Zu erledigen“, entschieden in `f2vr_ok`). Die Sammlung rechnet die Zuordnung beim Aufbau (`collection.f2vr_match`), `collection.json` bleibt
 unverändert. Profile werden nie heruntergeladen.
 
 Wie gut ein Profil läuft, sagt der Hub nicht. Ab 0.11.5 klärt das der Auftrag „UEVR: Qualität prüfen“ unter „Zu

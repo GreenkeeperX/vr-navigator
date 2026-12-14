@@ -203,6 +203,8 @@ STATE_FILES = ("data.json", collection.FILE, eingaben.FILE, pcwish.FILE, "histor
 def _state_core():
     data = store.load_data()
     near, own, de = memo("retro", (collection.FILE, eingaben.FILE), _retro_lists)
+    f2near = memo("f2vr_near", (collection.FILE, eingaben.FILE, flat2vr.PORTS_FILE, flat2vr.UEVR_FILE),
+                  lambda: collection.f2vr_near(store.load_json(collection.FILE, collection.EMPTY)))
     games = collection_view().get("games") or []
     hist, pw = store.load_json("history.json", {}), store.load_json(pcwish.FILE, pcwish.EMPTY)
     view, pcv = library.view(data, hist=hist, settings=sync.load_settings()), pcwish.view(data)
@@ -211,7 +213,7 @@ def _state_core():
     return dict(view, muster=st, own_check=besitz.check(data),
                 marks=data["marks"], version=sources.VERSION, pcwish=pcv,
                 pcwish_ids=pcwish.id_todo(pw),
-                retro_near=near, retro_own=own, retro_de=de, mp_label=collection.MP_LABEL, opinion_task=imports.opinion_task(data), opinion_batch=imports.OPINION_BATCH,
+                retro_near=near, retro_own=own, retro_de=de, f2vr_near=f2near, mp_label=collection.MP_LABEL, opinion_task=imports.opinion_task(data), opinion_batch=imports.OPINION_BATCH,
                 todo_tasks=aufgaben.tasks(data, near, own, pcwish.id_todo(pw), games=games), todo_batch=aufgaben.BATCH,
                 # 0.10.26: Recherche zur Sammlung: Lenkrad (die Spiele) und VR-Mods (nur die Zahl, es sind Tausende)
                 research={"wheel": [{"key": x["id"], "name": x["name"], "tags": x["schlagwoerter"]} for x in aufgaben.items("wheel", data, games=games)],
@@ -725,6 +727,19 @@ class Handler(BaseHTTPRequestHandler):
                     store.save_json(collection.FILE, col)      # die Fassung (de) ist neu gerechnet, nur bei diesem Spiel
                     rows = decided(col, [key], before)
                 self._send(200, {"retro_near": retro.near_list(col), "rows": rows})
+            elif path == "/api/f2vr/near":
+                # Ähnlicher Name zu einem VR-Port oder UEVR-Profil aus „Zu erledigen“ (0.11.9): passt, falsch oder zurück (ok null)
+                keys = [_text(k, 300) for k in (body.get("keys") or [])[:20] if isinstance(k, str)] if isinstance(body.get("keys"), list) else []
+                ok = body.get("ok") if body.get("ok") in (True, False) else None
+                with store.lock:
+                    col = store.load_json(collection.FILE, collection.EMPTY)
+                    before = store.stamp(*COL_FILES)
+                    keys = collection.settle_f2vr(col, keys, body.get("id"), ok)
+                    if not keys:
+                        raise ValueError("kein Spiel der Sammlung")
+                    eingaben.save(col, keys)        # nur die kleine Datei
+                    rows = decided(col, keys, before)
+                self._send(200, {"f2vr_near": collection.f2vr_near(col), "rows": rows})
             elif path == "/api/pcwish/id":
                 # Steam-ID eines PC-Wunschs aus „Zu erledigen“ (0.8.24): eine der angebotenen oder keine
                 with store.lock:

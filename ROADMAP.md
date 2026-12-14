@@ -191,8 +191,7 @@ Bestätigen und Einlesen von Hand. Als Nächstes:
   Mehrspielerangaben je Plattform und die LAN-Spielerzahl stichprobenartig prüfen. Befunde bei
   Bedarf mit erfundenen Testdaten nachstellen.
 
-- Flat-to-VR, Schritt 2 (nach 0.10.28): ähnliche Namen (Editionen, Remakes), die der Abgleich bewusst nicht zuordnet,
-  als Liste unter „Zu erledigen“ mit „passt“ und „falsch“; Source-Ports auch für Retro-Spiele, wenn gewünscht.
+- Flat-to-VR, weiter (nach 0.11.9): Source-Ports auch für Retro-Spiele, wenn gewünscht.
   Nur verlinken, nicht auslesen: PCVR Central (keine offene Lizenz), UEVR Deluxe (keine dokumentierte Schnittstelle).
   Später möglich: die VRMods-List (CC BY 4.0, nur als HTML-Seite)
 
@@ -229,6 +228,9 @@ VR-Platzbedarf aus PCGamingWiki und den Steam-Details (Spielfläche, Mindestflä
 Steam-Angabe über das Feld „komfort“ der Recherche, „neu für dich“ im Versionsdialog, `mods.mod_url` entfernt: 0.11.8.
 Später möglich: die Spielmodi direkt aus VRDB, sobald eine echte Seite als Probe vorliegt (Aufbau des Feldes unbekannt,
 aus der Entwicklungsumgebung nicht abrufbar).
+
+Flat-to-VR, Schritt 2: ähnliche Namen zu VR-Ports und UEVR-Profilen unter „Zu erledigen“ mit „passt“ und „falsch“,
+dasselbe Spiel in mehreren Launchern bekommt seinen Port: 0.11.9.
 
 ## Von den Geschwistern
 

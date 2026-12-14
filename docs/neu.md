@@ -2,6 +2,28 @@
 
 Neueste Version zuerst. Bis 0.10.28 standen diese Einträge oben in der README; sie sind hier unverändert gesammelt.
 
+## 0.11.9
+
+Flat-to-VR, Schritt 2: Der Flat2VR Index und der UEVR Hub nennen keine Steam-ID, darum ordnet `flat2vr.assign` nur gleiche
+Namen zu. Was er bewusst nicht zuordnet, sammelt er jetzt als Vorschlag (`assign(..., near)`):
+
+- ein Zusatz in Klammern, der nicht passt: „Spiel (Remake)“ gegen „Spiel“, oder ein Jahr, zu dem kein Spiel dieses Namens passt;
+- ein Fassungszusatz nur auf einer Seite (`flat2vr.core`: „Definitive Edition“, „Game of the Year Edition“, „Remastered“,
+  „Director's Cut“, „20th Anniversary Edition“ und ähnliche am Ende des Namens);
+- ein Name, der zu mehreren verschiedenen Spielen passt.
+
+Spiele mit eingebautem VR und Spiele, die den Eintrag schon haben, stehen nicht darin; ein Systemzusatz („SNES“) bleibt
+eine harte Bedingung. Die Liste steht unter Einstellungen, „Zu erledigen“, „VR per Mod: ähnlicher Name“, mit Laden und
+Jahr (so unterscheidest du zwei gleichnamige Spiele), dem Port oder Profil als Link und dem Grund. „passt“ zeigt den
+Eintrag am Spiel, „falsch“ verwirft den Vorschlag, beides mit „Rückgängig“ (`POST /api/f2vr/near`). Die Entscheidung liegt
+je Spiel unter `f2vr_ok` in `eingaben.json` (Port nach Slug, UEVR nach Spielname) und übersteht jeden neuen Export. Das
+Protokoll des Abgleichs nennt die Zahl der offenen Vorschläge.
+
+Dasselbe Spiel in mehreren Launchern (etwa Steam und GOG, gleicher Name, kein Widerspruch bei Jahr oder IGDB-Kennung,
+dieselbe Regel wie die Zusammenfassung in der Sammlung) galt bisher als Doppelname und bekam keinen Port; jetzt bekommen
+beide Fassungen ihn (`flat2vr.same_game`). Unter „Zu erledigen“ steht ein solches Spiel einmal, die Entscheidung gilt für
+alle Fassungen.
+
 ## 0.11.8
 
 „Was ist neu?“: Versionen, die nach der in diesem Browser zuletzt mit „Verstanden“ quittierten erschienen sind, tragen die
