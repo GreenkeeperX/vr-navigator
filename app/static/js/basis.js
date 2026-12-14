@@ -151,10 +151,49 @@ function renderHead(){
     const next = last && se.auto ? new Date(+last + hours * 3600000) : null;
     m.innerHTML = `<span class="${stale ? "stale" : ""}" title="${last ? esc(last.toLocaleString("de-DE")) : ""}">Stand ${ago(sy.started)}</span>` +
       (next ? ` · nächster Abgleich ${next < new Date() ? "in Kürze" : "ca. " + whenDay(next) + clock(next)}` : se.auto === false ? " · Zeitplan aus" : "") +
-      ` · ${S.counts.all} Titel · v${esc(S.version)}`;
+      ` · ${S.counts.all} Titel`;
   }
+  renderVersion();
   $("syncBtn").disabled = !!sy.running;
 }
+
+const VERSION_SEEN = "vn.version";
+function renderVersion(){
+  const v = S.version;
+  if(!v) return;
+  const b = $("versionBtn");
+  b.textContent = `v${v}`;
+  b.setAttribute("aria-label", `Version ${v} – Was ist neu?`);
+  $("versionInfo").hidden = false;
+  let seen = v;
+  try{
+    seen = localStorage.getItem(VERSION_SEEN);
+    if(seen === null){ localStorage.setItem(VERSION_SEEN, v); seen = v; }
+  }catch(e){ seen = v; }
+  $("versionNotice").textContent = `Neu in Version ${v}`;
+  $("versionNote").hidden = seen === v;
+}
+
+async function showVersions(){
+  const d = $("versionDialog"), entries = $("versionEntries");
+  entries.textContent = "Versionshinweise werden geladen …";
+  d.showModal();
+  try{
+    const all = await api("/api/neuigkeiten");
+    entries.innerHTML = all.map(([v, date, notes]) =>
+      `<h3>Version ${esc(v)} <span class="hint">${esc(date)}</span></h3>` +
+      `<ul>${notes.map(note => `<li>${esc(note)}</li>`).join("")}</ul>`).join("");
+  }catch(e){ entries.textContent = "Die Versionshinweise konnten nicht geladen werden."; }
+}
+
+$("versionBtn").addEventListener("click", showVersions);
+$("versionDetails").addEventListener("click", showVersions);
+$("versionSeen").addEventListener("click", () => {
+  try{ localStorage.setItem(VERSION_SEEN, S.version); }catch(e){}
+  $("versionNote").hidden = true;
+  $("versionBtn").focus();
+});
+
 /* Hinweise über den Ansichten: kein Abgleich, ruhende Quelle, Selbstprüfung, Fehler */
 const SRC_NAME = {qsdb: "QuestStoreDB", steam: "Steam", gg: "gg.deals", steamacc: "Steam-Konto", ggwish: "gg.deals-Wunschliste", sharenite: "Sharenite", reviews: "Steam-Rezensionen", details: "Steam-Details", rating: "Steam-Wertungen", players: "Steam-Spieler", vrdb: "VRDB", retro: "Retro-Fassungen", gametdb: "GameTDB", deku: "DekuDeals", wiki: "Wikidata", igdb: "IGDB", pcgw: "PCGamingWiki", flat2vr: "Flat2VR und UEVR", nexus: "Nexus Mods", wheel: "Sim-Racing", eshop: "eShopKompass", itad: "IsThereAnyDeal", pcinfo: "PC-Wunschliste, Spielinfos", vrinfo: "VR-Titel, Spielinfos"};
 function banners(){

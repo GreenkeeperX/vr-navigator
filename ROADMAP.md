@@ -153,6 +153,9 @@ Bestätigen und Einlesen von Hand. Als Nächstes:
 
 ## Danach
 
+- 0.10.31: „Was ist neu?“ ist über die Versionsnummer verfügbar. Der Update-Hinweis lässt sich
+  je Browser quittieren. Die Texte werden bei Bedarf aus einer redaktionell gepflegten Liste geladen.
+
 - 0.10.30: Die Oberfläche ist nach Zuständigkeit aufgeteilt. Der Wegweiser in `CLAUDE.md` zeigt
   die Einstiegspunkte und gezielten Tests. Der Vergleich mit 0.10.29 bestätigt dieselben Anweisungen
   in derselben Ladereihenfolge. Alle 151 Tests einschließlich Chromium sind grün. Je 24 Ansichten bei

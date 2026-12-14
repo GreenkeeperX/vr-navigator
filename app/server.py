@@ -479,6 +479,8 @@ class Handler(BaseHTTPRequestHandler):
                                else "text/javascript; charset=utf-8")
             elif path == "/api/state":
                 self._send(200, state())
+            elif path == "/api/neuigkeiten":
+                self._send(200, sources.NEUIGKEITEN)
             elif path == "/api/diag":
                 self._send(200, diag_view())
             elif path == "/api/status":
