@@ -76,6 +76,10 @@ PLAYERS_H = 20              # so alt darf eine Spielerzahl werden
 PEAK_DAYS = 30              # Spitze über so viele Tage
 ACTIVE_MAX = 100            # PC (0.8.23): aktive Steam-Spieler je Lauf, erst PC-Wunschliste, dann Sammlung
 ACTIVE_DAYS = 7             # so alt darf die Zahl aktiver Spieler eines PC-Spiels werden
+GOOD_PCT = 85               # 0.11.10: „gut bewertet“ wie auf der Wunschliste (Steam, ab 50 Rezensionen)
+# 0.11.10: was _players von PLAYERS_MAX nicht braucht (alle VR-Titel aktuell), nimmt _active im selben Strang für die
+# Sammlung dazu; je Lauf neu gesetzt
+_spare = {}
 NEWS_DAYS = 7               # Steam-Neuigkeiten (letztes Update) so oft neu
 TREND_DAYS = 7              # Steam-Trend (Stimmen der letzten 30 Tage) so oft neu (0.8.21)
 TREND_MAX = 60              # Trend-Abrufe je Lauf, je für Titel und PC-Wunschliste
@@ -1621,7 +1625,9 @@ def _players(log):
                   if _mine(t) and str(t.get("steam_appid") or "").isdigit()
                   and (((t.get("play") or {}).get("at") or "") < old_p or ((t.get("news") or {}).get("at") or "") < old_n))
     src = _Source("Steam-Spieler", log)
+    _spare.pop("players", None)
     if not todo:
+        _spare["players"] = PLAYERS_MAX
         log("Steam-Spieler: alle aktuell")
         return src.result()
     got = {}
@@ -1665,6 +1671,9 @@ def _players(log):
                 t["news"] = dict(r["news"], at=stamp)
         store.save_data(data)
     left = max(0, len(todo) - len(got))
+    if not left and not src.stopped:
+        # 0.11.10: alle VR-Titel aktuell; den Rest des Kontingents bekommen die Spieler der Sammlung (_active)
+        _spare["players"] = max(0, PLAYERS_MAX - len(got))
     src.stats = {"read": len(got), "left": left}
     none = sum(1 for r in got.values() if "now" in r and r["now"] is None)
     log(f"Steam-Spieler: {sum(1 for r in got.values() if r.get('now') is not None)} Spielerzahlen"
@@ -1675,10 +1684,14 @@ def _players(log):
 
 
 def _mp_first(g):
-    """Reihenfolge für Aktiv in der Sammlung: Mehrspieler vor Einzelspieler, dann nach Zahl der Rezensionen."""
+    """Reihenfolge für Aktiv in der Sammlung: Mehrspieler vor Einzelspieler, ab 0.11.10 darin gut bewertete zuerst
+    (Steam ab GOOD_PCT % bei mindestens 50 Rezensionen), dann nach Zahl der Rezensionen."""
     mp = bool(g.get("mp") or (g.get("steam") or {}).get("mp"))
-    n = (g.get("rev") or {}).get("n")
-    return (0 if mp else 1, -(n if isinstance(n, int) else 0))
+    rev = g.get("rev") or {}
+    n, pct = rev.get("n"), rev.get("pct")
+    n = n if isinstance(n, int) else 0
+    good = n >= 50 and isinstance(pct, (int, float)) and pct >= GOOD_PCT
+    return (0 if mp else 1, 0 if good else 1, -n)
 
 
 def _active(log):
@@ -1710,7 +1723,8 @@ def _active(log):
             store.save_json(pcwish.FILE, pw)
     wleft = len(todo) - len(got)
     cgot, cleft = {}, 0
-    rest = ACTIVE_MAX - len(got)
+    spare = 0 if src.stopped else _spare.pop("players", 0)        # 0.11.10: frei bei den VR-Titeln
+    rest = ACTIVE_MAX - len(got) + spare
     if rest > 0 and not src.stopped:
         # 0.10.1: zuerst Mehrspieler-Spiele (laut Steam oder Playnite), darunter die mit mehr Rezensionen; nur dort sagt
         # die Zahl, ob man Mitspieler findet
@@ -1727,6 +1741,7 @@ def _active(log):
         log("Aktive Spieler PC: alle aktuell")
     else:
         log(f"Aktive Spieler PC: {len(got)} Wünsche, {len(cgot)} Spiele der Sammlung"
+            + (f" (bis zu {spare} mehr, weil die VR-Titel aktuell sind)" if spare and cgot else "")
             + (f", {left} noch offen{_runs(left, ACTIVE_MAX)}" if left else ", alle aktuell") + f", {_took(start)}")
     return src.result()
 
@@ -2714,6 +2729,7 @@ def run(only=None, boot=False, by_hand=False, fast=False):
             return False
     limits = {k: globals()[k] for k in FAST_LIMITS}
     st, results, log_lock = None, {}, threading.Lock()
+    _spare.clear()
 
     def checkpoint(final=False):
         """0.11.0: Stand des Laufs nach jeder fertigen Quelle in sync.json (partial), am Ende ohne. So überstehen

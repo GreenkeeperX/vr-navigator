@@ -476,7 +476,9 @@ wieder gefragt.
 
 Dieselbe Adresse (`GetNumberOfCurrentPlayers`) für PC-Spiele mit Steam-ID, ohne Schlüssel: je Lauf höchstens 100
 (`ACTIVE_MAX`), zuerst die PC-Wunschliste, mit dem Rest die Steam-Spiele der Sammlung (ab 0.10.1 zuerst Mehrspieler-Spiele,
-darunter nach Zahl der Rezensionen, `sync._mp_first`); jedes Spiel nach 7 Tagen
+ab 0.11.10 darin gut bewertete, Steam ab 85 % bei mindestens 50 Rezensionen, darunter nach Zahl der Rezensionen,
+`sync._mp_first`). Ab 0.11.10 kommt dazu, was die Steam-Spieler der VR-Titel von ihren 80 nicht brauchen, wenn danach
+alle VR-Titel aktuell sind und keine Sperre kam (`sync._spare`, nur im selben Lauf); jedes Spiel nach 7 Tagen
 (`ACTIVE_DAYS`) neu. Abgelegt je Spiel unter `play` (`now`, `at`) in `pcwish.json` und `collection.json`, ohne Spitze.
 404 gilt wie oben als gefragt. VR-Titel am PC nehmen die Messung ihres VR-Titels.
 
