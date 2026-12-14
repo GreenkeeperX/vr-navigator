@@ -172,6 +172,11 @@ Launcher: am PC der Launcher, bei Konsolen unter „Alle“ das System.
 
 ## Reiter und Werkzeuge
 
+- Version (0.11.6, wie im Pokédex): runde Marke `button.ver` rechts in der Kopfzeile vor Suche und Thema, grau; solange
+  die Version im Browser nicht quittiert ist `.frisch` (Markenfarbe, fett) und darunter der Hinweis `.version-note`
+  (Rahmen in Markenfarbe, Punkte der Version, „Alle Versionen“, „Verstanden“). Dialog `#versionDialog`: Kopf mit ✕
+  bleibt stehen, Liste scrollt, Klick daneben schließt. Unter 520 px: Name, Version, Suche, Thema in Zeile eins,
+  Stand und „Aktualisieren“ in Zeile zwei.
 - Schnellsuche (0.11.4): runder Knopf mit Lupe im Kopf neben dem Thema (`.qs-btn`, Name für Bildschirmleser
   „Schnellsuche“), Kasten `dialog.qs` im oberen Drittel, Treffer als Liste (`role="listbox"`, gewählter Treffer
   `.qs-hit.on` in `--chip`), Name in `--ink-hi`, Ort grau klein darunter oder daneben. Tasten als `kbd`. In der Legende

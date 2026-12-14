@@ -2,6 +2,16 @@
 
 Neueste Version zuerst. Bis 0.10.28 standen diese Einträge oben in der README; sie sind hier unverändert gesammelt.
 
+## 0.11.6
+
+Versionsanzeige wie im Pokédex: Die Version steht als runde Marke rechts in der Kopfzeile vor Suche und Thema,
+in der Farbe des Namens und fett, solange die neue Version in diesem Browser nicht quittiert ist. Der Hinweis nach
+einem Update nennt gleich die Punkte der neuen Version (`/api/neuigkeiten?version=…`, nur bei Bedarf geladen) und hat
+„Alle Versionen“ und „Verstanden“. Der Dialog „Was ist neu?“ zeigt die ganze Geschichte ab 0.1.0 (vorher nur ab
+0.10.29); bis 0.10.28 je Version der Titel der Änderung, die ausführliche Fassung ab 0.10.0 steht hier. Kopf mit ✕
+bleibt stehen, nur die Liste scrollt, ein Klick daneben schließt. Auf schmalen Bildschirmen stehen Name, Version,
+Suche und Thema in der ersten Zeile, Stand und „Aktualisieren“ in der zweiten.
+
 ## 0.11.5
 
 UEVR-Qualität über die Recherche-Aufträge: Unter „Zu erledigen“ steht „Recherche: UEVR-Qualität“ mit allen PC-Spielen,

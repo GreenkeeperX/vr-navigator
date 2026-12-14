@@ -13,7 +13,8 @@
   <div class="stick" id="stick">
   <header class="top">
     <h1><a class="home" href="/"><span class="brand">VR</span>-Navigator</a></h1>
-    <div class="meta"><span id="meta"></span><span id="versionInfo" hidden> · <button class="link" id="versionBtn" type="button" title="Was ist neu?" aria-haspopup="dialog"></button></span></div>
+    <div class="meta"><span id="meta"></span></div>
+    <button class="ver" id="versionBtn" type="button" title="Was ist neu?" aria-haspopup="dialog" hidden></button>
     <button class="qs-btn" id="qsBtn" type="button" data-act="qs" aria-haspopup="dialog" aria-keyshortcuts="Control+K /" aria-label="Schnellsuche" title="Schnellsuche über Sammlung und Wünsche (Strg+K oder /)"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M13 13l4.5 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
     <div class="thm"><button id="thmBtn" data-act="thm" aria-haspopup="true" aria-expanded="false"></button><div class="thm-m" id="thmMenu" role="menu" hidden></div></div>
     <button class="primary" id="syncBtn" data-act="sync" title="Abgleich jetzt starten: Konten, Zuordnung, Preise">Aktualisieren</button>
@@ -22,8 +23,9 @@
   </div>
   <aside class="version-note" id="versionNote" hidden>
     <strong id="versionNotice"></strong>
-    <button class="link" id="versionDetails" type="button" aria-haspopup="dialog">Was ist neu?</button>
-    <button id="versionSeen" type="button">Gelesen</button>
+    <ul id="versionPoints"></ul>
+    <div class="version-acts"><button id="versionDetails" type="button" aria-haspopup="dialog">Alle Versionen</button>
+      <button class="primary" id="versionSeen" type="button">Verstanden</button></div>
   </aside>
   <main id="main"><p class="hint">Lädt …</p></main>
 </div>
@@ -37,7 +39,7 @@
 <dialog id="versionDialog" aria-labelledby="versionTitle">
   <header class="version-head">
     <h2 id="versionTitle">Was ist neu?</h2>
-    <form method="dialog"><button type="submit" autofocus>Schließen</button></form>
+    <form method="dialog"><button class="x" type="submit" aria-label="Schließen" title="Schließen" autofocus>✕</button></form>
   </header>
   <div id="versionEntries" aria-live="polite"></div>
 </dialog>

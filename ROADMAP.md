@@ -223,6 +223,8 @@ UEVR-Profilqualität als Auftrag unter „Zu erledigen“ mit Quellen, Stand und
 nicht abgerufen (Browser-App ohne dokumentierte Schnittstelle oder Nutzungsbedingungen); käme beides, höchstens
 wöchentlich und nur für Spiele mit Profil im UEVR Hub.
 
+Versionsanzeige wie im Pokédex und ganze Versionsgeschichte im Dialog (Entscheidung 15.12.2026): 0.11.6.
+
 Als Nächstes, wenn belegbar: VR-Platzbedarf (Spielfläche, sitzend, stehend, Roomscale; nur dokumentierte Angaben).
 
 ## Von den Geschwistern
@@ -239,6 +241,7 @@ sich lohnen könnte, hinüber oder herüber zu nehmen; übernommen wird nur nach
 - Feldweises Einspielen mit Vorschau und Sicherung vorher, NaN und Unendlich abgelehnt: übertragbar.
 - `/healthz` und `HEALTHCHECK` im Image (0.10.32): übertragbar ohne Anpassung.
 - „Was ist neu?“ aus einer gepflegten Liste im Code, quittierbar je Browser (0.10.31): übertragbar ohne Anpassung.
+  Ab 0.11.6 Anzeige wie im Pokédex (Marke rechts, Punkte im Hinweis, ganze Geschichte); für den eShopKompass gewünscht.
 - Nutzereingaben getrennt von abgerufenen Daten, eingesetzt beim Lesen (0.11.0): der eShopKompass hat dasselbe Muster
   (Mein Stand neben großen Abrufdaten); lohnt dort, wenn seine Sammlung beim Haken spürbar langsam schreibt. Erst messen.
 - ETag und 304 für die großen Antworten, mit HTTP/1.1 (sonst fragt Chromium nicht nach), dazu Stile und Skript mit der

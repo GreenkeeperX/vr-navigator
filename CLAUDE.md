@@ -57,7 +57,8 @@ pflegen. In die Versionsnotiz kommen nur veröffentlichungsfähige Änderungen a
 
 ## Aufbau
 
-- `app/sources.py`: Netzabruf (`request`, `fetch`, nur öffentliche Ziele), `VERSION`
+- `app/sources.py`: Netzabruf (`request`, `fetch`, nur öffentliche Ziele), `VERSION`, `NEUIGKEITEN` (ab 0.11.6 ganze Geschichte
+  ab 0.1.0, neueste zuerst, ohne Lücke; der Test prüft das)
 - `docs/neu.md` (was ist neu, je Version), `docs/einrichten.md`, `docs/ansichten.md`: ab 0.11.3 aus der README ausgelagert
 - `docs/entfernt.md`: was aus dem Code entfernt wurde, warum und wie geprüft (ab 0.11.0); nichts auf Verdacht entfernen
 - `app/ruhe.py`: ab 0.11.0 Ruhezeit je Server nach 403, 429 oder Prüfseite (`block`, `until`, `active`), in `ruhe.json`,

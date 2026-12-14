@@ -596,7 +596,9 @@ class Handler(BaseHTTPRequestHandler):
                 raw = json.dumps(state(), ensure_ascii=False).encode("utf-8")
                 self._send(200, raw, etag=etag_of(raw))
             elif path == "/api/neuigkeiten":
-                self._send(200, sources.NEUIGKEITEN)
+                # 0.11.6: ganze Geschichte; mit ?version= nur diese Version (für den Hinweis nach einem Update)
+                want = (urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).get("version") or [""])[0]
+                self._send(200, [n for n in sources.NEUIGKEITEN if not want or n[0] == want])
             elif path == "/healthz":
                 ok, why = health()
                 self._send(200 if ok else 503, {"ok": ok, "why": why, "version": sources.VERSION})

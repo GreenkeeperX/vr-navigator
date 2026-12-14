@@ -164,15 +164,25 @@ function renderVersion(){
   const b = $("versionBtn");
   b.textContent = `v${v}`;
   b.setAttribute("aria-label", `Version ${v} – Was ist neu?`);
-  $("versionInfo").hidden = false;
+  b.hidden = false;
   let seen = v;
   try{
     seen = localStorage.getItem(VERSION_SEEN);
     if(seen === null){ localStorage.setItem(VERSION_SEEN, v); seen = v; }
   }catch(e){ seen = v; }
+  const neu = seen !== v;
+  b.classList.toggle("frisch", neu);
   $("versionNotice").textContent = `Neu in Version ${v}`;
-  $("versionNote").hidden = seen === v;
+  $("versionNote").hidden = !neu;
+  // 0.11.6 wie im Pokédex: die Punkte dieser Version stehen gleich im Hinweis (nur bei Bedarf geladen)
+  if(neu && VER_CUR?.[0] !== v && !VER_CUR_LOAD){
+    VER_CUR_LOAD = true;
+    api("/api/neuigkeiten?version=" + encodeURIComponent(v)).then(d => { VER_CUR = d[0] || [v, "", []]; }, () => { VER_CUR = [v, "", []]; })
+      .finally(() => { VER_CUR_LOAD = false; renderVersion(); });
+  }
+  $("versionPoints").innerHTML = neu && VER_CUR?.[0] === v ? VER_CUR[2].map(x => `<li>${esc(x)}</li>`).join("") : "";
 }
+let VER_CUR = null, VER_CUR_LOAD = false;
 
 async function showVersions(){
   const d = $("versionDialog"), entries = $("versionEntries");
@@ -187,6 +197,8 @@ async function showVersions(){
 }
 
 $("versionBtn").addEventListener("click", showVersions);
+// Klick neben den Dialog (auf den abgedunkelten Rand) schließt ihn
+$("versionDialog").addEventListener("click", ev => { if(ev.target === $("versionDialog")) $("versionDialog").close(); });
 $("versionDetails").addEventListener("click", showVersions);
 $("versionSeen").addEventListener("click", () => {
   try{ localStorage.setItem(VERSION_SEEN, S.version); }catch(e){}

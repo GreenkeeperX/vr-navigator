@@ -1778,6 +1778,21 @@ class TestServer(unittest.TestCase):
         self.assertEqual(notes, json.loads(json.dumps(sources.NEUIGKEITEN)))
         self.assertEqual(notes[0][0], sources.VERSION)
         self.assertEqual(notes[0][0], json.loads(self.call("/api/state")[1])["version"])
+        # 0.11.6: die ganze Geschichte ab 0.1.0, ohne Lücke, neueste zuerst; mit ?version= nur diese
+        key = lambda v: tuple(map(int, v.split(".")))
+        vs = [n[0] for n in notes]
+        self.assertEqual(vs, sorted(set(vs), key=key, reverse=True))
+        self.assertEqual(vs[-1], "0.1.0")
+        for (a, b, _), c in zip(map(key, vs[1:]), vs[:-1]):
+            c = key(c)
+            self.assertTrue(c == (a, b, _ + 1) or (c[:2] > (a, b) and c[2] == 0), (a, b, _, c))
+        for v, date, points in notes:
+            self.assertRegex(date, r"^\d\d\.\d\d\.20\d\d$")
+            self.assertTrue(points and all(p.strip() for p in points), v)
+            self.assertNotIn("≈", " ".join(points))
+        status, body = self.call("/api/neuigkeiten?version=" + sources.VERSION)
+        self.assertEqual([n[0] for n in json.loads(body)], [sources.VERSION])
+        self.assertEqual(json.loads(self.call("/api/neuigkeiten?version=9.9.9")[1]), [])
 
     def test_healthz(self):
         with tempfile.TemporaryDirectory() as data_dir, mock.patch.object(store, "DATA_DIR", data_dir):
