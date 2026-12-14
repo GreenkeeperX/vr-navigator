@@ -245,7 +245,9 @@ Launcher: am PC der Launcher, bei Konsolen unter „Alle“ das System.
   „VR per Mod“ (`.b.vrb`), nur ein UEVR-Profil (`g.uevr`) den Hinweis „VR-Mod“ (`.b.vrq`). Zeile „VR per Mod“ in den
   Einzelheiten: je Port Name mit Link, Stand („aufgegeben“ rot), Plattform, Steuerung, Version mit Datum, bekannte
   Fehler; Quelle und Prüfdatum im Tooltip (`f2Port`). UEVR violett mit Zahl, 6DOF oder 3DOF und Bewegungssteuerung,
-  Links „Profil“ und „UEVR Hub“ (`uevrHtml`).
+  Links „Profil“ und „UEVR Hub“ (`uevrHtml`). Ab 0.11.5 gibt eine Recherche „gut“ oder „spielbar“ zum UEVR-Profil
+  (`g.uevr_r.v`) die Marke „VR per Mod“ violett (`.b.vrq.gxc`, wie `vrmod_r`); „schlecht“ nimmt den Hinweis „VR-Mod“ weg,
+  wenn nur das Profil darauf deutete. Ergebnis mit Quellen in derselben Zeile der Einzelheiten (`uevrResText`).
 - Filter „Crossplay“ (ab 0.10.6, `d.xp`): Spiele mit Crossplay laut PCGamingWiki oder Steam; erscheint, wenn ein Spiel
   im Reiter es hat.
 - SimRacing (ab 0.8.12, vorher „Lenkrad“): Marke orange gefüllt (`.b.simb`, Token `--sim`), wie VR türkis (`.b.vrb`);

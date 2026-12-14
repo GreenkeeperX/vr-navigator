@@ -219,10 +219,11 @@ Launcher zu einer Zeile zusammen; eine Entscheidung an einer solchen Zeile tausc
 lädt die Sammlung neu (`server.decided`). Die Entscheidungen der Retro-Listen sind davon nicht betroffen.
 
 Schnellsuche über Sammlung und Wünsche mit Strg+K und „/“, in der Legende erklärt (Entscheidung 14.12.2026): 0.11.4.
-Danach in dieser Reihenfolge vorgeschlagen: UEVR-Profilqualität über die bestehenden KI-Aufträge, dann VR-Platzbedarf.
+UEVR-Profilqualität als Auftrag unter „Zu erledigen“ mit Quellen, Stand und Vorschau: 0.11.5. uevr-profiles.com wird
+nicht abgerufen (Browser-App ohne dokumentierte Schnittstelle oder Nutzungsbedingungen); käme beides, höchstens
+wöchentlich und nur für Spiele mit Profil im UEVR Hub.
 
-Später, wenn belegbar: VR-Platzbedarf (Spielfläche, sitzend, stehend, Roomscale; nur dokumentierte Angaben) und die
-Qualität eines UEVR-Profils als weiteres Kriterium der bestehenden KI-Aufträge (mit Quellen und Stand, erst Vorschau).
+Als Nächstes, wenn belegbar: VR-Platzbedarf (Spielfläche, sitzend, stehend, Roomscale; nur dokumentierte Angaben).
 
 ## Von den Geschwistern
 

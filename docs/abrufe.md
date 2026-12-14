@@ -386,6 +386,11 @@ Profil gelten als unlesbar, die alte Liste gilt weiter. Beide Dateien nennen kei
 bekommen nichts). Die Sammlung rechnet die Zuordnung beim Aufbau (`collection.f2vr_match`), `collection.json` bleibt
 unverändert. Profile werden nie heruntergeladen.
 
+Wie gut ein Profil läuft, sagt der Hub nicht. Ab 0.11.5 klärt das der Auftrag „UEVR: Qualität prüfen“ unter „Zu
+erledigen“ (`aufgaben.items("uevr")`, ohne Netz); uevr-profiles.com wird nicht abgerufen (Seite baut sich erst im
+Browser, keine dokumentierte Schnittstelle, keine Nutzungsbedingungen für Abrufe) und steht nur als Quelle im Auftrag.
+Ein Spiel kommt wieder, wenn der Hub ein jüngeres Profil hat oder die Recherche 180 Tage alt ist (`aufgaben.uevr_due`).
+
 ## Sim-Racing (Sammlung, ab 0.8.3)
 
 Für die Marke „Lenkrad“ der PC-Spiele. Die Kompatibilitätsliste zu Simagic (simracingsetup.com) zeigt

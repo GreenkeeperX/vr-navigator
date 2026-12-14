@@ -215,7 +215,10 @@ def _state_core():
                 todo_tasks=aufgaben.tasks(data, near, own, pcwish.id_todo(pw), games=games), todo_batch=aufgaben.BATCH,
                 # 0.10.26: Recherche zur Sammlung: Lenkrad (die Spiele) und VR-Mods (nur die Zahl, es sind Tausende)
                 research={"wheel": [{"key": x["id"], "name": x["name"], "tags": x["schlagwoerter"]} for x in aufgaben.items("wheel", data, games=games)],
-                          "vrmod_n": len(aufgaben.items("vrmod", data, games=games)), "vrmod_batch": aufgaben.BATCHES["vrmod"]})
+                          "vrmod_n": len(aufgaben.items("vrmod", data, games=games)), "vrmod_batch": aufgaben.BATCHES["vrmod"],
+                          # 0.11.5: UEVR-Profile ohne (aktuelle) Recherche zur Qualität
+                          "uevr": [{"key": x["id"], "name": x["name"], "n": x["profile"], "again": bool(x.get("zuletzt_geprueft"))}
+                                   for x in aufgaben.items("uevr", data, games=games)]})
 
 
 def state():
@@ -461,7 +464,7 @@ def import_todo(text, dry):
             elif kind == "own":
                 retro.settle_own(col, key, take=bool(val))
                 user.append(key)
-            elif kind in ("wheel", "vrmod") and key in (col.get("games") or {}):
+            elif kind in ("wheel", "vrmod", "uevr") and key in (col.get("games") or {}):
                 col["games"][key]["r_" + kind] = val
                 user.append(key)
         games = collection.view(col, data)["games"]

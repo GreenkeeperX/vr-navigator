@@ -13,10 +13,14 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.11.4"
+VERSION = "0.11.5"
 
 # Nur redaktionelle Hinweise zur Bedienung. Keine Laufzeitdaten übernehmen.
 NEUIGKEITEN = [
+    ("0.11.5", "14.12.2026", [
+        "Zu erledigen: neuer Auftrag „UEVR: Qualität prüfen“ für PC-Spiele mit UEVR-Profil. Die Antwort zeigt erst eine Vorschau.",
+        "Ist ein Profil laut Recherche gut oder mit Abstrichen spielbar, steht „VR per Mod“; Steuerung und Probleme stehen in den Einzelheiten.",
+    ]),
     ("0.11.4", "14.12.2026", [
         "Schnellsuche: Strg+K (am Mac ⌘K) oder / öffnet von überall eine Suche über Sammlung und beide Wunschlisten. Enter führt zu den Einzelheiten.",
         "Die Lupe oben rechts öffnet sie ebenfalls. Die Legende „?“ erklärt die Tasten.",

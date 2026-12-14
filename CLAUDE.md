@@ -63,7 +63,7 @@ pflegen. In die Versionsnotiz kommen nur veröffentlichungsfähige Änderungen a
 - `app/ruhe.py`: ab 0.11.0 Ruhezeit je Server nach 403, 429 oder Prüfseite (`block`, `until`, `active`), in `ruhe.json`,
   gilt für Abgleich und Verbindungstest; Länge `RUHE_STUNDEN` (Vorgabe 24)
 - `app/eingaben.py`: ab 0.11.0 Nutzereingaben der Sammlung (`de_ign`, `own_ok`, `own_take`, `alias`, `near_no`, `r_wheel`,
-  `r_vrmod`) in `eingaben.json`; beim Lesen von `collection.json` eingesetzt (`store.LOAD_HOOKS`), Entscheidungen schreiben
+  `r_vrmod`, ab 0.11.5 `r_uevr`) in `eingaben.json`; beim Lesen von `collection.json` eingesetzt (`store.LOAD_HOOKS`), Entscheidungen schreiben
   nur sie (`save`), Umzug beim ersten Lesen (`migrate`); Felder und Gründe in `docs/sammlung-felder.md`
 - `app/betrieb.py`: ab 0.11.2 Statuskarte „Betrieb“ (`view`, Gesamtstatus `overall`) und Leistungstest im eigenen
   Prozess mit temporärem Datenordner (`start_test`, Ergebnisse in `leistung.json`); `GET /api/betrieb`, `POST /api/leistung`
@@ -111,7 +111,7 @@ pflegen. In die Versionsnotiz kommen nur veröffentlichungsfähige Änderungen a
   in der Sammlung `collection.merge_wiki`
 - `app/aufgaben.py`: ab 0.10.24 Aufträge zu den Listen unter „Zu erledigen“ (`items`, `task`, `tasks`) und ihre Antworten
   (`parse`, `apply`, erst als Vorschau); eingelesen in `server.import_todo`; ab 0.10.26 auch Lenkrad und VR-Mods der Sammlung
-  (`r_wheel`, `r_vrmod` am Spiel in `collection.json`)
+  (`r_wheel`, `r_vrmod` am Spiel in `collection.json`); ab 0.11.5 UEVR-Qualität (`uevr`, `uevr_due`, Ergebnis `r_uevr`)
 - `app/flat2vr.py`: ab 0.10.28 Flat2VR Index (Ports) und UEVR Hub (Profile) ohne Netz: lesen (`parse_ports`, `parse_uevr`),
   vorsichtig über den Namen zuordnen (`assign`), weggefallene Einträge (`removed`); abgerufen in `sync._flat2vr` mit ETag,
   in der Sammlung `collection.f2vr_match`

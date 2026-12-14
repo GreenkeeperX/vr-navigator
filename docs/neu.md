@@ -2,6 +2,27 @@
 
 Neueste Version zuerst. Bis 0.10.28 standen diese Einträge oben in der README; sie sind hier unverändert gesammelt.
 
+## 0.11.5
+
+UEVR-Qualität über die Recherche-Aufträge: Unter „Zu erledigen“ steht „Recherche: UEVR-Qualität“ mit allen PC-Spielen,
+für die der UEVR Hub ein Profil kennt, die Spiele mit hohem Geheimtipp-Wert zuerst. Der Auftrag (kopieren oder
+herunterladen) nennt je Spiel die Zahl der Profile, die Schlagwörter und das Datum des jüngsten Profils und fragt nach
+„gut“ (spielt sich wie ein VR-Spiel), „spielbar“ (mit Abstrichen) oder „schlecht“, nach der Steuerung (6DOF, 3DOF,
+Gamepad), den bekannten Problemen und dem empfohlenen Profil, jeweils mit Quellen und Stand (uevr-profiles.com, UEVR Hub,
+Reddit, PCGamingWiki, Videos mit Datum). Die Antwort zeigt erst eine Vorschau; übernommen wird nur, was eine Quelle nennt.
+Das Ergebnis liegt bei deinen Eingaben (`r_uevr` in `eingaben.json`) und übersteht jeden neuen Export.
+
+In der Sammlung: „gut“ oder „spielbar“ gibt die Marke „VR per Mod“ (violett wie die übrigen Recherchen, Grund im
+Tooltip), „schlecht“ nimmt den bloßen Hinweis „VR-Mod“ weg, solange nichts anderes auf eine Mod deutet. Die Einzelheiten
+nennen unter „VR per Mod“ Urteil, Steuerung, Profil, Probleme, Quellen und Stand. Ein Spiel kommt wieder in den Auftrag,
+wenn der Hub ein jüngeres Profil hat als die Recherche oder diese sechs Monate alt ist; „unklar“ lässt es offen.
+Bei zusammengefassten PC-Zeilen gilt die Recherche einer Launcher-Zeile für die ganze Zeile.
+Die Marke „VR per Mod“ aus einer Recherche (auch VR-Mods, 0.10.26) ist jetzt wirklich violett gestrichelt; vorher
+überdeckte das Türkis des Hinweises die Farbe.
+
+uevr-profiles.com selbst ruft das Tool nicht ab: Die Seite baut sich erst im Browser, eine dokumentierte Schnittstelle
+oder Nutzungsbedingungen für Abrufe gibt es nicht (schon 0.7.2 deshalb gestrichen). Sie steht als Quelle im Auftrag.
+
 ## 0.11.4
 
 Schnellsuche: <kbd>Strg</kbd>+<kbd>K</kbd> (am Mac <kbd>⌘</kbd><kbd>K</kbd>) oder <kbd>/</kbd> öffnet von jeder Ansicht

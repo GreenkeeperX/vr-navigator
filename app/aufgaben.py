@@ -7,7 +7,12 @@ nicht mehr offen ist oder keine erlaubte Antwort trägt, bleibt liegen und steht
 
 Listen: meta (Ohne Meta-ID), steam (Steam-ID prüfen), pcid (PC-Wunsch: Steam-ID), sug (Derselbe
 Titel?), near (Retro: ähnlicher Name), own (Retro: Genre weicht von deiner Liste ab); ab 0.10.26 wheel (Sim-Racing:
-Lenkrad) und vrmod (VR-Mods) für Spiele der Sammlung."""
+Lenkrad) und vrmod (VR-Mods) für Spiele der Sammlung; ab 0.11.5 uevr (Qualität der UEVR-Profile laut UEVR Hub).
+
+UEVR (0.11.5): Der UEVR Hub sagt nur, dass es Profile gibt (Zahl, Schlagwörter, Datum), nicht wie gut ein Spiel damit
+läuft. uevr-profiles.com ist eine Browser-App ohne dokumentierte Schnittstelle oder Nutzungsbedingungen; das Tool fragt
+sie deshalb nicht selbst ab, der Auftrag nennt sie als Quelle für die Recherche. Neu gefragt wird nach REFRESH_DAYS
+oder sobald der Hub ein jüngeres Profil führt als die Recherche."""
 import json
 import re
 
@@ -16,11 +21,15 @@ from . import titles
 MARK = "vr-navigator-aufgaben"
 BATCH = 50          # so viele Einträge je Auftrag
 BATCHES = {"vrmod": 100}     # VR-Mods: nur ein Wort je Spiel, dafür viele Spiele (0.10.26)
+REFRESH_DAYS = 180          # UEVR-Recherche nach einem halben Jahr neu (wie die Meinungen, 0.10.17)
+UEVR_V = ("gut", "spielbar", "schlecht")
+UEVR_CTL = ("6dof", "3dof", "gamepad")
+UEVR_LABEL = {"6dof": "6DOF", "3dof": "3DOF", "gamepad": "Gamepad"}
 _URL = re.compile(r"^https://\S+$")
 
 TITLES = {"meta": "Ohne Meta-ID", "steam": "Steam-ID prüfen", "pcid": "PC-Wunsch: Steam-ID",
           "sug": "Derselbe Titel?", "near": "Retro: ähnlicher Name", "own": "Retro: Genre weicht von deiner Liste ab",
-          "wheel": "Sim-Racing: Lenkrad prüfen", "vrmod": "VR-Mods prüfen"}
+          "wheel": "Sim-Racing: Lenkrad prüfen", "vrmod": "VR-Mods prüfen", "uevr": "UEVR: Qualität prüfen"}
 
 # Absätze je in einer Zeile, wie beim Meinungs-Auftrag (0.10.19)
 INTRO = ("Hilf mir, offene Punkte in meinem Spiele-Verzeichnis zu klären. Prüfe jeden Eintrag einzeln anhand von "
@@ -61,6 +70,16 @@ ASK = {
               "PCGamingWiki, Nexus Mods, Reddit r/flatscreen2vr). vorpX allein zählt nicht. Bei „ja“ nenne unter „mod“ "
               "den Namen und im Grund, wie gut er ist (Bewegungssteuerung, Stand).",
               "„ja“, „nein“ oder „unklar“"),
+    # 0.11.5: Qualität der UEVR-Profile (der UEVR Hub nennt nur, dass es welche gibt)
+    "uevr": ("Für diese PC-Spiele gibt es im UEVR Hub Profile für UEVR (Universal Unreal Engine VR Mod). Ein Profil heißt "
+             "nur, dass es eines gibt. Prüfe, wie gut man das Spiel mit dem besten verfügbaren Profil in VR spielen kann: "
+             "uevr-profiles.com (Bewertungen und Kommentare), der UEVR Hub (uevr-profiles.github.io), Reddit r/UEVR und "
+             "r/flatscreen2vr, PCGamingWiki, Videos mit Datum. „gut“: durchgehend spielbar, Bewegungssteuerung oder "
+             "sauberes 6DOF, kaum Fehler. „spielbar“: geht mit Abstrichen (nur Gamepad, 3DOF, Grafikfehler, Umwege bei "
+             "der Einrichtung). „schlecht“: Abstürze, unspielbare Stellen oder nur Teile des Spiels. Nenne unter "
+             "„steuerung“ 6dof, 3dof oder gamepad, unter „probleme“ kurz die wichtigsten bekannten Fehler und unter "
+             "„profil“ das empfohlene Profil (Name oder Autor). Ältere Berichte als ein Jahr nur, wenn nichts Neueres da ist.",
+             "„gut“, „spielbar“, „schlecht“ oder „unklar“"),
 }
 
 
@@ -105,7 +124,41 @@ def items(kind, data, near=None, own=None, pc_ids=None, games=None):
         # die besser bewerteten zuerst: dort lohnt ein Mod am ehesten
         rows.sort(key=lambda g: (-(g.get("score") or 0), titles.norm(g["name"])))
         return [{"id": g["key"], "name": g["name"]} for g in rows]
+    if kind == "uevr":
+        rows = [g for g in games or [] if g.get("system") == "PC" and not g.get("retro") and g.get("uevr") and uevr_due(g)]
+        rows.sort(key=lambda g: (-(g.get("score") or 0), titles.norm(g["name"])))
+        out = []
+        for g in rows:
+            u = g["uevr"]
+            e = {"id": g["key"], "name": g["name"], "profile": u.get("n") or 1}
+            tags = [x for x in ("6DOF" if u.get("dof") == "6dof" else "3DOF" if u.get("dof") == "3dof" else "",
+                                "Motion Controls" if u.get("mc") else "") if x]
+            if tags:
+                e["schlagwoerter"] = ", ".join(tags)
+            if u.get("date"):
+                e["juengstes_profil"] = u["date"][:10]
+            if g.get("uevr_r"):
+                e["zuletzt_geprueft"] = (g["uevr_r"].get("at") or "")[:10]
+            out.append(e)
+        return out
     raise ValueError("unbekannte Liste")
+
+
+def uevr_due(g, today=None):
+    """Braucht das Spiel (Zeile der Sammlung mit uevr) eine UEVR-Recherche? Ja ohne Recherche, nach REFRESH_DAYS und
+    wenn der Hub ein jüngeres Profil führt als der Tag der Recherche."""
+    r = g.get("uevr_r") or {}
+    at = str(r.get("at") or "")[:10]
+    if not at:
+        return True
+    if str((g.get("uevr") or {}).get("date") or "")[:10] > at:
+        return True
+    today = today or titles.now_iso()[:10]
+    try:
+        from datetime import date
+        return (date.fromisoformat(today) - date.fromisoformat(at)).days >= REFRESH_DAYS
+    except ValueError:
+        return True
 
 
 def task(kind, rows, today=None):
@@ -115,7 +168,8 @@ def task(kind, rows, today=None):
         return ""
     ask, answer = ASK[kind]
     today = today or titles.now_iso()[:10]
-    extra = {"meta": ', "enthalten": [{"name": "…", "meta_id": "…"}]', "sug": ', "behalten": "…"', "vrmod": ', "mod": "…"'}.get(kind, "")
+    extra = {"meta": ', "enthalten": [{"name": "…", "meta_id": "…"}]', "sug": ', "behalten": "…"', "vrmod": ', "mod": "…"',
+             "uevr": ', "steuerung": "6dof", "probleme": "…", "profil": "…"'}.get(kind, "")
     return f"""{INTRO}
 
 {ask}
@@ -128,7 +182,7 @@ Einträge ({len(rows)}, Liste „{TITLES[kind]}“):
 Antworte nur mit einer JSON-Datei in diesem Aufbau; „id“ genau wie oben übernehmen:
 {{"app": "{MARK}", "liste": "{kind}", "stand": "{today}", "antworten": [{{"id": "…", "name": "…", "antwort": "…", "grund": "…", "quellen": ["https://…"]{extra}}}]}}
 
-antwort: {answer}. grund: ein Satz, woran du es festmachst. quellen: nur https-Links, die du gelesen hast.{" Jeder Eintrag bekommt eine Antwort, auch „nein“ (dann reichen id und antwort): so weiß das Tool, was geprüft ist." if kind == "vrmod" else ""}
+antwort: {answer}. grund: ein Satz, woran du es festmachst. quellen: nur https-Links, die du gelesen hast.{" Jeder Eintrag bekommt eine Antwort, auch „nein“ (dann reichen id und antwort): so weiß das Tool, was geprüft ist." if kind == "vrmod" else ""}{" Auch „unklar“ ist eine Antwort; dann bleibt das Spiel offen." if kind == "uevr" else ""}
 """
 
 
@@ -167,7 +221,10 @@ def parse(text):
                     "grund": str(a.get("grund") or "").strip()[:400],
                     "quellen": [u for u in (str(q).strip() for q in a.get("quellen") or [] if isinstance(q, str)) if _URL.match(u)][:5],
                     "enthalten": inc[:40], "behalten": str(a.get("behalten") or "").strip()[:200],
-                    "mod": str(a.get("mod") or "").strip()[:120]})
+                    "mod": str(a.get("mod") or "").strip()[:120],
+                    # 0.11.5: UEVR
+                    "steuerung": str(a.get("steuerung") or "").strip().casefold()[:10],
+                    "probleme": str(a.get("probleme") or "").strip()[:300], "profil": str(a.get("profil") or "").strip()[:120]})
     return kind, out
 
 
@@ -219,6 +276,11 @@ def _decide(kind, a, row):
             return ("vrmod", True), "VR per Mod" + (f": {a['mod']}" if a["mod"] else "")
         if v == "nein":
             return ("vrmod", False), "kein VR-Mod"
+    elif kind == "uevr":
+        if v in UEVR_V:
+            ctl = a["steuerung"] if a["steuerung"] in UEVR_CTL else ""
+            return ("uevr", v), "UEVR " + {"gut": "gut spielbar", "spielbar": "spielbar mit Abstrichen", "schlecht": "schlecht spielbar"}[v] + (
+                f", {UEVR_LABEL[ctl]}" if ctl else "")
     elif kind == "own":
         if v == "liste":
             return ("own", False), f"dein Genre gilt ({row['mein_genre']})"
@@ -229,7 +291,7 @@ def _decide(kind, a, row):
 
 def apply(text, data, near=None, own=None, pc_ids=None, dry=True, act=None, games=None):
     """Antwort auf einen Auftrag prüfen und, ohne dry, übernehmen. Was in data.json gehört (meta, steam, sug),
-    trägt diese Funktion ein; die übrigen Listen (pcid, near, own, ab 0.10.26 wheel und vrmod) gehen an
+    trägt diese Funktion ein; die übrigen Listen (pcid, near, own, ab 0.10.26 wheel und vrmod, ab 0.11.5 uevr) gehen an
     act(kind, key, value), das der Server mit der Sammlung und der PC-Wunschliste ausführt. Liefert die Übersicht für die Vorschau."""
     kind, answers = parse(text)
     open_rows = {r["id"]: r for r in items(kind, data, near, own, pc_ids, games)}
@@ -284,9 +346,12 @@ def apply(text, data, near=None, own=None, pc_ids=None, dry=True, act=None, game
                 data.setdefault("not_same", [])
                 if pair not in data["not_same"]:
                     data["not_same"].append(pair)
-        elif kind in ("wheel", "vrmod") and act:
+        elif kind in ("wheel", "vrmod", "uevr") and act:
             rec = {"grund": a["grund"], "quellen": a["quellen"], "at": titles.now_iso()}
-            rec.update({"v": val} if kind == "wheel" else {"ok": val, "mod": a["mod"] if val else ""})
+            if kind == "uevr":
+                rec.update(v=val, ctl=a["steuerung"] if a["steuerung"] in UEVR_CTL else "", probleme=a["probleme"], profil=a["profil"])
+            else:
+                rec.update({"v": val} if kind == "wheel" else {"ok": val, "mod": a["mod"] if val else ""})
             act(kind, a["id"], rec)
         elif act:
             act(kind, a["id"], val)

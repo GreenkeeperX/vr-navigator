@@ -1659,6 +1659,68 @@ class TestAufgaben(unittest.TestCase):
         self.assertEqual(seen, [("vrmod", "steam:4", None, True, "UEVR"), ("vrmod", "steam:3", None, False, ""),
                                 ("wheel", "steam:1", "teilweise", None, None)])
 
+    def test_uevr(self):
+        # 0.11.5: Qualität der UEVR-Profile; neu gefragt nach einem halben Jahr oder mit jüngerem Profil im Hub
+        u = {"n": 2, "dof": "6dof", "mc": True, "date": "2026-05-02"}
+        games = [{"key": "steam:1", "name": "Quiet Garden", "system": "PC", "score": 80, "uevr": u},
+                 {"key": "steam:2", "name": "Lantern Hollow", "system": "PC", "score": 90, "uevr": dict(u, n=1, dof="3dof", mc=False)},
+                 {"key": "steam:3", "name": "Comet Chase", "system": "PC"},
+                 {"key": "steam:4", "name": "Moon Rover", "system": "PC", "uevr": u,
+                  "uevr_r": {"v": "gut", "at": "2026-11-01T10:00:00+00:00"}}]
+        d = empty()
+        rows = aufgaben.items("uevr", d, games=games)
+        self.assertEqual([x["id"] for x in rows], ["steam:2", "steam:1"])           # besser bewertet zuerst
+        self.assertEqual(rows[1], {"id": "steam:1", "name": "Quiet Garden", "profile": 2, "schlagwoerter": "6DOF, Motion Controls",
+                                   "juengstes_profil": "2026-05-02"})
+        g4 = games[3]
+        self.assertFalse(aufgaben.uevr_due(g4, today="2026-12-14"))
+        self.assertTrue(aufgaben.uevr_due(g4, today="2027-05-01"))                  # 181 Tage später
+        self.assertTrue(aufgaben.uevr_due(dict(g4, uevr=dict(u, date="2026-12-01")), today="2026-12-14"))   # neues Profil
+        text = aufgaben.tasks(d, games=games)["uevr"]
+        self.assertIn("uevr-profiles.com", text)
+        self.assertIn('"steuerung": "6dof"', text)
+        seen = []
+        act = lambda kind, key, val: seen.append((kind, key, val))
+        res = aufgaben.apply(self.ans("uevr", {"id": "steam:2", "antwort": "Gut", "steuerung": "6DOF", "profil": "Mala v2",
+                                               "probleme": "Menüs flach", "grund": "Berichte Okt. 2026", "quellen": ["https://example.org/a", "ftp://x"]},
+                                      {"id": "steam:1", "antwort": "unklar"}, {"id": "steam:4", "antwort": "gut"},
+                                      {"id": "steam:3", "antwort": "gut"}),
+                             d, games=games, dry=False, act=act)
+        self.assertEqual([e["what"] for e in res["entries"]], ["UEVR gut spielbar, 6DOF"])
+        self.assertEqual(res["skipped"], ["Quiet Garden (unklar)", "steam:4 (nicht offen)", "steam:3 (nicht offen)"])
+        (kind, key, rec), = seen
+        self.assertEqual((kind, key, rec["v"], rec["ctl"], rec["profil"], rec["probleme"], rec["quellen"]),
+                         ("uevr", "steam:2", "gut", "6dof", "Mala v2", "Menüs flach", ["https://example.org/a"]))
+        # unbekannte Steuerung bleibt leer
+        seen.clear()
+        aufgaben.apply(self.ans("uevr", {"id": "steam:1", "antwort": "spielbar", "steuerung": "Tastatur"}), d, games=games, dry=False, act=act)
+        self.assertEqual((seen[0][2]["v"], seen[0][2]["ctl"]), ("spielbar", ""))
+
+    def test_uevr_ueber_den_server(self):
+        """Antwort einlesen: erst Vorschau, dann in eingaben.json; die Sammlung zeigt sie, der Auftrag lässt das Spiel aus."""
+        from app import flat2vr
+        store.DATA_DIR = tempfile.mkdtemp()
+        store.save_data(empty())
+        store.save_json(collection.FILE, F2_COL)
+        store.save_json(flat2vr.UEVR_FILE, {"games": flat2vr.parse_uevr(json.dumps(F2_UEVR))})
+        games = collection.view(store.load_json(collection.FILE, collection.EMPTY))["games"]
+        due = [x["id"] for x in aufgaben.items("uevr", empty(), games=games)]
+        self.assertIn("steam:1", due)
+        text = self.ans("uevr", {"id": "steam:1", "antwort": "schlecht", "grund": "stürzt im zweiten Kapitel ab"})
+        prev = server.import_todo(text, dry=True)
+        self.assertEqual([e["what"] for e in prev["entries"]], ["UEVR schlecht spielbar"])
+        self.assertNotIn("r_uevr", json.dumps(store.load_json(eingaben.FILE, {})))      # Vorschau schreibt nichts
+        server.import_todo(text, dry=False)
+        self.assertEqual(store.load_json(eingaben.FILE, {})["games"]["steam:1"]["r_uevr"]["v"], "schlecht")
+        rows = {r["key"]: r for r in collection.view(store.load_json(collection.FILE, collection.EMPTY))["games"]}
+        self.assertEqual(rows["steam:1"]["uevr_r"]["grund"], "stürzt im zweiten Kapitel ab")
+        self.assertNotIn("steam:1", [x["id"] for x in aufgaben.items("uevr", empty(), games=list(rows.values()))])
+        # ein neuer Playnite-Export oder Abgleich schreibt collection.json neu: die Recherche bleibt
+        col = store.load_json(collection.FILE, collection.EMPTY)
+        col["games"]["steam:1"].pop("r_uevr")
+        store.save_json(collection.FILE, col)
+        self.assertEqual(store.load_json(collection.FILE, collection.EMPTY)["games"]["steam:1"]["r_uevr"]["v"], "schlecht")
+
     def test_detect(self):
         self.assertEqual(imports.detect(json.dumps({"app": aufgaben.MARK, "liste": "meta"})), "todo")
 
@@ -4592,7 +4654,7 @@ class TestUi(unittest.TestCase):
     def test_ui_1028(self):
         """0.10.28: Ports laut Flat2VR Index als „VR per Mod“, UEVR-Profile als Hinweis, beide in den Einzelheiten."""
         js = ui_js()
-        for name in ("g.f2vr?.length || g.uevr", "const f2Live = g =>", "function f2Port(p)", "function uevrHtml(u)",
+        for name in ("g.f2vr?.length || (g.uevr && g.uevr_r?.v !== \"schlecht\")", "const f2Live = g =>", "function f2Port(p)", "function uevrHtml(u)",
                      "...(g.f2vr || []).map(f2Port), g.uevr && uevrHtml(g.uevr)", '["flat2vr", "Flat2VR Index und UEVR Hub',
                      "ein Profil heißt nicht, dass das Spiel gut läuft", 'safeUrl(p.src) ? p.src'):
             self.assertIn(name, js)
