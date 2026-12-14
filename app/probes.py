@@ -124,7 +124,7 @@ def pcgw_vr(text, name="VR support"):
     m = re.search(r"(?is)\{\{\s*" + re.escape(name) + r"\s*(\|.*?)\n\}\}", wt)
     out = {}
     # [ \t] statt \s: ein leerer Wert darf nicht die nächste Zeile schlucken (0.7.3 las „|… notes =“ als Wert)
-    for k, v in re.findall(r"(?m)^\|[ \t]*([\w ]+?)[ \t]*=[ \t]*(.*?)[ \t]*$", m.group(1) if m else ""):
+    for k, v in re.findall(r"(?m)^\|[ \t]*([\w -]+?)[ \t]*=[ \t]*(.*?)[ \t]*$", m.group(1) if m else ""):
         v = re.sub(r"<ref.*?(?:</ref>|/>)|'{2,}|\[\[(?:[^|\]]*\|)?([^\]]*)\]\]|\{\{[^}]*\}\}", lambda x: x.group(1) or "", v).strip()
         if v and not k.endswith("notes"):
             out[k] = v[:60]

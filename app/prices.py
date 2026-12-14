@@ -8,6 +8,8 @@ import json
 import re
 from datetime import date, datetime, timezone
 
+from . import platz
+
 QSDB = "https://queststoredb.com"
 
 
@@ -206,6 +208,13 @@ STEAM_VR = {31, 53, 54}
 
 
 DETAILS_V = 4                  # Einzelspieler und Vorschaubild aus den Steam-Details
+PA_V = 1                       # 0.11.7: Spielfläche; nur VR-Apps werden dafür neu gelesen (details_stale)
+
+
+def details_stale(r):
+    """Steam-Details neu lesen? Bei älterem Aufbau; ab 0.11.7 VR-Apps auch ohne Angabe zur Spielfläche."""
+    r = r or {}
+    return bool(r.get("ok")) and (r.get("v", 1) < DETAILS_V or bool(r.get("vr")) and r.get("pav", 0) < PA_V)
 STEAM_XP = 27
 
 
@@ -256,7 +265,9 @@ def steam_details(text, appid):
             "mc": mc, "desc": desc[:400], "date": str((d.get("release_date") or {}).get("date") or "")[:30],
             "devs": names("developers"), "pubs": names("publishers"), "langs": len(langs),
             "de": any(x.strip().casefold() in ("deutsch", "german") for x in langs), "xp": STEAM_XP in cats,
-            "solo": 2 in cats and not cats & STEAM_MP["multi"], "screenshot": _steam_screenshot(d, appid), "v": DETAILS_V}
+            "solo": 2 in cats and not cats & STEAM_MP["multi"], "screenshot": _steam_screenshot(d, appid), "v": DETAILS_V,
+            # 0.11.7: Spielfläche aus der VR-Zeile der Anforderungen und der Beschreibung (nur für VR-Apps)
+            "pa": platz.from_steam(d) if cats & STEAM_VR else None, "pav": PA_V}
 
 
 def steam_search(text):

@@ -172,6 +172,11 @@ Launcher: am PC der Launcher, bei Konsolen unter „Alle“ das System.
 
 ## Reiter und Werkzeuge
 
+- Version (0.11.6, wie im Pokédex): runde Marke `button.ver` rechts in der Kopfzeile vor Suche und Thema, grau; solange
+  die Version im Browser nicht quittiert ist `.frisch` (Markenfarbe, fett) und darunter der Hinweis `.version-note`
+  (Rahmen in Markenfarbe, Punkte der Version, „Alle Versionen“, „Verstanden“). Dialog `#versionDialog`: Kopf mit ✕
+  bleibt stehen, Liste scrollt, Klick daneben schließt. Unter 520 px: Name, Version, Suche, Thema in Zeile eins,
+  Stand und „Aktualisieren“ in Zeile zwei.
 - Schnellsuche (0.11.4): runder Knopf mit Lupe im Kopf neben dem Thema (`.qs-btn`, Name für Bildschirmleser
   „Schnellsuche“), Kasten `dialog.qs` im oberen Drittel, Treffer als Liste (`role="listbox"`, gewählter Treffer
   `.qs-hit.on` in `--chip`), Name in `--ink-hi`, Ort grau klein darunter oder daneben. Tasten als `kbd`. In der Legende
@@ -245,7 +250,13 @@ Launcher: am PC der Launcher, bei Konsolen unter „Alle“ das System.
   „VR per Mod“ (`.b.vrb`), nur ein UEVR-Profil (`g.uevr`) den Hinweis „VR-Mod“ (`.b.vrq`). Zeile „VR per Mod“ in den
   Einzelheiten: je Port Name mit Link, Stand („aufgegeben“ rot), Plattform, Steuerung, Version mit Datum, bekannte
   Fehler; Quelle und Prüfdatum im Tooltip (`f2Port`). UEVR violett mit Zahl, 6DOF oder 3DOF und Bewegungssteuerung,
-  Links „Profil“ und „UEVR Hub“ (`uevrHtml`).
+  Links „Profil“ und „UEVR Hub“ (`uevrHtml`). Ab 0.11.5 gibt eine Recherche „gut“ oder „spielbar“ zum UEVR-Profil
+  (`g.uevr_r.v`) die Marke „VR per Mod“ violett (`.b.vrq.gxc`, wie `vrmod_r`); „schlecht“ nimmt den Hinweis „VR-Mod“ weg,
+  wenn nur das Profil darauf deutete. Ergebnis mit Quellen in derselben Zeile der Einzelheiten (`uevrResText`).
+- Spielfläche (ab 0.11.7, `g.pa`): Zeile „Spielfläche“ in den Einzelheiten (`paText`, `paTip`): Arten „im Sitzen, im
+  Stehen, Roomscale“ oder „nur Roomscale“; laut PCGamingWiki ohne Farbe, aus Steam-Text gelesen violett (`.gxc`), die
+  Mindestfläche „mind. 2 × 2 m“ immer violett; Quellen und Widerspruch im Tooltip. Filter „Spielfläche“ (`d.pa`,
+  `PA_FILTER`) erscheint, wenn ein Spiel im Reiter eine Angabe hat.
 - Filter „Crossplay“ (ab 0.10.6, `d.xp`): Spiele mit Crossplay laut PCGamingWiki oder Steam; erscheint, wenn ein Spiel
   im Reiter es hat.
 - SimRacing (ab 0.8.12, vorher „Lenkrad“): Marke orange gefüllt (`.b.simb`, Token `--sim`), wie VR türkis (`.b.vrb`);

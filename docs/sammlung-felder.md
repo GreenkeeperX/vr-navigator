@@ -47,6 +47,7 @@ beim Aufbau der Ansicht ohne Speichern: Flat2VR-Ports und UEVR-Profile, Geheimti
 | `near_no` | „nicht dieselbe Fassung“: Vorschlag kommt nicht wieder | `POST /api/retro/near`, Auftrag „Retro ähnlich“ |
 | `r_wheel` | Recherche Lenkrad (Antwort auf einen Auftrag, nach Vorschau übernommen) | Einlesen, Auftrag „Lenkrad“ |
 | `r_vrmod` | Recherche VR-Mods (ebenso) | Einlesen, Auftrag „VR-Mods“ |
+| `r_uevr` | Recherche UEVR-Qualität (ab 0.11.5: `v` gut, spielbar oder schlecht, `ctl`, `probleme`, `profil`, `grund`, `quellen`, `at`) | Einlesen, Auftrag „UEVR: Qualität prüfen“ |
 
 „Stand übernehmen“ und „behalten“ bei Retro-Spielen, die in der Liste fehlen (`POST /api/retro/gone`), sind keine
 dauerhafte Eingabe: „Stand übernehmen“ löscht die Spiele, „behalten“ löscht die Marke `gone`; beides ändert die

@@ -78,7 +78,7 @@ function sub(k, title, info, body, shut, id){
 }
 /* „Zu erledigen“ herunterladen und als Auftrag (0.10.24): je Liste eine CSV-Datei mit dem, was dort steht; wo eine
    Recherche helfen kann, dazu ein Auftrag wie bei den Meinungen (Text aus aufgaben.py, Antwort unter Einlesen) */
-const TODO_TASK = {steamtodo: "steam", metatodo: "meta", pcids: "pcid", sug: "sug", retronear: "near", retroown: "own", wheel: "wheel", vrmod: "vrmod"};
+const TODO_TASK = {steamtodo: "steam", metatodo: "meta", pcids: "pcid", sug: "sug", retronear: "near", retroown: "own", wheel: "wheel", vrmod: "vrmod", uevr: "uevr"};
 function todoReg(id, title, head, rows){ (V.todoCsv = V.todoCsv || {})[id] = {title, head, rows}; }
 function todoTools(id){
   const t = TODO_TASK[id], task = t && S.todo_tasks?.[t], reg = V.todoCsv?.[id];
@@ -127,9 +127,9 @@ function settingsView(){
   const todo = S.todo || [], lists = S.lists || [], near = S.retro_near || [], rown = S.retro_own || [], rde = S.retro_de || [], pcIds = S.pcwish_ids || [];
   // Besitz mit zweiter Quelle (0.10.2): Widersprüche nur gemeldet, der Besitz bleibt
   const oc = S.own_check || {doubt: []}, own = oc.doubt || [];
-  const rs = S.research || {}, rwh = rs.wheel || [];
+  const rs = S.research || {}, rwh = rs.wheel || [], ruv = rs.uevr || [];
   const open = sug + todo.length + lists.length + near.length + rown.length + rde.length + pcIds.length + own.length + rwh.length;
-  const jumps = [(open || rs.vrmod_n) && ["todo", "Zu erledigen"], ["importe", "Einlesen"], ["abgleich", "Abgleich"], ["sicherung", "Sicherung"], ["betrieb", "Betrieb"]].filter(Boolean);
+  const jumps = [(open || rs.vrmod_n || ruv.length) && ["todo", "Zu erledigen"], ["importe", "Einlesen"], ["abgleich", "Abgleich"], ["sicherung", "Sicherung"], ["betrieb", "Betrieb"]].filter(Boolean);
   const sugList = `<p class="hint">Diese Paare heißen fast gleich, einer stammt aus Meta, der andere vom PC. Zusammenführen heißt: ein Eintrag mit beiden Seiten, unter dem Namen, den du anklickst. Der andere Name bleibt für spätere Importe bekannt, und unter „bearbeiten“ kannst du jederzeit umbenennen.</p>
     <div class="list">${S.suggestions.map(x => `<div class="item"><span class="nm">${todoGo(x.a_name, x.a, "vr")} ↔ ${todoGo(x.b_name, x.b, "vr")}</span>
       <span class="row2">Zusammenführen als
@@ -197,14 +197,18 @@ function settingsView(){
   todoReg("retronear", "Retro ähnlicher Name", ["Name", "System", "Ähnlich in der Liste"], near.map(x => [x.name, x.system, x.near]));
   todoReg("retrode", "Retro DE fehlt", ["Name", "System", "Gesucht"], rde.map(x => [x.name, x.system, x.alt]));
   todoReg("wheel", "Lenkrad prüfen", ["Name", "Steam-Schlagwörter"], rwh.map(x => [x.name, x.tags]));
+  todoReg("uevr", "UEVR Qualität prüfen", ["Name", "Profile im UEVR Hub", "Art"], ruv.map(x => [x.name, x.n, x.again ? "erneut prüfen" : "neu"]));
   todoReg("retroown", "Retro Genre weicht ab", ["Name", "System", "Dein Genre", "Andere"], rown.map(x => [x.name, x.system, x.diff[0].own, x.diff.map(d => d.other).join("; ")]));
   // Zahlen, die etwas zu tun bedeuten, violett und fett (0.7.4, wie im eShopKompass „offen“)
   const tn = n => `<b class="warnc">${n}</b>`;
   // 0.10.26: Recherche zur Sammlung: Lenkrad für Rennspiele mit nur Schlagwörtern, VR-Mods für Spiele ohne VR
   const wheelList = `<p class="hint">Diese Spiele deiner Sammlung tragen bei Steam Schlagwörter wie Racing, stehen aber in keiner Liste der Rennsimulationen. Die Recherche prüft, ob ein Lenkrad mit Force Feedback geht; „ja“ und „teilweise“ zeigen die Marke SimRacing violett, „nein“ nimmt den Hinweis weg.</p>
     <div class="list">${rwh.map(x => `<div class="item"><span class="nm">${todoGo(x.name, x.key, "g", "PC")}</span><span class="row2"><span class="hint">${esc(x.tags)}</span></span></div>`).join("")}</div>`;
+  // 0.11.5: UEVR-Profile ohne aktuelle Recherche zur Qualität
+  const uevrList = `<p class="hint">Für diese Spiele gibt es im UEVR Hub Profile; ob das Spiel damit gut läuft, sagt der Hub nicht. Die Recherche prüft es (uevr-profiles.com, Reddit, PCGamingWiki): „gut“ und „spielbar“ zeigen die Marke „VR per Mod“ violett, „schlecht“ nimmt den Hinweis weg. Nach einem halben Jahr oder mit einem neueren Profil im Hub kommt ein Spiel wieder.</p>
+    <div class="list">${ruv.map(x => `<div class="item"><span class="nm">${todoGo(x.name, x.key, "g", "PC")}</span><span class="row2"><span class="hint">${x.n === 1 ? "1 Profil" : `${x.n} Profile`}${x.again ? ", erneut prüfen" : ""}</span></span></div>`).join("")}</div>`;
   const vrmodList = `<p class="hint">${num(rs.vrmod_n || 0)} Spiele deiner Sammlung am PC haben keine VR-Fassung und laut PCGamingWiki keinen VR-Mod. Die Recherche prüft je Auftrag ${rs.vrmod_batch || 100} davon, die besser bewerteten zuerst, ob es einen Mod gibt (UEVR, Flat2VR, Luke Ross …). Geprüfte kommen nicht wieder; Treffer zeigt die Sammlung als „VR per Mod“ (violett), auch im Filter VR-Mod.</p>`;
-  const sugCard = open || rs.vrmod_n ? box("todo", "Zu erledigen", open ? `${tn(open)} offen` : "", `
+  const sugCard = open || rs.vrmod_n || ruv.length ? box("todo", "Zu erledigen", open ? `${tn(open)} offen` : "", `
     <p class="hint">Was das Tool nicht selbst klären konnte. Alles andere ordnet es bei jedem Abgleich von allein zu. Jede Liste lässt sich herunterladen; wo eine Recherche helfen kann, gibt es dazu einen Auftrag wie bei den Meinungen.</p>
     <div class="bar slim"><button data-act="tododl" data-v="all" title="Alle Listen in einer CSV-Datei">alles herunterladen</button></div>
     ${listsHtml()}
@@ -218,6 +222,7 @@ function settingsView(){
     ${rde.length ? sub("retrode", "Retro: DE fehlt", tn(rde.length), withTools("retrode", deList)) : ""}
     ${rown.length ? sub("retroown", "Retro: Genre weicht von deiner Liste ab", tn(rown.length), withTools("retroown", ownList)) : ""}
     ${rwh.length ? sub("wheel", "Sim-Racing: Lenkrad prüfen", tn(rwh.length), withTools("wheel", wheelList)) : ""}
+    ${ruv.length ? sub("uevr", "Recherche: UEVR-Qualität", `${num(ruv.length)} ungeprüft`, withTools("uevr", uevrList), true) : ""}
     ${rs.vrmod_n ? sub("vrmod", "Recherche: VR-Mods", `${num(rs.vrmod_n)} ungeprüft`, withTools("vrmod", vrmodList), true) : ""}`) : "";
   const ll = lastLine(sy);
   const logInfo = sy.running ? "läuft" : !sy.started ? "noch keins" : `${when(sy.started)}${sy.ok === false ? `, <span class="err">mit Fehlern</span>` : ""}${ll.end ? " · " + esc(ll.end) : ""}`;

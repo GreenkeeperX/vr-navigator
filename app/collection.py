@@ -11,7 +11,7 @@ import math
 import re
 from urllib.parse import quote
 
-from . import eingaben, flat2vr, igdb, sources, titles, wheel  # eingaben: Nutzerfelder beim Lesen (0.11.0)
+from . import eingaben, flat2vr, igdb, platz, sources, titles, wheel  # eingaben: Nutzerfelder beim Lesen (0.11.0)
 from . import store as datastore      # „store“ heißt hier sonst der Launcher
 
 FILE = "collection.json"
@@ -472,6 +472,13 @@ def group_pc(rows):
         main["aliases"] = [r["key"] for r in others]
         main["stores"] = list(dict.fromkeys(s for r in group for s in r.get("stores") or [r["store"]]))
         main["launcher_links"] = list({l["url"]: l for r in group for l in r.get("launcher_links", ())}.values())
+        # 0.11.5: Recherchen hängen am Schlüssel des Spiels; stand eine an einer jetzt ausgeblendeten Fassung, gilt sie
+        # für die Zeile (sonst verschwände sie, wenn eine neue Fassung die Gruppe anführt)
+        for f in ("uevr_r", "vrmod_r"):
+            if not main.get(f):
+                got = next((r[f] for r in others if r.get(f)), None)
+                if got:
+                    main[f] = got
         main_modes = player_modes(main)
         launcher_players = []
         for r in others:
@@ -1153,6 +1160,10 @@ def row(k, g, data, wmatch, f2vr):
     # VR per Mod (0.8.1): PCGamingWiki „hackable“, vorpX; Nexus Mods mit Spielseite und Mods
     pc, nx = g.get("pcgw") or {}, g.get("nexus") or {}
     merge_pcgw(r, pc)
+    # 0.11.7: Spielfläche laut PCGamingWiki und Steam-Details (nur dokumentierte Angaben, platz.py)
+    pa = platz.merge(pc.get("pa"), (g.get("steam") or {}).get("pa"))
+    if pa:
+        r["pa"] = pa
     if not pc.get("mp"):
         steam_solo(r)
     if g.get("playnite_solo") and not (r["mp"] or r["players"] or r.get("plm")):
@@ -1179,6 +1190,9 @@ def row(k, g, data, wmatch, f2vr):
     # 0.10.26: Recherche zu VR-Mods (auch „nein“, damit das Spiel nicht wieder in den Auftrag kommt)
     if g.get("r_vrmod"):
         r["vrmod_r"] = g["r_vrmod"]
+    # 0.11.5: Qualität der UEVR-Profile laut Recherche (aufgaben.py, Liste uevr)
+    if g.get("r_uevr"):
+        r["uevr_r"] = g["r_uevr"]
     # 0.10.28: VR-Ports laut Flat2VR Index (gefüllte Marke) und UEVR-Profile laut UEVR Hub (Hinweis)
     fx = f2vr.get(k)
     if fx and fx.get("ports"):

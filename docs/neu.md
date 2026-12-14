@@ -2,6 +2,53 @@
 
 Neueste Version zuerst. Bis 0.10.28 standen diese Einträge oben in der README; sie sind hier unverändert gesammelt.
 
+## 0.11.7
+
+VR-Platzbedarf, nur aus dokumentierten Angaben (`app/platz.py`). PCGamingWiki führt in der Vorlage „VR support“ je Art
+ein Feld („play area seated“, „play area standing“, „play area room-scale“); der Abgleich liest sie mit den übrigen
+VR-Feldern derselben Seite (kein zusätzlicher Abruf, Einträge mit `v` 3 liest er nach und nach neu). Steam nennt die Art
+und eine Mindestfläche oft in der Zeile „VR Support“ der Systemanforderungen oder in der Beschreibung („Room Scale 2m by
+2m area required“); das Tool liest daraus die Arten nur in dieser Zeile, „nur Roomscale“ auch aus der Beschreibung, und
+die Mindestfläche nur aus einem Satz über die Spielfläche, mit Einheit (Fuß in Meter umgerechnet). Dafür liest der
+Abgleich die Steam-Details der VR-Apps einmal neu, alle anderen nicht.
+
+Die Einzelheiten nennen die Zeile „Spielfläche“ (Sammlung, VR-Titel, VR-Wunschliste): Arten laut PCGamingWiki normal,
+aus dem Steam-Text gelesene Arten und die Mindestfläche violett, ein Widerspruch zwischen den Quellen im Tooltip. Filter
+„Spielfläche“ in der Sammlung: „im Sitzen“, „ohne Roomscale“ (sitzend oder stehend, nicht nur Roomscale), „Roomscale“;
+Spiele ohne Angabe fallen dabei heraus. Keine Schätzung aus Genre oder Schlagwörtern. VRDB (Meta-Titel) zeigt die
+Spielmodi ebenfalls; das Feld wird erst gelesen, wenn eine echte Seite als Probe vorliegt.
+
+## 0.11.6
+
+Versionsanzeige wie im Pokédex: Die Version steht als runde Marke rechts in der Kopfzeile vor Suche und Thema,
+in der Farbe des Namens und fett, solange die neue Version in diesem Browser nicht quittiert ist. Der Hinweis nach
+einem Update nennt gleich die Punkte der neuen Version (`/api/neuigkeiten?version=…`, nur bei Bedarf geladen) und hat
+„Alle Versionen“ und „Verstanden“. Der Dialog „Was ist neu?“ zeigt die ganze Geschichte ab 0.1.0 (vorher nur ab
+0.10.29); bis 0.10.28 je Version der Titel der Änderung, die ausführliche Fassung ab 0.10.0 steht hier. Kopf mit ✕
+bleibt stehen, nur die Liste scrollt, ein Klick daneben schließt. Auf schmalen Bildschirmen stehen Name, Version,
+Suche und Thema in der ersten Zeile, Stand und „Aktualisieren“ in der zweiten.
+
+## 0.11.5
+
+UEVR-Qualität über die Recherche-Aufträge: Unter „Zu erledigen“ steht „Recherche: UEVR-Qualität“ mit allen PC-Spielen,
+für die der UEVR Hub ein Profil kennt, die Spiele mit hohem Geheimtipp-Wert zuerst. Der Auftrag (kopieren oder
+herunterladen) nennt je Spiel die Zahl der Profile, die Schlagwörter und das Datum des jüngsten Profils und fragt nach
+„gut“ (spielt sich wie ein VR-Spiel), „spielbar“ (mit Abstrichen) oder „schlecht“, nach der Steuerung (6DOF, 3DOF,
+Gamepad), den bekannten Problemen und dem empfohlenen Profil, jeweils mit Quellen und Stand (uevr-profiles.com, UEVR Hub,
+Reddit, PCGamingWiki, Videos mit Datum). Die Antwort zeigt erst eine Vorschau; übernommen wird nur, was eine Quelle nennt.
+Das Ergebnis liegt bei deinen Eingaben (`r_uevr` in `eingaben.json`) und übersteht jeden neuen Export.
+
+In der Sammlung: „gut“ oder „spielbar“ gibt die Marke „VR per Mod“ (violett wie die übrigen Recherchen, Grund im
+Tooltip), „schlecht“ nimmt den bloßen Hinweis „VR-Mod“ weg, solange nichts anderes auf eine Mod deutet. Die Einzelheiten
+nennen unter „VR per Mod“ Urteil, Steuerung, Profil, Probleme, Quellen und Stand. Ein Spiel kommt wieder in den Auftrag,
+wenn der Hub ein jüngeres Profil hat als die Recherche oder diese sechs Monate alt ist; „unklar“ lässt es offen.
+Bei zusammengefassten PC-Zeilen gilt die Recherche einer Launcher-Zeile für die ganze Zeile.
+Die Marke „VR per Mod“ aus einer Recherche (auch VR-Mods, 0.10.26) ist jetzt wirklich violett gestrichelt; vorher
+überdeckte das Türkis des Hinweises die Farbe.
+
+uevr-profiles.com selbst ruft das Tool nicht ab: Die Seite baut sich erst im Browser, eine dokumentierte Schnittstelle
+oder Nutzungsbedingungen für Abrufe gibt es nicht (schon 0.7.2 deshalb gestrichen). Sie steht als Quelle im Auftrag.
+
 ## 0.11.4
 
 Schnellsuche: <kbd>Strg</kbd>+<kbd>K</kbd> (am Mac <kbd>⌘</kbd><kbd>K</kbd>) oder <kbd>/</kbd> öffnet von jeder Ansicht

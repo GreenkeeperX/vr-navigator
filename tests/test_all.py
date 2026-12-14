@@ -1414,6 +1414,52 @@ F2_COL = {"games": {
     "steam:11": {"name": "Quiet Garden", "store": "Steam", "id": "3000311", "released": "2023-01-01"}}}
 
 
+class TestPlatz(unittest.TestCase):
+    """VR-Platzbedarf (0.11.7): nur dokumentierte Angaben aus PCGamingWiki und den Steam-Details."""
+    REQ = ('<strong>Minimum:</strong><br><ul class="bb_ul"><li><strong>OS:</strong> Windows 10<br></li>'
+           '<li><strong>VR Support:</strong> SteamVR. Motion controllers needed. Requires room-scale tracking with a '
+           '2m by 2m (6.5ft by 6.5ft) play area.</li></ul>')
+
+    def test_steam(self):
+        from app import platz
+        self.assertEqual(platz.from_steam({"pc_requirements": {"minimum": self.REQ}}), {"m": ["room"], "only": True, "area": [2.0, 2.0]})
+        de = '<li><strong>VR-Unterstützung:</strong> SteamVR. Seated or Standing, 1.5 x 1,2 m play area</li>'
+        self.assertEqual(platz.from_steam({"pc_requirements": {"recommended": de}}), {"m": ["sit", "stand"], "only": False, "area": [1.5, 1.2]})
+        # Fuß in Meter, die Beschreibung nur mit „play area“ oder „room scale“
+        self.assertEqual(platz.from_steam({"about_the_game": "Room-scale only. Minimum play area of 8ft x 6ft."}),
+                         {"m": ["room"], "only": True, "area": [2.4, 1.8]})
+        self.assertIsNone(platz.from_steam({"about_the_game": "Fight 2 x 3 enemies while standing in a dark room."}))
+        self.assertIsNone(platz.from_steam({"about_the_game": "A play area puzzle in 3 x 3 grids."}))       # ohne Einheit
+        self.assertIsNone(platz.area("Room scale 40m x 40m arena"))                                          # unplausibel
+        # Steam-Details: nur für VR-Apps, mit eigener Kennung für das Neulesen
+        app = {"type": "game", "name": "Orbit Golf", "categories": [{"id": 53}], "pc_requirements": {"minimum": self.REQ}}
+        det = prices.steam_details(json.dumps({"7": {"success": True, "data": app}}), "7")
+        self.assertEqual((det["pa"], det["pav"]), ({"m": ["room"], "only": True, "area": [2.0, 2.0]}, prices.PA_V))
+        flat = prices.steam_details(json.dumps({"7": {"success": True, "data": dict(app, categories=[])}}), "7")
+        self.assertIsNone(flat["pa"])
+        self.assertTrue(prices.details_stale({"ok": True, "v": prices.DETAILS_V, "vr": True}))
+        self.assertFalse(prices.details_stale({"ok": True, "v": prices.DETAILS_V, "vr": False}))
+        self.assertFalse(prices.details_stale(dict(det, ok=True)))
+        self.assertFalse(prices.details_stale({"ok": False}))
+
+    def test_merge(self):
+        from app import platz
+        self.assertEqual(platz.from_pcgw({"play area seated": "true", "play area standing": "false", "play area room-scale": "unknown"}),
+                         {"m": ["sit"], "no": ["stand"]})
+        self.assertIsNone(platz.from_pcgw({"htc vive": "true"}))
+        st = {"m": ["room"], "only": True, "area": [2.0, 2.0]}
+        p = platz.merge({"m": ["sit", "stand"], "no": []}, st)
+        self.assertEqual(p, {"m": ["sit", "stand"], "src": "PCGamingWiki", "doubt": "Steam: nur Roomscale", "area": [2.0, 2.0], "asrc": "Steam"})
+        self.assertEqual(platz.label(p), "im Sitzen, im Stehen · mind. 2 × 2 m")
+        self.assertEqual(platz.merge(None, st), {"m": ["room"], "src": "Steam", "der": True, "only": True, "area": [2.0, 2.0], "asrc": "Steam"})
+        self.assertEqual(platz.merge(None, {"m": [], "area": [1.5, 1.5]}), {"m": [], "area": [1.5, 1.5], "asrc": "Steam"})
+        self.assertIsNone(platz.merge({"m": [], "no": ["room"]}, None))
+        # VR-Titel: aus den Steam-Details der Steam-Fassung (library.info)
+        t = {"name": "Orbit Golf", "steam_appid": 7, "sdet": {"ok": True, "pa": st}}
+        self.assertEqual(library.info(t)["pa"]["m"], ["room"])
+        self.assertNotIn("pa", library.info({"name": "Orbit Golf", "steam_appid": 8, "sdet": {"ok": True, "app": "7", "pa": st}}))
+
+
 class TestFlat2vr(unittest.TestCase):
     """0.10.28: VR-Ports aus dem Flat2VR Index und UEVR-Profile aus dem UEVR Hub."""
 
@@ -1659,6 +1705,68 @@ class TestAufgaben(unittest.TestCase):
         self.assertEqual(seen, [("vrmod", "steam:4", None, True, "UEVR"), ("vrmod", "steam:3", None, False, ""),
                                 ("wheel", "steam:1", "teilweise", None, None)])
 
+    def test_uevr(self):
+        # 0.11.5: Qualität der UEVR-Profile; neu gefragt nach einem halben Jahr oder mit jüngerem Profil im Hub
+        u = {"n": 2, "dof": "6dof", "mc": True, "date": "2026-05-02"}
+        games = [{"key": "steam:1", "name": "Quiet Garden", "system": "PC", "score": 80, "uevr": u},
+                 {"key": "steam:2", "name": "Lantern Hollow", "system": "PC", "score": 90, "uevr": dict(u, n=1, dof="3dof", mc=False)},
+                 {"key": "steam:3", "name": "Comet Chase", "system": "PC"},
+                 {"key": "steam:4", "name": "Moon Rover", "system": "PC", "uevr": u,
+                  "uevr_r": {"v": "gut", "at": "2026-11-01T10:00:00+00:00"}}]
+        d = empty()
+        rows = aufgaben.items("uevr", d, games=games)
+        self.assertEqual([x["id"] for x in rows], ["steam:2", "steam:1"])           # besser bewertet zuerst
+        self.assertEqual(rows[1], {"id": "steam:1", "name": "Quiet Garden", "profile": 2, "schlagwoerter": "6DOF, Motion Controls",
+                                   "juengstes_profil": "2026-05-02"})
+        g4 = games[3]
+        self.assertFalse(aufgaben.uevr_due(g4, today="2026-12-14"))
+        self.assertTrue(aufgaben.uevr_due(g4, today="2027-05-01"))                  # 181 Tage später
+        self.assertTrue(aufgaben.uevr_due(dict(g4, uevr=dict(u, date="2026-12-01")), today="2026-12-14"))   # neues Profil
+        text = aufgaben.tasks(d, games=games)["uevr"]
+        self.assertIn("uevr-profiles.com", text)
+        self.assertIn('"steuerung": "6dof"', text)
+        seen = []
+        act = lambda kind, key, val: seen.append((kind, key, val))
+        res = aufgaben.apply(self.ans("uevr", {"id": "steam:2", "antwort": "Gut", "steuerung": "6DOF", "profil": "Mala v2",
+                                               "probleme": "Menüs flach", "grund": "Berichte Okt. 2026", "quellen": ["https://example.org/a", "ftp://x"]},
+                                      {"id": "steam:1", "antwort": "unklar"}, {"id": "steam:4", "antwort": "gut"},
+                                      {"id": "steam:3", "antwort": "gut"}),
+                             d, games=games, dry=False, act=act)
+        self.assertEqual([e["what"] for e in res["entries"]], ["UEVR gut spielbar, 6DOF"])
+        self.assertEqual(res["skipped"], ["Quiet Garden (unklar)", "steam:4 (nicht offen)", "steam:3 (nicht offen)"])
+        (kind, key, rec), = seen
+        self.assertEqual((kind, key, rec["v"], rec["ctl"], rec["profil"], rec["probleme"], rec["quellen"]),
+                         ("uevr", "steam:2", "gut", "6dof", "Mala v2", "Menüs flach", ["https://example.org/a"]))
+        # unbekannte Steuerung bleibt leer
+        seen.clear()
+        aufgaben.apply(self.ans("uevr", {"id": "steam:1", "antwort": "spielbar", "steuerung": "Tastatur"}), d, games=games, dry=False, act=act)
+        self.assertEqual((seen[0][2]["v"], seen[0][2]["ctl"]), ("spielbar", ""))
+
+    def test_uevr_ueber_den_server(self):
+        """Antwort einlesen: erst Vorschau, dann in eingaben.json; die Sammlung zeigt sie, der Auftrag lässt das Spiel aus."""
+        from app import flat2vr
+        store.DATA_DIR = tempfile.mkdtemp()
+        store.save_data(empty())
+        store.save_json(collection.FILE, F2_COL)
+        store.save_json(flat2vr.UEVR_FILE, {"games": flat2vr.parse_uevr(json.dumps(F2_UEVR))})
+        games = collection.view(store.load_json(collection.FILE, collection.EMPTY))["games"]
+        due = [x["id"] for x in aufgaben.items("uevr", empty(), games=games)]
+        self.assertIn("steam:1", due)
+        text = self.ans("uevr", {"id": "steam:1", "antwort": "schlecht", "grund": "stürzt im zweiten Kapitel ab"})
+        prev = server.import_todo(text, dry=True)
+        self.assertEqual([e["what"] for e in prev["entries"]], ["UEVR schlecht spielbar"])
+        self.assertNotIn("r_uevr", json.dumps(store.load_json(eingaben.FILE, {})))      # Vorschau schreibt nichts
+        server.import_todo(text, dry=False)
+        self.assertEqual(store.load_json(eingaben.FILE, {})["games"]["steam:1"]["r_uevr"]["v"], "schlecht")
+        rows = {r["key"]: r for r in collection.view(store.load_json(collection.FILE, collection.EMPTY))["games"]}
+        self.assertEqual(rows["steam:1"]["uevr_r"]["grund"], "stürzt im zweiten Kapitel ab")
+        self.assertNotIn("steam:1", [x["id"] for x in aufgaben.items("uevr", empty(), games=list(rows.values()))])
+        # ein neuer Playnite-Export oder Abgleich schreibt collection.json neu: die Recherche bleibt
+        col = store.load_json(collection.FILE, collection.EMPTY)
+        col["games"]["steam:1"].pop("r_uevr")
+        store.save_json(collection.FILE, col)
+        self.assertEqual(store.load_json(collection.FILE, collection.EMPTY)["games"]["steam:1"]["r_uevr"]["v"], "schlecht")
+
     def test_detect(self):
         self.assertEqual(imports.detect(json.dumps({"app": aufgaben.MARK, "liste": "meta"})), "todo")
 
@@ -1716,6 +1824,21 @@ class TestServer(unittest.TestCase):
         self.assertEqual(notes, json.loads(json.dumps(sources.NEUIGKEITEN)))
         self.assertEqual(notes[0][0], sources.VERSION)
         self.assertEqual(notes[0][0], json.loads(self.call("/api/state")[1])["version"])
+        # 0.11.6: die ganze Geschichte ab 0.1.0, ohne Lücke, neueste zuerst; mit ?version= nur diese
+        key = lambda v: tuple(map(int, v.split(".")))
+        vs = [n[0] for n in notes]
+        self.assertEqual(vs, sorted(set(vs), key=key, reverse=True))
+        self.assertEqual(vs[-1], "0.1.0")
+        for (a, b, _), c in zip(map(key, vs[1:]), vs[:-1]):
+            c = key(c)
+            self.assertTrue(c == (a, b, _ + 1) or (c[:2] > (a, b) and c[2] == 0), (a, b, _, c))
+        for v, date, points in notes:
+            self.assertRegex(date, r"^\d\d\.\d\d\.20\d\d$")
+            self.assertTrue(points and all(p.strip() for p in points), v)
+            self.assertNotIn("≈", " ".join(points))
+        status, body = self.call("/api/neuigkeiten?version=" + sources.VERSION)
+        self.assertEqual([n[0] for n in json.loads(body)], [sources.VERSION])
+        self.assertEqual(json.loads(self.call("/api/neuigkeiten?version=9.9.9")[1]), [])
 
     def test_healthz(self):
         with tempfile.TemporaryDirectory() as data_dir, mock.patch.object(store, "DATA_DIR", data_dir):
@@ -3558,7 +3681,8 @@ class TestSync(unittest.TestCase):
             "steam:3000103": {"name": "Comet Chase VR", "store": "Steam", "id": "3000103", "steam": {"ok": True, "vr": True}},
             "gog:77": {"name": "Paper Lantern Legacy", "store": "GOG", "id": "77"},
             "name:ps2:star hop": {"name": "Star Hop", "system": "PS2"}}, "n": 5})
-        wiki = {"3000101": ("Harbor_Heist", "{{VR support\n|htc vive = hackable\n|oculus rift = hackable\n|vorpx = true\n|steamvr = false\n}}\n"),
+        wiki = {"3000101": ("Harbor_Heist", "{{VR support\n|htc vive = hackable\n|oculus rift = hackable\n|vorpx = true\n|steamvr = false\n"
+                                            "|play area seated = true\n|play area standing = limited\n|play area room-scale = false\n}}\n"),
                 "3000102": ("Rally_Moth", "{{VR support\n|htc vive = false\n}}\n{{Network/Multiplayer\n|local play = true\n"
                             "|local play players = 2-4\n|local play modes = Co-op\n|local play notes = \n|lan play = false\n"
                             "|lan play players = \n|online play = true\n|online play players = 8\n|online play modes = Versus\n"
@@ -3614,7 +3738,10 @@ class TestSync(unittest.TestCase):
         collection.merge_pcgw(r, {"page": True, "mp": ["couch", "online"], "pl": {"couch": 4, "online": 8}})
         self.assertEqual(r["plm"], {"online": [8, "PCGamingWiki", 16], "couch": [4, "IGDB, PCGamingWiki"]})
         self.assertEqual((r["players"], r["pl_src"], r["mpc"]), (8, "PCGamingWiki", ["multi", "online"]))
-        self.assertEqual(mods.V, 3)
+        self.assertEqual(mods.V, 4)
+        # Spielfläche (0.11.7): Felder „play area …“ mit Bindestrich im Namen
+        self.assertEqual(rows["steam:3000101"]["pa"], {"m": ["sit", "stand"], "src": "PCGamingWiki"})
+        self.assertNotIn("pa", rows["steam:3000102"])
         # Crossplay (0.10.0): PCGamingWiki mit Plattformen; mit Steam bestätigt, Widerspruch bleibt sichtbar
         self.assertEqual(m["xp"], {"on": True, "with": ["Xbox", "PlayStation"], "src": "PCGamingWiki"})
         self.assertEqual(mods.xp_platforms("PlayStation<br>Xbox; Mac OS"), ["PlayStation", "Xbox", "Mac OS"])
@@ -4592,7 +4719,7 @@ class TestUi(unittest.TestCase):
     def test_ui_1028(self):
         """0.10.28: Ports laut Flat2VR Index als „VR per Mod“, UEVR-Profile als Hinweis, beide in den Einzelheiten."""
         js = ui_js()
-        for name in ("g.f2vr?.length || g.uevr", "const f2Live = g =>", "function f2Port(p)", "function uevrHtml(u)",
+        for name in ("g.f2vr?.length || (g.uevr && g.uevr_r?.v !== \"schlecht\")", "const f2Live = g =>", "function f2Port(p)", "function uevrHtml(u)",
                      "...(g.f2vr || []).map(f2Port), g.uevr && uevrHtml(g.uevr)", '["flat2vr", "Flat2VR Index und UEVR Hub',
                      "ein Profil heißt nicht, dass das Spiel gut läuft", 'safeUrl(p.src) ? p.src'):
             self.assertIn(name, js)

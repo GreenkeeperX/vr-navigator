@@ -295,7 +295,7 @@ Quelle `vrinfo`, nach `pcinfo`. Für VR-Titel des Tools Genres, Spieler und Ersc
 
 | Abruf | Adresse | Wie oft | Liefert |
 |---|---|---|---|
-| Steam-Details | `store.steampowered.com/api/appdetails?appids=<ID>&l=german&cc=de` | nur mit Steam-ID, je Titel nach 90 Tagen (`DETAILS_DAYS`), höchstens 60 je Lauf (`VRINFO_MAX`); ruht wie bei `pcinfo` nach einer Sperre | Genres, Mehrspieler, Erscheinen, Entwickler |
+| Steam-Details | `store.steampowered.com/api/appdetails?appids=<ID>&l=german&cc=de` | nur mit Steam-ID, je Titel nach 90 Tagen (`DETAILS_DAYS`), höchstens 60 je Lauf (`VRINFO_MAX`); ruht wie bei `pcinfo` nach einer Sperre; ab 0.11.7 VR-Apps ohne `pav` einmal neu (`prices.details_stale`) | Genres, Mehrspieler, Erscheinen, Entwickler; ab 0.11.7 Spielfläche aus der Zeile „VR Support“ und der Beschreibung (`pa`, `platz.from_steam`) |
 | IGDB | wie bei der PC-Wunschliste, gebündelt nach Steam-ID (nur mit IGDB-Schlüssel) | je Titel nach 90 Tagen (`IGDB_DAYS`) | Genres, Spieler, Spielzeit, Jahr |
 | IGDB-Namenssuche | `api.igdb.com/v4/games` | Titel ohne Steam-ID, höchstens 40 je Lauf (`VRINFO_NAMES`) | wie oben |
 
@@ -361,7 +361,7 @@ Abgleich nach und nach neu, 60 je Lauf.
 | Abruf | Adresse | Wie oft | Liefert |
 |---|---|---|---|
 | PCGamingWiki, Seite | `https://www.pcgamingwiki.com/api/appid.php?appid=<App-ID>` | je Steam-Spiel, 60 je Lauf (`PCGW_MAX`), nach 90 Tagen neu | Seitenname (Umleitung) |
-| PCGamingWiki, Wikitext | `…/w/api.php?action=parse&page=<Seite>&prop=wikitext&format=json` | je Seite einmal | Vorlage „VR support“: Brillen mit „hackable“ (VR per Mod), „true“ (eingebaut), vorpX; ab 0.9.5 „Network/Multiplayer“: lokal, LAN, online mit Spielerzahl und ob Koop (abgelegt unter `pcgw.mp`, `pl`, `coop`); ab 0.10.0 Crossplay und Plattformen (`xp`, `xpw`; Einträge mit `v` 2 liest der Abgleich neu) |
+| PCGamingWiki, Wikitext | `…/w/api.php?action=parse&page=<Seite>&prop=wikitext&format=json` | je Seite einmal | Vorlage „VR support“: Brillen mit „hackable“ (VR per Mod), „true“ (eingebaut), vorpX; ab 0.9.5 „Network/Multiplayer“: lokal, LAN, online mit Spielerzahl und ob Koop (abgelegt unter `pcgw.mp`, `pl`, `coop`); ab 0.10.0 Crossplay und Plattformen (`xp`, `xpw`; Einträge mit `v` 2 liest der Abgleich neu); ab 0.11.7 Spielfläche („play area seated/standing/room-scale“, `pa`; Einträge mit `v` 3 neu) |
 | Nexus Mods, Spieleliste | `https://api.nexusmods.com/v2/graphql` (POST, `games(count:100, offset)`; Nexus liefert höchstens 80 je Seite, ab 0.8.5 weiter um so viele, wie kamen) | höchstens wöchentlich (`NEXUS_LIST_DAYS`), bis 150 Seiten mit einer Sekunde Pause; abgelegt in `nexus_games.json` | Kürzel, Name und Zahl der Mods je Spiel; Zuordnung lokal über den Namen (auch IGDB-Name, ohne Zusätze wie „Legacy“) |
 | Nexus Mods, Mods | dieselbe Adresse (POST, `mods` nach Kürzel) | je zugeordnetem Spiel, 60 je Lauf (`NEXUS_MAX`), nach 30 Tagen neu | die drei beliebtesten Mods, bis drei Mods mit VR im Namen (ganzes Wort, UEVR, vorpX) |
 
@@ -385,6 +385,11 @@ Profil gelten als unlesbar, die alte Liste gilt weiter. Beide Dateien nennen kei
 über die Namen laut Playnite, Steam und IGDB zu (Klammerzusatz muss passen, Doppelte und Spiele mit eingebautem VR
 bekommen nichts). Die Sammlung rechnet die Zuordnung beim Aufbau (`collection.f2vr_match`), `collection.json` bleibt
 unverändert. Profile werden nie heruntergeladen.
+
+Wie gut ein Profil läuft, sagt der Hub nicht. Ab 0.11.5 klärt das der Auftrag „UEVR: Qualität prüfen“ unter „Zu
+erledigen“ (`aufgaben.items("uevr")`, ohne Netz); uevr-profiles.com wird nicht abgerufen (Seite baut sich erst im
+Browser, keine dokumentierte Schnittstelle, keine Nutzungsbedingungen für Abrufe) und steht nur als Quelle im Auftrag.
+Ein Spiel kommt wieder, wenn der Hub ein jüngeres Profil hat oder die Recherche 180 Tage alt ist (`aufgaben.uevr_due`).
 
 ## Sim-Racing (Sammlung, ab 0.8.3)
 

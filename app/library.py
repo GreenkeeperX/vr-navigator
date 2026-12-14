@@ -2,7 +2,7 @@
 import re
 from datetime import datetime, timedelta, timezone
 
-from . import lists, pcwish, prices, store, titles, trend, wheel
+from . import lists, pcwish, platz, prices, store, titles, trend, wheel
 
 STALE_H = 48        # ältere Live-Preise markiert die Oberfläche als veraltet
 
@@ -138,7 +138,7 @@ def _near(r):
 
 
 # Spielinfos eines VR-Titels (0.9.4), ohne Beschreibung, damit der Stand klein bleibt
-INFO = ("genres", "gc", "gx", "mp", "mpc", "players", "pl_src", "plm", "solo_src", "hours", "hours_all", "hours_src", "year", "year_src",
+INFO = ("pa", "genres", "gc", "gx", "mp", "mpc", "players", "pl_src", "plm", "solo_src", "hours", "hours_all", "hours_src", "year", "year_src",
         "dev", "pub", "ig", "src", "srcs", "iname", "xp", "desc", "desc_lang", "desc_src", "screenshot")
 
 
@@ -160,6 +160,10 @@ def info(t):
         top = max(v[0] for v in plm.values())
         if top > (inf.get("players") or 0) or not inf.get("players"):
             inf["players"], inf["pl_src"] = top, ", ".join(sorted({x for v in plm.values() if v[0] == top for x in v[1].split(", ")}))
+    # 0.11.7: Spielfläche laut Steam-Details der Steam-Fassung
+    pa = platz.merge(None, ok("sdet").get("pa"))
+    if pa:
+        inf["pa"] = pa
     return {f: inf[f] for f in INFO if f in inf}
 
 

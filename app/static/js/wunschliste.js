@@ -96,6 +96,7 @@ function factsHtml(r){
   if(vk.main) out.push(fact("Spieler", vk.main, "Je Art die höchste Zahl (IGDB, PCGamingWiki); „2+“: Zahl unbekannt; violett: nur eine Quelle"));
   if(vk.coop) out.push(fact("Koop", vk.coop, "Gemeinsam gegen das Spiel, je Art die höchste Zahl"));
   if(vg.xp) out.push(fact(xpLabel(vg.xp), xpText(vg.xp), vg.xp.on ? xpTip(vg.xp) : `Laut ${vg.xp.src} kein Crossplay`));
+  if(vg.pa) out.push(fact("Spielfläche", paText(vg.pa), paTip(vg.pa)));      // 0.11.7
   if(vg.hours) out.push(fact("Spielzeit", hrs(vg.hours), "Laut IGDB"));
   if(g.players && g.players.now != null) out.push(fact("Aktiv", `${num(g.players.now)}${g.players.peak > g.players.now ? ` <span class="hint">(Spitze ${num(g.players.peak)})</span>` : ""}`,
     `Steam-Spieler gerade eben (${when(g.players.at)}); Spitze: höchster gemessener Wert seit ${day(g.players.since)}`));

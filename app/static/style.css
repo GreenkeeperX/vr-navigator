@@ -45,11 +45,23 @@ header.top h1{font-size:23px;margin:0;letter-spacing:-.015em}
 header.top h1 a{color:inherit;text-decoration:none}
 header.top .brand{color:var(--brand)}
 header.top .meta{color:var(--muted);font-size:13px;flex:1;min-width:200px}
-.version-note:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
-.version-note{background:var(--card);border:1px solid var(--line);border-radius:8px;margin:10px 0;padding:8px 12px;font-size:14px}
-.version-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
-#versionDialog h3{margin:12px 0 4px;font-size:16px}
-#versionEntries ul{margin:0 0 12px;padding-inline-start:22px}
+/* Versionen wie im Pokédex (0.11.6): Pille rechts in der Kopfzeile, farbig, solange die Version ungesehen ist */
+button.ver{font-size:12px;padding:2px 8px;border-radius:999px;color:var(--muted)}
+button.ver.frisch{color:var(--brand);border-color:var(--brand);font-weight:600}
+.version-note{background:var(--card);border:1px solid var(--brand);border-radius:8px;margin:10px 0;padding:10px 14px;font-size:14px}
+.version-note ul{margin:6px 0 8px;padding-left:20px}
+.version-note ul:empty{display:none}
+.version-acts{display:flex;flex-wrap:wrap;gap:8px}
+/* Kopf mit Schließen-Knopf bleibt oben stehen, nur der Inhalt scrollt; Klick daneben schließt */
+#versionDialog{max-width:620px;width:calc(100% - 32px);max-height:min(80vh,720px);padding:0;border:1px solid var(--line);border-radius:12px;
+  display:none;flex-direction:column;overflow:hidden}
+#versionDialog[open]{display:flex}
+.version-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px 8px 20px;border-bottom:1px solid var(--line)}
+.version-head h2{margin:0;font-size:18px}
+.version-head .x{width:32px;height:32px;padding:0;border-radius:50%;font-size:15px}
+#versionEntries{overflow:auto;padding:4px 20px 16px}
+#versionDialog h3{margin:14px 0 4px;font-size:15px}
+#versionEntries ul{margin:0 0 10px;padding-inline-start:22px}
 button,select,input,textarea{font:inherit;color:inherit}
 button{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 12px;cursor:pointer}
 button:hover{border-color:var(--accent)}
@@ -110,6 +122,8 @@ a.add{font-size:12px;font-weight:600;white-space:nowrap}
 .toast button{background:none;border:0;padding:0;color:inherit;font-weight:600;text-decoration:underline}
 header.top .stale{color:var(--warn);font-weight:600}
 header.top #syncBtn{font-size:14px;padding:5px 12px}
+/* 0.11.6 schmal: Titel mit Version, Suche und Theme in der ersten Zeile, Stand und Aktualisieren in der zweiten */
+@media (max-width:520px){header.top{gap:8px 10px}header.top h1{flex:1 0 auto;white-space:nowrap}header.top .meta{order:5;flex:1 1 150px;min-width:0}header.top #syncBtn{order:6}}
 details.fold>summary{cursor:pointer}
 pre.log{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:6px}
 .item .row2.small{font-size:12px}
@@ -480,6 +494,7 @@ a.pl:hover{text-decoration:underline}
 /* Hinweise mit „?“ (0.8.17): in der Farbe ihrer Marke, nur gestrichelt umrandet statt gefüllt */
 .b.simq{background:transparent;border:1px dashed var(--sim);color:var(--sim)}
 .b.vrq{background:transparent;border:1px dashed var(--brand);color:var(--brand)}
+.b.vrq.gxc{border-color:var(--warn);color:var(--warn)}   /* Recherche (0.11.5): violett wie jede übernommene Angabe */
 .b.usq{background:transparent;border:1px dashed var(--muted);color:var(--muted)}
 .muster{font-size:13px;margin-top:8px;padding:8px 10px;border:1px solid var(--line);border-radius:8px}
 .muster ul{margin:4px 0 6px;padding-left:18px}

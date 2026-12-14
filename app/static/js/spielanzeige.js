@@ -67,7 +67,10 @@ function gYear(g){
   const tdb = [g.tyear && `GameTDB ${g.tyear}`, g.dyear && `DekuDeals ${g.dyear}`, g.wyear && `Wikidata ${g.wyear}`].filter(Boolean);      // 0.10.13/0.10.14/0.10.16: andere Quelle, anderes Jahr
   return `<span class="${chk(g) && !g.year_ok || g.tyear || g.dyear || g.wyear ? "gxc" : ""}" title="${esc(who.concat(tip ? [tip] : [], tdb).join("\n"))}">${esc(g.year)}</span>`;
 }
-const vrMod = g => !!(g.vrmod?.length || g.nexus?.vr?.length || g.vorpx || g.vrmod_r?.ok || g.f2vr?.length || g.uevr);
+// 0.11.5: ein UEVR-Profil, das laut Recherche schlecht läuft, ist kein Hinweis mehr
+const vrMod = g => !!(g.vrmod?.length || g.nexus?.vr?.length || g.vorpx || g.vrmod_r?.ok || g.f2vr?.length || (g.uevr && g.uevr_r?.v !== "schlecht"));
+const UEVR_Q = {gut: "gut spielbar", spielbar: "spielbar mit Abstrichen", schlecht: "schlecht spielbar"}, UEVR_CTL = {"6dof": "6DOF", "3dof": "3DOF", gamepad: "Gamepad"};
+const uevrResText = x => `Recherche: UEVR ${UEVR_Q[x.v] || x.v}${UEVR_CTL[x.ctl] ? `, ${UEVR_CTL[x.ctl]}` : ""}${x.profil ? `, Profil ${x.profil}` : ""}${x.probleme ? `; Probleme: ${x.probleme}` : ""}`;
 // Flat-to-VR (0.10.28): Ports laut Flat2VR Index (ein aufgegebener allein zählt nur als Hinweis), UEVR-Profile laut UEVR Hub (Hinweis)
 const F2_ST = {alpha: "Alpha", beta: "Beta", stable: "stabil", abandoned: "aufgegeben"};
 const F2_PLAT = {pcvr: "PCVR", standalone: "Quest ohne PC", both: "PCVR und Quest ohne PC"};
@@ -154,6 +157,20 @@ function plKinds(g, html){
   if(html) return {main: main.join(" · ") || (coop.length ? `<b>${g.players || "2+"}</b>` : ""), coop: coop.join(" · ")};
   return [main.length && main.join(", "), coop.length && `Koop: ${coop.join(", ")}`].filter(Boolean).join("\n");
 }
+// Spielfläche (0.11.7): Arten und Mindestfläche laut PCGamingWiki und Steam; aus Steam-Text gelesen violett (abgeleitet)
+const PA_L = {sit: "im Sitzen", stand: "im Stehen", room: "Roomscale"};
+const paArea = p => p.area ? `mind. ${p.area.map(x => String(x).replace(".", ",")).join(" × ")} m` : "";
+function paText(p){
+  if(!p) return "";
+  const m = (p.m || []).map(x => PA_L[x]).join(", ");
+  const modes = m && `<span class="${p.der || p.doubt ? "gxc" : ""}">${p.only ? "nur Roomscale" : esc(m)}</span>`;
+  return [modes, p.area && `<span class="gxc">${paArea(p)}</span>`].filter(Boolean).join(" · ");
+}
+const paTip = p => !p ? "" : [p.m?.length && `Arten laut ${p.src}${p.der ? " (aus dem Text der Anforderungen gelesen)" : ""}`,
+  p.area && `Mindestfläche laut ${p.asrc || "Steam"}, aus dem Text des Spiels gelesen`, p.doubt && `Widerspruch: ${p.doubt}`].filter(Boolean).join("; ");
+// Filter „Spielfläche“: geht im Sitzen, geht ohne Roomscale (Sitzen oder Stehen), Roomscale möglich
+const PA_FILTER = [["", "egal"], ["sit", "im Sitzen"], ["stand", "ohne Roomscale"], ["room", "Roomscale"]];
+const paOk = (g, k) => { const m = g.pa?.m || []; return k === "stand" ? !g.pa?.only && (m.includes("sit") || m.includes("stand")) : m.includes(k); };
 // Zeilen „Spieler“ und „Koop“ der Einzelheiten; bei abweichenden Angaben mit Launcher
 function plRows(g, row, store = ""){
   const k = plKinds(g, true);
@@ -161,7 +178,8 @@ function plRows(g, row, store = ""){
   const players = k.main || (store ? gMaxPl(g) : "");
   return row("Spieler" + launcher, players, "Je Art die höchste Zahl (IGDB, PCGamingWiki); „2+“: Zahl unbekannt; violett: nur eine Quelle") +
     row("Koop" + launcher, k.coop, "Gemeinsam gegen das Spiel, je Art die höchste Zahl") +
-    row(g.xp ? xpLabel(g.xp) : "Crossplay", xpText(g.xp), g.xp ? (g.xp.on ? xpTip(g.xp) : `Laut ${g.xp.src} kein Crossplay`) : "");
+    row(g.xp ? xpLabel(g.xp) : "Crossplay", xpText(g.xp), g.xp ? (g.xp.on ? xpTip(g.xp) : `Laut ${g.xp.src} kein Crossplay`) : "") +
+    (store ? "" : row("Spielfläche", paText(g.pa), paTip(g.pa)));
 }
 function vrScoreCell(g){
   const o = vrOwnScore(g.lib), st = g.lib.rating?.steam;
@@ -419,6 +437,8 @@ function gBadges(g){
   else if(g.vrmod?.length) b.push(`<span class="b vrb" title="${esc(`Laut PCGamingWiki per Mod: ${g.vrmod.join(", ")}${g.vorpx ? "; auch mit vorpX" : ""}`)}">VR per Mod</span>`);
   else if(f2Live(g).length) b.push(`<span class="b vrb" title="${esc(`Laut Flat2VR Index: ${f2Live(g).map(f2Short).join("; ")}`)}">VR per Mod</span>`);
   else if(g.vrmod_r?.ok) b.push(`<span class="b vrq gxc" title="${esc(`Laut Recherche per Mod${g.vrmod_r.mod ? ": " + g.vrmod_r.mod : ""}${g.vrmod_r.grund ? "\n" + g.vrmod_r.grund : ""}`)}">VR per Mod</span>`);
+  // 0.11.5: UEVR-Profil, laut Recherche gut oder mit Abstrichen spielbar
+  else if(g.uevr && (g.uevr_r?.v === "gut" || g.uevr_r?.v === "spielbar")) b.push(`<span class="b vrq gxc" title="${esc(`Laut ${uevrResText(g.uevr_r)}${g.uevr_r.grund ? "\n" + g.uevr_r.grund : ""}`)}">VR per Mod</span>`);
   else if(vrMod(g)) b.push(`<span class="b vrq" title="${esc(["Nur ein Hinweis, nicht geprüft", g.nexus?.vr?.length && `Nexus Mods: ${g.nexus.vr.map(m => m.name).join(", ")}`, g.vorpx && "PCGamingWiki: geht mit vorpX",
     g.uevr && `UEVR Hub: ${uevrText(g.uevr)}; ein Profil heißt nicht, dass das Spiel gut läuft`, g.f2vr?.length && `Flat2VR Index: ${g.f2vr.map(f2Short).join("; ")}`].filter(Boolean).join("\n"))}">VR-Mod</span>`);
   // Sim-Racing (0.8.3): in der Liste der Rennsimulationen bestätigt; nur Steam-Schlagwörter sind ein Hinweis (gestrichelt)
@@ -607,7 +627,8 @@ function uevrHtml(u){
 function vrModHtml(g){
   const p = [...(g.f2vr || []).map(f2Port), g.uevr && uevrHtml(g.uevr), g.vrmod?.length && `<span title="Laut PCGamingWiki: „hackable“">${esc(g.vrmod.join(", "))}</span>`, g.vorpx && "vorpX",
     g.nexus?.vr?.length && `<span class="gxc" title="Mods mit VR im Namen, nicht geprüft">${g.nexus.vr.map(m => nxLink(g, m)).join(", ")}</span>`,
-    g.vrmod_r && resHtml(g.vrmod_r.ok ? `Recherche: ${g.vrmod_r.mod || "VR-Mod"}` : "Recherche: kein VR-Mod", g.vrmod_r)].filter(Boolean);
+    g.vrmod_r && resHtml(g.vrmod_r.ok ? `Recherche: ${g.vrmod_r.mod || "VR-Mod"}` : "Recherche: kein VR-Mod", g.vrmod_r),
+    g.uevr && g.uevr_r && resHtml(uevrResText(g.uevr_r), g.uevr_r)].filter(Boolean);
   return p.join(" · ");
 }
 function nexusHtml(g){

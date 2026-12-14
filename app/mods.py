@@ -9,10 +9,10 @@ import json
 import re
 import urllib.parse
 
-from . import titles
+from . import platz, titles
 from .probes import NEXUS_GQL, PCGW, PCGW_APPID, pcgw_title, pcgw_vr, search_name
 
-V = 3                       # 2: dazu Spielerzahlen aus „Network/Multiplayer“ (0.9.5); 3: Crossplay (0.10.0)
+V = 4                       # 2: dazu Spielerzahlen aus „Network/Multiplayer“ (0.9.5); 3: Crossplay (0.10.0); 4: Spielfläche (0.11.7)
 HEADSETS = {"htc vive": "HTC Vive", "oculus rift": "Oculus Rift", "windows mixed reality": "Windows Mixed Reality",
             "osvr": "OSVR", "openxr": "OpenXR", "steamvr": "SteamVR", "oculusvr": "Oculus"}
 GAMES_PAGE = 100            # erbetene Spiele je Seite; Nexus liefert höchstens 80 (Verbindungstest 0.8.4),
@@ -63,7 +63,9 @@ def pcgw(text):
             "coop": [MP_PLAY[k] for k in on if "co-op" in val(m.get(k + " modes", ""))],
             # 0.10.0: Crossplay (Partien über Plattformen hinweg) und mit welchen
             "xp": True if val(m.get("crossplay", "")) in ("true", "limited") else False if val(m.get("crossplay", "")) == "false" else None,
-            "xpw": xp_platforms(m.get("crossplay platforms"))}
+            "xpw": xp_platforms(m.get("crossplay platforms")),
+            # 0.11.7: Spielfläche (im Sitzen, im Stehen, Roomscale) laut „play area …“
+            "pa": platz.from_pcgw(f)}
 
 
 def xp_platforms(v):

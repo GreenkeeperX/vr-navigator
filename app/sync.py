@@ -1743,8 +1743,8 @@ def _details(log):
         log, "Steam-Details", "steam", DETAILS_DAYS, DETAILS_MAX,
         lambda gid: f"{STEAM}/api/appdetails?appids={gid}&l=german&cc=de",
         lambda text, gid: _checked(prices.steam_details(text, gid)),
-        # Ältere Einträge (vor 0.7.1) ohne Beschreibung und Metacritic kommen erneut dran
-        stale=lambda r: bool(r) and r.get("ok") and r.get("v", 1) < prices.DETAILS_V)
+        # Ältere Einträge (vor 0.7.1) ohne Beschreibung und Metacritic kommen erneut dran; ab 0.11.7 VR-Apps ohne Spielfläche
+        stale=prices.details_stale)
     if got is not None:
         ok = sum(1 for r in got.values() if r.get("ok"))
         log(f"Steam-Details: {len(got)} Spiele gelesen, {ok} im Store"
@@ -2206,7 +2206,7 @@ def _vr_info(settings, log):
     # Gilt nur für die Steam-ID, zu der sie gelesen wurden (app); eine geänderte ID liest neu
     moved = lambda t, f: (t.get(f) or {}).get("app", sid(t)) != sid(t)
     todo = sorted((at(t, "sdet"), k) for k, t in data["titles"].items() if sid(t).isdigit() and not t.get("contains")
-                  and (at(t, "sdet") < old_d or moved(t, "sdet") or ((t.get("sdet") or {}).get("ok") and t["sdet"].get("v", 1) < prices.DETAILS_V)))
+                  and (at(t, "sdet") < old_d or moved(t, "sdet") or prices.details_stale(t.get("sdet"))))
     got = {}
     for i, (_, k) in enumerate(todo[:VRINFO_MAX]):
         progress("VR-Titel, Spielinfos", i, min(len(todo), VRINFO_MAX))
