@@ -13,8 +13,8 @@ Breite Raster halten ihre Spaltenköpfe unter der Kopfleiste, Tabellen mit eigen
 halten den Kopf am oberen Rand ihres Kastens.
 
 Verbindliche Regeln für `app/static/` (`index.html`, `style.css`, `js/*.js`), übernommen aus
-dem eShopKompass. Wer Farben, Marken oder Bezeichnungen ändert, passt diese Datei und die
-README im selben Commit an.
+dem eShopKompass. Wer Farben, Marken oder Bezeichnungen ändert, passt diese Datei und
+`docs/ansichten.md` im selben Commit an (bis 0.11.2 stand das in der README).
 
 ## Grundsatz
 
@@ -172,6 +172,10 @@ Launcher: am PC der Launcher, bei Konsolen unter „Alle“ das System.
 
 ## Reiter und Werkzeuge
 
+- Schnellsuche (0.11.4): runder Knopf mit Lupe im Kopf neben dem Thema (`.qs-btn`, Name für Bildschirmleser
+  „Schnellsuche“), Kasten `dialog.qs` im oberen Drittel, Treffer als Liste (`role="listbox"`, gewählter Treffer
+  `.qs-hit.on` in `--chip`), Name in `--ink-hi`, Ort grau klein darunter oder daneben. Tasten als `kbd`. In der Legende
+  eine Zeile mit den Tasten.
 - Kopfleiste (Name, Stand, Aktualisieren, Reiter) kommt beim Scrollen mit, blendet nach 300 px
   nach unten weich aus (0,8 s) und nach 40 px nach oben wieder ein, wie im eShopKompass; kleine
   Gegenbewegungen unter 8 px zählen nicht. Ohne Bewegung (reduzierte Bewegung) ohne Übergang.
@@ -194,6 +198,11 @@ Launcher: am PC der Launcher, bei Konsolen unter „Alle“ das System.
   Zustand farbig, Zeit, Abrufe und Meldung); Knöpfe in der Zeile `.bar.slim` sind so hoch wie
   im eShopKompass.
   Das Protokoll ist zu, außer der letzte Lauf hatte Fehler.
+- Ab 0.11.2 als letzte Karte „Betrieb“ (V-5): eine Klappe „Zustand“, deren Zeile den Gesamtstatus nennt („alles in
+  Ordnung“ grün, „n Hinweise“ violett, „n Probleme“ rot, dahinter die Gründe). Zu ist die Vorgabe, nur bei einem
+  Hinweis oder Problem offen. Darin eine kurze Tabelle (Version, Sicherung, Wiederherstellungstest, Daten, Speicher,
+  Platz) und Klappen für Quellen, ruhende Server, Läufe, Sperren, Dateien und den Leistungstest. Kein Datenalter als
+  Spalte oder Marke (Entscheidung 24.11.2026).
 - Werkzeugzeile: Suche mit eigenem ×, Esc leert sie ebenso; dahinter „Sortieren“ als Auswahl,
   Menüs (`details.menu` mit `data-menu`, nicht `data-kc`) mit Häkchen und „?“ für die Legende.
   Ein Menü zur Zeit; ein Klick daneben oder Esc schließt es; am Handy klappt es über die volle

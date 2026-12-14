@@ -26,8 +26,9 @@ Weitere feste Regeln (wie im eShopKompass):
 - Quellen schonend abrufen: Pausen, Abbruch bei 403 und 429, ehrliche Kennung,
 - die Härtung des Containers bleibt,
 - geschätzte oder übernommene Werte sind in der Oberfläche gekennzeichnet (violett, „Tabelle“; kein „≈“, Entscheidung 02.11.2026),
-- jede Version mit Tests (`python3 -m unittest tests.test_all`), neuer Nummer in
-  `app/sources.py`, aktueller README und aktueller ROADMAP.md,
+- jede Version mit Tests (`python3 -m unittest tests.test_all`), neuer Nummer und kurzer Notiz in
+  `app/sources.py` (`VERSION`, `NEUIGKEITEN`), ausführlichem Eintrag in `docs/neu.md`, aktueller README und aktueller ROADMAP.md; die README bleibt knapp
+  (Zweck, Start, Einrichten, Nutzung, Betrieb), Einzelheiten stehen in `docs/` (ab 0.11.3),
 - alte Datendateien müssen nach einem Update weiter laden.
 
 ## Wegweiser
@@ -45,6 +46,7 @@ Bei Änderungen mit dem passenden Einstieg beginnen. Symbole wie `vrBestOffer`, 
 | Spielzeilen, Details, Wertungen und VR-Mods | `spielanzeige.js` | `TestCollection`, `TestFlat2vr`, `TestUi` |
 | Einstellungen, Abgleichstatus und Aufgaben | `einstellungen.js` | `TestSync`, `TestAufgaben` |
 | Import, Lesezeichen und Titel bearbeiten | `importe.js`; Benutzeraktionen in `app.js` | `TestImports`, `TestServer` |
+| Schnellsuche (Strg+K, „/“) | `schnellsuche.js`; Ziele wie `todoGo` in `einstellungen.js` | `TestUi.test_mobile_selftest` |
 | Start, Klicks und Formularereignisse | `app.js` | `TestUi.test_mobile_selftest` |
 
 Gezielt starten, etwa mit `python3 -m unittest tests.test_all.TestCollection`. Bei Änderungen an
@@ -56,6 +58,19 @@ pflegen. In die Versionsnotiz kommen nur veröffentlichungsfähige Änderungen a
 ## Aufbau
 
 - `app/sources.py`: Netzabruf (`request`, `fetch`, nur öffentliche Ziele), `VERSION`
+- `docs/neu.md` (was ist neu, je Version), `docs/einrichten.md`, `docs/ansichten.md`: ab 0.11.3 aus der README ausgelagert
+- `docs/entfernt.md`: was aus dem Code entfernt wurde, warum und wie geprüft (ab 0.11.0); nichts auf Verdacht entfernen
+- `app/ruhe.py`: ab 0.11.0 Ruhezeit je Server nach 403, 429 oder Prüfseite (`block`, `until`, `active`), in `ruhe.json`,
+  gilt für Abgleich und Verbindungstest; Länge `RUHE_STUNDEN` (Vorgabe 24)
+- `app/eingaben.py`: ab 0.11.0 Nutzereingaben der Sammlung (`de_ign`, `own_ok`, `own_take`, `alias`, `near_no`, `r_wheel`,
+  `r_vrmod`) in `eingaben.json`; beim Lesen von `collection.json` eingesetzt (`store.LOAD_HOOKS`), Entscheidungen schreiben
+  nur sie (`save`), Umzug beim ersten Lesen (`migrate`); Felder und Gründe in `docs/sammlung-felder.md`
+- `app/betrieb.py`: ab 0.11.2 Statuskarte „Betrieb“ (`view`, Gesamtstatus `overall`) und Leistungstest im eigenen
+  Prozess mit temporärem Datenordner (`start_test`, Ergebnisse in `leistung.json`); `GET /api/betrieb`, `POST /api/leistung`
+- `app/leistung.py`: ab 0.11.1 erfundene Sammlung im echten Aufbau (`synthetic`) und Messung im temporären
+  Datenordner (`measure`); Ergebnisse und Verfahren in `docs/leistung.md`
+- `app/sicherung.py`: ab 0.11.0 Sicherungen im Datenordner (`make`, `daily`), feldweises Einspielen mit Vorschau
+  (`plan`, `restore`), monatlicher Wiederherstellungstest im temporären Ordner (`check`), Stand in `sicherung.json`
 - `app/store.py`: `data.json` im Datenordner (Titel, Importe, Live-Preise), dazu
   `settings.json`, `history.json`, `sync.json` über `load_json`/`save_json`
 - `app/prices.py`: Preise aus QuestStoreDB-Seiten, Steam- und gg.deals-Antworten lesen (ohne Netz)
@@ -80,6 +95,7 @@ pflegen. In die Versionsnotiz kommen nur veröffentlichungsfähige Änderungen a
   libretro-database (`parse_meta`, `meta_for`, `mark_meta`) und deine Ordner-Listen `…_ordner.csv`
   (`parse_folder_list`, `apply_folder_lists`, Widersprüche `own_list`, `settle_own`)
 - `app/collection.py`: ganze Sammlung je System für die Sammlung (`collection.json`) aus dem Playnite-Export
+  (Zeilen der Oberfläche: `view`, ab 0.11.1 je Spiel `row` und nur einige `rows`)
   und ab 0.8.9 deinen VR-Titeln am PC ohne Playnite-Eintrag (`sync_pcvr`), Steam-Konto (`sync_steam`),
   gg.deals-Sammlung (`sync_gg`),
   Merkmale (Mehrspieler, Spielerzahl, Genre-Gruppen, Wertung), Geheimtipp-Wert
@@ -99,16 +115,24 @@ pflegen. In die Versionsnotiz kommen nur veröffentlichungsfähige Änderungen a
 - `app/flat2vr.py`: ab 0.10.28 Flat2VR Index (Ports) und UEVR Hub (Profile) ohne Netz: lesen (`parse_ports`, `parse_uevr`),
   vorsichtig über den Namen zuordnen (`assign`), weggefallene Einträge (`removed`); abgerufen in `sync._flat2vr` mit ETag,
   in der Sammlung `collection.f2vr_match`
+- `app/igdb.py`: IGDB ohne Netz (Anfragen bauen, Antworten lesen, Steam-Spiele gebündelt über die Steam-ID); abgerufen in `sync._igdb`
+- `app/itad.py`: IsThereAnyDeal ohne Netz: Preise je offiziellem Laden für die PC-Wunschliste; abgerufen in `sync._itad`
+- `app/mods.py`: VR per Mod ohne Netz: PCGamingWiki („VR support“) und Nexus Mods; abgerufen in `sync._pcgw`, `sync._nexus`
+- `app/probes.py`: Proben neuer Quellen für den Verbindungstest (`run`), nur dort; ab 0.11.0 auch hier mit Ruhezeit je Server
+- `app/trend.py`: Steam-Trend (Rezensionen der letzten 30 Tage gegen alle) und Pflege (letztes Update), ohne Netz
+- `app/verlauf.py`: Preisverlauf je Titel für `GET /api/verlauf` (Normalpreis, Tief, übliche Angebote), ohne Netz
 - `app/wheel.py`: Sim-Racing ohne Netz: Steam-Schlagwörter (Hinweis), Liste der Rennsimulationen (Bestätigung)
 - `app/pcwish.py`: PC-Wunschliste (`pcwish.json`), Spiegel der gg.deals-Wunschliste; Zeilen mit Preisen und ab 0.8.11
   Spielinfos nach den Regeln der Sammlung (`info`); abgerufen in `sync._pcwish` und `sync._pcwish_info`
 - `app/lists.py`: Wunschliste abgleichen (gekauft und noch gewünscht, im Tool entfernt, nur
   aus der Tabelle), Aktionen für ganze Gruppen, lange nicht gelesene Lesezeichen-Listen
 - `app/library.py`: Zeilen für Jetzt, Wunschliste und den Reiter VR der Sammlung, ab 0.10.2 Pakete gegen Einzelpreise (`bundle_deals`)
-- `app/server.py`: Webserver und JSON-Schnittstelle
+- `app/server.py`: Webserver und JSON-Schnittstelle; ab 0.11.1 HTTP/1.1, ETag für Sammlung und Zustand, Sammlung
+  ohne Beschreibung (`slim`, `POST /api/details`), Zeilen nach einer Entscheidung (`decided`, `colview_patch`)
 - `app/static/`: Oberfläche, reines JavaScript ohne Build. `index.html` bestimmt die Ladereihenfolge
   der klassischen Skripte. Sie teilen den globalen Zustand. Ein Aufruf auf Dateiebene darf nur auf
-  bereits geladene Definitionen zugreifen. `js/app.js` lädt zuletzt und startet die Oberfläche.
+  bereits geladene Definitionen zugreifen. `js/app.js` lädt zuletzt und startet die Oberfläche. Ab 0.11.4
+  `js/schnellsuche.js` (Schnellsuche, eigener Dialog `#qs` in `index.html`).
   Farben, Marken und Klappen nach `docs/oberflaeche.md`.
 - `tests/test_all.py`: alle Tests, mit `tests/ui_selbsttest.html` (Oberfläche bei 390 px in Chromium); Antworten der Quellen sind erfundene Nachbauten im echten
   Aufbau, keine gespeicherten Seiten

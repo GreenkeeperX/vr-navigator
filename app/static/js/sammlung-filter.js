@@ -89,6 +89,37 @@ function readFindHash(){
   }
   V.d = d;
 }
+/* Einzelheiten nachladen (0.11.1): /api/collection kommt ohne Beschreibung (hd sagt, dass es eine gibt); beim
+   Aufklappen holt needDetail sie gesammelt nach. Was nicht kommt, bleibt leer, damit niemand zweimal fragt */
+let DQ = new Set(), DT = null;
+async function loadDetails(keys){
+  keys = keys.filter(k => k && !k.startsWith("vr:"));
+  if(!keys.length || !C?.games) return;
+  let got = {};
+  try{ got = (await api("/api/details", {keys})).games || {}; }catch(e){ toast(`Beschreibung nicht geladen: ${e.message}`); }
+  const want = new Set(keys);
+  for(const g of C?.games || []) if(want.has(g.key) && g.desc === undefined) g.desc = (got[g.key] || {}).desc || "";
+}
+function needDetail(key){
+  DQ.add(key);
+  if(DT) return;
+  DT = setTimeout(async () => {
+    const keys = [...DQ];
+    DQ = new Set();
+    await loadDetails(keys);
+    DT = null;
+    if(V.tab === "find" && !document.querySelector("dialog[open]")) render();
+  }, 0);
+}
+/* Nach einer Entscheidung (0.11.1): nur die Zeilen der betroffenen Spiele austauschen statt die ganze Sammlung neu zu
+   laden; eine schon geladene Beschreibung bleibt */
+function patchC(res){
+  const rows = res?.rows;
+  if(res?.reload || !rows){ C = null; return; }          // Server konnte nicht nur Zeilen tauschen: ganz neu laden
+  if(!C?.games) return;
+  const games = C.games.map(g => { const n = rows[g.key]; if(!n) return g; if(n.desc === undefined && g.desc !== undefined) n.desc = g.desc; return n; });
+  C = Object.assign({}, C, {games, genres: [...new Set(games.flatMap(g => g.genres))].sort()});
+}
 async function loadCollection(){
   if(cLoading) return;
   cLoading = true;

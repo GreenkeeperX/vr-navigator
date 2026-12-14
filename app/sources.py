@@ -13,10 +13,31 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.10.35"
+VERSION = "0.11.4"
 
 # Nur redaktionelle Hinweise zur Bedienung. Keine Laufzeitdaten übernehmen.
 NEUIGKEITEN = [
+    ("0.11.4", "14.12.2026", [
+        "Schnellsuche: Strg+K (am Mac ⌘K) oder / öffnet von überall eine Suche über Sammlung und beide Wunschlisten. Enter führt zu den Einzelheiten.",
+        "Die Lupe oben rechts öffnet sie ebenfalls. Die Legende „?“ erklärt die Tasten.",
+    ]),
+    ("0.11.3", "14.12.2026", [
+        "Die README ist kurz. Einrichten, Ansichten und alle Versionen stehen in den Dateien unter docs/ im Repository.",
+        "Scheitert das Vorrechnen der Ansichten, steht der Fehler einmal im Protokoll, statt still unterzugehen.",
+    ]),
+    ("0.11.2", "14.12.2026", [
+        "Die letzte Karte der Einstellungen, „Betrieb“, zeigt den Zustand auf einen Blick: Speicher, Sicherungen, ruhende Quellen, letzte Abgleiche und Sperren.",
+        "Ein Leistungstest misst mit einer erfundenen Sammlung in deiner Größe, ohne deine Daten anzufassen.",
+    ]),
+    ("0.11.1", "14.12.2026", [
+        "Entscheidungen in der Sammlung („DE fehlt“ ignorieren, „Liste gilt“, „dieselbe Fassung“) sind deutlich schneller. Nur die betroffenen Zeilen werden neu geladen.",
+        "Beschreibungen laden erst beim Aufklappen. Eine unveränderte Sammlung lädt der Browser nicht erneut.",
+    ]),
+    ("0.11.0", "14.12.2026", [
+        "Deine Entscheidungen in der Sammlung stehen in einer eigenen Datei. Importe und Abgleiche können sie nicht mehr überschreiben.",
+        "Sperrt eine Quelle den Abruf, ruht nur dieser Server 24 Stunden. Ein abgebrochener Abgleich setzt beim Zwischenstand fort.",
+        "Das Tool sichert täglich, prüft die Sicherung monatlich und spielt sie auf Wunsch feldweise mit Vorschau ein.",
+    ]),
     ("0.10.35", "14.12.2026", [
         "Bei Spielen mit mehreren Launchern zeigen die Einzelheiten abweichende Spielerzahlen und Spielmodi der jeweiligen Fassung.",
         "Mit aktivem LAN-Filter zählt jede passende Fassung. Die Sammlung zeigt an, welche LAN-Spielerzahl zu welchem Launcher gehört.",

@@ -95,6 +95,7 @@ document.addEventListener("click", async ev => {
   else if(a === "tab"){ V.tab = v; V.q = ""; V.pcN = 0; if(V.d) V.d.q = ""; render(); scrollTo(0, 0); }
   else if(a === "lf"){ V.lf[v] = !V.lf[v]; render(); }
   else if(a === "legend"){ V.legend = !V.legend; render(); }
+  else if(a === "qs") qsOpen();
   else if(a === "addopen"){ V.add = !V.add; render(); if(V.add) document.querySelector("form[data-form=add] input")?.focus(); }
   else if(a === "gopen"){
     // Aufgeklappt rückt das Fenster nach, bis die Einzelheiten ganz zu sehen sind (wie im eShopKompass)
@@ -120,6 +121,7 @@ document.addEventListener("click", async ev => {
   else if(a === "todogo"){
     // 0.10.15: aus „Zu erledigen“ zu den Einzelheiten; gesucht wird nach dem Namen, die Zeile ist aufgeklappt
     const w = el.dataset.w, k = el.dataset.s, n = el.dataset.n;
+    if($("qs").open) $("qs").close();        // 0.11.4: auch aus der Schnellsuche
     if(w === "lib"){ V.tab = "find"; V.d = Object.assign({}, D0, {sys: el.dataset.sys, q: n, sort: V.d.sort, seed: V.d.seed}); V.gAll = false; V.gOpen = allGames().find(g => g.aliases?.includes(k))?.key || k; V.q = ""; }
     else { V.tab = "wish"; V.wsub = w; V.q = n; V.pwOpen = w === "pc" ? k : null; V.vwOpen = w === "vr" ? k : null; V.pcMp = []; for(const f in V.lf) V.lf[f] = false; }
     render(); scrollTo(0, 0);
@@ -213,6 +215,11 @@ document.addEventListener("click", async ev => {
     if(res){ $("edit").close(); toast(`„${name}“ gelöscht`, undoTo(res)); }
   }
   else if(a === "sync"){ if(await act("/api/sync", el.dataset.v === "fast" ? {fast: true} : {})) watchSync(); }
+  else if(a === "leistung"){
+    try{ V.betrieb = await api("/api/leistung", {}); V.betriebAt = Date.now(); toast("Leistungstest läuft; das Ergebnis steht gleich unter Leistungstest"); setTimeout(() => loadBetrieb(true), 3000); }
+    catch(e){ toast(e.message); }
+    render();
+  }
   else if(a === "diag"){
     V.diagRunning = true; render();
     // 0.8.0: der Test läuft auf dem Server weiter, die Seite fragt alle zwei Sekunden nach (kein 504 mehr)
@@ -264,7 +271,7 @@ document.addEventListener("click", async ev => {
     const k = el.dataset.k, x = (S.retro_near || []).find(y => y.key === k) || {};
     try{
       const res = await api("/api/retro/near", {key: k, ok: a === "nearok"});
-      C = res.collection; S.retro_near = res.retro_near;
+      patchC(res); S.retro_near = res.retro_near;
       toast(a === "nearok" ? `„${x.name}“ gilt jetzt als „${x.near}“` : `Vorschlag für „${x.name}“ verworfen`);
     }catch(e){ toast(e.message); }
     render();
@@ -280,10 +287,10 @@ document.addEventListener("click", async ev => {
     const keys = k ? [k] : (S.retro_de || []).filter(y => !sy || y.system === sy).map(y => y.key);
     try{
       const res = await api("/api/retro/de", Object.assign(k ? {key: k} : {all: true, system: sy}, {ign}));
-      C = res.collection; S.retro_de = res.retro_de;
+      patchC(res); S.retro_de = res.retro_de;
       toast(!ign ? `„${x.name || "Spiel"}“ zeigt wieder „DE fehlt“` : k ? `„DE fehlt“ bei „${x.name || "Spiel"}“ ignoriert`
         : `${res.changed} ${res.changed === 1 ? "Spiel" : "Spiele"}${sy ? ` (${sy})` : ""} ignoriert`,
-        ign ? () => api("/api/retro/de", {keys, ign: false}).then(r => { C = r.collection; S.retro_de = r.retro_de; render(); }) : null);
+        ign ? () => api("/api/retro/de", {keys, ign: false}).then(r => { patchC(r); S.retro_de = r.retro_de; render(); }) : null);
     }catch(e){ toast(e.message); }
     render();
   }
@@ -291,7 +298,7 @@ document.addEventListener("click", async ev => {
     const k = el.dataset.k;
     const take = el.dataset.take === "1";
     const res = await api("/api/retro/own", Object.assign(k ? {key: k} : {all: true}, take ? {take: true} : {}));
-    C = res.collection; S.retro_own = res.retro_own;
+    patchC(res); S.retro_own = res.retro_own;
     toast(take ? (k ? "Das Genre der Quellen gilt" : "Das Genre der Quellen gilt für alle") : k ? "Deine Liste gilt" : "Deine Liste gilt für alle");
     render();
   }
@@ -314,15 +321,20 @@ document.addEventListener("click", async ev => {
   }
 });
 
+// Suchfelder (0.11.0): der Wert gilt sofort, gezeichnet wird erst nach einer kurzen Pause im Tippen. Bei großen
+// Listen (Sammlung mit Tausenden Spielen) zeichnete sonst jeder Tastendruck alles neu
+const SEARCH_MS = 180;
+let searchTimer = 0;
+function searchLater(fn){ clearTimeout(searchTimer); searchTimer = setTimeout(fn, SEARCH_MS); }
 document.addEventListener("input", ev => {
-  if(ev.target.dataset.in === "q"){ V.q = ev.target.value; V.focusQ = true; render(); V.focusQ = false; }
+  if(ev.target.dataset.in === "q"){ V.q = ev.target.value; searchLater(() => { V.focusQ = true; render(); V.focusQ = false; }); }
   if(ev.target.dataset.in === "gq"){
-    V.gq = ev.target.value; V.menu = "g"; render();
-    const q = document.querySelector("[data-in=gq]"); q?.focus(); q?.setSelectionRange(q.value.length, q.value.length);
+    V.gq = ev.target.value; V.menu = "g";
+    searchLater(() => { render(); const q = document.querySelector("[data-in=gq]"); q?.focus(); q?.setSelectionRange(q.value.length, q.value.length); });
   }
   if(ev.target.dataset.in === "dq"){
-    V.d.q = ev.target.value; V.d.n = D0.n; render();
-    const q = $("dq"); q.focus(); q.setSelectionRange(q.value.length, q.value.length);
+    V.d.q = ev.target.value; V.d.n = D0.n;
+    searchLater(() => { render(); const q = $("dq"); q?.focus(); q?.setSelectionRange(q.value.length, q.value.length); });
   }
 });
 
@@ -386,7 +398,23 @@ document.addEventListener("change", async ev => {
     let obj;
     try{ obj = JSON.parse(text); }catch(e){ alert("Keine gültige Sicherung"); return; }
     ev.target.value = "";
-    if(confirm(`Sicherung einlesen? Sie ersetzt alle ${S.counts.all} Titel.`) && await act("/api/restore", {data: obj.data || obj, collection: obj.collection, pcwish: obj.pcwish})){ C = null; toast("Sicherung eingelesen"); }
+    // 0.11.0: erst Vorschau vom Server (was übernommen wird, was bleibt), dann einspielen; vorher sichert der Server den jetzigen Stand
+    const body = {data: obj.data || obj, collection: obj.collection, pcwish: obj.pcwish, version: obj.version};
+    let p;
+    try{ p = await api("/api/restore", Object.assign({dry: true}, body)); }catch(e){ alert("Sicherung nicht übernommen: " + e.message); return; }
+    const part = (r, what) => r.take ? `${what}: ${r.n} statt jetzt ${r.now}` + (r.dropped ? ` (${r.dropped} ohne Namen ausgelassen)` : "") : `${what}: ${r.why}`;
+    const msg = ["Sicherung einlesen?" + (p.version ? ` (Version ${p.version})` : ""),
+      `Titel: ${p.data.titles} statt jetzt ${p.data.titles_now}` + (p.data.marks != null ? `, Mein Stand: ${p.data.marks} statt ${p.data.marks_now}` : ""),
+      part(p.collection, "Sammlung"), part(p.pcwish, "PC-Wunschliste"),
+      p.data.kept.length ? `Bleibt wie jetzt (nicht in der Sicherung): ${p.data.kept.join(", ")}` : "",
+      p.data.skipped.length ? `Nicht übernommen (falsche Form): ${p.data.skipped.join(", ")}` : "",
+      "Vorher sichert der Server den jetzigen Stand im Datenordner (sicherungen/)."].filter(Boolean).join("\n");
+    if(confirm(msg)){
+      try{
+        const r = await api("/api/restore", Object.assign({dry: false}, body));
+        S = r; C = null; render(); toast("Sicherung eingelesen, vorheriger Stand gesichert");
+      }catch(e){ alert(e.message); }
+    }
     return;
   }
   V.txt = Object.assign(V.txt || {}, {[kind]: text});

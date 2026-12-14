@@ -161,6 +161,37 @@ f.addEventListener("load", () => {
       setSelect("st", "");
       w.document.querySelector('[data-dmp="coop"]').click();
       if(Object.keys(lanCells()).length) res.errors.push("LAN und Koop wurden aus verschiedenen Fassungen kombiniert");
+      // 0.11.4: Schnellsuche mit Strg+K und „/“, nicht beim Tippen in einem Feld; Enter führt zu den Einzelheiten
+      const qs = w.document.getElementById("qs"), qsIn = w.document.getElementById("qsIn");
+      const key = (el, k, ctrl) => el.dispatchEvent(new w.KeyboardEvent("keydown", {key: k, ctrlKey: !!ctrl, bubbles: true, cancelable: true}));
+      w.eval(`V.tab = "wish"; V.wsub = "vr"; V.q = ""; render()`);
+      const field = w.document.getElementById("q");
+      if(field){ field.focus(); key(field, "/"); if(qs.open) res.errors.push("„/“ im Suchfeld öffnet die Schnellsuche"); field.blur(); }
+      key(w.document.body, "/");
+      if(!qs.open) res.errors.push("„/“ öffnet die Schnellsuche nicht");
+      qs.close();
+      key(w.document.body, "k", true);
+      if(!qs.open) res.errors.push("Strg+K öffnet die Schnellsuche nicht");
+      qsIn.value = "laser ten";
+      qsIn.dispatchEvent(new w.Event("input", {bubbles: true}));
+      const hits = [...qs.querySelectorAll(".qs-hit")].map(b => b.textContent);
+      if(!hits.length || !hits[0].includes("Laser Tennis")) res.errors.push("Schnellsuche findet „Laser Tennis“ nicht: " + hits.slice(0, 3).join(" | "));
+      for(const width of [390, 1280]){
+        f.style.width = width + "px";
+        const b = qs.getBoundingClientRect();
+        if(b.left < 0 || b.right > w.document.documentElement.clientWidth || qs.scrollWidth > qs.clientWidth) res.errors.push(`Schnellsuche passt nicht bei ${width} px`);
+      }
+      f.style.width = "390px";
+      qsIn.value = "kein spiel heisst so xyz";
+      qsIn.dispatchEvent(new w.Event("input", {bubbles: true}));
+      if(qs.querySelector(".qs-hit") || !qs.textContent.includes("Kein Spiel gefunden")) res.errors.push("Schnellsuche ohne Treffer sagt es nicht");
+      qsIn.value = "laser tennis";
+      qsIn.dispatchEvent(new w.Event("input", {bubbles: true}));
+      key(qsIn, "Enter");
+      await new Promise(r => setTimeout(r, 100));
+      if(qs.open || !(w.eval("V.vwOpen") || w.eval("V.gOpen"))) res.errors.push("Enter in der Schnellsuche führt nicht zu den Einzelheiten");
+      if(!w.document.querySelector(".legend") && w.eval(`V.legend = true; render(); !document.querySelector(".legend")?.textContent.includes("Schnellsuche")`)) res.errors.push("Legende erklärt die Schnellsuche nicht");
+      w.eval(`V.legend = false; V.q = ""; render()`);
       const price = w.eval(`(() => {
         const r = {live: {meta: {price: 20}, steam: {price: 39}, gg: {url: "https://gg.deals/game/city-lines/"}},
           pc_best: {price: 8, src: "gg.deals Keyshop"}, best_all: {best: 7, shop: "gg"}, gap_now: 12};
