@@ -113,7 +113,7 @@ const gMaxPl = g => gMaxPl0(g);
 function gMaxPl0(g){
   const kinds = plKinds(g, false);
   if(!g.players) return (g.mp || []).length ? `<span class="hint" title="${esc(`Mehrspieler, keine Quelle nennt eine Zahl${kinds ? `\n${kinds}` : ""}`)}">2+</span>`
-    : plSolo(g) ? `<span class="hint" title="Einzelspieler laut ${esc(g.solo_src)}">1</span>` : "";
+    : plSolo(g) ? `<span class="${g.solo_src === "Playnite" ? "gxc" : "hint"}" title="Einzelspieler laut ${esc(g.solo_src)}">1</span>` : "";
   // 0.10.13: pl_tdb heißt, GameTDB nennt dieselbe Zahl; pl_lr, dass libretro IGDB vorher schon bestätigt hatte
   const okBy = [g.pl_ok && (!g.pl_tdb || g.pl_lr) ? "libretro" : "", g.pl_tdb ? "GameTDB" : "", g.pl_deku ? "DekuDeals" : "", g.pl_wd ? "Wikidata" : ""].filter(Boolean).join(" und ");
   const from = g.pl_src === "IGDB" ? `Laut IGDB${okBy ? " und " + okBy : ""}` : g.pl_src === "libretro" ? `Laut libretro-database${g.pl_tdb ? " und GameTDB" : g.ig ? ", IGDB nennt keine Zahl" : ""}`

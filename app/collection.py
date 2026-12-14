@@ -273,6 +273,8 @@ def parse(text, rows=None, stats=None):
              "mp": mp, "players": players, "genres": genres(_split(cell("gen")), tags)[:4],
              "score": score, "score_src": src, "critic": crit, "mine": _score(cell("user")),
              "released": _date(cell("rel")), "added": _date(cell("add")), "dev": _split(cell("dev"))[:1]}
+        if not mp and any(f.casefold() in ("single player", "single-player", "singleplayer", "einzelspieler") for f in feats):
+            g["playnite_solo"] = True
         g["dev"] = g["dev"][0][:80] if g["dev"] else ""
         pub = _split(cell("pub"))
         if pub:
@@ -1097,6 +1099,8 @@ def view(col, data=None):
         merge_pcgw(r, pc)
         if not pc.get("mp"):
             steam_solo(r)
+        if g.get("playnite_solo") and not (r["mp"] or r["players"] or r.get("plm")):
+            r.setdefault("solo_src", "Playnite")
         if pc.get("mod"):
             r["vrmod"] = pc["mod"]
         if pc.get("vorpx"):

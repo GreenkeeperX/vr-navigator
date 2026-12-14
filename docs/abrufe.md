@@ -242,6 +242,12 @@ Seit 0.10.29 (Details v4) werden die eindeutige Kategorie „Einzelspieler“ un
 Steam-Screenshot der App gespeichert. Der Zufallsvorschlag lädt das Vorschaubild erst bei Bedarf
 im Browser. Der bestehende Abruf übernimmt ältere Details mit den üblichen Grenzen.
 
+Die Steam-Kategorien benennen die Spielmodi. Höchstzahlen für Online- oder lokale Partien kommen
+aus IGDB, LAN-Zahlen aus PCGamingWiki, jeweils wo die Quelle eine Zahl nennt.
+Ab 0.10.34 speichert der Playnite-Import ein ausdrücklich genanntes Einzelspieler-Feature
+als `playnite_solo`. Die Sammlung zeigt es als Ersatzangabe, wenn keine stärkere Angabe vorliegt.
+Vorhandene Playnite-Exporte müssen dafür erneut eingelesen werden.
+
 ## IGDB (Sammlung, ab 0.8.0)
 
 Nur mit Twitch-Schlüssel (Client-ID und Secret in den Einstellungen). Nach den Steam-Wertungen. Je

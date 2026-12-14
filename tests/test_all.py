@@ -620,6 +620,26 @@ class TestCollection(unittest.TestCase):
         self.assertFalse(row["guess"])
         self.assertEqual(row["launcher_links"][0]["label"], "Steam")
 
+    def test_playnite_solo_feature_is_a_fallback(self):
+        games = collection.parse("Name,Spiel-ID,Quelle,Features,Tags\n"
+                                 "Moss Lantern,340001,GOG,Single Player,\n"
+                                 "Paper Night,340002,GOG,Einzelspieler,\n"
+                                 'Bridge Crew,340003,GOG,"Single Player, Local Co-Op",\n'
+                                 "Quiet Moon,340004,GOG,,Single Player\n")
+        games["gog:340002"]["igdb"] = {"id": 51, "modes": ["Single player"]}
+        rows = {r["name"]: r for r in collection.view({"games": games})["games"]}
+        self.assertEqual(rows["Moss Lantern"]["solo_src"], "Playnite")
+        self.assertEqual(rows["Paper Night"]["solo_src"], "IGDB")
+        self.assertIn("couch", rows["Bridge Crew"]["mp"])
+        self.assertNotIn("solo_src", rows["Bridge Crew"])
+        self.assertNotIn("solo_src", rows["Quiet Moon"])
+        # Bessere Mehrspielerdaten und ein aktualisierter Export können den Rückfall entkräften.
+        games["gog:340001"]["igdb"] = {"id": 50, "on": 4}
+        self.assertNotIn("solo_src", collection.view({"games": {"gog:340001": games["gog:340001"]}})["games"][0])
+        col = {"games": games}
+        collection.replace(col, collection.parse("Name,Spiel-ID,Quelle,Features\nMoss Lantern,340001,GOG,\n"))
+        self.assertNotIn("playnite_solo", col["games"]["gog:340001"])
+
     def test_parse(self):
         g = collection.parse(COLLECTION)
         self.assertEqual(sorted(g), ["epic:abc123def", "name:fleet night", "steam:3000101", "steam:3000103"])
@@ -4667,6 +4687,7 @@ class TestUi(unittest.TestCase):
             else:
                 game["igdb"] = {"id": 176, "modes": ["Single player"]}
             col["games"]["steam:" + i] = game
+        col["games"].update(collection.parse("Name,Spiel-ID,Quelle,Features\nSignal Garden Import,340001,GOG,Single Player\n"))
         collection.replace(col, collection.parse("Name,Spiel-ID,Quelle,Plattformen,Features,Genres\n"
                                                  "Harbor Heist,CUSA00101_00,PlayStation,Sony PlayStation 4,\"Local Co-Op\",Shooter\n"
                                                  "Pixel Kart,,,Nintendo Super Nintendo Entertainment System,,Racing\n"))
