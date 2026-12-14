@@ -468,13 +468,14 @@ def group_pc(rows):
         main["stores"] = list(dict.fromkeys(s for r in group for s in r.get("stores") or [r["store"]]))
         main["launcher_links"] = list({l["url"]: l for r in group for l in r.get("launcher_links", ())}.values())
         main_modes = player_modes(main)
-        differing = []
+        launcher_players = []
         for r in others:
             modes = player_modes(r)
-            if any(modes) and modes != main_modes:
-                differing.append({k: r[k] for k in ("store", "mp", "mpc", "players", "plm", "pl_src", "solo_src", "src", "ig") if r.get(k)})
-        if differing:
-            main["launcher_players"] = differing
+            if any(modes):
+                fields = ("store", "stores", "mp", "mpc", "players", "plm", "pl_src", "solo_src", "src", "ig")
+                launcher_players.append(dict({k: r[k] for k in fields if r.get(k)}, different=modes != main_modes))
+        if launcher_players:
+            main["launcher_players"] = launcher_players
     return [r for r in rows if r["key"] not in hidden]
 
 

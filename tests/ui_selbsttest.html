@@ -126,6 +126,41 @@ f.addEventListener("load", () => {
       if(w.eval(`G_SHOWN.rows.map(g => g.name).join(", ")`) !== "Signal Garden Acht"){
         res.errors.push("Der LAN-Filter bewertet die Online-Kapazität statt der LAN-Spielerzahl");
       }
+      w.eval(`V.d = {...D0, q: "LAN Probe"}; delete V.sorts.find; render()`);
+      w.document.querySelector('[data-dmp="lan"]').click();
+      const setSelect = (key, value) => {
+        const el = w.document.querySelector(`[data-dset="${key}"]`);
+        el.value = value;
+        el.dispatchEvent(new w.Event("change", {bubbles: true}));
+      };
+      const lanCells = () => Object.fromEntries([...w.document.querySelectorAll(".gr .g-n")].map(b =>
+        [b.textContent, b.closest(".gr").querySelector('[data-l="LAN-Spieler"]')?.textContent.trim()]));
+      setSelect("min", "2");
+      const includingUnknown = lanCells();
+      if(includingUnknown["LAN Probe Offen"] !== "Steam 2+" || includingUnknown["LAN Probe Wechsel"] !== "GOG 10 · Steam 4"){
+        res.errors.push("Der LAN-Filter zeigt unbekannte oder mehrere Spielerzahlen nicht je Launcher");
+      }
+      setSelect("min", "8");
+      w.document.querySelector('[data-act="tsort"][data-k="pl"]').click();
+      const matches = lanCells();
+      if(Object.keys(matches).join(", ") !== "LAN Probe Wechsel, LAN Probe Gleichstand"
+        || matches["LAN Probe Wechsel"] !== "GOG 10" || matches["LAN Probe Gleichstand"] !== "Steam 8 · Epic 8"){
+        res.errors.push("Der LAN-Filter oder die Sortierung berücksichtigt nicht alle passenden Fassungen");
+      }
+      for(const width of [390, 1280]){
+        f.style.width = width + "px";
+        const doc = w.document.documentElement;
+        if(doc.scrollWidth > doc.clientWidth) res.errors.push(`Die LAN-Spalte passt nicht bei ${width} px`);
+      }
+      f.style.width = "390px";
+      setSelect("st", "Steam");
+      const steam = lanCells();
+      if(Object.keys(steam).length !== 1 || steam["LAN Probe Gleichstand"] !== "Steam 8"){
+        res.errors.push("LAN und Launcher müssen in derselben Fassung passen");
+      }
+      setSelect("st", "");
+      w.document.querySelector('[data-dmp="coop"]').click();
+      if(Object.keys(lanCells()).length) res.errors.push("LAN und Koop wurden aus verschiedenen Fassungen kombiniert");
       const price = w.eval(`(() => {
         const r = {live: {meta: {price: 20}, steam: {price: 39}, gg: {url: "https://gg.deals/game/city-lines/"}},
           pc_best: {price: 8, src: "gg.deals Keyshop"}, best_all: {best: 7, shop: "gg"}, gap_now: 12};

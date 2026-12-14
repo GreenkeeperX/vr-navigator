@@ -1,7 +1,8 @@
 # VR-Navigator
 
 **Neu in 0.10.35:** Die Einzelheiten zusammengefasster PC-Spiele zeigen abweichende
-Spielerangaben mit dem jeweiligen Launcher. Die Tabelle und ihre Filter verwenden die führende Fassung.
+Spielerangaben mit dem jeweiligen Launcher. Mit aktivem LAN-Filter zählt jede Fassung einzeln.
+Die Spalte **LAN-Spieler** zeigt die passenden Launcher und deren LAN-Kapazität.
 
 **Neu in 0.10.34:** Die Sammlung übernimmt ausdrückliche Einzelspielerangaben aus der
 Playnite-Spalte `Features`, wenn keine stärkeren Daten vorliegen. Dafür den Export erneut einlesen.

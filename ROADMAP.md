@@ -153,9 +153,11 @@ Bestätigen und Einlesen von Hand. Als Nächstes:
 
 ## Danach
 
-- 0.10.35: Bei gemeinsamen PC-Zeilen stehen zusätzliche Spielerangaben in den Einzelheiten bei
-  ihrem Launcher. Die Stichprobe mit erfundenen Daten deckt übereinstimmende Angaben, abweichende
-  Zahlen und bekannte Spielmodi bei fehlenden Angaben in der führenden Fassung ab.
+- 0.10.35: Bei gemeinsamen PC-Zeilen stehen abweichende Spielerangaben in den Einzelheiten bei
+  ihrem Launcher. Mit aktivem LAN-Filter müssen Launcher, Spielerzahl und gewählte Modi in
+  derselben Fassung passen. Die Tabelle zeigt die passenden Fassungen mit ihrer LAN-Spielerzahl.
+  Die Browserprüfung deckt gleiche und abweichende Zahlen, unbekannte Kapazität und kombinierte
+  Filter mit erfundenen Daten ab.
 
 - 0.10.34: „Single Player“ oder „Einzelspieler“ aus der Playnite-Spalte `Features` ist nach dem
   Einlesen eine gekennzeichnete Ersatzangabe für die Sammlung. Die Stichprobe öffentlicher

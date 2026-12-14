@@ -71,7 +71,9 @@ function findView(){
   const opt = (list, cur) => list.map(([v, l]) => `<option value="${esc(v)}"${String(v) === String(cur) ? " selected" : ""}>${esc(l)}</option>`).join("");
   const stores = [...new Set(inTab.flatMap(gameStores))].sort();
   const genresIn = [...new Set(inTab.flatMap(g => g.genres))].sort((a, b) => a.localeCompare(b, "de"));
-  const mpIn = Object.keys(C.mp_label || {}).filter(k => inTab.some(g => g.mp.includes(k)));
+  const lan = d.mp.includes("lan"), hasLanInTab = inTab.some(g => hasLan(g) || g.launcher_players?.some(hasLan));
+  const mpIn = Object.keys(C.mp_label || {}).filter(k => k === "lan" ? hasLanInTab : inTab.some(g => g.mp.includes(k)
+    || lan && g.launcher_players?.some(v => hasLan(v) && v.mp?.includes(k))));
   // ein Klick auf die gewählte Mischung nimmt sie wieder zurück; nur Mischungen, die im Reiter etwas finden können
   const mixOk = ([k, , , m, vrOk]) => (k !== "idle" || inTab.some(g => g.pt === 0)) && (vr ? vrOk : k !== "wild" || (mpIn.length && genresIn.length));
   const mixes = `<div class="chips mix">${MIXES.filter(mixOk).map(([k, l, tip]) => `<button data-act="${d.mix === k ? "dmixoff" : "dmix"}" data-v="${k}" title="${esc(d.mix === k ? "Zurücknehmen" : tip)}" class="${d.mix === k ? "on" : ""}">${esc(l)}</button>`).join("")}</div>`;
@@ -119,7 +121,7 @@ function findView(){
   const swMenu = sw ? `<details class="menu" ${menuAttr("sw")}><summary>${d.sw ? esc(SW.find(x => x[0] === d.sw)[1]) : "System"}</summary><div class="pop">
     ${SW.map(([k, l]) => `<label><input type="radio" name="dsw" data-dset="sw" value="${k}"${(d.sw || "") === k ? " checked" : ""}> ${l}</label>`).join("")}</div></details>` : "";
   const filters = `<div class="dfilter">${genres}${kv ? how : kinds}${years}
-      ${platformMenu(d, inTab)}${inTab.some(g => g.players || g.mp.includes("multi")) ? `<label title="Höchste Spielerzahl">max. Spieler <select data-dset="min">${opt([[0, "egal"], ...Array.from({length: 9}, (_, i) => [i + 2, "ab " + (i + 2)])], d.min)}</select></label>` : ""}
+      ${platformMenu(d, inTab)}${(lan ? hasLanInTab : inTab.some(g => g.players || g.mp.includes("multi"))) ? `<label title="${lan ? "Höchste LAN-Spielerzahl der passenden Fassung" : "Höchste Spielerzahl"}">${lan ? "LAN-Spieler" : "max. Spieler"} <select data-dset="min">${opt([[0, "egal"], ...Array.from({length: 9}, (_, i) => [i + 2, "ab " + (i + 2)])], d.min)}</select></label>` : ""}
       ${stores.length > 1 ? `<label>${vr ? "Besitz" : "Launcher"} <select data-dset="st">${opt([["", "alle"]].concat(stores.map(x => [x, x])), d.st)}</select></label>` : ""}
       ${inTab.some(g => g.score != null) ? `<label>Wertung <select data-dset="sc">${opt(kv ? [[0, "egal"], [70, "ab 70"], [80, "ab 80"], [90, "ab 90"]] : [[0, "egal"], [60, "ab 60 %"], [70, "ab 70 %"], [80, "ab 80 %"], [90, "ab 90 %"]], d.sc)}</select></label>` : ""}
       ${kv ? `<label>Spielzeit <select data-dset="hr">${opt([[0, "egal"], [5, "bis 5 h"], [10, "bis 10 h"], [20, "bis 20 h"], [-40, "ab 40 h"]], d.hr)}</select></label>
@@ -139,7 +141,7 @@ function findView(){
   if(V.gAll && !canAll){ V.gAll = false; V.gShut.clear(); }
   const foldall = `<span class="foldall" title="${canAll ? rows.length === 1 ? "Das eine Spiel der Liste aufklappen" : `Alle ${num(rows.length)} Spiele der Liste aufklappen` : `Alle aufklappen geht bei höchstens ${G_ALL} Spielen, hier sind es ${num(rows.length)}. Wähl ein System, filtere oder suche`}"><button class="link" data-act="gall" data-v="1"${canAll ? "" : " disabled"}>alle aufklappen</button> · <button class="link" data-act="gall" data-v=""${V.gAll || V.gOpen ? "" : " disabled"}>alle zuklappen</button></span>`;
   const bar = `<div class="bar"><span class="sbox"><input type="search" id="dq" placeholder="${vr ? "Name oder Notiz suchen" : "Name, Entwickler oder Genre suchen"}" aria-label="In der Sammlung suchen" value="${esc(d.q)}" data-in="dq">${d.q ? `<button class="sx" data-act="dqclear" title="Suche leeren (Esc)" aria-label="Suche leeren">×</button>` : ""}</span>
-    <label class="kind">Sortieren <select data-dset="sort">${sortOpts(D_SORTS.filter(([k]) => !vr || !["gem", "known", "year"].includes(k)), d.sort, V.sorts.find, V.sorts.find && (V.sorts.find.k === "title" ? "Name" : [...COLS, ...K_COLS].find(c => c.k === V.sorts.find.k)?.l))}</select></label>
+    <label class="kind">Sortieren <select data-dset="sort">${sortOpts(D_SORTS.filter(([k]) => !vr || !["gem", "known", "year"].includes(k)), d.sort, V.sorts.find, V.sorts.find && (V.sorts.find.k === "title" ? "Name" : [...cols, ...COLS, ...K_COLS].find(c => c.k === V.sorts.find.k)?.l))}</select></label>
     ${d.sort === "random" && !colSort ? `<button data-act="dshuffle">Neu mischen</button>` : ""}${foldall}
     <button class="link gdl" data-act="gdl" title="Die Liste mit den gezeigten Spalten als Datei (CSV); aufgeklappte Spiele mit ihren Einzelheiten">herunterladen</button></div>`;
   const gcols = `minmax(180px,1.5fr) ${cols.map(c => c.w).join(" ")}`;

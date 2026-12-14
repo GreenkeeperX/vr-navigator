@@ -353,6 +353,8 @@ details.op .ux{color:var(--warn)}
 .gp-media img{width:min(100%,360px);height:auto;aspect-ratio:16/9;object-fit:contain;border-radius:6px}
 .vwl .r small{display:block;color:var(--muted)}
 .gr .r{text-align:right;white-space:nowrap}
+.gr .r.lan-cell{white-space:normal;overflow-wrap:anywhere}
+.gr .lan-cell>span{display:inline-block}
 .gr>span{min-width:0}
 .gr .t{min-width:0;display:flex;align-items:baseline;gap:4px;white-space:nowrap;overflow:hidden}
 .gr .t .b{flex:none;font-size:11px}
