@@ -492,6 +492,8 @@ def check(r, st):
     r["src"], r["vr"], r["guess"] = "steam", bool(st.get("vr")), False
     r["screenshot"] = st.get("screenshot") or ""
     r["steam_solo"] = bool(st.get("solo"))
+    if r["steam_solo"]:
+        r["solo_src"] = "Steam"
     sg, sm = set(st.get("genres") or []), set(st.get("mp") or [])
     r["gc"] = [x for x in r["genres"] if x in sg]
     r["gx"] = [x for x in r["genres"] if x not in STEAM_CAN]
@@ -564,6 +566,9 @@ def merge_igdb(r, ig):
     r["gc"] = list(dict.fromkeys((r.get("gc") or []) + [x for x in r["genres"] if x in ig_g] + (ig_g if not r["genres"] else [])))
     r["genres"] = r["genres"] + [x for x in ig_g if x not in r["genres"]]
     ig_m = igdb.mp_kinds(ig)
+    if (not ig_m and not ig.get("foreign_modes")
+            and any(m.casefold() == "single player" for m in ig.get("modes") or [])):
+        r.setdefault("solo_src", "IGDB")
     r["mpc"] = list(dict.fromkeys((r.get("mpc") or []) + [x for x in r["mp"] if x in ig_m] + (ig_m if not r["mp"] else [])))
     r["mp"] = r["mp"] + [x for x in ig_m if x not in r["mp"]]
     # Spieler je Art (0.9.5): online, lokal, Koop online, Koop lokal; als [Zahl, Quelle]

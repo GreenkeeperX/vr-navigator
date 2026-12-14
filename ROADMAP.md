@@ -153,6 +153,10 @@ Bestätigen und Einlesen von Hand. Als Nächstes:
 
 ## Danach
 
+- 0.10.33: Ohne Spielerzahl ergibt ein belegter Einzelspielermodus für die Fassung die Anzeige „1“.
+  Die Prüfung mit erfundenen Daten deckt zusammengeführte Launcher, fremde Plattformen und
+  den LAN-Filter bei unterschiedlichen Online- und LAN-Spielerzahlen ab.
+
 - 0.10.32: Docker meldet den Betriebszustand über `/healthz`. Der Check prüft den Schreibzugriff
   auf den Datenordner und den gestarteten Zeitplan. Der Pull-Request-Test startet dafür das
   Image mit schreibgeschütztem System und einem eigenen Testdatenordner.

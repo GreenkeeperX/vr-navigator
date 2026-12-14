@@ -97,10 +97,9 @@ function gActive(g){
   if(!p) return "";
   return `<span title="${esc(p.peak != null ? `Gerade eben (${when(p.at)}); Spitze ${num(p.peak || p.now)} seit ${day(p.since)}` : `Steam-Spieler am ${day(p.at)}`)}">${num(p.now)}</span>`;
 }
-// max. Spieler (0.8.23): die Zahl, die Arten im Tooltip. Ab 0.9.7 wieder „2+“ für Mehrspieler ohne Zahl und „1“ für
-// Einzelspieler (laut Steam oder IGDB ohne Mehrspieler; Entscheidung 01.11.2026)
+// max. Spieler: die Zahl, die Arten im Tooltip. „2+“ für Mehrspieler ohne Zahl, „1“ bei belegtem Einzelspieler.
 const PL_SRC = s => ({"IGDB": "Laut IGDB", "PCGamingWiki": "Laut PCGamingWiki", "IGDB, PCGamingWiki": "IGDB und PCGamingWiki einig", "libretro": "Laut libretro-database", "Playnite": "Laut Playnite", "Recherche": "Aus der Recherche (Meinungen), keine Datenbank nennt eine Zahl"})[s] || (s ? `Laut ${s}` : "");
-const plSolo = g => !g.players && !(g.mp || []).length && !Object.keys(g.plm || {}).length && (g.src === "steam" || !!g.ig);
+const plSolo = g => !!g.solo_src && !g.players && !(g.mp || []).length && !Object.keys(g.plm || {}).length;
 const plSort = g => g.players || ((g.mp || []).length ? 2 : plSolo(g) ? 1 : null);
 // Crossplay (0.10.0): Partien über Plattformen hinweg, laut PCGamingWiki (mit Plattformen) und Steam-Kategorie
 // 0.10.2: Bezeichnung mit Quelle, damit sie sich von „Crossplay Quest/PC“ aus der Recherche abhebt; Steam nennt keine
@@ -114,7 +113,7 @@ const gMaxPl = g => gMaxPl0(g);
 function gMaxPl0(g){
   const kinds = plKinds(g, false);
   if(!g.players) return (g.mp || []).length ? `<span class="hint" title="${esc(`Mehrspieler, keine Quelle nennt eine Zahl${kinds ? `\n${kinds}` : ""}`)}">2+</span>`
-    : plSolo(g) ? `<span class="hint" title="${g.src === "steam" ? "Laut Steam" : "Laut IGDB"} ohne Mehrspieler">1</span>` : "";
+    : plSolo(g) ? `<span class="hint" title="Einzelspieler laut ${esc(g.solo_src)}">1</span>` : "";
   // 0.10.13: pl_tdb heißt, GameTDB nennt dieselbe Zahl; pl_lr, dass libretro IGDB vorher schon bestätigt hatte
   const okBy = [g.pl_ok && (!g.pl_tdb || g.pl_lr) ? "libretro" : "", g.pl_tdb ? "GameTDB" : "", g.pl_deku ? "DekuDeals" : "", g.pl_wd ? "Wikidata" : ""].filter(Boolean).join(" und ");
   const from = g.pl_src === "IGDB" ? `Laut IGDB${okBy ? " und " + okBy : ""}` : g.pl_src === "libretro" ? `Laut libretro-database${g.pl_tdb ? " und GameTDB" : g.ig ? ", IGDB nennt keine Zahl" : ""}`
