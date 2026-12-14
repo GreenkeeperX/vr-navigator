@@ -13,10 +13,13 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.10.31"
+VERSION = "0.10.32"
 
 # Nur redaktionelle Hinweise zur Bedienung. Keine Laufzeitdaten übernehmen.
 NEUIGKEITEN = [
+    ("0.10.32", "14.12.2026", [
+        "Docker und Portainer können jetzt den Betriebszustand des VR-Navigators anzeigen. Dazu prüft der Dienst den Datenordner und einen aktivierten Zeitplan.",
+    ]),
     ("0.10.31", "14.12.2026", [
         "Ein Klick auf die Versionsnummer in der Kopfzeile öffnet „Was ist neu?“.",
         "Nach einem Update weist die Startseite auf die neue Version hin. Mit „Gelesen“ blendest du den Hinweis in diesem Browser aus.",

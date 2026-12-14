@@ -13,3 +13,23 @@ jobs:
       - uses: actions/checkout@v5
       - name: Tests
         run: python3 -m unittest tests.test_all
+
+      - name: Container-Healthcheck
+        timeout-minutes: 3
+        run: |
+          docker build --tag vr-navigator-test .
+          container=$(docker run --detach --network none --read-only --cap-drop=ALL \
+            --security-opt no-new-privileges:true --tmpfs /tmp \
+            --env AUTO_SYNC=0 --env PORT=18788 --env DATA_DIR=/data/neu \
+            --health-interval=1s --health-start-period=0s vr-navigator-test)
+          trap 'docker rm --force --volumes "$container" >/dev/null' EXIT
+          for attempt in {1..20}; do
+            case "$(docker inspect --format '{{.State.Health.Status}}' "$container")" in
+              healthy) exit 0 ;;
+              unhealthy) break ;;
+            esac
+            sleep 1
+          done
+          docker inspect --format '{{json .State.Health}}' "$container"
+          docker logs "$container"
+          exit 1

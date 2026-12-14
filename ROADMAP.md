@@ -153,6 +153,10 @@ Bestätigen und Einlesen von Hand. Als Nächstes:
 
 ## Danach
 
+- 0.10.32: Docker meldet den Betriebszustand über `/healthz`. Der Check prüft den Schreibzugriff
+  auf den Datenordner und den gestarteten Zeitplan. Der Pull-Request-Test startet dafür das
+  Image mit schreibgeschütztem System und einem eigenen Testdatenordner.
+
 - 0.10.31: „Was ist neu?“ ist über die Versionsnummer verfügbar. Der Update-Hinweis lässt sich
   je Browser quittieren. Die Texte werden bei Bedarf aus einer redaktionell gepflegten Liste geladen.
 
@@ -168,6 +172,10 @@ Bestätigen und Einlesen von Hand. Als Nächstes:
   kuratieren, sobald eine belastbare Quelle die Clips eindeutig zuordnet. Aktuell führt der
   Medienlink zur verifizierten Steam-Spielseite. Geprüft mit 151 Tests einschließlich Chromium;
   die Zuordnung weiterer Spiele in einer bestehenden Sammlung ist nach dem Abgleich prüfbar.
+
+- Nächster Praxistest nach einem regulären Abgleich: Spiele mit mehreren Launchern, die
+  Mehrspielerangaben je Plattform und die LAN-Spielerzahl stichprobenartig prüfen. Befunde bei
+  Bedarf mit erfundenen Testdaten nachstellen.
 
 - Flat-to-VR, Schritt 2 (nach 0.10.28): ähnliche Namen (Editionen, Remakes), die der Abgleich bewusst nicht zuordnet,
   als Liste unter „Zu erledigen“ mit „passt“ und „falsch“; Source-Ports auch für Retro-Spiele, wenn gewünscht.
