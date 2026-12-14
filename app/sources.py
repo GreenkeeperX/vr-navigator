@@ -13,10 +13,13 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.10.32"
+VERSION = "0.10.33"
 
 # Nur redaktionelle Hinweise zur Bedienung. Keine Laufzeitdaten übernehmen.
 NEUIGKEITEN = [
+    ("0.10.33", "14.12.2026", [
+        "Bei unbekannter Spielerzahl und unbekanntem Spielmodus bleibt „max. Spieler“ leer. Ein belegter Einzelspielermodus erscheint als 1.",
+    ]),
     ("0.10.32", "14.12.2026", [
         "Docker und Portainer können jetzt den Betriebszustand des VR-Navigators anzeigen. Dazu prüft der Dienst den Datenordner und einen aktivierten Zeitplan.",
     ]),

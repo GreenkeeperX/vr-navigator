@@ -573,12 +573,33 @@ class TestCollection(unittest.TestCase):
         self.assertEqual({l["label"] for l in rows["PC"]["launcher_links"]}, {"Steam", "GOG (Suche)"})
         self.assertFalse(rows["PC"]["mp"])
         self.assertEqual(rows["PC"]["players"], 0)
+        self.assertEqual(rows["PC"]["solo_src"], "Steam")
         self.assertTrue(rows["PC"]["screenshot"].endswith("/ss_test.jpg"))
         self.assertEqual(rows["Switch 2"]["players"], 4)
         self.assertFalse(igdb.mp_kinds(games["gog:880001"]["igdb"]))
         self.assertEqual(len(games), 3)
         games["gog:880001"]["igdb"]["id"] = 176
         self.assertEqual(len(collection.view({"games": games})["games"]), 3)
+
+    def test_solo_requires_evidence_for_the_platform(self):
+        from app import igdb, pcwish
+
+        hit = {"id": 175, "game_modes": [{"name": "Single player"}, {"name": "Multiplayer"}],
+               "multiplayer_modes": [{"platform": 130, "offlinemax": 4}]}
+        foreign = igdb.compact(hit, "PC")
+        solo = igdb.compact({"id": 176, "game_modes": [{"name": "Single player"}]}, "PC")
+        for steam, ig, expected in (
+            ({"ok": True}, {}, None),
+            ({}, foreign, None),
+            ({"ok": True}, solo, "IGDB"),
+            ({"ok": True, "solo": True}, foreign, "Steam"),
+        ):
+            with self.subTest(steam=steam, ig=ig.get("id")):
+                game = {"name": "Signal Garden", "system": "PC", "steam": steam, "igdb": ig}
+                row = collection.view({"games": {"steam:3700901": game}})["games"][0]
+                self.assertEqual(row.get("solo_src"), expected)
+                self.assertEqual(pcwish.info(game).get("solo_src"), expected)
+                self.assertEqual(library.info(dict(game, sdet=steam)).get("solo_src"), expected)
 
     def test_launcher_search_for_unconfirmed_and_non_steam_games(self):
         games = collection.parse("Name,Spiel-ID,Quelle\n"
@@ -4636,6 +4657,16 @@ class TestUi(unittest.TestCase):
         col = json.loads(json.dumps(collection.EMPTY))
         collection.replace(col, collection.parse(COLLECTION + "Ein ausgesprochen langer Spielname ohne jede Pause"
                                                  "UndNochMehrBuchstaben,,Steam,3000199,,Multiplayer,Puzzle,2020,,90,,,,False\n"))
+        for i, name, lan in (("3000201", "Signal Garden Unbekannt", 0), ("3000202", "Signal Garden Solo", 0),
+                             ("3000203", "Signal Garden Vier", 4), ("3000204", "Signal Garden Acht", 8)):
+            game = {"name": name, "store": "Steam", "id": i, "system": "PC"}
+            if lan:
+                game["pcgw"] = {"page": "Signal Garden", "mp": ["online", "lan"], "pl": {"online": 12, "lan": lan}}
+            elif name.endswith("Unbekannt"):
+                game["igdb"] = {"id": 175, "modes": ["Multiplayer"], "foreign_modes": True}
+            else:
+                game["igdb"] = {"id": 176, "modes": ["Single player"]}
+            col["games"]["steam:" + i] = game
         collection.replace(col, collection.parse("Name,Spiel-ID,Quelle,Plattformen,Features,Genres\n"
                                                  "Harbor Heist,CUSA00101_00,PlayStation,Sony PlayStation 4,\"Local Co-Op\",Shooter\n"
                                                  "Pixel Kart,,,Nintendo Super Nintendo Entertainment System,,Racing\n"))
