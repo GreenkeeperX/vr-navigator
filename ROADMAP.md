@@ -153,6 +153,10 @@ Bestätigen und Einlesen von Hand. Als Nächstes:
 
 ## Danach
 
+- 0.10.34: „Single Player“ oder „Einzelspieler“ aus der Playnite-Spalte `Features` ist nach dem
+  Einlesen eine gekennzeichnete Ersatzangabe für die Sammlung. Die Stichprobe öffentlicher
+  Steam-Antworten bestätigt, dass die Kategorien Modi und keine Höchstspielerzahlen liefern.
+
 - 0.10.33: Ohne Spielerzahl ergibt ein belegter Einzelspielermodus für die Fassung die Anzeige „1“.
   Die Prüfung mit erfundenen Daten deckt zusammengeführte Launcher, fremde Plattformen und
   den LAN-Filter bei unterschiedlichen Online- und LAN-Spielerzahlen ab.

@@ -258,7 +258,8 @@ Launcher: am PC der Launcher, bei Konsolen unter „Alle“ das System.
   den Rest nimmt Genre, sonst Recherche oder Wo.
 - „max. Spieler“ (`gMaxPl`, Switch `kMaxCell`): die Zahl; ohne Zahl grau „2+“ bei bekanntem Mehrspieler (ab 0.9.7
   wieder, 0.9.5 und 0.9.6 „–“; Entscheidung 01.11.2026), grau „1“ bei ausdrücklich von Steam oder
-  IGDB belegtem Einzelspieler (`solo_src`, `plSolo`). Ohne bekannte Zahl oder Spielmodus bleibt die Zelle leer.
+  IGDB belegtem Einzelspieler (`solo_src`, `plSolo`), violett bei einer Ersatzangabe aus Playnite.
+  Ohne bekannte Zahl oder Spielmodus bleibt die Zelle leer.
   Sortiert zählt „2+“ als 2 (`plSort`). Die Arten und Quellen stehen im Tooltip.
 - Spieler in den Einzelheiten (ab 0.9.7, `plKinds`, `plRows`): die Zeile „Spieler“ an dritter Stelle, die Zahl fett vorn,
   „**8** online · **2+** lokal · **8** LAN“ (ohne Zahl „2+“, MMO ohne Zahl), darunter die Zeile „Koop“ nach demselben

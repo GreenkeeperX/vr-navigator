@@ -108,6 +108,9 @@ f.addEventListener("load", () => {
       if(single["Signal Garden Unbekannt"] !== "" || !single["Signal Garden Solo"]?.includes('Einzelspieler laut IGDB">1</span>')){
         res.errors.push("Die Spielerzahl unterscheidet unbekannt und bestätigten Einzelspieler nicht");
       }
+      if(single["Signal Garden Import"] !== '<span class="gxc" title="Einzelspieler laut Playnite">1</span>'){
+        res.errors.push("Playnite-Einzelspieler fehlt oder die Quelle ist nicht gekennzeichnet");
+      }
       w.document.querySelector('[data-dmp="lan"]').click();
       const minPlayers = w.document.querySelector('[data-dset="min"]');
       minPlayers.value = "8";
