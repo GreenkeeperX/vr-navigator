@@ -13,10 +13,13 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.10.34"
+VERSION = "0.10.35"
 
 # Nur redaktionelle Hinweise zur Bedienung. Keine Laufzeitdaten übernehmen.
 NEUIGKEITEN = [
+    ("0.10.35", "14.12.2026", [
+        "Bei Spielen mit mehreren Launchern zeigen die Einzelheiten abweichende Spielerzahlen und Spielmodi der jeweiligen Fassung.",
+    ]),
     ("0.10.34", "14.12.2026", [
         "Die Sammlung nutzt auch ausdrücklich eingetragenen Einzelspieler aus Playnite als Ersatzangabe. Die Quelle steht an der Spielerzahl.",
     ]),

@@ -111,6 +111,14 @@ f.addEventListener("load", () => {
       if(single["Signal Garden Import"] !== '<span class="gxc" title="Einzelspieler laut Playnite">1</span>'){
         res.errors.push("Playnite-Einzelspieler fehlt oder die Quelle ist nicht gekennzeichnet");
       }
+      w.document.querySelector('[data-act="gopen"][data-s="steam:3000205"]').click();
+      const byLauncher = [...w.document.querySelectorAll(".gd .gdf .fl")].find(x => x.textContent === "Spieler · GOG");
+      if(single["Signal Garden Fassungen"] !== "" || !byLauncher?.nextElementSibling.querySelector('[title="Einzelspieler laut Playnite"]')){
+        res.errors.push("Spielerangabe im zusammengefassten Spiel ist nicht der GOG-Fassung zugeordnet");
+      }
+      if(w.document.documentElement.scrollWidth > w.document.documentElement.clientWidth){
+        res.errors.push("Spielerangaben je Launcher sind zu breit für die Handyansicht");
+      }
       w.document.querySelector('[data-dmp="lan"]').click();
       const minPlayers = w.document.querySelector('[data-dset="min"]');
       minPlayers.value = "8";

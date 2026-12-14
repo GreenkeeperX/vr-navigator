@@ -148,10 +148,12 @@ function plKinds(g, html){
   return [main.length && main.join(", "), coop.length && `Koop: ${coop.join(", ")}`].filter(Boolean).join("\n");
 }
 // Zeilen „Spieler“ und „Koop“ der Einzelheiten; Einzelspieler bekommen keine (0.9.7)
-function plRows(g, row){
+function plRows(g, row, store = ""){
   const k = plKinds(g, true);
-  return row("Spieler", k.main, "Je Art die höchste Zahl (IGDB, PCGamingWiki); „2+“: Zahl unbekannt; violett: nur eine Quelle") +
-    row("Koop", k.coop, "Gemeinsam gegen das Spiel, je Art die höchste Zahl") +
+  const launcher = store ? ` · ${esc(store)}` : "";
+  const players = k.main || (store ? gMaxPl(g) : "");
+  return row("Spieler" + launcher, players, "Je Art die höchste Zahl (IGDB, PCGamingWiki); „2+“: Zahl unbekannt; violett: nur eine Quelle") +
+    row("Koop" + launcher, k.coop, "Gemeinsam gegen das Spiel, je Art die höchste Zahl") +
     row(g.xp ? xpLabel(g.xp) : "Crossplay", xpText(g.xp), g.xp ? (g.xp.on ? xpTip(g.xp) : `Laut ${g.xp.src} kein Crossplay`) : "");
 }
 function vrScoreCell(g){
@@ -524,7 +526,9 @@ function gDetail(g, gc = 2, shownCols = new Set()){
   const tdbRows = row("Deutscher Titel", g.dtitle ? esc(g.dtitle) : "", g.dtitle_src === "Wikidata" ? "Laut Wikidata" : "Laut GameTDB") +
     row(g.age?.[0] || "USK", g.age ? `<span class="${g.age[0] === "USK" && ["16", "18"].includes(g.age[1]) ? "usk" + g.age[1] : ""}">${esc(g.age[1])}</span>` : "", g.age_src === "DekuDeals" || g.age_src === "Wikidata" ? `Laut ${g.age_src}` : "Laut GameTDB, für die gefundene Fassung") +
     row("Online", g.tdb_online ? `bis ${g.tdb_online} Spieler` : "", "Nintendo Wi-Fi Connection laut GameTDB; die Dienste sind abgeschaltet");
-  const facts = row("Wertung", score) + plRows(g, row) + row("Spielzeit", hltb, `HowLongToBeat, über DekuDeals${g.ihours ? `; IGDB: ${hrs(g.ihours)}` : ""}`) + row("Erschienen", esc(date), who) + tdbRows +
+  const alternatives = g.launcher_players || [];
+  const players = plRows(g, row, alternatives.length ? g.store : "") + alternatives.map(other => plRows(other, row, other.store)).join("");
+  const facts = row("Wertung", score) + players + row("Spielzeit", hltb, `HowLongToBeat, über DekuDeals${g.ihours ? `; IGDB: ${hrs(g.ihours)}` : ""}`) + row("Erschienen", esc(date), who) + tdbRows +
     row("VR per Mod", vrModHtml(g)) + row("Sim-Racing", wheelHtml(g)) + row("Mods", nexusHtml(g), "Nexus Mods") +
     row("Gesucht", g.de?.st !== "missing" ? "" : g.de.ign ? `<span class="hint">${esc(g.de.alt)}, ignoriert</span> <button class="link" data-act="deign" data-k="${esc(g.key)}" data-v="" title="„DE fehlt“ wieder an diesem Spiel und unter Zu erledigen zeigen">wieder melden</button>` : esc(g.de.alt), "Die Fassung mit Deutsch laut No-Intro, Redump oder Retool") + row("Dateien", esc(files), "Regionen, Fassungen oder Discs desselben Spiels") + ownRows;
   // 0.10.3 (Entscheidung 02.11.2026): in der Zeile nur „n Quellen“, welche und wie im Tooltip
