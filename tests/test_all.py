@@ -3656,8 +3656,10 @@ class TestSync(unittest.TestCase):
 
     def test_active_order(self):
         """0.10.1: Aktiv in der Sammlung zuerst für Mehrspieler-Spiele, darunter nach Rezensionen."""
-        games = [{"mp": [], "rev": {"n": 900}}, {"mp": ["online"], "rev": {"n": 5}}, {"steam": {"mp": ["coop"]}, "rev": {"n": 50}}, {}]
-        self.assertEqual(sorted(range(4), key=lambda i: sync._mp_first(games[i])), [2, 1, 0, 3])
+        games = [{"mp": [], "rev": {"n": 900}}, {"mp": ["online"], "rev": {"n": 5}}, {"steam": {"mp": ["coop"]}, "rev": {"n": 50}}, {},
+                 # 0.11.10: gut bewertet (Steam ab 85 % bei mindestens 50 Rezensionen) vor mehr Rezensionen
+                 {"mp": ["online"], "rev": {"n": 60, "pct": 90}}, {"mp": ["coop"], "rev": {"n": 40, "pct": 99}}, {"rev": {"n": 70, "pct": 95}}]
+        self.assertEqual(sorted(range(7), key=lambda i: sync._mp_first(games[i])), [4, 2, 5, 1, 6, 0, 3])
 
     def test_active(self):
         """Aktiv für PC (0.8.23): Steam-Spieler gerade eben, erst für die PC-Wunschliste, mit dem Rest für die Steam-Spiele
@@ -3693,6 +3695,37 @@ class TestSync(unittest.TestCase):
         calls.clear()
         sync._active(logs.append)                                   # alles frisch: kein Abruf
         self.assertEqual(calls, [])
+
+    def test_active_spare(self):
+        """0.11.10: Sind alle VR-Titel bei den Steam-Spielern aktuell, nimmt Aktiv PC den Rest ihres Kontingents für die
+        Sammlung dazu; nach einer Sperre nicht, und nur im selben Lauf."""
+        from app import collection
+        col = {"games": {f"steam:30004{i:02d}": {"name": f"Lantern Duel {i}", "system": "PC", "store": "Steam", "id": f"30004{i:02d}"}
+                         for i in range(5)}}
+        store.save_json(collection.FILE, col)
+        calls = []
+
+        def fake(url, timeout=25, ua=None, headers=None, data=None):
+            calls.append(url)
+            return '{"response": {"player_count": 3, "result": 1}}'
+        sources.fetch = fake
+        logs = []
+        old = sync.ACTIVE_MAX
+        try:
+            sync.ACTIVE_MAX = 2
+            sync._spare.clear()
+            sync._active(logs.append)                   # ohne freies Kontingent: zwei
+            self.assertEqual(len(calls), 2)
+            store.save_json(collection.FILE, col)
+            calls.clear()
+            sync._players(logs.append)                  # keine VR-Titel: alles frei
+            self.assertEqual(sync._spare, {"players": sync.PLAYERS_MAX})
+            sync._active(logs.append)
+            self.assertEqual(len(calls), 5)
+            self.assertIn("Aktive Spieler PC: 0 Wünsche, 5 Spiele der Sammlung (bis zu 80 mehr, weil die VR-Titel aktuell sind), alle aktuell", "\n".join(logs))
+            self.assertEqual(sync._spare, {})           # verbraucht
+        finally:
+            sync.ACTIVE_MAX = old
 
     def test_pcwish_info(self):
         """Spielinfos der PC-Wunschliste (0.8.11): Steam-Details, Rezensionen und IGDB über die Steam-ID, nur für Spiele

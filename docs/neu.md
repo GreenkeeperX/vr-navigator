@@ -2,6 +2,20 @@
 
 Neueste Version zuerst. Bis 0.10.28 standen diese Einträge oben in der README; sie sind hier unverändert gesammelt.
 
+## 0.11.10
+
+Freie Abrufe für die PC-Sammlung (ROADMAP seit 0.4.8). Den größten Teil gab es schon: Seit 0.8.23 misst „Aktive Spieler
+PC“ je Lauf bis zu 100 Spiele (`ACTIVE_MAX`), erst die PC-Wunschliste, mit dem Rest die Steam-Spiele der Sammlung, jedes
+nach 7 Tagen neu; seit 0.10.1 Mehrspieler-Spiele zuerst. Neu:
+
+- Die Steam-Spieler der VR-Titel dürfen je Lauf 80 Abrufe machen (`PLAYERS_MAX`). Sind danach alle VR-Titel aktuell und
+  kam keine Sperre, bekommt „Aktive Spieler PC“ im selben Strang den Rest dazu (`sync._spare`), also bis zu 80 Spiele der
+  Sammlung mehr. Beide fragen denselben Server mit denselben Pausen; ein Lauf dauert damit höchstens um diese Abrufe länger.
+- Reihenfolge der noch nie gemessenen Spiele (`sync._mp_first`): Mehrspieler zuerst, darin gut bewertete (Steam ab 85 %
+  bei mindestens 50 Rezensionen, wie der Filter „Gut bewertet“ der Wunschliste), dann nach Zahl der Rezensionen. Danach
+  gilt wie bisher: die älteste Messung zuerst, nach 7 Tagen neu.
+- Das Protokoll nennt das zusätzliche Kontingent.
+
 ## 0.11.9
 
 Flat-to-VR, Schritt 2: Der Flat2VR Index und der UEVR Hub nennen keine Steam-ID, darum ordnet `flat2vr.assign` nur gleiche

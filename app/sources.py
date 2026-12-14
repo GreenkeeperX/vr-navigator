@@ -13,10 +13,14 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.11.9"
+VERSION = "0.11.10"
 
 # Nur redaktionelle Hinweise zur Bedienung. Keine Laufzeitdaten übernehmen.
 NEUIGKEITEN = [
+    ("0.11.10", "15.12.2026", [
+        "Sind alle VR-Titel bei den Spielerzahlen aktuell, holt der Abgleich mit dem Rest dieses Kontingents „Aktiv“ für weitere Spiele deiner PC-Sammlung.",
+        "Dabei kommen gut bewertete Mehrspieler-Spiele zuerst dran (Steam ab 85 % bei mindestens 50 Rezensionen).",
+    ]),
     ("0.11.9", "15.12.2026", [
         "VR-Ports und UEVR-Profile mit ähnlichem Namen (Remake, Definitive Edition, ein anderes Jahr) stehen unter „Zu erledigen“, „VR per Mod: ähnlicher Name“, mit „passt“ und „falsch“.",
         "Ein Spiel, das du in mehreren Launchern hast, bekommt seinen VR-Port jetzt auch dann, wenn beide Fassungen gleich heißen.",

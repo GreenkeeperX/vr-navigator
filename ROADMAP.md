@@ -195,9 +195,6 @@ Bestätigen und Einlesen von Hand. Als Nächstes:
   Nur verlinken, nicht auslesen: PCVR Central (keine offene Lizenz), UEVR Deluxe (keine dokumentierte Schnittstelle).
   Später möglich: die VRMods-List (CC BY 4.0, nur als HTML-Seite)
 
-- Freie Abrufe für die PC-Sammlung: Sind alle VR-Titel aktuell, holt der Abgleich mit dem Rest
-  seines Kontingents Spielerzahlen für die Sammlung (zuerst gut bewertete Mehrspieler-Spiele) und
-  hält sie dann ebenso aktuell
 - Pakete selbst finden: welche Meta-Bundles einen Wunsch enthalten, nennt bisher keine abrufbare Quelle; das Tool
   vergleicht nur Pakete, deren Inhalt es kennt (0.10.2)
 - weitere Anbieter über gg.deals
@@ -231,6 +228,9 @@ aus der Entwicklungsumgebung nicht abrufbar).
 
 Flat-to-VR, Schritt 2: ähnliche Namen zu VR-Ports und UEVR-Profilen unter „Zu erledigen“ mit „passt“ und „falsch“,
 dasselbe Spiel in mehreren Launchern bekommt seinen Port: 0.11.9.
+
+Freie Abrufe für die PC-Sammlung: Restkontingent der VR-Spielerzahlen für „Aktiv“ der Sammlung, gut bewertete
+Mehrspieler-Spiele zuerst: 0.11.10 (Grundlage seit 0.8.23 und 0.10.1).
 
 ## Von den Geschwistern
 
