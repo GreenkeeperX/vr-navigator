@@ -22,12 +22,32 @@ Verhältnis bleibt. Angegeben ist der Bereich aus zwei Läufen je Version.
 | Rechenzeit des ganzen Laufs | 13,1–14,2 s | 11,1–11,7 s | 4,9–5,0 s |
 | Speicher (Spitze des Prozesses) | 248 MB | 251 MB | 211–212 MB |
 
+**Nach dem Zusammenführen mit 0.10.35** (14.12.2026, dasselbe Verfahren, ein Lauf je Stand): Seit 0.10.29 fasst die
+Sammlung gleichnamige PC-Spiele zusammen und trägt mehr je Zeile (Launcher-Links, Spielszene), deshalb sind die
+Antworten etwas größer. Das Verhältnis bleibt.
+
+| | 0.10.35 (main) | 0.11.3 (zusammengeführt) |
+|---|---|---|
+| `/api/collection`, Inhalt | 10,8 MB | 7,8 MB |
+| `/api/collection`, übertragen (gzip) | 1,46 MB | 0,71 MB |
+| `/api/collection` kalt | 0,91 s | 0,85 s |
+| `/api/collection` unverändert, Browser fragt nach | 1,46 MB neu | 304, 0 Byte, 2 ms |
+| eine Entscheidung („DE fehlt“ ignorieren), Antwort | 1,51 s | 0,22 s |
+| Antwort der Entscheidung, übertragen | 1479 KB | 18 KB |
+| danach `/api/collection` | 0,94 s | 0,27 s |
+| danach `/api/state` | 0,52 s | 0,49 s |
+| Rechenzeit des ganzen Laufs | 16,0 s | 6,3 s |
+| Speicher (Spitze des Prozesses) | 262 MB | 219 MB |
+
 ## Was sich geändert hat
 
 - **Zeilen einzeln** (`collection.row`, `collection.rows`): Eine Entscheidung rechnet nur die Zeilen der betroffenen
   Spiele neu und setzt sie in die zwischengespeicherte Sammlung (`server.colview_patch`), statt alles neu zu bauen.
   Das gilt nur, wenn der Zwischenspeicher genau zum Stand der Dateien beim Lesen passt; sonst rechnet der nächste
-  Abruf alles neu, wie bisher. Ein Test vergleicht die gepatchte Sammlung mit einer ganz neu gerechneten.
+  Abruf alles neu, wie bisher. Ein Test vergleicht die gepatchte Sammlung mit einer ganz neu gerechneten. Ab dem
+  Zusammenführen mit 0.10.35: Betrifft eine Entscheidung eine PC-Zeile, die mit gleichnamigen Spielen anderer Launcher
+  zusammengefasst werden kann (`collection.groupable`), tauscht der Server keine Zeile, und die Oberfläche lädt die
+  Sammlung neu. Die Entscheidungen der Retro-Listen betrifft das nicht.
 - **Antwort einer Entscheidung**: nur die geänderten Zeilen (`rows`), die Oberfläche tauscht sie aus. Vorher kam die
   ganze Sammlung zurück.
 - **Ohne Beschreibung**: `/api/collection` lässt `desc` weg (ein Drittel der Antwort) und sagt mit `hd`, dass es eine
