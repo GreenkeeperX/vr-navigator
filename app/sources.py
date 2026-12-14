@@ -13,10 +13,14 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.11.3"
+VERSION = "0.11.4"
 
 # Nur redaktionelle Hinweise zur Bedienung. Keine Laufzeitdaten übernehmen.
 NEUIGKEITEN = [
+    ("0.11.4", "14.12.2026", [
+        "Schnellsuche: Strg+K (am Mac ⌘K) oder / öffnet von überall eine Suche über Sammlung und beide Wunschlisten. Enter führt zu den Einzelheiten.",
+        "Die Lupe oben rechts öffnet sie ebenfalls. Die Legende „?“ erklärt die Tasten.",
+    ]),
     ("0.11.3", "14.12.2026", [
         "Die README ist kurz. Einrichten, Ansichten und alle Versionen stehen in den Dateien unter docs/ im Repository.",
         "Scheitert das Vorrechnen der Ansichten, steht der Fehler einmal im Protokoll, statt still unterzugehen.",

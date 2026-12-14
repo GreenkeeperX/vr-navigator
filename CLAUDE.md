@@ -46,6 +46,7 @@ Bei Änderungen mit dem passenden Einstieg beginnen. Symbole wie `vrBestOffer`, 
 | Spielzeilen, Details, Wertungen und VR-Mods | `spielanzeige.js` | `TestCollection`, `TestFlat2vr`, `TestUi` |
 | Einstellungen, Abgleichstatus und Aufgaben | `einstellungen.js` | `TestSync`, `TestAufgaben` |
 | Import, Lesezeichen und Titel bearbeiten | `importe.js`; Benutzeraktionen in `app.js` | `TestImports`, `TestServer` |
+| Schnellsuche (Strg+K, „/“) | `schnellsuche.js`; Ziele wie `todoGo` in `einstellungen.js` | `TestUi.test_mobile_selftest` |
 | Start, Klicks und Formularereignisse | `app.js` | `TestUi.test_mobile_selftest` |
 
 Gezielt starten, etwa mit `python3 -m unittest tests.test_all.TestCollection`. Bei Änderungen an
@@ -130,7 +131,8 @@ pflegen. In die Versionsnotiz kommen nur veröffentlichungsfähige Änderungen a
   ohne Beschreibung (`slim`, `POST /api/details`), Zeilen nach einer Entscheidung (`decided`, `colview_patch`)
 - `app/static/`: Oberfläche, reines JavaScript ohne Build. `index.html` bestimmt die Ladereihenfolge
   der klassischen Skripte. Sie teilen den globalen Zustand. Ein Aufruf auf Dateiebene darf nur auf
-  bereits geladene Definitionen zugreifen. `js/app.js` lädt zuletzt und startet die Oberfläche.
+  bereits geladene Definitionen zugreifen. `js/app.js` lädt zuletzt und startet die Oberfläche. Ab 0.11.4
+  `js/schnellsuche.js` (Schnellsuche, eigener Dialog `#qs` in `index.html`).
   Farben, Marken und Klappen nach `docs/oberflaeche.md`.
 - `tests/test_all.py`: alle Tests, mit `tests/ui_selbsttest.html` (Oberfläche bei 390 px in Chromium); Antworten der Quellen sind erfundene Nachbauten im echten
   Aufbau, keine gespeicherten Seiten

@@ -172,6 +172,10 @@ Launcher: am PC der Launcher, bei Konsolen unter „Alle“ das System.
 
 ## Reiter und Werkzeuge
 
+- Schnellsuche (0.11.4): runder Knopf mit Lupe im Kopf neben dem Thema (`.qs-btn`, Name für Bildschirmleser
+  „Schnellsuche“), Kasten `dialog.qs` im oberen Drittel, Treffer als Liste (`role="listbox"`, gewählter Treffer
+  `.qs-hit.on` in `--chip`), Name in `--ink-hi`, Ort grau klein darunter oder daneben. Tasten als `kbd`. In der Legende
+  eine Zeile mit den Tasten.
 - Kopfleiste (Name, Stand, Aktualisieren, Reiter) kommt beim Scrollen mit, blendet nach 300 px
   nach unten weich aus (0,8 s) und nach 40 px nach oben wieder ein, wie im eShopKompass; kleine
   Gegenbewegungen unter 8 px zählen nicht. Ohne Bewegung (reduzierte Bewegung) ohne Übergang.

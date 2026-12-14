@@ -177,7 +177,8 @@ function legendHtml(){
     <div class="lg"><span class="b cb">Crossbuy</span> Meta-Kauf gilt auch am PC; <span class="b">ohne Crossbuy</span> nur auf der Quest</div>
     <div class="lg"><span class="rate win">Meta 88 %</span> besser bewerteter Laden (ab 5 Punkten Abstand)</div>
     <div class="lg">ohne Farbe: vom Tool gemessen · <span class="gxc">violett</span> abgeleitet, übernommen oder nur aus einer Quelle · <b>Tabelle</b> aus deiner Vergleichstabelle · <span class="ux">violett gestrichelt</span> Recherche · <span class="b warn">violett</span> prüfen</div>
-    <div class="lg"><span class="b usq">üblich −30 %</span> das laufende Steam-Angebot liegt deutlich unter dem Rabatt, der für Spiele dieses Alters bisher üblich war</div>${musterHtml()}</div>`;
+    <div class="lg"><span class="b usq">üblich −30 %</span> das laufende Steam-Angebot liegt deutlich unter dem Rabatt, der für Spiele dieses Alters bisher üblich war</div>
+    <div class="lg"><kbd>Strg</kbd>+<kbd>K</kbd> (am Mac <kbd>⌘</kbd><kbd>K</kbd>) oder <kbd>/</kbd> öffnet von überall die Schnellsuche über Sammlung und beide Wunschlisten (auch über den Knopf mit der Lupe oben); <kbd>Enter</kbd> führt zu den Einzelheiten</div>${musterHtml()}</div>`;
 }
 
 /* ---------------------------------------------------------------- Wunschliste */

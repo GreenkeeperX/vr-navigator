@@ -218,7 +218,8 @@ Stabilisierung steht in den aufgeteilten Skripten. Seit 0.10.29 fasst die Sammlu
 Launcher zu einer Zeile zusammen; eine Entscheidung an einer solchen Zeile tauscht deshalb nicht nur Zeilen, sondern
 lädt die Sammlung neu (`server.decided`). Die Entscheidungen der Retro-Listen sind davon nicht betroffen.
 
-Als Nächstes (Entscheidung 14.12.2026): Schnellsuche über Sammlung und Wünsche mit Strg+K und „/“, in der Hilfe erklärt.
+Schnellsuche über Sammlung und Wünsche mit Strg+K und „/“, in der Legende erklärt (Entscheidung 14.12.2026): 0.11.4.
+Danach in dieser Reihenfolge vorgeschlagen: UEVR-Profilqualität über die bestehenden KI-Aufträge, dann VR-Platzbedarf.
 
 Später, wenn belegbar: VR-Platzbedarf (Spielfläche, sitzend, stehend, Roomscale; nur dokumentierte Angaben) und die
 Qualität eines UEVR-Profils als weiteres Kriterium der bestehenden KI-Aufträge (mit Quellen und Stand, erst Vorschau).

@@ -525,3 +525,15 @@ span.wo{cursor:default}
 @media (min-width:761px){.gr .tr{position:absolute;margin-left:2px}}
 /* 0.9.4: der Name geht vor den Marken dahinter; erst ab drei Vierteln der Spalte wird er gekürzt, die Marken zuerst */
 @media (min-width:761px){.gr .t>.g-n.link,.gr .t>a.g-n{flex:0 0 auto;max-width:75%}}
+
+/* Schnellsuche (0.11.4): Knopf im Kopf wie das Thema, Kasten oben statt mittig, damit die Treffer darunter Platz haben */
+.qs-btn{width:30px;height:30px;padding:0;border-radius:50%;display:inline-grid;place-items:center}
+dialog.qs{margin-top:10vh;padding:12px;width:min(560px,calc(100vw - 32px))}
+dialog.qs input{width:100%;box-sizing:border-box;font-size:16px;padding:8px 10px}
+.qs-list{max-height:min(60vh,520px);overflow-y:auto;margin-top:8px;display:flex;flex-direction:column;gap:2px}
+.qs-hit{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px;text-align:left;border:0;background:none;border-radius:6px;padding:7px 10px;width:100%;min-width:0}
+.qs-hit:hover,.qs-hit.on{background:var(--chip)}
+.qs-n{color:var(--ink-hi);overflow-wrap:anywhere;min-width:0}
+.qs-w{color:var(--muted);font-size:13px}
+.qs-keys{margin:8px 0 0;font-size:12px}
+kbd{font:inherit;font-size:.9em;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 4px;background:var(--chip)}

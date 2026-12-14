@@ -14,6 +14,7 @@
   <header class="top">
     <h1><a class="home" href="/"><span class="brand">VR</span>-Navigator</a></h1>
     <div class="meta"><span id="meta"></span><span id="versionInfo" hidden> · <button class="link" id="versionBtn" type="button" title="Was ist neu?" aria-haspopup="dialog"></button></span></div>
+    <button class="qs-btn" id="qsBtn" type="button" data-act="qs" aria-haspopup="dialog" aria-keyshortcuts="Control+K /" aria-label="Schnellsuche" title="Schnellsuche über Sammlung und Wünsche (Strg+K oder /)"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M13 13l4.5 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
     <div class="thm"><button id="thmBtn" data-act="thm" aria-haspopup="true" aria-expanded="false"></button><div class="thm-m" id="thmMenu" role="menu" hidden></div></div>
     <button class="primary" id="syncBtn" data-act="sync" title="Abgleich jetzt starten: Konten, Zuordnung, Preise">Aktualisieren</button>
   </header>
@@ -28,6 +29,11 @@
 </div>
 <dialog id="edit"></dialog>
 <dialog id="verlauf" class="vl" aria-label="Preisverlauf"></dialog>
+<dialog id="qs" class="qs" aria-label="Schnellsuche">
+  <input id="qsIn" type="search" placeholder="Spiel suchen …" aria-label="Spiel suchen" autocomplete="off" spellcheck="false" role="combobox" aria-controls="qsList" aria-expanded="true">
+  <div id="qsList" class="qs-list" role="listbox" aria-label="Treffer"></div>
+  <p class="hint qs-keys"><kbd>↑</kbd> <kbd>↓</kbd> wählen · <kbd>Enter</kbd> öffnen · <kbd>Esc</kbd> schließen · öffnen mit <kbd>Strg</kbd>+<kbd>K</kbd> oder <kbd>/</kbd></p>
+</dialog>
 <dialog id="versionDialog" aria-labelledby="versionTitle">
   <header class="version-head">
     <h2 id="versionTitle">Was ist neu?</h2>
@@ -43,6 +49,7 @@
 <script src="js/jetzt.js"></script>
 <script src="js/einstellungen.js"></script>
 <script src="js/importe.js"></script>
+<script src="js/schnellsuche.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

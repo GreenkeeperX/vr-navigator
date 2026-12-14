@@ -2,6 +2,20 @@
 
 Neueste Version zuerst. Bis 0.10.28 standen diese Einträge oben in der README; sie sind hier unverändert gesammelt.
 
+## 0.11.4
+
+Schnellsuche: <kbd>Strg</kbd>+<kbd>K</kbd> (am Mac <kbd>⌘</kbd><kbd>K</kbd>) oder <kbd>/</kbd> öffnet von jeder Ansicht
+aus einen Kasten, der über die ganze Sammlung (alle Systeme, VR-Titel) und beide Wunschlisten sucht. Groß- und
+Kleinschreibung, Akzente und Satzzeichen zählen nicht, Wörter dürfen in anderer Reihenfolge stehen. Vorn stehen ganze
+Namen, dann Namensanfänge; je Treffer steht, wo das Spiel liegt (Wunschliste VR, Wunschliste PC, Sammlung mit System
+und Launcher). Pfeiltasten wählen, <kbd>Enter</kbd> oder ein Klick öffnet die Einzelheiten wie die Namen unter „Zu
+erledigen“. „/“ zählt nicht, solange ein Eingabefeld den Fokus hat. Die Lupe oben öffnet die Suche ebenfalls, die
+Legende „?“ nennt die Tasten. Ist die Sammlung noch nicht geladen, lädt die Suche sie nach; sonst fragt sie den Server
+nicht.
+
+Außerdem zusammengeführt mit 0.10.29 bis 0.10.35: „Was ist neu?“ und `/healthz` kommen von dort, Ruhezeiten und
+Sicherungen stehen unter 0.11.0.
+
 ## 0.11.3
 
 Die README ist kurz (Zweck, Start, Einrichten, Nutzung, Betrieb); Einzelheiten stehen in `docs/` (diese Datei,

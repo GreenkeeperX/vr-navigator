@@ -7,7 +7,7 @@ Vorbild und Unterbau ist der [eShopKompass](https://github.com/GreenkeeperX/esho
 Python ohne Zusatzpakete, Daten als JSON-Dateien, Oberfläche in reinem JavaScript, gehärteter
 Docker-Container.
 
-**Stand 0.11.3:** Wunschliste (VR mit Abgleich gegen die Wunschlisten der Läden, PC als Spiegel der
+**Stand 0.11.4:** Wunschliste (VR mit Abgleich gegen die Wunschlisten der Läden, PC als Spiegel der
 gg.deals-Wunschliste), Jetzt (was gerade nah am Tief ist), Sammlung über alle Systeme mit Retro-Liste aus dem
 ROM-Ordner, Mein Stand, Filter und Vorschläge, Konten (Steam, gg.deals, Sharenite), Live-Preise von QuestStoreDB
 (Meta), Steam und gg.deals, Messwerte (Spieler, Updates, Crossbuy, Wertungen) und daraus das Urteil „wo kaufen“.
@@ -47,6 +47,8 @@ kann, steht unter „Zu erledigen“. Alles Weitere (Zusammenführen, Herkunft, 
 - **Wunschliste**: VR mit Urteil „wo kaufen“ (Meta oder Steam), PC mit Preisen je Laden.
 - **Sammlung**: alle Spiele je System mit Spalten, Filtern, Suche, Mein Stand und Vorschlägen.
 - **Einstellungen**: Zu erledigen, Einlesen, Abgleich, Sicherung und die Statuskarte „Betrieb“.
+- **Schnellsuche** (ab 0.11.4): <kbd>Strg</kbd>+<kbd>K</kbd> oder <kbd>/</kbd> (oder die Lupe oben) sucht von überall
+  über Sammlung und beide Wunschlisten und führt mit <kbd>Enter</kbd> zu den Einzelheiten.
 
 Einzelheiten zu jeder Ansicht: [docs/ansichten.md](docs/ansichten.md); Farben und Marken:
 [docs/oberflaeche.md](docs/oberflaeche.md).

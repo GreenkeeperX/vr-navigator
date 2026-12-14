@@ -1,9 +1,13 @@
 # Ansichten
 
-Aus der README ausgelagert (0.11.2), unverändert. Kurzfassung in der [README](../README.md).
+Aus der README ausgelagert (0.11.3), unverändert. Kurzfassung in der [README](../README.md).
 
 ## Ansichten
 
+- **Schnellsuche** (ab 0.11.4): <kbd>Strg</kbd>+<kbd>K</kbd> (am Mac <kbd>⌘</kbd><kbd>K</kbd>), <kbd>/</kbd> außerhalb
+  eines Eingabefelds oder die Lupe im Kopf öffnet einen Kasten, der über die Sammlung (alle Systeme und die VR-Titel)
+  und beide Wunschlisten sucht. Je Treffer steht der Ort; <kbd>Enter</kbd> oder ein Klick öffnet die Einzelheiten dort
+  (wie die Namen unter „Zu erledigen“), die Pfeiltasten wählen, <kbd>Esc</kbd> schließt.
 - **Jetzt:** Wunschtitel, die gerade bei Meta oder Steam reduziert sind und dabei nah am
   Bestpreis beider Läden liegen, mit den Grenzen des eShopKompass: „kaufen“ bis 2 % oder 0,50 €
   darüber (unter 2 € Bestpreis nur die 2 %), „gut“ bis 15 % oder 2 € darüber. Die übrigen

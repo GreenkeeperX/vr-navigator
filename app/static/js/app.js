@@ -95,6 +95,7 @@ document.addEventListener("click", async ev => {
   else if(a === "tab"){ V.tab = v; V.q = ""; V.pcN = 0; if(V.d) V.d.q = ""; render(); scrollTo(0, 0); }
   else if(a === "lf"){ V.lf[v] = !V.lf[v]; render(); }
   else if(a === "legend"){ V.legend = !V.legend; render(); }
+  else if(a === "qs") qsOpen();
   else if(a === "addopen"){ V.add = !V.add; render(); if(V.add) document.querySelector("form[data-form=add] input")?.focus(); }
   else if(a === "gopen"){
     // Aufgeklappt rückt das Fenster nach, bis die Einzelheiten ganz zu sehen sind (wie im eShopKompass)
@@ -120,6 +121,7 @@ document.addEventListener("click", async ev => {
   else if(a === "todogo"){
     // 0.10.15: aus „Zu erledigen“ zu den Einzelheiten; gesucht wird nach dem Namen, die Zeile ist aufgeklappt
     const w = el.dataset.w, k = el.dataset.s, n = el.dataset.n;
+    if($("qs").open) $("qs").close();        // 0.11.4: auch aus der Schnellsuche
     if(w === "lib"){ V.tab = "find"; V.d = Object.assign({}, D0, {sys: el.dataset.sys, q: n, sort: V.d.sort, seed: V.d.seed}); V.gAll = false; V.gOpen = allGames().find(g => g.aliases?.includes(k))?.key || k; V.q = ""; }
     else { V.tab = "wish"; V.wsub = w; V.q = n; V.pwOpen = w === "pc" ? k : null; V.vwOpen = w === "vr" ? k : null; V.pcMp = []; for(const f in V.lf) V.lf[f] = false; }
     render(); scrollTo(0, 0);
