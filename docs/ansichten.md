@@ -183,7 +183,9 @@ Aus der README ausgelagert (0.11.3), unverändert. Kurzfassung in der [README](.
   gestrichelt; bis 0.8.19 mit „?“). Der Filter „VR per Mod“ zeigt beide. Die Einzelheiten nennen die Brillen und verlinken die
   Nexus-Seite, die beliebtesten Mods und die VR-Mods. Ab 0.11.5 macht eine Recherche „gut“ oder „spielbar“ zu einem
   UEVR-Profil (Auftrag „UEVR: Qualität prüfen“ unter „Zu erledigen“) daraus die violette Marke „VR per Mod“, „schlecht“
-  nimmt den Hinweis weg. **Lenkrad** (0.8.3, Sim-Racing): Steht ein
+  nimmt den Hinweis weg. Ports und Profile mit nur ähnlichem Namen (Remake, Definitive Edition, anderes Jahr, mehrere
+  gleichnamige Spiele) ordnet das Tool nicht von allein zu; ab 0.11.9 stehen sie unter „Zu erledigen“, „VR per Mod:
+  ähnlicher Name“, mit „passt“ und „falsch“. **Lenkrad** (0.8.3, Sim-Racing): Steht ein
   PC-Spiel oder ein VR-Titel (ab 0.8.5, auch auf der Wunschliste) in einer Liste der Rennspiele, trägt es
   die Marke „Lenkrad“: die Liste „Supported Games“ von SimHub (ab 0.8.5, über die Steam-ID) oder die
   offene Liste der Rennsimulationen aus dem Simucube-Forum (Direktantriebe mit Force Feedback; was dort

@@ -1407,8 +1407,8 @@ F2_COL = {"games": {
     "steam:4": {"name": "Moon Rover", "store": "Steam", "id": "3000304", "released": "2021-05-05"},
     "steam:5": {"name": "Pixel Kart", "store": "Steam", "id": "3000305", "released": "2019-01-01"},
     "retro:6": {"name": "Pixel Kart", "system": "SNES", "src": "retro", "released": "1993-01-01"},
-    "steam:7": {"name": "Echo Valley", "store": "Steam", "id": "3000307"},
-    "gog:8": {"name": "Echo Valley", "store": "GOG", "id": "e8"},
+    "steam:7": {"name": "Echo Valley", "store": "Steam", "id": "3000307", "released": "2018-06-01"},
+    "gog:8": {"name": "Echo Valley", "store": "GOG", "id": "e8", "released": "2003-06-01"},
     "steam:9": {"name": "Sky Arena", "store": "Steam", "id": "3000309", "steam": {"name": "Sky Arena", "vr": True}},
     "steam:10": {"name": "Harbor Heist", "store": "Steam", "id": "3000310", "released": "2019-03-12"},
     "steam:11": {"name": "Quiet Garden", "store": "Steam", "id": "3000311", "released": "2023-01-01"}}}
@@ -1517,12 +1517,72 @@ class TestFlat2vr(unittest.TestCase):
         self.assertNotIn("steam:4", got)                     # die Neuauflage von 2021 nicht
         self.assertEqual(got["retro:6"], ["Pixel Kart XR"])  # nur das SNES-Spiel
         self.assertNotIn("steam:5", got)
-        self.assertNotIn("steam:7", got)                     # zwei „Echo Valley“: keins
+        self.assertNotIn("steam:7", got)                     # zwei verschiedene „Echo Valley“ (andere Jahre): keins
         self.assertNotIn("gog:8", got)
         self.assertNotIn("steam:9", got)                     # VR schon eingebaut
         self.assertEqual(got["steam:10"], ["Harbor Heist Duo", "Harbor Heist VR"])
         self.assertEqual(amb, 1)
         self.assertEqual((hit["steam:11"]["uevr"]["n"], hit["steam:1"]["uevr"]["dof"]), (2, "3dof"))
+
+    def test_near(self):
+        """0.11.9: ähnliche Namen kommen als Vorschlag, nie von allein; „passt“ ordnet zu, „falsch“ verwirft; dasselbe
+        Spiel in zwei Launchern ist kein Doppelname."""
+        from app import flat2vr
+        ports = flat2vr.parse_ports(json.dumps(F2_PORTS + [f2_port("Glass Tower VR", ["Glass Tower"]),
+                                                          f2_port("Dune Rally VR", ["Dune Rally"])]))
+        uevr = flat2vr.parse_uevr(json.dumps(F2_UEVR + [uevr_profile("Rust Belt Racer", 90)]))
+        col = json.loads(json.dumps(F2_COL))
+        col["games"].update({
+            "steam:12": {"name": "Glass Tower: Definitive Edition", "store": "Steam", "id": "3000312"},
+            "steam:13": {"name": "Rust Belt Racer - Game of the Year Edition", "store": "Steam", "id": "3000313"},
+            "steam:14": {"name": "Dune Rally", "store": "Steam", "id": "3000314"},
+            "epic:15": {"name": "Dune Rally", "store": "Epic", "id": "d15"},
+            "gog:16": {"name": "Glass Tower: Definitive Edition", "store": "GOG", "id": "g16"}})
+        sys_of = lambda q: collection.system_of([q])
+        near = []
+        hit, amb = flat2vr.assign(collection.f2vr_items(col), ports, uevr, sys_of, near)
+        self.assertEqual([p["name"] for p in hit["steam:14"]["ports"]], ["Dune Rally VR"])   # zwei Launcher, ein Spiel
+        self.assertEqual([p["name"] for p in hit["epic:15"]["ports"]], ["Dune Rally VR"])
+        self.assertEqual(amb, 1)
+        got = {(x["key"], x["src"]): x["why"] for x in near}
+        self.assertEqual(got, {
+            ("steam:2", "Comet Chase Remake VR"): "Zusatz „Remake“",
+            ("steam:7", "Echo Valley VR"): "der Name passt zu 2 Spielen",
+            ("gog:8", "Echo Valley VR"): "der Name passt zu 2 Spielen",
+            ("steam:12", "Glass Tower VR"): "ähnlicher Name (andere Fassung)",
+            ("gog:16", "Glass Tower VR"): "ähnlicher Name (andere Fassung)",
+            ("steam:13", "Rust Belt Racer"): "ähnlicher Name (andere Fassung)"})
+        for k in ("steam:2", "steam:7", "gog:8", "steam:12", "steam:13"):
+            self.assertNotIn(k, hit)
+        self.assertNotIn(("steam:4", "Moon Rover Classic VR"), got)     # das Jahr passt zu einem anderen Spiel
+        self.assertNotIn(("steam:9", "Sky Arena Plus"), got)             # VR schon eingebaut
+        # Entscheidungen liegen in eingaben.json und gelten beim nächsten Abgleich
+        store.save_json(collection.FILE, col)
+        store.save_json(flat2vr.PORTS_FILE, {"v": flat2vr.V, "ports": ports})
+        store.save_json(flat2vr.UEVR_FILE, {"v": flat2vr.V, "games": uevr})
+        lst = collection.f2vr_near(store.load_json(collection.FILE, collection.EMPTY))
+        self.assertEqual(len(lst), 5)
+        x = next(y for y in lst if y["key"] == "steam:12")
+        self.assertEqual((x["keys"], x["id"], x["kind"], x["store"]), (["steam:12", "gog:16"], "p:glass-tower-vr", "ports", "Steam, GOG"))
+        self.assertEqual({y["store"] for y in lst if y["name"] == "Echo Valley"}, {"Steam", "GOG"})   # zwei Spiele, zwei Zeilen
+        self.assertTrue(x["url"].startswith("https://example.org/"))
+        self.assertEqual(next(y for y in lst if y["key"] == "steam:13")["id"], "u:rust belt racer")
+        c = store.load_json(collection.FILE, collection.EMPTY)
+        collection.settle_f2vr(c, ["steam:12", "gog:16"], "p:glass-tower-vr", True)
+        collection.settle_f2vr(c, ["steam:7"], "p:echo-valley-vr", False)
+        eingaben.save(c, ["steam:12", "gog:16", "steam:7"])
+        self.assertEqual(store.load_json(eingaben.FILE, {})["games"]["steam:12"]["f2vr_ok"], {"p:glass-tower-vr": True})
+        c = store.load_json(collection.FILE, collection.EMPTY)
+        hit, _ = collection.f2vr_match(c)
+        self.assertEqual([p["name"] for p in hit["steam:12"]["ports"]], ["Glass Tower VR"])
+        self.assertNotIn("steam:7", hit)
+        self.assertEqual(sorted(y["key"] for y in collection.f2vr_near(c)), ["gog:8", "steam:13", "steam:2"])
+        self.assertEqual(collection.rows(c, None, ["steam:12"])["steam:12"]["f2vr"][0]["name"], "Glass Tower VR")
+        # zurücknehmen: der Vorschlag ist wieder da
+        collection.settle_f2vr(c, ["steam:12"], "p:glass-tower-vr", None)
+        self.assertNotIn("f2vr_ok", c["games"]["steam:12"])
+        with self.assertRaises(ValueError):
+            collection.settle_f2vr(c, ["steam:12"], "x:etwas", True)
 
     def fake(self, ports, uevr, status=200):
         calls = []
@@ -1548,7 +1608,7 @@ class TestFlat2vr(unittest.TestCase):
         self.assertTrue(r["ok"])
         self.assertEqual((r["ports"], r["uevr"], r["hit_ports"], r["hit_uevr"]), (28, 52, 4, 2))
         self.assertEqual(store.load_json(flat2vr.PORTS_FILE, {})["etag"], "v1")
-        self.assertIn("Flat2VR und UEVR: in deiner Sammlung 4 Spiele mit Port, 2 mit UEVR-Profil; 1 Name passt zu mehreren Spielen und bleibt offen", log)
+        self.assertIn("Flat2VR und UEVR: in deiner Sammlung 4 Spiele mit Port, 2 mit UEVR-Profil; 1 Name passt zu mehreren Spielen und bleibt offen; 3 ähnliche Namen unter „Zu erledigen“", log)
         # gleich danach: kein Abruf
         sources.fetch = net = self.fake(F2_PORTS, F2_UEVR)
         sync._flat2vr(log.append)
@@ -1937,6 +1997,26 @@ class TestServer(unittest.TestCase):
         self.assertEqual((code, json.loads(body)["changed"], json.loads(body)["collection"]["n"]), (200, 1, n0 + 2))
         self.assertEqual(self.call("/api/retro/gone", {"action": "nope"})[0], 400)
         self.assertEqual(self.call("/api/import", {"kind": "retro", "text": "nur Text", "dry": True})[0], 400)
+
+    def test_f2vr_near(self):
+        """0.11.9: ähnlicher Name zu einem VR-Port unter Zu erledigen: passt, falsch, zurück; fremde Eingaben gehen nicht."""
+        from app import flat2vr
+        col = {"games": {"steam:1": {"name": "Glass Tower: Definitive Edition", "store": "Steam", "id": "3000312"},
+                         "steam:2": {"name": "Lantern Hollow", "store": "Steam", "id": "3000301"}}}
+        store.save_json(collection.FILE, col)
+        store.save_json(flat2vr.PORTS_FILE, {"v": flat2vr.V, "ports": flat2vr.parse_ports(json.dumps([f2_port("Glass Tower VR", ["Glass Tower"])]))})
+        st = json.loads(self.call("/api/state")[1])
+        self.assertEqual([(x["keys"], x["id"]) for x in st["f2vr_near"]], [(["steam:1"], "p:glass-tower-vr")])
+        p = json.loads(self.call("/api/f2vr/near", {"keys": ["steam:1"], "id": "p:glass-tower-vr", "ok": True})[1])
+        self.assertEqual(p["f2vr_near"], [])
+        self.assertIsNone(p["rows"])            # PC-Spiel: die Oberfläche lädt die Sammlung neu (group_pc)
+        rows = {r["key"]: r for r in json.loads(self.call("/api/collection")[1])["games"]}
+        self.assertEqual(rows["steam:1"]["f2vr"][0]["name"], "Glass Tower VR")
+        self.assertEqual(json.loads(self.call("/api/state")[1])["f2vr_near"], [])
+        p = json.loads(self.call("/api/f2vr/near", {"keys": ["steam:1"], "id": "p:glass-tower-vr", "ok": None})[1])
+        self.assertEqual(len(p["f2vr_near"]), 1)
+        self.assertEqual(self.call("/api/f2vr/near", {"keys": ["steam:1"], "id": "javascript:x", "ok": True})[0], 400)
+        self.assertEqual(self.call("/api/f2vr/near", {"keys": ["steam:9"], "id": "p:glass-tower-vr", "ok": True})[0], 400)
 
     def test_retro_de_ignore(self):
         """0.10.12: „DE fehlt“ unter Zu erledigen ignorieren, einzeln, je System oder alle, und wieder melden."""

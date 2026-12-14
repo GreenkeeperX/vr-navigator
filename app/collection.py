@@ -1041,7 +1041,10 @@ def f2vr_items(col):
         st, ig = g.get("steam") or {}, g.get("igdb") or {}
         out.append({"key": k, "names": [g.get("name"), st.get("name"), ig.get("name")], "system": g.get("system") or "PC",
                     "year": (g.get("released") or "")[:4] or st.get("year") or ig.get("year") or "",
-                    "vr": bool(st.get("vr")) or g.get("src") == PCVR})
+                    "vr": bool(st.get("vr")) or g.get("src") == PCVR,
+                    # 0.11.9: Laden und IGDB-Kennung (dasselbe Spiel in mehreren Launchern), deine Entscheidungen zu ähnlichen Namen
+                    "store": g.get("store") or g.get("src") or "", "ig": ig.get("id") or "",
+                    "ok": g.get("f2vr_ok") if isinstance(g.get("f2vr_ok"), dict) else {}})
     return out
 
 
@@ -1052,6 +1055,56 @@ def f2vr_match(col):
     if not ports and not uevr:
         return {}, 0
     return flat2vr.assign(f2vr_items(col), ports, uevr, lambda q: system_of([q]))
+
+
+def f2vr_near(col):
+    """Ähnliche Namen zu Ports und UEVR-Profilen für „Zu erledigen“ (0.11.9), noch ohne deine Entscheidung. Dasselbe
+    Spiel in mehreren Launchern steht einmal da (keys: alle Fassungen, die Entscheidung gilt für alle)."""
+    ports = (datastore.load_json(flat2vr.PORTS_FILE, {}) or {}).get("ports") or []
+    uevr = (datastore.load_json(flat2vr.UEVR_FILE, {}) or {}).get("games") or []
+    if not ports and not uevr:
+        return []
+    near = []
+    flat2vr.assign(f2vr_items(col), ports, uevr, lambda q: system_of([q]), near)
+    out, groups = [], {}
+    for x in near:
+        g = groups.setdefault((titles.norm(x["name"]), x["system"], x["id"]), [])
+        for e, m in g:
+            if flat2vr.same_game(m + [x]):
+                e["keys"].append(x["key"])
+                e["store"] = ", ".join(dict.fromkeys(filter(None, (e["store"], x["store"]))))
+                e["year"] = e["year"] or x["year"]
+                m.append(x)
+                break
+        else:
+            e = dict(x, keys=[x["key"]])
+            e.pop("ig", None)       # Laden und Jahr bleiben: so unterscheidest du zwei gleichnamige Spiele
+            out.append(e)
+            g.append((e, [x]))
+    return sorted(out, key=lambda x: (titles.norm(x["name"]), x["kind"], titles.norm(x["src"]), x["key"]))
+
+
+def settle_f2vr(col, keys, nid, ok):
+    """Entscheidung zu einem ähnlichen Namen (0.11.9): ok True heißt, der Port oder das UEVR-Profil gehört zu diesem
+    Spiel; False, der Vorschlag kommt nicht wieder; None nimmt die Entscheidung zurück. Gibt die geänderten Schlüssel."""
+    if not isinstance(nid, str) or not nid[:2] in ("p:", "u:") or len(nid) > 200:
+        raise ValueError("unbekannter Eintrag")
+    games, done = col.get("games") or {}, []
+    for k in keys:
+        g = games.get(k)
+        if not isinstance(g, dict):
+            continue
+        d = dict(g.get("f2vr_ok") if isinstance(g.get("f2vr_ok"), dict) else {})
+        if ok is None:
+            d.pop(nid, None)
+        else:
+            d[nid] = bool(ok)
+        if d:
+            g["f2vr_ok"] = d
+        else:
+            g.pop("f2vr_ok", None)
+        done.append(k)
+    return done
 
 
 def view(col, data=None):

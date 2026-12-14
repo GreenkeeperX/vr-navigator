@@ -2453,10 +2453,12 @@ def _flat2vr(log):
         log(f"{label}: {what} mit {len(new)} Einträgen gelesen" + (f", {len(gone)} weggefallen" if gone else ""))
     ports = (store.load_json(flat2vr.PORTS_FILE, {}) or {}).get("ports") or []
     uevr = (store.load_json(flat2vr.UEVR_FILE, {}) or {}).get("games") or []
-    hit, amb = flat2vr.assign(items, ports, uevr, sys_of)
+    near = []
+    hit, amb = flat2vr.assign(items, ports, uevr, sys_of, near)
     np, nu = sum(1 for x in hit.values() if x.get("ports")), sum(1 for x in hit.values() if x.get("uevr"))
     log(f"{label}: in deiner Sammlung {np} Spiele mit Port, {nu} mit UEVR-Profil"
-        + (f"; {amb} Name passt zu mehreren Spielen und bleibt offen" if amb == 1 else f"; {amb} Namen passen zu mehreren Spielen und bleiben offen" if amb else ""))
+        + (f"; {amb} Name passt zu mehreren Spielen und bleibt offen" if amb == 1 else f"; {amb} Namen passen zu mehreren Spielen und bleiben offen" if amb else "")
+        + (f"; {len(near)} ähnliche Namen unter „Zu erledigen“" if near else ""))      # 0.11.9
     src.stats = {"ports": stats.get("ports", 0), "uevr": stats.get("uevr", 0), "hit_ports": np, "hit_uevr": nu}
     return src.result()
 

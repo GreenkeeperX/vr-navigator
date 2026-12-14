@@ -13,10 +13,14 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.11.8"
+VERSION = "0.11.9"
 
 # Nur redaktionelle Hinweise zur Bedienung. Keine Laufzeitdaten übernehmen.
 NEUIGKEITEN = [
+    ("0.11.9", "15.12.2026", [
+        "VR-Ports und UEVR-Profile mit ähnlichem Namen (Remake, Definitive Edition, ein anderes Jahr) stehen unter „Zu erledigen“, „VR per Mod: ähnlicher Name“, mit „passt“ und „falsch“.",
+        "Ein Spiel, das du in mehreren Launchern hast, bekommt seinen VR-Port jetzt auch dann, wenn beide Fassungen gleich heißen.",
+    ]),
     ("0.11.8", "15.12.2026", [
         "„Was ist neu?“ markiert alle Versionen, die seit deinem letzten „Verstanden“ dazugekommen sind, mit „neu für dich“.",
         "Meta-Titel ohne Steam-Angabe zeigen die Spielfläche aus der Recherche (Feld Komfort), violett gekennzeichnet.",
