@@ -11,7 +11,7 @@ import math
 import re
 from urllib.parse import quote
 
-from . import eingaben, flat2vr, igdb, sources, titles, wheel  # eingaben: Nutzerfelder beim Lesen (0.11.0)
+from . import eingaben, flat2vr, igdb, platz, sources, titles, wheel  # eingaben: Nutzerfelder beim Lesen (0.11.0)
 from . import store as datastore      # „store“ heißt hier sonst der Launcher
 
 FILE = "collection.json"
@@ -1160,6 +1160,10 @@ def row(k, g, data, wmatch, f2vr):
     # VR per Mod (0.8.1): PCGamingWiki „hackable“, vorpX; Nexus Mods mit Spielseite und Mods
     pc, nx = g.get("pcgw") or {}, g.get("nexus") or {}
     merge_pcgw(r, pc)
+    # 0.11.7: Spielfläche laut PCGamingWiki und Steam-Details (nur dokumentierte Angaben, platz.py)
+    pa = platz.merge(pc.get("pa"), (g.get("steam") or {}).get("pa"))
+    if pa:
+        r["pa"] = pa
     if not pc.get("mp"):
         steam_solo(r)
     if g.get("playnite_solo") and not (r["mp"] or r["players"] or r.get("plm")):

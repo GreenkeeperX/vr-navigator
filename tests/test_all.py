@@ -1414,6 +1414,52 @@ F2_COL = {"games": {
     "steam:11": {"name": "Quiet Garden", "store": "Steam", "id": "3000311", "released": "2023-01-01"}}}
 
 
+class TestPlatz(unittest.TestCase):
+    """VR-Platzbedarf (0.11.7): nur dokumentierte Angaben aus PCGamingWiki und den Steam-Details."""
+    REQ = ('<strong>Minimum:</strong><br><ul class="bb_ul"><li><strong>OS:</strong> Windows 10<br></li>'
+           '<li><strong>VR Support:</strong> SteamVR. Motion controllers needed. Requires room-scale tracking with a '
+           '2m by 2m (6.5ft by 6.5ft) play area.</li></ul>')
+
+    def test_steam(self):
+        from app import platz
+        self.assertEqual(platz.from_steam({"pc_requirements": {"minimum": self.REQ}}), {"m": ["room"], "only": True, "area": [2.0, 2.0]})
+        de = '<li><strong>VR-Unterstützung:</strong> SteamVR. Seated or Standing, 1.5 x 1,2 m play area</li>'
+        self.assertEqual(platz.from_steam({"pc_requirements": {"recommended": de}}), {"m": ["sit", "stand"], "only": False, "area": [1.5, 1.2]})
+        # Fuß in Meter, die Beschreibung nur mit „play area“ oder „room scale“
+        self.assertEqual(platz.from_steam({"about_the_game": "Room-scale only. Minimum play area of 8ft x 6ft."}),
+                         {"m": ["room"], "only": True, "area": [2.4, 1.8]})
+        self.assertIsNone(platz.from_steam({"about_the_game": "Fight 2 x 3 enemies while standing in a dark room."}))
+        self.assertIsNone(platz.from_steam({"about_the_game": "A play area puzzle in 3 x 3 grids."}))       # ohne Einheit
+        self.assertIsNone(platz.area("Room scale 40m x 40m arena"))                                          # unplausibel
+        # Steam-Details: nur für VR-Apps, mit eigener Kennung für das Neulesen
+        app = {"type": "game", "name": "Orbit Golf", "categories": [{"id": 53}], "pc_requirements": {"minimum": self.REQ}}
+        det = prices.steam_details(json.dumps({"7": {"success": True, "data": app}}), "7")
+        self.assertEqual((det["pa"], det["pav"]), ({"m": ["room"], "only": True, "area": [2.0, 2.0]}, prices.PA_V))
+        flat = prices.steam_details(json.dumps({"7": {"success": True, "data": dict(app, categories=[])}}), "7")
+        self.assertIsNone(flat["pa"])
+        self.assertTrue(prices.details_stale({"ok": True, "v": prices.DETAILS_V, "vr": True}))
+        self.assertFalse(prices.details_stale({"ok": True, "v": prices.DETAILS_V, "vr": False}))
+        self.assertFalse(prices.details_stale(dict(det, ok=True)))
+        self.assertFalse(prices.details_stale({"ok": False}))
+
+    def test_merge(self):
+        from app import platz
+        self.assertEqual(platz.from_pcgw({"play area seated": "true", "play area standing": "false", "play area room-scale": "unknown"}),
+                         {"m": ["sit"], "no": ["stand"]})
+        self.assertIsNone(platz.from_pcgw({"htc vive": "true"}))
+        st = {"m": ["room"], "only": True, "area": [2.0, 2.0]}
+        p = platz.merge({"m": ["sit", "stand"], "no": []}, st)
+        self.assertEqual(p, {"m": ["sit", "stand"], "src": "PCGamingWiki", "doubt": "Steam: nur Roomscale", "area": [2.0, 2.0], "asrc": "Steam"})
+        self.assertEqual(platz.label(p), "im Sitzen, im Stehen · mind. 2 × 2 m")
+        self.assertEqual(platz.merge(None, st), {"m": ["room"], "src": "Steam", "der": True, "only": True, "area": [2.0, 2.0], "asrc": "Steam"})
+        self.assertEqual(platz.merge(None, {"m": [], "area": [1.5, 1.5]}), {"m": [], "area": [1.5, 1.5], "asrc": "Steam"})
+        self.assertIsNone(platz.merge({"m": [], "no": ["room"]}, None))
+        # VR-Titel: aus den Steam-Details der Steam-Fassung (library.info)
+        t = {"name": "Orbit Golf", "steam_appid": 7, "sdet": {"ok": True, "pa": st}}
+        self.assertEqual(library.info(t)["pa"]["m"], ["room"])
+        self.assertNotIn("pa", library.info({"name": "Orbit Golf", "steam_appid": 8, "sdet": {"ok": True, "app": "7", "pa": st}}))
+
+
 class TestFlat2vr(unittest.TestCase):
     """0.10.28: VR-Ports aus dem Flat2VR Index und UEVR-Profile aus dem UEVR Hub."""
 
@@ -3635,7 +3681,8 @@ class TestSync(unittest.TestCase):
             "steam:3000103": {"name": "Comet Chase VR", "store": "Steam", "id": "3000103", "steam": {"ok": True, "vr": True}},
             "gog:77": {"name": "Paper Lantern Legacy", "store": "GOG", "id": "77"},
             "name:ps2:star hop": {"name": "Star Hop", "system": "PS2"}}, "n": 5})
-        wiki = {"3000101": ("Harbor_Heist", "{{VR support\n|htc vive = hackable\n|oculus rift = hackable\n|vorpx = true\n|steamvr = false\n}}\n"),
+        wiki = {"3000101": ("Harbor_Heist", "{{VR support\n|htc vive = hackable\n|oculus rift = hackable\n|vorpx = true\n|steamvr = false\n"
+                                            "|play area seated = true\n|play area standing = limited\n|play area room-scale = false\n}}\n"),
                 "3000102": ("Rally_Moth", "{{VR support\n|htc vive = false\n}}\n{{Network/Multiplayer\n|local play = true\n"
                             "|local play players = 2-4\n|local play modes = Co-op\n|local play notes = \n|lan play = false\n"
                             "|lan play players = \n|online play = true\n|online play players = 8\n|online play modes = Versus\n"
@@ -3691,7 +3738,10 @@ class TestSync(unittest.TestCase):
         collection.merge_pcgw(r, {"page": True, "mp": ["couch", "online"], "pl": {"couch": 4, "online": 8}})
         self.assertEqual(r["plm"], {"online": [8, "PCGamingWiki", 16], "couch": [4, "IGDB, PCGamingWiki"]})
         self.assertEqual((r["players"], r["pl_src"], r["mpc"]), (8, "PCGamingWiki", ["multi", "online"]))
-        self.assertEqual(mods.V, 3)
+        self.assertEqual(mods.V, 4)
+        # Spielfläche (0.11.7): Felder „play area …“ mit Bindestrich im Namen
+        self.assertEqual(rows["steam:3000101"]["pa"], {"m": ["sit", "stand"], "src": "PCGamingWiki"})
+        self.assertNotIn("pa", rows["steam:3000102"])
         # Crossplay (0.10.0): PCGamingWiki mit Plattformen; mit Steam bestätigt, Widerspruch bleibt sichtbar
         self.assertEqual(m["xp"], {"on": True, "with": ["Xbox", "PlayStation"], "src": "PCGamingWiki"})
         self.assertEqual(mods.xp_platforms("PlayStation<br>Xbox; Mac OS"), ["PlayStation", "Xbox", "Mac OS"])

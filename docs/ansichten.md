@@ -175,7 +175,9 @@ Aus der README ausgelagert (0.11.3), unverändert. Kurzfassung in der [README](.
   und kursiv; auf Konsolen und Retro IGDB-Kritiken, sonst die IGDB-Gesamtwertung grau und kursiv.
   Spielzeit von IGDB (normal, sonst eilig; komplett im Tooltip), Spieler von IGDB, sonst Playnite
   (violett). Genres und Mehrspieler aus allen Quellen; was nur eine nennt, während eine andere etwas
-  anderes sagt, ist violett. Ohne Steam-Beschreibung steht die englische von IGDB da. **VR per Mod**
+  anderes sagt, ist violett. Ohne Steam-Beschreibung steht die englische von IGDB da. **Spielfläche** (0.11.7):
+  im Sitzen, im Stehen oder Roomscale und eine Mindestfläche, laut PCGamingWiki oder aus den Steam-Angaben gelesen
+  (violett); Filter „Spielfläche“. **VR per Mod**
   (0.8.1): Sagt PCGamingWiki bei einer Brille „hackable“, trägt das PC-Spiel die Marke „VR per Mod“;
   hat Nexus Mods nur Mods mit VR im Namen oder geht es mit vorpX, steht „VR-Mod“ (ein Hinweis, türkis
   gestrichelt; bis 0.8.19 mit „?“). Der Filter „VR per Mod“ zeigt beide. Die Einzelheiten nennen die Brillen und verlinken die

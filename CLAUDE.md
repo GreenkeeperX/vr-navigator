@@ -100,6 +100,8 @@ pflegen. In die Versionsnotiz kommen nur veröffentlichungsfähige Änderungen a
   und ab 0.8.9 deinen VR-Titeln am PC ohne Playnite-Eintrag (`sync_pcvr`), Steam-Konto (`sync_steam`),
   gg.deals-Sammlung (`sync_gg`),
   Merkmale (Mehrspieler, Spielerzahl, Genre-Gruppen, Wertung), Geheimtipp-Wert
+- `app/platz.py`: ab 0.11.7 VR-Platzbedarf ohne Netz: Spielfläche aus PCGamingWiki (`from_pcgw`, Felder „play area …“) und
+  aus den Steam-Details (`from_steam`: Zeile „VR Support“, Mindestfläche `area`), zusammen in `merge`; am Spiel `pa`
 - `app/muster.py`: Preismuster aus dem eigenen Verlauf (üblicher Steam-Rabatt je Alter, Monate mit vielen Angeboten),
   Marke „üblich −x %“ (`stats`, `usual`, `annotate`), ab 0.10.2 Steam-Angebote je Spiel (`rhythm`), ohne Netz und ohne feste Zahlen
 - `app/gametdb.py`: ab 0.10.13 GameTDB (GameCube, Wii, DS, 3DS, PS3) ohne Netz: gepackte XML lesen (`parse`), Spiel über

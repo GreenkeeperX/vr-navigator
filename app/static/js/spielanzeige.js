@@ -157,6 +157,20 @@ function plKinds(g, html){
   if(html) return {main: main.join(" · ") || (coop.length ? `<b>${g.players || "2+"}</b>` : ""), coop: coop.join(" · ")};
   return [main.length && main.join(", "), coop.length && `Koop: ${coop.join(", ")}`].filter(Boolean).join("\n");
 }
+// Spielfläche (0.11.7): Arten und Mindestfläche laut PCGamingWiki und Steam; aus Steam-Text gelesen violett (abgeleitet)
+const PA_L = {sit: "im Sitzen", stand: "im Stehen", room: "Roomscale"};
+const paArea = p => p.area ? `mind. ${p.area.map(x => String(x).replace(".", ",")).join(" × ")} m` : "";
+function paText(p){
+  if(!p) return "";
+  const m = (p.m || []).map(x => PA_L[x]).join(", ");
+  const modes = m && `<span class="${p.der || p.doubt ? "gxc" : ""}">${p.only ? "nur Roomscale" : esc(m)}</span>`;
+  return [modes, p.area && `<span class="gxc">${paArea(p)}</span>`].filter(Boolean).join(" · ");
+}
+const paTip = p => !p ? "" : [p.m?.length && `Arten laut ${p.src}${p.der ? " (aus dem Text der Anforderungen gelesen)" : ""}`,
+  p.area && `Mindestfläche laut ${p.asrc || "Steam"}, aus dem Text des Spiels gelesen`, p.doubt && `Widerspruch: ${p.doubt}`].filter(Boolean).join("; ");
+// Filter „Spielfläche“: geht im Sitzen, geht ohne Roomscale (Sitzen oder Stehen), Roomscale möglich
+const PA_FILTER = [["", "egal"], ["sit", "im Sitzen"], ["stand", "ohne Roomscale"], ["room", "Roomscale"]];
+const paOk = (g, k) => { const m = g.pa?.m || []; return k === "stand" ? !g.pa?.only && (m.includes("sit") || m.includes("stand")) : m.includes(k); };
 // Zeilen „Spieler“ und „Koop“ der Einzelheiten; bei abweichenden Angaben mit Launcher
 function plRows(g, row, store = ""){
   const k = plKinds(g, true);
@@ -164,7 +178,8 @@ function plRows(g, row, store = ""){
   const players = k.main || (store ? gMaxPl(g) : "");
   return row("Spieler" + launcher, players, "Je Art die höchste Zahl (IGDB, PCGamingWiki); „2+“: Zahl unbekannt; violett: nur eine Quelle") +
     row("Koop" + launcher, k.coop, "Gemeinsam gegen das Spiel, je Art die höchste Zahl") +
-    row(g.xp ? xpLabel(g.xp) : "Crossplay", xpText(g.xp), g.xp ? (g.xp.on ? xpTip(g.xp) : `Laut ${g.xp.src} kein Crossplay`) : "");
+    row(g.xp ? xpLabel(g.xp) : "Crossplay", xpText(g.xp), g.xp ? (g.xp.on ? xpTip(g.xp) : `Laut ${g.xp.src} kein Crossplay`) : "") +
+    (store ? "" : row("Spielfläche", paText(g.pa), paTip(g.pa)));
 }
 function vrScoreCell(g){
   const o = vrOwnScore(g.lib), st = g.lib.rating?.steam;

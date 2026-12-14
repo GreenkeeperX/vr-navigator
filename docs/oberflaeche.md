@@ -253,6 +253,10 @@ Launcher: am PC der Launcher, bei Konsolen unter „Alle“ das System.
   Links „Profil“ und „UEVR Hub“ (`uevrHtml`). Ab 0.11.5 gibt eine Recherche „gut“ oder „spielbar“ zum UEVR-Profil
   (`g.uevr_r.v`) die Marke „VR per Mod“ violett (`.b.vrq.gxc`, wie `vrmod_r`); „schlecht“ nimmt den Hinweis „VR-Mod“ weg,
   wenn nur das Profil darauf deutete. Ergebnis mit Quellen in derselben Zeile der Einzelheiten (`uevrResText`).
+- Spielfläche (ab 0.11.7, `g.pa`): Zeile „Spielfläche“ in den Einzelheiten (`paText`, `paTip`): Arten „im Sitzen, im
+  Stehen, Roomscale“ oder „nur Roomscale“; laut PCGamingWiki ohne Farbe, aus Steam-Text gelesen violett (`.gxc`), die
+  Mindestfläche „mind. 2 × 2 m“ immer violett; Quellen und Widerspruch im Tooltip. Filter „Spielfläche“ (`d.pa`,
+  `PA_FILTER`) erscheint, wenn ein Spiel im Reiter eine Angabe hat.
 - Filter „Crossplay“ (ab 0.10.6, `d.xp`): Spiele mit Crossplay laut PCGamingWiki oder Steam; erscheint, wenn ein Spiel
   im Reiter es hat.
 - SimRacing (ab 0.8.12, vorher „Lenkrad“): Marke orange gefüllt (`.b.simb`, Token `--sim`), wie VR türkis (`.b.vrb`);

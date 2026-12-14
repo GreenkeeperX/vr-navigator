@@ -225,7 +225,8 @@ wöchentlich und nur für Spiele mit Profil im UEVR Hub.
 
 Versionsanzeige wie im Pokédex und ganze Versionsgeschichte im Dialog (Entscheidung 15.12.2026): 0.11.6.
 
-Als Nächstes, wenn belegbar: VR-Platzbedarf (Spielfläche, sitzend, stehend, Roomscale; nur dokumentierte Angaben).
+VR-Platzbedarf aus PCGamingWiki und den Steam-Details (Spielfläche, Mindestfläche, Filter): 0.11.7. Offen: die Spielmodi
+der Meta-Titel aus VRDB, sobald eine echte Seite als Probe vorliegt (Aufbau des Feldes unbekannt, hier nicht abrufbar).
 
 ## Von den Geschwistern
 

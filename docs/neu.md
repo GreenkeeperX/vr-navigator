@@ -2,6 +2,22 @@
 
 Neueste Version zuerst. Bis 0.10.28 standen diese Einträge oben in der README; sie sind hier unverändert gesammelt.
 
+## 0.11.7
+
+VR-Platzbedarf, nur aus dokumentierten Angaben (`app/platz.py`). PCGamingWiki führt in der Vorlage „VR support“ je Art
+ein Feld („play area seated“, „play area standing“, „play area room-scale“); der Abgleich liest sie mit den übrigen
+VR-Feldern derselben Seite (kein zusätzlicher Abruf, Einträge mit `v` 3 liest er nach und nach neu). Steam nennt die Art
+und eine Mindestfläche oft in der Zeile „VR Support“ der Systemanforderungen oder in der Beschreibung („Room Scale 2m by
+2m area required“); das Tool liest daraus die Arten nur in dieser Zeile, „nur Roomscale“ auch aus der Beschreibung, und
+die Mindestfläche nur aus einem Satz über die Spielfläche, mit Einheit (Fuß in Meter umgerechnet). Dafür liest der
+Abgleich die Steam-Details der VR-Apps einmal neu, alle anderen nicht.
+
+Die Einzelheiten nennen die Zeile „Spielfläche“ (Sammlung, VR-Titel, VR-Wunschliste): Arten laut PCGamingWiki normal,
+aus dem Steam-Text gelesene Arten und die Mindestfläche violett, ein Widerspruch zwischen den Quellen im Tooltip. Filter
+„Spielfläche“ in der Sammlung: „im Sitzen“, „ohne Roomscale“ (sitzend oder stehend, nicht nur Roomscale), „Roomscale“;
+Spiele ohne Angabe fallen dabei heraus. Keine Schätzung aus Genre oder Schlagwörtern. VRDB (Meta-Titel) zeigt die
+Spielmodi ebenfalls; das Feld wird erst gelesen, wenn eine echte Seite als Probe vorliegt.
+
 ## 0.11.6
 
 Versionsanzeige wie im Pokédex: Die Version steht als runde Marke rechts in der Kopfzeile vor Suche und Thema,
