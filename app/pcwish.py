@@ -221,9 +221,9 @@ def _vr_keys(data, col=None):
     return ids, names
 
 
-INFO = ("genres", "gc", "gx", "mp", "mpc", "players", "pl_src", "plm", "score", "score_src", "score_alt", "score_n", "hours_n", "reviews", "rdesc", "spct",
+INFO = ("genres", "gc", "gx", "mp", "mpc", "players", "pl_src", "plm", "solo_src", "score", "score_src", "score_alt", "score_n", "hours_n", "reviews", "rdesc", "spct",
         "hours", "hours_all", "hours_src", "year", "year_src", "desc", "desc_lang", "dev", "pub", "gem", "gem_guess", "srcs",
-        "src", "ig", "year_ok", "syear", "iyear", "icrit", "sdate", "desc_src", "iname", "xp")
+        "src", "ig", "year_ok", "syear", "iyear", "icrit", "sdate", "desc_src", "iname", "xp", "screenshot")
 
 
 def info(e):
@@ -247,6 +247,7 @@ def info(e):
     r["srcs"] = ["Steam"] if r["src"] == "steam" or r["reviews"] is not None else []
     if ig.get("id"):
         collection.merge_igdb(r, ig)
+    collection.steam_solo(r)
     out = {f: r[f] for f in INFO if r.get(f) not in (None, "", [])}
     out["svr"] = bool(st.get("vr"))
     return out

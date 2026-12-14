@@ -9,6 +9,7 @@ was später je Spiel abgerufen wird (Feld „rev“), bleibt erhalten.
 """
 import math
 import re
+from urllib.parse import quote
 
 from . import eingaben, flat2vr, igdb, sources, titles, wheel  # eingaben: Nutzerfelder beim Lesen (0.11.0)
 from . import store as datastore      # „store“ heißt hier sonst der Launcher
@@ -272,6 +273,8 @@ def parse(text, rows=None, stats=None):
              "mp": mp, "players": players, "genres": genres(_split(cell("gen")), tags)[:4],
              "score": score, "score_src": src, "critic": crit, "mine": _score(cell("user")),
              "released": _date(cell("rel")), "added": _date(cell("add")), "dev": _split(cell("dev"))[:1]}
+        if not mp and any(f.casefold() in ("single player", "single-player", "singleplayer", "einzelspieler") for f in feats):
+            g["playnite_solo"] = True
         g["dev"] = g["dev"][0][:80] if g["dev"] else ""
         pub = _split(cell("pub"))
         if pub:
@@ -414,8 +417,71 @@ def link(k, g):
     if g.get("src") == GGCOLL and re.fullmatch(r"[a-z0-9-]{1,150}", str(g.get("id") or "")):
         return f"https://gg.deals/game/{g['id']}/"
     if g.get("store") == "GOG":
-        return "https://www.gog.com/de/games?query=" + re.sub(r"\s+", "%20", re.sub(r"[^\w\s-]", "", g["name"]))
+        return "https://www.gog.com/de/games?query=" + quote(g["name"], safe="")
     return ""
+
+
+_STORE_SEARCH = {
+    "Steam": "https://store.steampowered.com/search/?term=",
+    "GOG": "https://www.gog.com/de/games?query=",
+    "Epic": "https://store.epicgames.com/de/browse?q=",
+    "itch": "https://itch.io/search?q=",
+    "Xbox": "https://www.xbox.com/de-DE/Search/Results?q=",
+    "Humble": "https://www.humblebundle.com/store/search?search=",
+}
+
+
+def launcher_links(g, direct):
+    """Bestätigte Spielseiten und als solche gekennzeichnete Ladensuchen."""
+    stores = g.get("stores") or [g.get("store") or ""]
+    out = []
+    if direct and g.get("src") == GGCOLL:
+        out.append({"label": "gg.deals", "url": direct})
+    for store in stores:
+        if store == "Steam" and direct and g.get("src") != GGCOLL and not g.get("store_guess"):
+            out.append({"label": store, "url": direct})
+        elif store in _STORE_SEARCH:
+            out.append({"label": store + " (Suche)", "url": _STORE_SEARCH[store] + quote(g["name"], safe="")})
+    return out
+
+
+def groupable(r):
+    """Kann die Zeile mit gleichnamigen PC-Spielen anderer Launcher zusammengefasst werden (group_pc)?"""
+    return r["system"] == "PC" and bool(r["store"]) and not r["guess"] and not r.get("retro")
+
+
+def group_pc(rows):
+    """Eine Zeile je PC-Spiel mit mehreren eindeutig verschiedenen Launchern."""
+    def player_modes(r):
+        counts = {mode: value[0] for mode, value in (r.get("plm") or {}).items()}
+        modes = (set(r.get("mp") or []), r.get("players") or 0, counts)
+        return (*modes, not any(modes) and bool(r.get("solo_src")))
+
+    groups = {}
+    for r in rows:
+        if groupable(r):
+            groups.setdefault(titles.norm(r["name"]), []).append(r)
+    hidden = set()
+    for group in groups.values():
+        if (len(group) < 2 or len({r["store"] for r in group}) != len(group)
+                or any(len({r[field] for r in group if r.get(field)}) > 1 for field in ("year", "ig_id"))):
+            continue
+        group.sort(key=lambda r: (r.get("src") != "steam", r["store"] != "Steam", r["key"]))
+        main, *others = group
+        hidden.update(r["key"] for r in others)
+        main["aliases"] = [r["key"] for r in others]
+        main["stores"] = list(dict.fromkeys(s for r in group for s in r.get("stores") or [r["store"]]))
+        main["launcher_links"] = list({l["url"]: l for r in group for l in r.get("launcher_links", ())}.values())
+        main_modes = player_modes(main)
+        launcher_players = []
+        for r in others:
+            modes = player_modes(r)
+            if any(modes):
+                fields = ("store", "stores", "mp", "mpc", "players", "plm", "pl_src", "solo_src", "src", "ig")
+                launcher_players.append(dict({k: r[k] for k in fields if r.get(k)}, different=modes != main_modes))
+        if launcher_players:
+            main["launcher_players"] = launcher_players
+    return [r for r in rows if r["key"] not in hidden]
 
 
 def gem(g):
@@ -445,6 +511,10 @@ def check(r, st):
     if not st.get("ok"):
         return
     r["src"], r["vr"], r["guess"] = "steam", bool(st.get("vr")), False
+    r["screenshot"] = st.get("screenshot") or ""
+    r["steam_solo"] = bool(st.get("solo"))
+    if r["steam_solo"]:
+        r["solo_src"] = "Steam"
     sg, sm = set(st.get("genres") or []), set(st.get("mp") or [])
     r["gc"] = [x for x in r["genres"] if x in sg]
     r["gx"] = [x for x in r["genres"] if x not in STEAM_CAN]
@@ -495,6 +565,13 @@ def merge_pcgw(r, pc):
         r["pl_src"] = ", ".join(sorted({x for v in plm.values() if v[0] == top for x in v[1].split(", ")}))
 
 
+def steam_solo(r):
+    """Einzelspieler laut Steam hat Vorrang vor den plattformübergreifenden Angaben."""
+    if r.get("steam_solo"):
+        r.update(mp=[], mpc=[], players=0, plm={}, pl_src="")
+        r.pop("xp", None)
+
+
 def merge_igdb(r, ig):
     """IGDB (0.8.0) in eine Zeile, mit fester Rangfolge je Feld. Was IGDB und eine andere Quelle beide sagen,
     gilt als bestätigt (gc, mpc wie beim Abgleich mit Steam); was nur eine sagt, zeigt die Oberfläche violett.
@@ -510,6 +587,9 @@ def merge_igdb(r, ig):
     r["gc"] = list(dict.fromkeys((r.get("gc") or []) + [x for x in r["genres"] if x in ig_g] + (ig_g if not r["genres"] else [])))
     r["genres"] = r["genres"] + [x for x in ig_g if x not in r["genres"]]
     ig_m = igdb.mp_kinds(ig)
+    if (not ig_m and not ig.get("foreign_modes")
+            and any(m.casefold() == "single player" for m in ig.get("modes") or [])):
+        r.setdefault("solo_src", "IGDB")
     r["mpc"] = list(dict.fromkeys((r.get("mpc") or []) + [x for x in r["mp"] if x in ig_m] + (ig_m if not r["mp"] else [])))
     r["mp"] = r["mp"] + [x for x in ig_m if x not in r["mp"]]
     # Spieler je Art (0.9.5): online, lokal, Koop online, Koop lokal; als [Zahl, Quelle]
@@ -703,6 +783,8 @@ def _vr_tag(r, ctx):
         return None
     apps, t_ids, t_names = ctx
     sid = r["key"][6:] if r["key"].startswith("steam:") else r.get("steam_id") or ""
+    if r["guess"]:
+        sid = ""                        # 0.10.29: vermutete Steam-ID zählt nicht
     if r.get("from_vr"):
         r.update(vr=True, vr_src="VR-Titel im Tool")
     elif r.get("vr"):
@@ -749,6 +831,12 @@ def _pc_vr(rows, data, wmatch=None):
              "dev": "", "pub": "", "rel": "", "desc": "", "gem": 0, "gem_guess": True, "srcs": ["VR-Titel im Tool"],
              "url": f"https://store.steampowered.com/app/{sid}/" if sid.isdigit() else "",
              "vr": True, "vr_src": "VR-Titel im Tool", "from_vr": k}
+        r["launcher_links"] = launcher_links(r, r["url"])
+        if t.get("steam_sure") and r["url"] and store != "Steam":
+            r["launcher_links"].append({"label": "Steam", "url": r["url"]})
+        if store == "Meta (Crossbuy)" and t.get("meta_id"):
+            r["launcher_links"].extend(l for l in titles.search_links(t) if l["label"] == "Meta")
+        r["screenshot"] = library.info(t).get("screenshot") or ""
         # Lenkrad (0.8.8): auch die VR-Titel ohne Playnite-Eintrag, über Steam-ID und Namen
         w = wheel.row(wmatch, sid, None, t["name"]) if wmatch else None
         if w:
@@ -1013,6 +1101,12 @@ def row(k, g, data, wmatch, f2vr):
             r.update(langs=g["de"]["langs"], lang_guess=False)
         elif (g.get("de") or {}).get("dat"):
             r.update(lang_guess=False, lang_dat=True)     # 0.8.12: Datei genau so in der Fassungsliste
+    st = g.get("steam") or {}
+    if r["guess"] and st.get("ok") and not titles.names_match(g, st.get("name") or ""):
+        # Eine zufällig passende Steam-ID gehört zu einem anderen Titel. Der Import bleibt erhalten.
+        r["store_doubt"] = True
+        g = {k: v for k, v in g.items() if k not in ("rev", "steam", "igdb", "pcgw", "play", "stag", "nexus")}
+        st = {}
     r["gem"], r["gem_guess"] = gem(g)
     rev = g.get("rev") or {}
     if g.get("src") == PCVR:
@@ -1033,9 +1127,8 @@ def row(k, g, data, wmatch, f2vr):
     if r["reviews"] is not None and r["reviews"] >= 50 and rev.get("pct") is not None:
         # Wertung nur von Steam, sobald genug Rezensionen da sind
         r["score"], r["score_src"] = rev["pct"], "Steam"
-    if r["guess"] and r["reviews"]:
-        r["guess"] = False              # Steam kennt die App und hat Rezensionen: Laden bestätigt
-    check(r, g.get("steam") or {})
+    check(r, st)
+    r["launcher_links"] = launcher_links(dict(g, store_guess=r["guess"]), r["url"])
     r["srcs"] = ["Playnite"] + (["Steam"] if r["src"] == "steam" else []) if not r.get("retro") else ["Retro-Liste"]
     if g.get("src") == STEAMACCT:
         r["srcs"][0] = "Steam-Konto"
@@ -1048,6 +1141,7 @@ def row(k, g, data, wmatch, f2vr):
     ig = g.get("igdb") or {}
     if ig.get("id"):
         merge_igdb(r, ig)
+        r["ig_id"] = ig["id"]
     if r.get("retro"):
         merge_retro(r, g)
     if (g.get("tdb") or {}).get("id"):
@@ -1059,6 +1153,10 @@ def row(k, g, data, wmatch, f2vr):
     # VR per Mod (0.8.1): PCGamingWiki „hackable“, vorpX; Nexus Mods mit Spielseite und Mods
     pc, nx = g.get("pcgw") or {}, g.get("nexus") or {}
     merge_pcgw(r, pc)
+    if not pc.get("mp"):
+        steam_solo(r)
+    if g.get("playnite_solo") and not (r["mp"] or r["players"] or r.get("plm")):
+        r.setdefault("solo_src", "Playnite")
     if pc.get("mod"):
         r["vrmod"] = pc["mod"]
     if pc.get("vorpx"):
@@ -1088,7 +1186,7 @@ def row(k, g, data, wmatch, f2vr):
     if fx and fx.get("uevr"):
         r["uevr"] = fx["uevr"]
     # Spielzeit und zuletzt gespielt laut Steam-Konto (0.9.3)
-    sid = str(g.get("id") or "") if g.get("store") == "Steam" or g.get("src") == PCVR else ""
+    sid = str(g.get("id") or "") if not r["guess"] and (g.get("store") == "Steam" or g.get("src") == PCVR) else ""
     sp = ((data or {}).get("steam_play") or {}).get(sid) if sid else None
     if sp:
         r["pt"], r["lp"] = sp[0], sp[1]
@@ -1118,6 +1216,7 @@ def _finish(rows, col, data, wmatch):
     rows = [r for r in rows if not r["key"].startswith("gg:") or titles.norm(r["name"]) not in pcn]
     if data is not None:
         rows += _pc_vr(rows, data, wmatch)
+    rows = group_pc(rows)
     rows.sort(key=lambda r: titles.norm(r["name"]))
     systems = {}
     for r in rows:

@@ -140,7 +140,7 @@ Aus der README ausgelagert (0.11.2), unverändert. Kurzfassung in der [README](.
   wenn eine Tabellenzeile da ist, sonst als von Hand.
 - **Sammlung** (bis 0.5.5 „Entdecken“): die ganze Sammlung aus dem Playnite-Export, der Retro-Liste und
   (ab 0.7.3, mit `ESHOP_URL`) der Switch-Sammlung des eShopKompass, mit einem Reiter je
-  System („Alle“ vorn, nur bei mehr als einem System aus Playnite und Retro-Liste, dann PC, VR
+  System („Alle“ vorn, wenn mehrere Plattformen vorhanden sind, dann PC, VR
   und die Konsolen mit Zahl). Beim Öffnen gilt PC; der gewählte Reiter ist in der Farbe seiner
   Familie unterstrichen (Nintendo rot, PlayStation blau, PC grün, VR türkis).
   Aufbau wie „Spiele“ im eShopKompass (0.6.0): je Spiel eine Zeile mit Spalten, die nur
@@ -195,8 +195,8 @@ Aus der README ausgelagert (0.11.2), unverändert. Kurzfassung in der [README](.
   mit den Spalten Besitz, Crossbuy (Herkunft im Tooltip, „T“ aus der Tabelle, violett „Recherche“
   aus der Recherche), Meta- und Steam-Wertung, Steam-Spieler jetzt, letztes Update und Recherche. Filter
   Besitz, Wertung, Mein Stand und Crossbuy. Die Einzelheiten zeigen dieselben Fakten, Recherche
-  und Klappe (Links, bearbeiten) wie die Wunschliste. Unter „Alle“ stehen VR-Titel nicht, am PC
-  meist ohnehin unter PC.
+  und Klappe (Links, bearbeiten) wie die Wunschliste. Unter „Alle“ lässt sich VR zu anderen
+  Plattformen dazuwählen oder ausblenden.
   Filter, Mischungen und Zufall gelten im gewählten Reiter; unter „Alle“ trägt ein Konsolenspiel
   sein System als Marke. Steam-Abgleich und Steam-Wertung gibt es nur für PC-Spiele. Filter nach
   Genre (Menü mit Suche und Häkchen, umschaltbar zwischen

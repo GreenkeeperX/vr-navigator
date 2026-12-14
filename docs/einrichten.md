@@ -343,7 +343,7 @@ Die Karte Abgleich zeigt je Quelle Ergebnis und Anzahl der Abrufe, darunter:
   Warteschlangen nennen die Läufe bis zum Ende („noch etwa 12 Läufe“), Cent-Schwankungen unter
   0,50 € und 5 % stehen nur als Zahl da, Apps ohne Spielerzahl bei Steam ebenso.
 
-Nach einer Sperre (403, 429 oder Prüfseite) ruht ihr Server 24 Stunden, für alle Quellen, die ihn fragen (ab 0.10.29).
+Nach einer Sperre (403, 429 oder Prüfseite) ruht ihr Server 24 Stunden, für alle Quellen, die ihn fragen (ab 0.11.0).
 Ein Neustart mitten im Abgleich verliert weder Protokoll noch Ruhezeiten; der Lauf gilt dann als unterbrochen und
 läuft bald neu. Probleme stehen als
 Hinweis über den Ansichten, jeweils mit „Protokoll öffnen“: noch kein Abgleich, eine ruhende

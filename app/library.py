@@ -47,7 +47,7 @@ def _pc_best(live):
     offers = [o for o in offers if o[0] is not None]
     if not offers:
         return None
-    p, src = min(offers)
+    p, src = min(offers, key=lambda offer: offer[0])
     return {"price": p, "src": src}
 
 
@@ -91,7 +91,7 @@ def _guess(price, low, at, src):
 
 
 def _best_all(best, now):
-    """Bestpreis über beide Läden: der niedrigste Bestpreis von Meta und Steam, mit Laden und
+    """Bestpreis über Meta, Steam und gg.deals, mit Laden und
     Herkunft. Daran misst die Oberfläche jeden Laden (Entscheidung 22.10.2026): war Meta einmal
     günstiger als Steam je, ist Steam jetzt nicht am Bestpreis. Je Laden kommen Stufe und Abstand
     dazu (all_level, all_over)."""
@@ -99,7 +99,11 @@ def _best_all(best, now):
             for shop, b in best.items() if b and not b.get("thin") and b.get("best") is not None]
     if not have:
         return None
-    low, shop, src, at = min(have)
+    low, shop, src, at = min(have, key=lambda offer: offer[0])
+    current = min(((p, s) for s, p in now.items() if p is not None), default=(low, shop))
+    if current[0] < low:
+        low, shop = current
+        src, at = "", ""
     tol = 1 + prices.BEST_TOL
     for s, b in best.items():
         if b and now.get(s) is not None:
@@ -129,13 +133,13 @@ def grade(price, low):
 
 def _near(r):
     """Ein Laden, der den Titel gerade im Angebot hat, ist „kaufen“ oder „gut“."""
-    return any((r["live"].get(s) or {}).get("discount") and (r["best"].get(s) or {}).get("grade") in ("buy", "good")
-               for s in ("meta", "steam"))
+    return bool((r["live"].get("meta") or {}).get("discount") and (r["best"].get("meta") or {}).get("grade") in ("buy", "good")
+                or ((r["live"].get("steam") or {}).get("discount") or r["pc_deal"]) and r["pc_grade"] in ("buy", "good"))
 
 
 # Spielinfos eines VR-Titels (0.9.4), ohne Beschreibung, damit der Stand klein bleibt
-INFO = ("genres", "gc", "gx", "mp", "mpc", "players", "pl_src", "plm", "hours", "hours_all", "hours_src", "year", "year_src",
-        "dev", "pub", "ig", "src", "srcs", "iname", "xp", "desc", "desc_lang", "desc_src")
+INFO = ("genres", "gc", "gx", "mp", "mpc", "players", "pl_src", "plm", "solo_src", "hours", "hours_all", "hours_src", "year", "year_src",
+        "dev", "pub", "ig", "src", "srcs", "iname", "xp", "desc", "desc_lang", "desc_src", "screenshot")
 
 
 def info(t):
@@ -173,17 +177,24 @@ def row(key, t, at=None, hist=None, data=None):
     today = (at or datetime.now(timezone.utc)).strftime("%Y-%m-%d")
     hist = hist or {}
     steam_now = (live.get("steam") or {}).get("price")
+    gg_now = (_pc_best({"gg": live.get("gg")}) or {}).get("price")
     best = {"meta": _best(hist, "meta", t.get("meta_id"), meta_now, today),
-            "steam": _best(hist, "steam", t.get("steam_appid"), steam_now, today)}
+            "steam": _best(hist, "steam", t.get("steam_appid"), steam_now, today),
+            "gg": _best(hist, "gg", t.get("steam_appid"), gg_now, today)}
     # Eigener Verlauf noch zu kurz: Allzeit-Tief einer anderen Quelle, gekennzeichnet (≈)
     gg_low, gg_src = _gg_low(live.get("gg") or {})
-    for shop, now_p, low, at, src in (
+    for shop, now_p, low, low_at, src in (
             ("meta", meta_now, (live.get("meta") or {}).get("low"), (live.get("meta") or {}).get("low_at"), "QuestStoreDB, Allzeit-Tief"),
-            ("steam", steam_now, gg_low, "", gg_src)):
+            ("steam", steam_now, gg_low, "", gg_src),
+            ("gg", gg_now, gg_low, "", gg_src)):
         b = best[shop]
         if (b is None or b.get("thin")) and now_p is not None and isinstance(low, (int, float)) and low > 0:
-            best[shop] = _guess(now_p, low, at or "", src)
-    best_all = _best_all(best, {"meta": meta_now, "steam": steam_now})
+            best[shop] = _guess(now_p, low, low_at or "", src)
+    best_all = _best_all(best, {"meta": meta_now, "steam": steam_now, "gg": gg_now})
+    pc_grade = grade(pc["price"], best_all["best"]) if pc and best_all else ""
+    gg_best = best["gg"] or {}
+    pc_deal = bool(pc and pc["src"] != "Steam" and not gg_best.get("thin") and gg_best.get("best") is not None
+                   and pc_grade in ("buy", "good"))
     # Preissturz (0.8.25) wie bei den PC-Wünschen: aus dem eigenen Preisverlauf je Laden (history.json, mit dem Verlauf
     # von QuestStoreDB), der deutlichere der beiden
     drops = [dict(d, shop=shop) for shop, ident, now_p in (("meta", t.get("meta_id"), meta_now), ("steam", t.get("steam_appid"), steam_now))
@@ -202,7 +213,8 @@ def row(key, t, at=None, hist=None, data=None):
         "contains": [{"key": k, "name": data["titles"][k]["name"]} for k in t.get("contains") or []
                      if data and k in data["titles"]],
         "sheet": sheet, "gap": gap, "note": t.get("note") or "",
-        "live": live, "pc_best": pc, "best": {k: v for k, v in best.items() if v}, "best_all": best_all,
+        "live": live, "pc_best": pc, "pc_grade": pc_grade, "pc_deal": pc_deal,
+        "best": {k: v for k, v in best.items() if v}, "best_all": best_all,
         # Aufpreis von Meta jetzt gegenüber dem günstigsten PC-Angebot jetzt
         "gap_now": round(meta_now - pc["price"], 2) if meta_now is not None and pc else None,
         "links": titles.search_links(t), "added": t.get("added") or "",
@@ -310,7 +322,7 @@ def where_buy(r):
     if r["where"] or not r["wish"]:
         return None
     L, m = r["live"], r["measured"]
-    has_m, has_s = bool(r["meta_id"] or L.get("meta")), bool(r["steam_appid"] or L.get("steam"))
+    has_m, has_s = bool(r["meta_id"] or L.get("meta")), bool(r["steam_appid"] or r["pc_best"])
     why = []
 
     def add(shop, text, w=1, guess=False):
@@ -360,25 +372,27 @@ def where_buy(r):
     mq, mpc = MP_RANK.get(op.get("mehrspieler_quest") or ""), MP_RANK.get(op.get("mehrspieler_pc") or "")
     if mq and mpc and mq != mpc:
         add("meta" if mq > mpc else "steam", f"Recherche: Mehrspieler {'auf der Quest' if mq > mpc else 'am PC'} lebendiger", 1, True)
-    pm, ps = (L.get("meta") or {}).get("price"), (L.get("steam") or {}).get("price")
+    pc = r["pc_best"] or {}
+    pm, ps = (L.get("meta") or {}).get("price"), pc.get("price")
     if pm is not None and ps is not None and pm > 0:
         diff = pm - ps
+        via = f" ({pc['src']})" if pc["src"] != "Steam" else ""
         if diff > 0 and 100 * diff / pm >= WB_BIG_PCT and diff >= WB_BIG_EUR:
-            add("steam", f"{_eur(diff)} günstiger ({round(100 * diff / pm)} %)", 2)
+            add("steam", f"{_eur(diff)} günstiger ({round(100 * diff / pm)} %){via}", 2)
         elif diff > 0 and 100 * diff / pm >= WB_MID_PCT and diff >= WB_MID_EUR:
-            add("steam", f"{_eur(diff)} günstiger ({round(100 * diff / pm)} %)")
+            add("steam", f"{_eur(diff)} günstiger ({round(100 * diff / pm)} %){via}")
         elif diff <= -WB_META_EUR:
             add("meta", f"{_eur(-diff)} günstiger")
     if not why and not (has_m and has_s):
         return None
     pts = {s: sum(x["w"] for x in why if x["shop"] == s) for s in ("meta", "steam")}
     shop = "meta" if pts["meta"] - pts["steam"] >= 1 else "steam" if pts["steam"] - pts["meta"] >= 1 else "egal"
-    B = r["best"]
+    grades = {"meta": (r["best"].get("meta") or {}).get("grade") or "", "steam": r["pc_grade"]}
     if shop == "egal":
-        gs = [(B.get(s) or {}).get("grade") or "" for s in ("meta", "steam")]
+        gs = grades.values()
         pg = "buy" if "buy" in gs else "good" if "good" in gs else "wait" if "wait" in gs else ""
     else:
-        pg = (B.get(shop) or {}).get("grade") or ""
+        pg = grades[shop]
     why.sort(key=lambda x: (x["shop"] != shop, -x["w"]))
     return {"shop": shop, "grade": pg, "why": why}
 
@@ -457,7 +471,7 @@ def view(data, at=None, hist=None, settings=None):
         if r["wish_missing"]:
             r["add_links"] = lists.add_links(t, (settings or {}).get("steam_wish", True))
     # Jetzt: nur Angebote, die nah am Bestpreis beider Läden liegen; die übrigen zählt now_far
-    sale = sorted((r for r in wish if not r["where"] and _sale(r)), key=lambda r: (-_sale(r), titles.norm(r["name"])))
+    sale = sorted((r for r in wish if not r["where"] and (_sale(r) or r["pc_deal"])), key=lambda r: (-_sale(r), titles.norm(r["name"])))
     now = [r for r in sale if _near(r)]
     far = [r for r in sale if not _near(r)]
     # 0.10.26: Zweitkauf aus der Recherche: die andere Fassung eines gekauften Titels, wenn sie im Angebot nah am Tief ist
@@ -465,11 +479,12 @@ def view(data, at=None, hist=None, settings=None):
         other = second_shop(data["titles"][r["key"]], r)
         if not other:
             continue
-        L, B = r["live"].get(other) or {}, r["best"].get(other) or {}
-        if L.get("discount") and B.get("grade") in ("buy", "good"):
+        L = r["live"].get(other) or {}
+        g = r["pc_grade"] if other == "steam" else (r["best"].get(other) or {}).get("grade")
+        if (L.get("discount") or other == "steam" and r["pc_deal"]) and g in ("buy", "good"):
             why = ((r.get("opinion") or {}).get("zweitkauf_grund") or "").strip()
             r["second"] = other
-            r["buy"] = {"shop": other, "grade": B["grade"],
+            r["buy"] = {"shop": other, "grade": g,
                         "why": [{"shop": other, "text": "Zweitkauf laut Recherche" + (f": {why}" if why else ""), "w": 1, "guess": True}]}
             now.append(r)
     now.sort(key=lambda r: (-_sale(r), titles.norm(r["name"])))

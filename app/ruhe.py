@@ -1,4 +1,4 @@
-"""Ruhezeit je Server (0.10.29): Antwortet ein Server mit 403 oder 429 oder einer Prüfseite, fragt das Tool ihn
+"""Ruhezeit je Server (0.11.0): Antwortet ein Server mit 403 oder 429 oder einer Prüfseite, fragt das Tool ihn
 eine Weile gar nicht mehr, gleich aus welcher Quelle, aus dem Abgleich oder aus dem Verbindungstest.
 
 Vorher hing die Ruhe am Namen der Quelle: Wurde „Steam“ gesperrt, fragten Rezensionen, Details und Spielerzahlen

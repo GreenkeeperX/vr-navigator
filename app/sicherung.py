@@ -1,4 +1,4 @@
-"""Sicherungen im Datenordner und Wiederherstellen (0.10.29), ohne Netz.
+"""Sicherungen im Datenordner und Wiederherstellen (0.11.0), ohne Netz.
 
 - `make`: alles, was die Sicherung zum Herunterladen enthält (Titel, Mein Stand, Sammlung, PC-Wunschliste), gepackt
   unter sicherungen/ im Datenordner. Einmal am Tag von selbst (`daily`), außerdem vor jedem Wiederherstellen und vor

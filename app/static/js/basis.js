@@ -1,0 +1,230 @@
+"use strict";
+/* VR-Navigator, Oberfläche ohne Build. Reiter: Jetzt, Wunschliste (VR, PC), Sammlung (mit VR), Einstellungen.
+   Farben, Marken und Klappen folgen docs/oberflaeche.md.
+   Alle fremden Texte (Titel, Notizen, Links) laufen durch esc() bzw. safeUrl(). */
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const safeUrl = u => /^https?:\/\//i.test(String(u || "")) ? String(u) : "";
+// Formate einmal anlegen (0.10.15): toLocaleString mit Optionen baut sie bei jedem Aufruf neu, bei 500 Zeilen spürbar
+const FMT = {e0: new Intl.NumberFormat("de-DE", {maximumFractionDigits: 2}), e2: new Intl.NumberFormat("de-DE", {minimumFractionDigits: 2, maximumFractionDigits: 2}),
+  day: new Intl.DateTimeFormat("de-DE", {day: "2-digit", month: "2-digit", year: "numeric"}),
+  when: new Intl.DateTimeFormat("de-DE", {day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"}),
+  dm: new Intl.DateTimeFormat("de-DE", {day: "2-digit", month: "2-digit"}), num: new Intl.NumberFormat("de-DE"),
+  time: new Intl.DateTimeFormat("de-DE", {hour: "2-digit", minute: "2-digit", second: "2-digit"})};
+const eur = v => v == null ? "–" : (v % 1 ? FMT.e2 : FMT.e0).format(v) + " €";
+const day = iso => iso ? FMT.day.format(new Date(iso)) : "";
+// Erscheinen (0.8.8): libretro nennt oft nur Jahr und Monat („2004-11“)
+const relDay = r => /^\d{4}-\d{2}$/.test(r || "") ? new Date(r + "-15").toLocaleDateString("de-DE", {month: "long", year: "numeric"}) : (r || "").length > 4 ? day(r) : "";
+const mb = b => b >= 1e9 ? `${(b / 1e9).toLocaleString("de-DE", {maximumFractionDigits: 1})} GB` : b >= 1e6 ? `${Math.round(b / 1e6)} MB` : `${Math.max(1, Math.round(b / 1e3))} KB`;
+const when = iso => iso ? FMT.when.format(new Date(iso)) : "";
+// Ende eines Angebots als Tag: „bis 28.10.“
+const until = d => d ? "bis " + FMT.dm.format(new Date(d + "T12:00:00")) : "";
+
+let S = null;                                   // Zustand vom Server
+// Die Bibliothek ist seit 0.6.0 der Reiter VR in der Sammlung
+const TABS = [["now", "Jetzt"], ["wish", "Wunschliste"], ["find", "Sammlung"], ["settings", "Einstellungen"]];
+const V = {tab: "wish", wsub: "pc", pcSort: "near", pcMp: [], q: "", sort: "name", prev: {}, folds: {}, sorts: {}};
+// Ansicht je Browser (vn.view): Reiter, Klappzustände, Sortierung nach Spalte. Bis 0.2.1 gab es die
+// Reiter Abrufe und Import, beide stehen jetzt unter Einstellungen; „lib“ führt in die Sammlung, Reiter VR.
+let LIB_IN = false;
+try{
+  const v = JSON.parse(localStorage.getItem("vn.view") || "{}") || {};
+  const t = v.tab || localStorage.getItem("vn.tab") || V.tab;
+  LIB_IN = t === "lib";
+  V.tab = t === "sync" || t === "import" ? "settings" : LIB_IN ? "find" : TABS.some(x => x[0] === t) ? t : V.tab;
+  V.folds = v.folds && typeof v.folds === "object" ? v.folds : {};
+  V.sorts = v.sorts && typeof v.sorts === "object" ? v.sorts : {};
+  if(v.wsub === "pc" || v.wsub === "vr") V.wsub = v.wsub;
+}catch(e){}
+function saveView(){ try{ localStorage.setItem("vn.view", JSON.stringify({tab: V.tab, wsub: V.wsub, folds: V.folds, sorts: V.sorts})); }catch(e){} }
+
+/* ---------------------------------------------------------------- Zeiten, Hinweise, Kopieren */
+function ago(iso){
+  if(!iso) return "noch nie";
+  const min = Math.max(0, Math.round((Date.now() - new Date(iso)) / 60000));
+  if(min < 2) return "gerade eben";
+  if(min < 90) return `vor ${min} Min.`;
+  if(min < 48 * 60) return `vor ${Math.round(min / 60)} Std.`;
+  return `vor ${Math.round(min / 1440)} Tagen`;
+}
+const clock = d => d.toLocaleTimeString("de-DE", {hour: "2-digit", minute: "2-digit"});
+function whenDay(d){   // „morgen “ oder „23.10. “ vor einer Uhrzeit, die nicht mehr heute ist
+  const dd = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const n = Math.round((dd(d) - dd(new Date())) / 86400000);
+  return n <= 0 ? "" : n === 1 ? "morgen " : d.toLocaleDateString("de-DE", {day: "2-digit", month: "2-digit"}) + " ";
+}
+/* Kurzer Hinweis unten; mit undo ein Knopf „Rückgängig“ und mehr Zeit (statt einer Rückfrage vorher) */
+function toast(msg, undo){
+  document.querySelectorAll(".toast").forEach(t => t.remove());
+  const t = document.createElement("div");
+  t.className = "toast"; t.setAttribute("role", "status");
+  t.append(msg);
+  if(undo){
+    const b = document.createElement("button");
+    b.textContent = "Rückgängig";
+    b.onclick = () => { t.remove(); undo(); };
+    t.appendChild(b);
+  }
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), undo ? 7000 : 2600);
+}
+/* Sofort kopieren, noch im Klick: execCommand arbeitet synchron, navigator.clipboard nur als Rückfall */
+function copyNow(text){
+  const t = document.createElement("textarea");
+  t.value = text; t.style.cssText = "position:fixed;top:0;left:0;opacity:0";
+  document.body.appendChild(t); t.focus(); t.select();
+  let ok = false;
+  try{ ok = document.execCommand("copy"); }catch(e){}
+  t.remove();
+  if(!ok) try{ navigator.clipboard.writeText(text); }catch(e){}
+  toast("Kopiert");
+}
+
+async function api(path, body){
+  const opt = body === undefined ? {} : {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)};
+  const r = await fetch(path, opt);
+  const j = await r.json().catch(() => ({}));
+  if(!r.ok) throw new Error(j.error || `Fehler ${r.status}`);
+  return j;
+}
+
+/* ---------------------------------------------------------------- Ansicht hell/dunkel */
+// Runder Knopf mit dem Zeichen der Wahl (halber Kreis System, Sonne, Mond), ein Klick öffnet das Menü
+const ICO = d => `<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">${d}</svg>`;
+const THEMES = [
+  ["system", ICO(`<circle cx="8" cy="8" r="6"/><path d="M8 2a6 6 0 0 1 0 12z" fill="currentColor"/>`), "System", "wie dein Gerät"],
+  ["light", ICO(`<circle cx="8" cy="8" r="3"/><path d="M8 1v1.5M8 13.5V15M1 8h1.5M13.5 8H15M3 3l1 1M12 12l1 1M3 13l1-1M12 4l1-1"/>`), "Hell", ""],
+  ["dark", ICO(`<path d="M13.5 10A6 6 0 0 1 6 2.5a6 6 0 1 0 7.5 7.5z"/>`), "Dunkel", ""]];
+function themeNow(){ const t = document.documentElement.dataset.theme; return t === "light" || t === "dark" ? t : "system"; }
+function renderTheme(){
+  const cur = THEMES.find(x => x[0] === themeNow()), b = $("thmBtn");
+  b.innerHTML = cur[1];
+  b.title = `Ansicht: ${cur[2]}${cur[3] ? ` (${cur[3]})` : ""}. Klick zum Ändern`;
+  b.setAttribute("aria-label", b.title);
+  $("thmMenu").innerHTML = THEMES.map(([k, ic, l, h]) =>
+    `<button role="menuitemradio" aria-checked="${k === cur[0]}" class="${k === cur[0] ? "on" : ""}" data-act="thmset" data-v="${k}"><span class="ic">${ic}</span>${l}${h ? ` <span class="hint">${h}</span>` : ""}</button>`).join("");
+}
+function themeMenu(open){ $("thmMenu").hidden = !open; $("thmBtn").setAttribute("aria-expanded", open); }
+function setTheme(k){
+  if(k === "system") delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = k;
+  try{ if(k === "system") localStorage.removeItem("vn.theme"); else localStorage.setItem("vn.theme", k); }catch(e){}
+  renderTheme(); themeMenu(false);
+}
+
+/* ---------------------------------------------------------------- Klappen
+   Offen als Vorgabe (mit shut zu); gemerkt wird nur die Abweichung davon, je Browser. Während
+   einer Suche ist jede Gruppe offen, damit kein Treffer versteckt bleibt. */
+const isOpen = (k, shut) => V.q.trim() ? true : k in V.folds ? !V.folds[k] : !shut;
+const foldAttr = (k, shut) => `data-kc="${esc(k)}"${shut ? ` data-shut="1"` : ""} ${isOpen(k, shut) ? "open" : ""}`;
+function grp(k, title, n, body, shut){
+  return `<details class="grp" ${foldAttr(k, shut)}><summary>${title}<span class="n">${esc(n)}</span></summary>${body}</details>`;
+}
+const foldAll = `<span class="foldall"><button class="link" data-act="foldall" data-v="1">alle aufklappen</button> · <button class="link" data-act="foldall" data-v="">alle zuklappen</button></span>`;
+
+/* ---------------------------------------------------------------- Rahmen */
+function renderNav(){
+  const c = S.counts, sug = S.suggestions.length + (S.todo || []).length + (S.lists || []).length + (S.retro_near || []).length + (S.retro_de || []).length + (S.pcwish_ids || []).length + (S.own_check?.doubt || []).length;
+  const sy = S.sync || {};
+  const set = sy.running ? "läuft" : Object.values(sy.sources || {}).some(x => !x.ok) ? "Fehler" : sug ? `${sug} offen` : "";
+  const cnt = {now: c.now || "", wish: c.wish + (S.pcwish?.rows || []).filter(r => !pcIsVr(r)).length || "", find: (S.imports.collection?.n || 0) + (c.owned || 0) || "", settings: set};
+  $("nav").innerHTML = TABS.map(([k, l]) =>
+    `<button data-act="tab" data-v="${k}" class="${V.tab === k ? "on" : ""}">${l}${cnt[k] !== "" ? `<span class="cnt">${esc(cnt[k])}</span>` : ""}</button>`).join("");
+  renderHead();
+  navFade();
+}
+/* Reiterleiste schmaler als ihre Reiter (Handy): rechts weich ausblenden, damit man sieht, dass es weitergeht */
+function navFade(){
+  const n = $("nav");
+  if(n) n.classList.toggle("more", n.scrollLeft + n.clientWidth < n.scrollWidth - 2);
+}
+/* Kopfzeile: während eines Laufs Schritt und Fortschritt, sonst Stand und nächster Abgleich */
+function renderHead(){
+  const sy = S.sync || {}, se = S.settings || {}, hours = se.hours || 6, m = $("meta");
+  if(sy.running){
+    m.textContent = `${sy.step || "Abgleich"}${sy.total ? ` (${sy.done}/${sy.total})` : ""} …`;
+    // 0.10.21: laufen mehrere Quellen gleichzeitig, nennt der Hinweis an der Zeile alle
+    m.title = (sy.parts || []).length > 1 ? sy.parts.map(partText).join("\n") : "";
+  } else {
+    const last = sy.started ? new Date(sy.started) : null;
+    const stale = last && Date.now() - last > 2 * hours * 3600000;
+    const next = last && se.auto ? new Date(+last + hours * 3600000) : null;
+    m.innerHTML = `<span class="${stale ? "stale" : ""}" title="${last ? esc(last.toLocaleString("de-DE")) : ""}">Stand ${ago(sy.started)}</span>` +
+      (next ? ` · nächster Abgleich ${next < new Date() ? "in Kürze" : "ca. " + whenDay(next) + clock(next)}` : se.auto === false ? " · Zeitplan aus" : "") +
+      ` · ${S.counts.all} Titel`;
+  }
+  renderVersion();
+  $("syncBtn").disabled = !!sy.running;
+}
+
+const VERSION_SEEN = "vn.version";
+function renderVersion(){
+  const v = S.version;
+  if(!v) return;
+  const b = $("versionBtn");
+  b.textContent = `v${v}`;
+  b.setAttribute("aria-label", `Version ${v} – Was ist neu?`);
+  $("versionInfo").hidden = false;
+  let seen = v;
+  try{
+    seen = localStorage.getItem(VERSION_SEEN);
+    if(seen === null){ localStorage.setItem(VERSION_SEEN, v); seen = v; }
+  }catch(e){ seen = v; }
+  $("versionNotice").textContent = `Neu in Version ${v}`;
+  $("versionNote").hidden = seen === v;
+}
+
+async function showVersions(){
+  const d = $("versionDialog"), entries = $("versionEntries");
+  entries.textContent = "Versionshinweise werden geladen …";
+  d.showModal();
+  try{
+    const all = await api("/api/neuigkeiten");
+    entries.innerHTML = all.map(([v, date, notes]) =>
+      `<h3>Version ${esc(v)} <span class="hint">${esc(date)}</span></h3>` +
+      `<ul>${notes.map(note => `<li>${esc(note)}</li>`).join("")}</ul>`).join("");
+  }catch(e){ entries.textContent = "Die Versionshinweise konnten nicht geladen werden."; }
+}
+
+$("versionBtn").addEventListener("click", showVersions);
+$("versionDetails").addEventListener("click", showVersions);
+$("versionSeen").addEventListener("click", () => {
+  try{ localStorage.setItem(VERSION_SEEN, S.version); }catch(e){}
+  $("versionNote").hidden = true;
+  $("versionBtn").focus();
+});
+
+/* Hinweise über den Ansichten: kein Abgleich, ruhende Quelle, Selbstprüfung, Fehler */
+const SRC_NAME = {qsdb: "QuestStoreDB", steam: "Steam", gg: "gg.deals", steamacc: "Steam-Konto", ggwish: "gg.deals-Wunschliste", sharenite: "Sharenite", reviews: "Steam-Rezensionen", details: "Steam-Details", rating: "Steam-Wertungen", players: "Steam-Spieler", vrdb: "VRDB", retro: "Retro-Fassungen", gametdb: "GameTDB", deku: "DekuDeals", wiki: "Wikidata", igdb: "IGDB", pcgw: "PCGamingWiki", flat2vr: "Flat2VR und UEVR", nexus: "Nexus Mods", wheel: "Sim-Racing", eshop: "eShopKompass", itad: "IsThereAnyDeal", pcinfo: "PC-Wunschliste, Spielinfos", vrinfo: "VR-Titel, Spielinfos"};
+function banners(){
+  const sy = S.sync || {}, out = [];
+  const logLink = `<button class="link" data-act="showlog">Protokoll öffnen</button>`;
+  if(sy.running) return "";
+  if(!sy.started) return `<div class="banner">Noch kein Abgleich. Der erste Lauf holt die Preise deiner Wunschtitel und dauert einige Minuten.
+    <button class="link" data-act="sync">Aktualisieren</button></div>`;
+  const src = sy.sources || {};
+  const resting = Object.entries(src).filter(([, x]) => x.until && new Date(x.until) > new Date());
+  if(resting.length) out.push(`${resting.map(([k, x]) => `${SRC_NAME[k] || k} ruht nach einer Sperre bis ${esc(whenDay(new Date(x.until)) + clock(new Date(x.until)))}`).join(", ")}. Bis dahin gelten die zuletzt gelesenen Preise.`);
+  if((sy.warnings || []).length) out.push(`Selbstprüfung nach dem letzten Abgleich: ${sy.warnings.map(esc).join(" · ")}.`);
+  const failed = Object.entries(src).filter(([k, x]) => !x.ok && !x.until);
+  if(failed.length) out.push(`Letzter Abgleich mit Fehlern: ${failed.map(([k, x]) => `${SRC_NAME[k] || k} (${esc(x.msg || "Fehler")})`).join(", ")}.`);
+  return out.map(t => `<div class="banner">${t} ${logLink}</div>`).join("");
+}
+
+/* Zeichnet neu. Mit anchor (id einer Karte) bleibt diese Karte an ihrer Stelle im Fenster,
+   damit die Seite beim Einlesen einer Datei oder einer Vorschau nicht springt. */
+function render(anchor){
+  const a = anchor && $(anchor), top = a ? a.getBoundingClientRect().top : null;
+  renderNav();
+  saveView();
+  $("main").innerHTML = V.tab === "now" ? banners() + nowView()
+    : V.tab === "find" ? findView() : V.tab === "settings" ? settingsView() : banners() + wishView();
+  findHash();
+  showLog();
+  moreOnScroll();
+  fitAll();
+  const b = anchor && $(anchor);
+  if(b && top !== null) scrollBy(0, b.getBoundingClientRect().top - top);
+  const q = $("q");
+  if(q && document.activeElement !== q && V.focusQ){ q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
+}

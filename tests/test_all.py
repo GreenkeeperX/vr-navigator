@@ -15,11 +15,25 @@ import urllib.parse
 import urllib.request
 import zipfile
 from http.server import ThreadingHTTPServer
+from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 os.environ["DATA_DIR"] = tempfile.mkdtemp()
 
 from app import accounts, aufgaben, betrieb, collection, eingaben, imports, leistung, library, lists, prices, retro, ruhe, server, sicherung, sources, store, sync, titles, wheel  # noqa: E402
+
+STATIC = Path(__file__).resolve().parents[1] / "app" / "static"
+
+
+def ui_scripts(page):
+    # ab 0.11.1 liefert der Server die Skripte mit ?v=Version (index_html)
+    return re.findall(r'<script src="(js/[a-z-]+\.js)(?:\?v=[^"]*)?"></script>', page)
+
+
+def ui_js():
+    scripts = ui_scripts((STATIC / "index.html").read_text(encoding="utf-8"))
+    return "\n".join((STATIC / name).read_text(encoding="utf-8") for name in scripts)
 
 # Erfundene Beispiele im Format der eigenen Vergleichstabelle und der Exporte; keine echten Daten
 SHEET = """Spiel,Aufschlag,gg.deals best,Bestpreis,Gutschein,,Vergleich,meta,Rabatt,Crossbuy,https://queststoredb.com/on_sale/
@@ -538,6 +552,118 @@ Fleet Night,,itch.io,,"","Supports LAN or System-Link Play, Massively Multiplaye
 
 
 class TestCollection(unittest.TestCase):
+    def test_pc_launcher_variants_and_platform_specific_multiplayer(self):
+        from app import igdb
+
+        games = collection.parse("Name,Spiel-ID,Quelle,Plattformen,Features\n"
+                                 "City Lines,3700101,Steam,PC,Local Multiplayer\n"
+                                 "City Lines,880001,GOG,PC,\n"
+                                 "City Lines,citylines,Nintendo,Switch,Local Multiplayer\n")
+        hit = {"id": 175, "name": "City Lines", "game_modes": [{"name": "Co-operative"}],
+               "multiplayer_modes": [{"platform": 130, "offlinemax": 4, "offlinecoop": True}]}
+        app = {"success": True, "data": {"type": "game", "name": "City Lines", "categories": [{"id": 2}],
+               "screenshots": [{"path_thumbnail": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/3700101/ss_test.jpg?t=1"}]}}
+        games["steam:3700101"].update(steam=dict(prices.steam_details(json.dumps({"3700101": app}), "3700101"), ok=True),
+                                     igdb=igdb.compact(hit))
+        games["gog:880001"]["igdb"] = igdb.compact(hit, "PC")
+        console = next(g for g in games.values() if g.get("system") == "Switch")
+        console["igdb"] = igdb.compact(hit, "Switch")
+        rows = {r["system"]: r for r in collection.view({"games": games})["games"]}
+        self.assertEqual(len(collection.view({"games": games})["games"]), 2)
+        self.assertEqual(set(rows["PC"]["stores"]), {"Steam", "GOG"})
+        self.assertEqual(rows["PC"]["aliases"], ["gog:880001"])
+        self.assertEqual({l["label"] for l in rows["PC"]["launcher_links"]}, {"Steam", "GOG (Suche)"})
+        self.assertFalse(rows["PC"]["mp"])
+        self.assertEqual(rows["PC"]["players"], 0)
+        self.assertEqual(rows["PC"]["solo_src"], "Steam")
+        self.assertTrue(rows["PC"]["screenshot"].endswith("/ss_test.jpg"))
+        self.assertEqual(rows["Switch 2"]["players"], 4)
+        self.assertFalse(igdb.mp_kinds(games["gog:880001"]["igdb"]))
+        self.assertEqual(len(games), 3)
+        games["gog:880001"]["igdb"]["id"] = 176
+        self.assertEqual(len(collection.view({"games": games})["games"]), 3)
+
+    def test_solo_requires_evidence_for_the_platform(self):
+        from app import igdb, pcwish
+
+        hit = {"id": 175, "game_modes": [{"name": "Single player"}, {"name": "Multiplayer"}],
+               "multiplayer_modes": [{"platform": 130, "offlinemax": 4}]}
+        foreign = igdb.compact(hit, "PC")
+        solo = igdb.compact({"id": 176, "game_modes": [{"name": "Single player"}]}, "PC")
+        for steam, ig, expected in (
+            ({"ok": True}, {}, None),
+            ({}, foreign, None),
+            ({"ok": True}, solo, "IGDB"),
+            ({"ok": True, "solo": True}, foreign, "Steam"),
+        ):
+            with self.subTest(steam=steam, ig=ig.get("id")):
+                game = {"name": "Signal Garden", "system": "PC", "steam": steam, "igdb": ig}
+                row = collection.view({"games": {"steam:3700901": game}})["games"][0]
+                self.assertEqual(row.get("solo_src"), expected)
+                self.assertEqual(pcwish.info(game).get("solo_src"), expected)
+                self.assertEqual(library.info(dict(game, sdet=steam)).get("solo_src"), expected)
+
+    def test_launcher_search_for_unconfirmed_and_non_steam_games(self):
+        games = collection.parse("Name,Spiel-ID,Quelle\n"
+                                 "Outer Field,1234,\n"
+                                 "Lunar & Sky,external-id,Epic Games\n")
+        rows = {r["name"]: r for r in collection.view({"games": games})["games"]}
+        self.assertTrue(rows["Outer Field"]["guess"])
+        self.assertEqual(rows["Outer Field"]["launcher_links"][0]["label"], "Steam (Suche)")
+        self.assertIn("Lunar%20%26%20Sky", rows["Lunar & Sky"]["launcher_links"][0]["url"])
+        guessed = games["steam:1234"]
+        guessed.update(steam={"ok": True, "name": "City Lines"}, rev={"n": 300, "pct": 90})
+        row = next(r for r in collection.view({"games": games})["games"] if r["key"] == "steam:1234")
+        self.assertTrue(row["store_doubt"])
+        self.assertIsNone(row["reviews"])
+        self.assertEqual(row["launcher_links"][0]["label"], "Steam (Suche)")
+        guessed["steam"]["name"] = "Outer Field"
+        row = next(r for r in collection.view({"games": games})["games"] if r["key"] == "steam:1234")
+        self.assertFalse(row["guess"])
+        self.assertEqual(row["launcher_links"][0]["label"], "Steam")
+
+    def test_group_pc_retains_different_launcher_player_modes(self):
+        games = collection.parse("Name,Spiel-ID,Quelle,Features\n"
+                                 "Moss Lantern,3700101,Steam,\n"
+                                 "Moss Lantern,340001,GOG,Single Player\n")
+        steam, gog = games["steam:3700101"], games["gog:340001"]
+        steam["steam"] = {"ok": True, "name": "Moss Lantern"}
+        row, = collection.view({"games": games})["games"]
+        other, = row["launcher_players"]
+        self.assertEqual((row["store"], other["store"], other["solo_src"]), ("Steam", "GOG", "Playnite"))
+        self.assertNotIn("solo_src", row)
+        steam["steam"]["solo"] = True
+        row, = collection.view({"games": games})["games"]
+        other, = row["launcher_players"]
+        self.assertFalse(other["different"])
+        gog["igdb"] = {"id": 51, "on": 8, "lan": True}
+        row, = collection.view({"games": games})["games"]
+        other, = row["launcher_players"]
+        self.assertEqual((row["solo_src"], row["mp"], other["players"], other["plm"]["online"]),
+                         ("Steam", [], 8, [8, "IGDB"]))
+        self.assertIn("lan", other["mp"])
+        self.assertTrue(other["different"])
+
+    def test_playnite_solo_feature_is_a_fallback(self):
+        games = collection.parse("Name,Spiel-ID,Quelle,Features,Tags\n"
+                                 "Moss Lantern,340001,GOG,Single Player,\n"
+                                 "Paper Night,340002,GOG,Einzelspieler,\n"
+                                 'Bridge Crew,340003,GOG,"Single Player, Local Co-Op",\n'
+                                 "Quiet Moon,340004,GOG,,Single Player\n")
+        games["gog:340002"]["igdb"] = {"id": 51, "modes": ["Single player"]}
+        rows = {r["name"]: r for r in collection.view({"games": games})["games"]}
+        self.assertEqual(rows["Moss Lantern"]["solo_src"], "Playnite")
+        self.assertEqual(rows["Paper Night"]["solo_src"], "IGDB")
+        self.assertIn("couch", rows["Bridge Crew"]["mp"])
+        self.assertNotIn("solo_src", rows["Bridge Crew"])
+        self.assertNotIn("solo_src", rows["Quiet Moon"])
+        # Bessere Mehrspielerdaten und ein aktualisierter Export können den Rückfall entkräften.
+        games["gog:340001"]["igdb"] = {"id": 50, "on": 4}
+        self.assertNotIn("solo_src", collection.view({"games": {"gog:340001": games["gog:340001"]}})["games"][0])
+        col = {"games": games}
+        collection.replace(col, collection.parse("Name,Spiel-ID,Quelle,Features\nMoss Lantern,340001,GOG,\n"))
+        self.assertNotIn("playnite_solo", col["games"]["gog:340001"])
+
     def test_parse(self):
         g = collection.parse(COLLECTION)
         self.assertEqual(sorted(g), ["epic:abc123def", "name:fleet night", "steam:3000101", "steam:3000103"])
@@ -866,6 +992,24 @@ class TestCollection(unittest.TestCase):
 
 
 class TestLibrary(unittest.TestCase):
+    def test_vr_comparison_uses_cheapest_pc_offer(self):
+        t = {"name": "City Lines", "steam_appid": "3700101", "meta_id": "1234567890123456", "wish": True,
+             "live": {"meta": {"price": 23, "low": 22}, "steam": {"price": 38, "discount": 10},
+                      "gg": {"retail": 25, "keyshops": 9, "keyshops_low": 8}}}
+        row = library.row("city", t)
+        self.assertEqual(row["gap_now"], 14)
+        self.assertEqual(row["pc_best"], {"price": 9, "src": "gg.deals Keyshop"})
+        self.assertEqual(row["best_all"]["best"], 8)
+        self.assertEqual(library.where_buy(row)["shop"], "steam")
+        self.assertIn("Keyshop", library.where_buy(row)["why"][0]["text"])
+        self.assertTrue(library._near(row))
+        del t["live"]["steam"]
+        row = library.row("city", t)
+        self.assertEqual((row["gap_now"], row["best_all"]["shop"]), (14, "gg"))
+        self.assertEqual([r["key"] for r in library.view({"titles": {"city": t}})["now"]], ["city"])
+        t["live"]["gg"].update(retail=7)
+        self.assertEqual(library.row("city", t)["pc_best"], {"price": 7, "src": "gg.deals Händler"})
+
     def test_best_fallback(self):
         """Ohne eigenen Verlauf gilt das Allzeit-Tief einer anderen Quelle als Bestpreis (≈)."""
         d = empty()
@@ -1015,7 +1159,7 @@ class TestLibrary(unittest.TestCase):
 
     def test_ui_0103(self):
         """0.10.3: VR-Einzelheiten im Raster, ✕ und Klick daneben im Preisverlauf, Crossplay als Marke."""
-        js = open(os.path.join(os.path.dirname(__file__), "..", "app", "static", "js", "app.js"), encoding="utf-8").read()
+        js = ui_js()
         for name in ("function vrDetail", 'class="vlx"', "function pcPair", "PC_ALT = 0.08, PC_ALT_LOW = 0.1", "function cbOff", "const mIcon", 'data-dset="xp"', "überm Tief</th>", "pcAlt(s.p, upto, r.low)", ">Crossplay</span>", 'querySelector(".gmarks")',
                      "nSrc === 1"):
             self.assertIn(name, js)
@@ -1035,9 +1179,8 @@ class TestLibrary(unittest.TestCase):
 
     def test_ui_0107(self):
         """0.10.7: Tooltips mit tatsächlichem Tief, Mein Stand ohne Neuaufbau, Wertung farbig, Zeile unter der Maus."""
-        base = os.path.join(os.path.dirname(__file__), "..", "app", "static")
-        js = open(os.path.join(base, "js", "app.js"), encoding="utf-8").read()
-        css = open(os.path.join(base, "style.css"), encoding="utf-8").read()
+        js = ui_js()
+        css = (STATIC / "style.css").read_text(encoding="utf-8")
         for name in ("function lowTip", "function patchMarks", "const pcLowTip", "gxu", "Tief aller Läden"):
             self.assertIn(name, js)
         self.assertIn("@media (hover:hover)", css)
@@ -1045,9 +1188,8 @@ class TestLibrary(unittest.TestCase):
 
     def test_ui_0108(self):
         """0.10.8: Zeile bleibt beim Aufklappen stehen, PC-Genres unter Genre, Sortieren-Auswahl und Spalte."""
-        base = os.path.join(os.path.dirname(__file__), "..", "app", "static")
-        js = open(os.path.join(base, "js", "app.js"), encoding="utf-8").read()
-        css = open(os.path.join(base, "style.css"), encoding="utf-8").read()
+        js = ui_js()
+        css = (STATIC / "style.css").read_text(encoding="utf-8")
         for name in ("function keepRow", "function sortSel", "nach Spalte", "pcDetail(r, 6, 9)", "--gg:${gg - gc + 1}"):
             self.assertIn(name, js)
         self.assertEqual(css.count("--hov:"), 3)
@@ -1071,7 +1213,7 @@ class TestLibrary(unittest.TestCase):
     def test_ui_0109(self):
         """0.10.9: Spalte in der Sortieren-Auswahl, Lesezeichen bis 200 Seiten, nur Launcher-Namen, Abbruch bei 403/429."""
         from app import imports
-        js = open(os.path.join(os.path.dirname(__file__), "..", "app", "static", "js", "app.js"), encoding="utf-8").read()
+        js = ui_js()
         for name in ("function sortOpts", "COL_LABEL", "const last=Math.min(200,", "r.status===403||r.status===429", "it.ctx=slim("):
             self.assertIn(name, js)
         self.assertNotIn(">nach Spalte<", js)
@@ -1567,6 +1709,29 @@ class TestServer(unittest.TestCase):
         finally:
             server._state_core = real
 
+    def test_versionshinweise(self):
+        status, body = self.call("/api/neuigkeiten")
+        self.assertEqual(status, 200)
+        notes = json.loads(body)
+        self.assertEqual(notes, json.loads(json.dumps(sources.NEUIGKEITEN)))
+        self.assertEqual(notes[0][0], sources.VERSION)
+        self.assertEqual(notes[0][0], json.loads(self.call("/api/state")[1])["version"])
+
+    def test_healthz(self):
+        with tempfile.TemporaryDirectory() as data_dir, mock.patch.object(store, "DATA_DIR", data_dir):
+            with mock.patch.object(store, "_load", side_effect=AssertionError("Datendatei gelesen")):
+                status, raw = self.call("/healthz")
+            self.assertEqual((status, json.loads(raw)), (200, {"ok": True, "why": "", "version": sources.VERSION}))
+            self.assertFalse(os.listdir(data_dir))
+            with mock.patch.object(server, "_scheduler", threading.Thread()):
+                status, raw = self.call("/healthz")
+            self.assertEqual((status, json.loads(raw)["why"]), (503, "Zeitplan läuft nicht mehr"))
+            with mock.patch.object(server.os, "access", return_value=False):
+                status, raw = self.call("/healthz")
+            self.assertEqual((status, json.loads(raw)["why"]), (503, "Datenordner nicht beschreibbar"))
+        with mock.patch.dict(os.environ, {"ALLOWED_HOSTS": ""}):
+            self.assertEqual(self.call("/healthz", host="unbekannt.example")[0], 421)
+
     def call(self, path, body=None, ctype="application/json", host=None):
         data = None if body is None else json.dumps(body).encode()
         req = urllib.request.Request(self.base + path, data=data, method="POST" if body is not None else "GET")
@@ -1584,7 +1749,12 @@ class TestServer(unittest.TestCase):
         code, page = self.call("/")
         self.assertEqual(code, 200)
         self.assertIn(b"VR-Navigator", page)
-        self.assertEqual(self.call("/js/app.js")[0], 200)
+        scripts = ui_scripts(page.decode("utf-8"))
+        self.assertCountEqual(scripts, [f"js/{p.name}" for p in (STATIC / "js").glob("*.js")])
+        self.assertEqual(scripts[-1], "js/app.js")  # Start erst nach den Ansichten
+        for path in scripts:
+            with self.subTest(path=path):
+                self.assertEqual(self.call("/" + path)[0], 200)
         self.assertEqual(self.call("/../app/server.py")[0], 404)
         code, raw = self.call("/api/import", {"kind": "sheet", "text": SHEET, "dry": True})
         self.assertEqual(json.loads(raw)["n"], 4)
@@ -2480,7 +2650,7 @@ class TestSync(unittest.TestCase):
         rows = {r["key"]: r for r in collection.view({"games": g})["games"]}
         q = rows["steam:3000103"]
         self.assertEqual((q["score"], q["score_src"], q["reviews"], q["guess"], q["gem"], q["gem_guess"]),
-                         (92, "Steam", 300, False, 0.37, False))
+                         (92, "Steam", 300, True, 0.37, False))
         self.assertEqual((rows["steam:3000101"]["score"], rows["steam:3000101"]["reviews"]), (None, 10))   # unter 50 Rezensionen
         self.assertIn("reviews", store.load_json("sync.json", {})["sources"])
         self.assertIsNone(prices.steam_reviews('{"success": 2}'))
@@ -2808,7 +2978,7 @@ class TestSync(unittest.TestCase):
     def test_hosts_one_at_a_time(self):
         """0.10.21: Quellen laufen gleichzeitig, aber je Server geht nur ein Abruf zur Zeit hinaus, und zwischen dem
         Ende eines Abrufs und dem nächsten an denselben Server liegt die Pause, gleich von welcher Quelle. Ein anderer
-        Server wartet nicht auf ihn. Ab 0.10.29 ohne echte Uhr: eine gemeinsame Testuhr, die nur Warten und Abrufe
+        Server wartet nicht auf ihn. Ab 0.11.0 ohne echte Uhr: eine gemeinsame Testuhr, die nur Warten und Abrufe
         vorstellen, und ein Ereignis statt Zeitvergleich (vorher scheiterte der Test auf langsamen Rechnern)."""
         t = {"now": 100.0}
         tick = threading.Lock()
@@ -2951,7 +3121,7 @@ class TestSync(unittest.TestCase):
         cc = next(t for t in d["titles"].values() if t["name"] == "Comet Chase")
         self.assertEqual((cc["steam_appid"], set(cc["wish_src"])), ("3000030", {"gg"}))
         self.assertEqual(d["gg_unknown"], [])
-        # 0.10.29: der Server gg.deals ruht nach der Sperre, gleich welche Quelle fragt
+        # 0.11.0: der Server gg.deals ruht nach der Sperre, gleich welche Quelle fragt
         self.assertIn("gg.deals", ruhe.active())
         # nach einer Woche ist die Ruhe vorbei, und der Server versucht es wieder selbst
         ruhe.clear()
@@ -4343,17 +4513,15 @@ class TestAccounts(unittest.TestCase):
 
 
 class TestUi(unittest.TestCase):
-    """Oberfläche ohne Zusatzpakete: Jede Adresse, die app.js ruft, gibt es; die dunklen Farben
+    """Oberfläche ohne Zusatzpakete: Jede Adresse, die die Skripte rufen, gibt es; die dunklen Farben
     stehen in style.css zweimal gleich (wie das Gerät und Wahl „Dunkel“)."""
-    STATIC = os.path.join(os.path.dirname(__file__), "..", "app", "static")
 
     def read(self, name):
-        with open(os.path.join(self.STATIC, name), encoding="utf-8") as f:
-            return f.read()
+        return (STATIC / name).read_text(encoding="utf-8")
 
     def test_every_api_path_exists(self):
         import re
-        js = self.read("js/app.js") + self.read("index.html")
+        js = ui_js() + self.read("index.html")
         paths = set(re.findall(r'"(/api/[a-z_/]+)"', js))
         self.assertGreater(len(paths), 8)
         with open(os.path.join(os.path.dirname(__file__), "..", "app", "server.py"), encoding="utf-8") as f:
@@ -4364,13 +4532,13 @@ class TestUi(unittest.TestCase):
     def test_ui_097(self):
         """0.9.7: Crossbuy goldgelb in eigenen Tokens, Keyshop ohne Pink, „2+“ für Mehrspieler ohne Zahl,
         Spieler und Koop als eigene Zeilen, sortierbare Köpfe in Jetzt und Wunschliste."""
-        js, css = self.read("js/app.js"), self.read("style.css")
+        js, css = ui_js(), self.read("style.css")
         self.assertIn('class="b cb"', js)
         self.assertIn(".b.cb{background:var(--cb-bg);color:var(--cb)}", css)
         self.assertNotIn("#a3247a", css)
         self.assertNotIn("#e98bc9", css)
         self.assertIn('title="${esc(`Mehrspieler, keine Quelle nennt eine Zahl', js)
-        self.assertIn('row("Koop", k.coop', js)
+        self.assertIn('row("Koop" + launcher, k.coop', js)
         for part in ('function pcTable(rows, t = "pcw")', 'function vrTable(rows, t = "vrw")', 'sortRows("all", items, ALL_KEYS)'):
             self.assertIn(part, js)
 
@@ -4423,7 +4591,7 @@ class TestUi(unittest.TestCase):
 
     def test_ui_1028(self):
         """0.10.28: Ports laut Flat2VR Index als „VR per Mod“, UEVR-Profile als Hinweis, beide in den Einzelheiten."""
-        js = self.read("js/app.js")
+        js = ui_js()
         for name in ("g.f2vr?.length || g.uevr", "const f2Live = g =>", "function f2Port(p)", "function uevrHtml(u)",
                      "...(g.f2vr || []).map(f2Port), g.uevr && uevrHtml(g.uevr)", '["flat2vr", "Flat2VR Index und UEVR Hub',
                      "ein Profil heißt nicht, dass das Spiel gut läuft", 'safeUrl(p.src) ? p.src'):
@@ -4433,7 +4601,7 @@ class TestUi(unittest.TestCase):
 
     def test_ui_1027(self):
         """0.10.27: Sammlung nach Erscheinungsjahr filtern („ab“, „vor“) und Genres ausschließen („ohne“)."""
-        js, css = self.read("js/app.js"), self.read("style.css")
+        js, css = ui_js(), self.read("style.css")
         self.assertRegex(js, r"const D0 = \{[^}]*gnot: \[\][^}]*y0: 0, y1: 0")
         for name in ("const yearOk = (g, d) =>", "!d.gnot.some(x => g.genres.includes(x))", "(!(d.y0 || d.y1) || yearOk(g, d))",
                      'data-act="dgnot"', 'data-act="dgnotoff"', 'data-act="dyoff"', 'data-act="dyclear"', 'menuAttr("yr")',
@@ -4453,7 +4621,7 @@ class TestUi(unittest.TestCase):
 
     def test_ui_100(self):
         """0.10.0: Marke „üblich −x %“, Kasten „Was dein Preisverlauf zeigt“, Rhythmus im Preisverlauf, Crossplay."""
-        js, css = self.read("js/app.js"), self.read("style.css")
+        js, css = ui_js(), self.read("style.css")
         for name in ("usualMark(r.usual)", "function musterHtml", "gapText(s.gap)", "xpMark(g.xp)", 'row(g.xp ? xpLabel(g.xp)', 'fact("Üblich"'):
             self.assertIn(name, js)
         self.assertIn(".b.usq{", css)
@@ -4461,7 +4629,7 @@ class TestUi(unittest.TestCase):
 
     def test_ui_099(self):
         """0.9.9: das Lesezeichen liest auch die gg.deals-Sammlung, mit Launcher je Karte; die Vorschau zählt je Launcher."""
-        js = self.read("js/app.js")
+        js = ui_js()
         self.assertIn("const META_HV = 10;", js)
         self.assertIn('kind:coll?"gg-sammlung":"gg-wunschliste"', js)
         self.assertIn('https://gg.deals/collection/', js)
@@ -4471,7 +4639,7 @@ class TestUi(unittest.TestCase):
     def test_ui_098(self):
         """0.9.8: Ladenfarben, alle Läden im Preisverlauf an/ab, Marken und Genres kürzen auf allen Reitern,
         Einzelheiten im Raster der Zeile, immer nur ein Eintrag offen."""
-        js, css = self.read("js/app.js"), self.read("style.css")
+        js, css = ui_js(), self.read("style.css")
         for cls in ("wo-steam", "wo-ms", "wo-humble", "wo-fan", "wo-gmg", "wo-key"):
             self.assertIn(f".{cls}{{color:var(--{cls})}}", css)
         self.assertIn('data-act="vlall"', js)
@@ -4497,7 +4665,7 @@ class TestUi(unittest.TestCase):
     def test_colors_have_one_meaning(self):
         # Farbregeln aus docs/oberflaeche.md: Rabatt blau (deal), Tiefstpreis Gold mit ★ (best),
         # prüfen violett (warn); grün nicht für Rabatte
-        js = self.read("js/app.js")
+        js = ui_js()
         self.assertNotIn('class="b go">−', js)
         self.assertIn('class="b deal">−', js)
         self.assertIn('class="star"', js)
@@ -4553,6 +4721,26 @@ class TestUi(unittest.TestCase):
         col = json.loads(json.dumps(collection.EMPTY))
         collection.replace(col, collection.parse(COLLECTION + "Ein ausgesprochen langer Spielname ohne jede Pause"
                                                  "UndNochMehrBuchstaben,,Steam,3000199,,Multiplayer,Puzzle,2020,,90,,,,False\n"))
+        for i, name, lan in (("3000201", "Signal Garden Unbekannt", 0), ("3000202", "Signal Garden Solo", 0),
+                             ("3000203", "Signal Garden Vier", 4), ("3000204", "Signal Garden Acht", 8)):
+            game = {"name": name, "store": "Steam", "id": i, "system": "PC"}
+            if lan:
+                game["pcgw"] = {"page": "Signal Garden", "mp": ["online", "lan"], "pl": {"online": 12, "lan": lan}}
+            elif name.endswith("Unbekannt"):
+                game["igdb"] = {"id": 175, "modes": ["Multiplayer"], "foreign_modes": True}
+            else:
+                game["igdb"] = {"id": 176, "modes": ["Single player"]}
+            col["games"]["steam:" + i] = game
+        col["games"].update(collection.parse("Name,Spiel-ID,Quelle,Features\nSignal Garden Import,340001,GOG,Single Player\n"))
+        col["games"].update(collection.parse("Name,Spiel-ID,Quelle,Features\nSignal Garden Fassungen,3000205,Steam,\n"
+                                             "Signal Garden Fassungen,340002,GOG,Single Player\n"))
+        for i, name, shop, lan in (("3000206", "LAN Probe Wechsel", "Steam", 4), ("340003", "LAN Probe Wechsel", "GOG", 10),
+                                  ("3000207", "LAN Probe Gleichstand", "Steam", 8), ("lab-1", "LAN Probe Gleichstand", "Epic", 8),
+                                  ("3000208", "LAN Probe Offen", "Steam", 0)):
+            game = {"name": name, "store": shop, "id": i, "system": "PC"}
+            game["pcgw"] = {"page": name, "mp": ["online", "lan"], "pl": {"online": 12, "lan": lan},
+                            "coop": ["online"] if lan == 4 else []}
+            col["games"][shop.lower() + ":" + i] = game
         collection.replace(col, collection.parse("Name,Spiel-ID,Quelle,Plattformen,Features,Genres\n"
                                                  "Harbor Heist,CUSA00101_00,PlayStation,Sony PlayStation 4,\"Local Co-Op\",Shooter\n"
                                                  "Pixel Kart,,,Nintendo Super Nintendo Entertainment System,,Racing\n"))
@@ -4622,7 +4810,7 @@ class TestUi(unittest.TestCase):
 
 
 class TestBetrieb(unittest.TestCase):
-    """0.10.29 (V-1): Ruhezeit je Server, Zwischenstand und Fehler im Abgleich, Verbindungstest, Schlösser,
+    """0.11.0 (V-1): Ruhezeit je Server, Zwischenstand und Fehler im Abgleich, Verbindungstest, Schlösser,
     Sicherungen, feldweises Wiederherstellen, Lebenszeichen. Alles mit erfundenen Daten."""
 
     def setUp(self):
@@ -4825,9 +5013,7 @@ class TestBetrieb(unittest.TestCase):
             sicherung.restore({"data": {"titles": {"a": {"name": "x", "p": float("nan")}}}}, dry=True)
 
     def test_healthz_und_wartung(self):
-        h = server.health()
-        self.assertTrue(h["ok"])
-        self.assertEqual(h["version"], sources.VERSION)
+        self.assertEqual(server.health(), (True, ""))
         self.seed()
         server.wartung(once=True)
         self.assertEqual(len(sicherung.files()), 1)
@@ -5034,13 +5220,10 @@ class TestLeistung(unittest.TestCase):
             before = store.stamp(*server.COL_FILES)
             de = [k for k, g in col["games"].items() if (g.get("de") or {}).get("st") == "missing"][:3]
             own = [x["key"] for x in retro.own_list(col)][:2]
-            pc = [k for k, g in col["games"].items() if k.startswith("steam:")][:2]
             retro.settle_de(col, de, True)
             for k in own:
                 retro.settle_own(col, k, take=True)
-            for k in pc:
-                col["games"][k]["r_vrmod"] = {"st": "ja", "mods": [], "at": "2026-11-24"}
-            keys = de + own + pc
+            keys = de + own
             eingaben.save(col, keys)
             rows = server.decided(col, keys, before)
         self.assertEqual(set(rows), set(keys))
@@ -5051,6 +5234,25 @@ class TestLeistung(unittest.TestCase):
         self.assertEqual(hit[1], server.collection_view())              # genau wie ganz neu gerechnet
         # passt der Zwischenspeicher nicht zum Stand beim Lesen, bleibt er
         self.assertFalse(server.colview_patch({}, ("anders",)))
+
+    def test_entscheidung_bei_pc_spiel_rechnet_ganz_neu(self):
+        # ab 0.10.29 fasst die Sammlung gleichnamige PC-Spiele mehrerer Launcher zusammen (group_pc): solche Zeilen
+        # tauscht decided nicht einzeln, die Oberfläche lädt dann alles neu
+        server.collection_view()
+        server.collection_view()
+        with store.lock:
+            col = store.load_json(collection.FILE, collection.EMPTY)
+            before = store.stamp(*server.COL_FILES)
+            pc = [k for k, g in col["games"].items() if k.startswith("steam:") and g.get("store") == "Steam"][:2]
+            self.assertTrue(pc)
+            for k in pc:
+                col["games"][k]["r_vrmod"] = {"st": "ja", "mods": [], "at": "2026-11-24"}
+            eingaben.save(col, pc)
+            self.assertIsNone(server.decided(col, pc, before))
+        hit = server._memo["colview"]
+        self.assertNotEqual(hit[0][1], store.stamp(*server.COL_FILES))     # nicht gepatcht: der nächste Abruf rechnet neu
+        v = server.collection_view()
+        self.assertTrue(all(r.get("vrmod_r") for r in v["games"] if r["key"] in pc))
 
     def call(self, path, body=None, headers=None):
         srv = ThreadingHTTPServer(("127.0.0.1", 0), server.Handler)
@@ -5088,6 +5290,7 @@ class TestLeistung(unittest.TestCase):
         code, h, body = self.call("/")
         v = urllib.parse.quote(sources.VERSION)
         self.assertIn(f'src="js/app.js?v={v}"'.encode(), body)
+        self.assertIn(f'src="js/basis.js?v={v}"'.encode(), body)                   # ab 0.10.30 mehrere Skripte
         self.assertIn(f'href="style.css?v={v}"'.encode(), body)
         self.assertEqual(h["Cache-Control"], "no-cache")
         self.assertIn("immutable", self.call(f"/js/app.js?v={v}")[1]["Cache-Control"])
@@ -5215,7 +5418,7 @@ class TestDoku(unittest.TestCase):
 
 
 class TestRepo(unittest.TestCase):
-    """0.10.29: Das Repository ist öffentlich. Vor jedem Push (und in CI) prüfen, dass keine Arbeitsdateien, Daten,
+    """0.11.0: Das Repository ist öffentlich. Vor jedem Push (und in CI) prüfen, dass keine Arbeitsdateien, Daten,
     Protokolle oder Geheimnisse darin stehen. Ersetzt nicht das Lesen des eigenen Diffs (Namen findet kein Muster)."""
     ROOT = {".dockerignore", ".github", ".gitignore", "CLAUDE.md", "Dockerfile", "README.md", "ROADMAP.md", "app",
             "docker-compose.yml", "docs", "tests"}

@@ -15,7 +15,7 @@ from . import ruhe, sources
 
 
 def _request(url, **kw):
-    """Wie sources.request, aber ab 0.10.29 nie an einen ruhenden Server; 403 und 429 lassen ihn ruhen (ruhe.py)."""
+    """Wie sources.request, aber ab 0.11.0 nie an einen ruhenden Server; 403 und 429 lassen ihn ruhen (ruhe.py)."""
     end = ruhe.until(url)
     if end:
         return {"url": url, "status": 0, "text": "", "enc": "", "server": "", "error": f"Server ruht bis {end[:16]} UTC"}

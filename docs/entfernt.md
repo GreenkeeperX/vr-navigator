@@ -3,7 +3,7 @@
 Hier steht, was aus dem Code entfernt wurde, warum, und wie geprüft wurde, dass nichts fehlt. Entfernt wird nur nach
 Prüfung, nie auf Verdacht. Die alte Fassung steht in der Git-Geschichte.
 
-## 0.10.29: vier Funktionen ohne Aufruf (Review vom 13.11.2026, Befund V8)
+## 0.11.0: vier Funktionen ohne Aufruf (Review vom 13.11.2026, Befund V8)
 
 | Was | Seit | Wo verwendet | Warum nicht mehr nötig | Ersatz |
 |---|---|---|---|---|

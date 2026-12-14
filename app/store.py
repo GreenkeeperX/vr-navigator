@@ -50,7 +50,7 @@ def _load(name, default):
 
 
 def finite(obj):
-    """Kopie ohne NaN und Unendlich (0.10.29): solche Zahlen werden zu None. JSON kennt sie nicht, und eine
+    """Kopie ohne NaN und Unendlich (0.11.0): solche Zahlen werden zu None. JSON kennt sie nicht, und eine
     Rechnung damit gibt still falsche Ergebnisse. Bei sauberen Daten kostet das nur den schnellen Versuch in _save."""
     if isinstance(obj, float):
         return obj if math.isfinite(obj) else None
@@ -77,7 +77,7 @@ def _save(name, obj):
 
 
 def load_data():
-    # Lesen ohne Schloss (0.10.29): geschrieben wird immer erst in .tmp und dann umbenannt, ein Leser sieht also
+    # Lesen ohne Schloss (0.11.0): geschrieben wird immer erst in .tmp und dann umbenannt, ein Leser sieht also
     # die alte oder die neue Datei, nie eine halbe. Wer ändert, hält das Schloss vom Lesen bis zum Schreiben
     d = _load("data.json", EMPTY_DATA)
     for k, v in EMPTY_DATA.items():

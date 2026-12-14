@@ -17,6 +17,16 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from . import aufgaben, besitz, betrieb, collection, eingaben, flat2vr, imports, library, lists, muster, pcwish, retro, sicherung, sources, store, sync, titles, verlauf, wheel
 
 STATIC = os.path.join(os.path.dirname(__file__), "static")
+_scheduler = None
+
+
+def health():
+    """Prüft den Datenordner und den Thread des Zeitplans für den Container."""
+    if not os.path.isdir(store.DATA_DIR) or not os.access(store.DATA_DIR, os.W_OK | os.X_OK):
+        return False, "Datenordner nicht beschreibbar"
+    if _scheduler is not None and not _scheduler.is_alive():
+        return False, "Zeitplan läuft nicht mehr"
+    return True, ""
 
 # Namen, die nur im eigenen Netz aufgelöst werden (RFC 8375 und üblich): Eine fremde Domain kann
 # nicht auf sie zeigen, deshalb gelten sie ohne Eintrag
@@ -288,6 +298,11 @@ def decided(col, keys, before):
     """Zeilen der Spiele nach einer Entscheidung (ohne Einzelheiten) für die Antwort; der Zwischenspeicher bekommt sie
     auch. Die Oberfläche tauscht nur diese Zeilen aus, statt die ganze Sammlung neu zu laden (0.11.1)."""
     rows = collection.rows(col, store.load_data(), keys)
+    if any(collection.groupable(r) for r in rows.values()):
+        # ab 0.10.29 fasst view gleichnamige PC-Spiele zusammen (group_pc): solche Zeilen nicht einzeln tauschen. Ohne
+        # Patch passt der Zwischenspeicher nicht mehr zu den Dateien und wird beim nächsten Abruf neu gerechnet; None
+        # sagt der Oberfläche, die ganze Sammlung neu zu laden. Die Entscheidungen hier betreffen nur Retro-Spiele
+        return None
     colview_patch(rows, before)
     return {k: slim(r) for k, r in rows.items()}
 
@@ -481,7 +496,9 @@ def index_html():
     with open(os.path.join(STATIC, "index.html"), encoding="utf-8") as f:
         page = f.read()
     v = urllib.parse.quote(sources.VERSION)
-    return page.replace('href="style.css"', f'href="style.css?v={v}"').replace('src="js/app.js"', f'src="js/app.js?v={v}"').encode("utf-8")
+    # ab 0.10.30 mehrere Skripte (js/basis.js … js/app.js): jedes bekommt die Version
+    page = re.sub(r'src="(js/[a-z-]+\.js)"', lambda m: f'src="{m.group(1)}?v={v}"', page)
+    return page.replace('href="style.css"', f'href="style.css?v={v}"').encode("utf-8")
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -546,7 +563,7 @@ class Handler(BaseHTTPRequestHandler):
             raise ValueError("zu groß")
         raw = self.rfile.read(n)
         self._consumed = True
-        body = sicherung.loads(raw or b"{}")      # 0.10.29: NaN und Infinity gelten nicht
+        body = sicherung.loads(raw or b"{}")      # 0.11.0: NaN und Infinity gelten nicht
         if not isinstance(body, dict):
             raise ValueError("JSON-Objekt erwartet")
         return body
@@ -562,11 +579,7 @@ class Handler(BaseHTTPRequestHandler):
         if self._foreign():
             return
         try:
-            if path == "/healthz":
-                # 0.10.29: für den HEALTHCHECK von Docker; liest keine großen Dateien
-                h = health()
-                self._send(200 if h["ok"] else 503, h)
-            elif path in ("/", "/index.html"):
+            if path in ("/", "/index.html"):
                 self._send(200, index_html(), "text/html; charset=utf-8", cache="no-cache")
             elif re.fullmatch(r"/(style\.css|js/[a-z-]+\.js)", path) and os.path.isfile(os.path.join(STATIC, path[1:])):
                 # Teile der Oberfläche: nur diese Namen, kein Pfad aus der Anfrage sonst. Ab 0.11.1 mit der Version in
@@ -579,6 +592,11 @@ class Handler(BaseHTTPRequestHandler):
             elif path == "/api/state":
                 raw = json.dumps(state(), ensure_ascii=False).encode("utf-8")
                 self._send(200, raw, etag=etag_of(raw))
+            elif path == "/api/neuigkeiten":
+                self._send(200, sources.NEUIGKEITEN)
+            elif path == "/healthz":
+                ok, why = health()
+                self._send(200 if ok else 503, {"ok": ok, "why": why, "version": sources.VERSION})
             elif path == "/api/diag":
                 self._send(200, diag_view())
             elif path == "/api/betrieb":
@@ -636,7 +654,7 @@ class Handler(BaseHTTPRequestHandler):
                     self._send(200, import_todo(text, dry))
                     return
                 fn = import_retro if kind == "retro" else imports.import_auto if kind == "auto" else imports.IMPORTERS[kind]
-                # 0.10.29: die Vorschau ändert nichts und braucht das Schloss nicht; nur Übernehmen hält es
+                # 0.11.0: die Vorschau ändert nichts und braucht das Schloss nicht; nur Übernehmen hält es
                 with store.lock if not dry else _NO_LOCK:
                     data = store.load_data()
                     res = fn(data, text, dry=dry, lists=_lists(body)) if fn is import_retro else fn(data, text, dry=dry)
@@ -784,7 +802,7 @@ class Handler(BaseHTTPRequestHandler):
                 start_diag()
                 self._send(200, diag_view())
             elif path == "/api/restore":
-                # 0.10.29: erst Vorschau (dry), dann feldweise und mit Sicherung des jetzigen Stands vorher.
+                # 0.11.0: erst Vorschau (dry), dann feldweise und mit Sicherung des jetzigen Stands vorher.
                 # Sicherungen vor 0.4.0 haben keine Sammlung, vor 0.8.7 keine PC-Wunschliste: die bleiben dann
                 if sync.status_running() and body.get("dry") is False:
                     raise ValueError("Gerade läuft ein Abgleich. Bitte nach dessen Ende einspielen.")
@@ -817,18 +835,12 @@ class _NoLock:
 _NO_LOCK = _NoLock()
 
 
-def health():
-    """Lebenszeichen (0.10.29): Version, ob der Datenordner da ist, ob ein Abgleich läuft."""
-    ok = os.path.isdir(store.DATA_DIR) and os.access(store.DATA_DIR, os.W_OK)
-    return {"ok": ok, "version": sources.VERSION, "sync_running": sync.status_running()}
-
-
 WARTUNG_S = 600
 WARTUNG_START_S = 120
 
 
 def wartung(once=False):
-    """Pflege im Hintergrund (0.10.29): tägliche Sicherung, monatlicher Wiederherstellungstest; nie während eines
+    """Pflege im Hintergrund (0.11.0): tägliche Sicherung, monatlicher Wiederherstellungstest; nie während eines
     Abgleichs (der schreibt laufend). Läuft auch ohne Zeitplan (AUTO_SYNC=0). Erst WARTUNG_START_S nach dem Start, damit
     das erste Vorrechnen der Ansichten Vorrang hat."""
     if not once:
@@ -877,10 +889,16 @@ WARM_FAIL_S = 60
 
 
 def main():
+    global _scheduler
     port = int(os.environ.get("PORT", "8788"))
     srv = ThreadingHTTPServer(("0.0.0.0", port), Handler)
+    try:
+        os.makedirs(store.DATA_DIR, exist_ok=True)
+    except OSError:
+        print("Datenordner konnte nicht bereitgestellt werden", file=sys.stderr, flush=True)
     if os.environ.get("AUTO_SYNC", "1") != "0":
-        threading.Thread(target=sync.scheduler, daemon=True).start()
+        _scheduler = threading.Thread(target=sync.scheduler, daemon=True)
+        _scheduler.start()
     threading.Thread(target=_warm, daemon=True).start()
     threading.Thread(target=wartung, daemon=True).start()
     print(f"VR-Navigator läuft auf Port {port}", flush=True)

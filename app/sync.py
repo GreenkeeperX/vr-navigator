@@ -11,9 +11,9 @@ Ablauf eines Laufs (Einzelheiten in docs/abrufe.md):
 Die Abrufe laufen ohne Sperre auf data.json; erst das Ergebnis wird unter der Sperre in die
 aktuelle Fassung eingetragen. Zwischen zwei Abrufen an denselben Server liegt die Pause der Quelle (PAUSE), auch
 wenn ab 0.10.21 nach den Konten mehrere Stränge gleichzeitig laufen (HOSTS). Antwortet
-eine Quelle mit 403 oder 429 oder einer Prüfseite, endet sie für diesen Lauf, und ab 0.10.29 ruht ihr Server
+eine Quelle mit 403 oder 429 oder einer Prüfseite, endet sie für diesen Lauf, und ab 0.11.0 ruht ihr Server
 (ruhe.py, 24 Stunden), gleich welche Quelle ihn fragt, auch über Läufe und Neustarts hinweg. Der Stand des Laufs
-steht ab 0.10.29 nach jeder fertigen Quelle in sync.json; ein Neustart mitten im Lauf verliert so weder Sperren
+steht ab 0.11.0 nach jeder fertigen Quelle in sync.json; ein Neustart mitten im Lauf verliert so weder Sperren
 noch Protokoll, und der nächste Blick des Zeitplans erkennt den unterbrochenen Lauf. Nach einem kurzen Netzfehler gibt es einen zweiten
 Versuch.
 
@@ -41,7 +41,7 @@ MAX_SEARCH = 30
 MAX_ERRORS = 5
 MISS_DAYS = 7               # nicht gefundene Titel erst nach so vielen Tagen erneut suchen
 SEARCH_V = 2                # Stand der Suche; ändert sie sich, gelten alte Fehlschläge nicht mehr
-REST_H = ruhe.DEFAULT_H     # Ruhezeit nach Sperre oder Prüfseite, ab 0.10.29 je Server (ruhe.hours, RUHE_STUNDEN)
+REST_H = ruhe.DEFAULT_H     # Ruhezeit nach Sperre oder Prüfseite, ab 0.11.0 je Server (ruhe.hours, RUHE_STUNDEN)
 NET_RETRY = 5.0             # Pause vor dem zweiten Versuch nach einem Netzfehler
 BOOT_GAP_MIN = 30           # Lauf nach dem Start nur, wenn der letzte länger her ist
 LOG_LINES = 200
@@ -118,17 +118,17 @@ RATING_MAX = 60             # Steam-Rezensionen je Lauf für Titel auf Wunschlis
 
 SETTINGS = {"gg_key": "", "auto": True, "hours": 6, "steam_key": "", "steam_id": "", "steam_wish": True, "gg_wish": "", "sharenite": "",
             "igdb_id": "", "igdb_secret": "", "nexus_key": "", "itad_key": ""}
-# Geheimnisse (0.10.29 an einer Stelle): bleiben auf dem Server, nie im Protokoll, im Verbindungstest oder im Browser.
+# Geheimnisse (0.11.0 an einer Stelle): bleiben auf dem Server, nie im Protokoll, im Verbindungstest oder im Browser.
 # SECRET_FLAGS sagt der Oberfläche nur, ob sie eingetragen sind: Name der Marke: Schlüssel, die alle gesetzt sein müssen
 SECRETS = ("gg_key", "steam_key", "gg_wish", "igdb_id", "igdb_secret", "nexus_key", "itad_key")
 SECRET_FLAGS = {"gg_key_set": ("gg_key",), "steam_key_set": ("steam_key",), "gg_wish_set": ("gg_wish",),
                 "igdb_set": ("igdb_id", "igdb_secret"), "nexus_set": ("nexus_key",), "itad_set": ("itad_key",)}
 
 sleep = time.sleep          # Tests setzen hier eine Attrappe ein
-clock = time.monotonic      # 0.10.29: Uhr der Pausen je Server, Tests setzen eine eigene ein (kein Warten auf die echte Uhr)
+clock = time.monotonic      # 0.11.0: Uhr der Pausen je Server, Tests setzen eine eigene ein (kein Warten auf die echte Uhr)
 _old_misses = {"ignore": False}     # Fehlschläge einer früheren Suche (SEARCH_V) zählen nicht
 _running = threading.Lock()
-_diag = threading.Lock()            # 0.10.29: Verbindungstest; nie gleichzeitig mit einem Abgleich
+_diag = threading.Lock()            # 0.11.0: Verbindungstest; nie gleichzeitig mit einem Abgleich
 leistung_running = threading.Event()   # 0.11.2: Leistungstest der Statuskarte; der Zeitplan wartet so lange
 RUNS_KEEP = 30                      # 0.11.2: so viele Läufe merkt sich sync.json (runs) für die Statuskarte
 _guard = threading.Lock()           # prüft und nimmt die beiden Riegel in einem Schritt
@@ -149,7 +149,7 @@ def load_settings():
 
 
 def save_settings(body):
-    """Einstellungen ändern. Ab 0.10.29 unter dem Schloss der Datenablage: zwei Anfragen zugleich verlieren nichts."""
+    """Einstellungen ändern. Ab 0.11.0 unter dem Schloss der Datenablage: zwei Anfragen zugleich verlieren nichts."""
     with store.lock:
         return _save_settings(body)
 
@@ -233,7 +233,7 @@ def diag_running():
 
 
 def status():
-    """Letzter Lauf aus sync.json; läuft gerade einer, mit Schritt und Protokoll live. Ab 0.10.29 mit den ruhenden
+    """Letzter Lauf aus sync.json; läuft gerade einer, mit Schritt und Protokoll live. Ab 0.11.0 mit den ruhenden
     Servern (resting) und, ob der letzte Lauf unterbrochen wurde (interrupted: steht noch als partial in der Datei)."""
     st = store.load_json("sync.json", {})
     st["running"] = _running.locked()
@@ -271,7 +271,7 @@ def due(settings=None, at=None, boot=False):
         return True
     gap = timedelta(minutes=BOOT_GAP_MIN)
     if last.get("partial"):
-        return since >= gap         # 0.10.29: unterbrochen (Neustart): nach der kurzen Pause weiter
+        return since >= gap         # 0.11.0: unterbrochen (Neustart): nach der kurzen Pause weiter
     if last.get("ok") is False and since < gap:
         return False
     return since >= (gap if boot else timedelta(hours=s["hours"]))
@@ -338,7 +338,7 @@ class _Source:
         self.n = self.errors = 0
         self.stopped = ""
         self.blocked = False
-        self.resting = ""           # 0.10.29: Ende der Ruhe des Servers, wenn die Quelle deshalb nicht fragte
+        self.resting = ""           # 0.11.0: Ende der Ruhe des Servers, wenn die Quelle deshalb nicht fragte
         self.stats = {}
 
     def _stop(self, why, where, url):
@@ -1825,7 +1825,7 @@ def _igdb(settings, log):
         for k in part:
             hit = by.get(of.get(str(games[k]["id"])))
             if hit:
-                got[k] = igdb.compact(hit)
+                got[k] = igdb.compact(hit, "PC")
             else:
                 unlinked.append(k)
     # Ohne Steam-ID, danach Steam-Spiele, die IGDB nicht mit der Steam-ID verknüpft hat: über den Namen
@@ -1850,7 +1850,7 @@ def _igdb(settings, log):
                 break
         if res is None and not hit:
             continue                    # Fehler: nicht als „kein Treffer“ merken
-        got[k] = igdb.compact(hit) if hit else None
+        got[k] = igdb.compact(hit, g.get("system") or "PC") if hit else None
         if own:
             tried_own.add(k)
     ids = sorted({r["id"] for r in got.values() if r and r.get("id")})
@@ -2169,7 +2169,7 @@ def _pcwish_info(settings, log):
                     stamp = titles.now_iso()
                     for k in part:
                         hit = by.get(of.get(due[k]))
-                        c = igdb.compact(hit) if hit else None
+                        c = igdb.compact(hit, "PC") if hit else None
                         if c and hours.get(c["id"]):
                             c["hours"] = hours[c["id"]]
                         ig[k] = dict(c, at=stamp, v=igdb.V) if c else {"none": True, "at": stamp, "v": igdb.V}
@@ -2272,7 +2272,7 @@ def _vr_info(settings, log):
                 for part in igdb.chunks(hit_ids):
                     hours.update(igdb.times(ask("game_time_to_beats", igdb.times_query(part), "Spielzeiten")) or {})
                 for k, hit in found_all.items():
-                    c = igdb.compact(hit) if hit else None
+                    c = igdb.compact(hit, "PC") if hit else None
                     if c and hours.get(c["id"]):
                         c["hours"] = hours[c["id"]]
                     ig[k] = dict(c, at=stamp, v=igdb.V) if c else {"none": True, "at": stamp, "v": igdb.V}
@@ -2707,14 +2707,14 @@ def run(only=None, boot=False, by_hand=False, fast=False):
     """Ein Lauf. only: Menge der Quellen (qsdb, steam, gg), sonst alle. fast: Grenzen je Lauf mal FAST
     (nur von Hand). Läuft schon einer, kommt False zurück."""
     with _guard:
-        # 0.10.29: nicht neben einem Verbindungstest, der dieselben Server fragt
+        # 0.11.0: nicht neben einem Verbindungstest, der dieselben Server fragt
         if _diag.locked() or not _running.acquire(blocking=False):
             return False
     limits = {k: globals()[k] for k in FAST_LIMITS}
     st, results, log_lock = None, {}, threading.Lock()
 
     def checkpoint(final=False):
-        """0.10.29: Stand des Laufs nach jeder fertigen Quelle in sync.json (partial), am Ende ohne. So überstehen
+        """0.11.0: Stand des Laufs nach jeder fertigen Quelle in sync.json (partial), am Ende ohne. So überstehen
         Protokoll und Ruhezeiten einen Neustart, und ein unterbrochener Lauf ist danach zu erkennen."""
         with log_lock:
             snap = dict(st, log=list(st["log"]), rest=dict(st["rest"]), sources=dict(st["sources"], **dict(results)))
@@ -2976,7 +2976,7 @@ def run(only=None, boot=False, by_hand=False, fast=False):
                 del st["log"][:-LOG_LINES]
         return True
     except Exception as e:
-        # 0.10.29: ein Fehler außerhalb der Quellen (Eintragen, Selbstprüfung) verhindert das Speichern nicht mehr
+        # 0.11.0: ein Fehler außerhalb der Quellen (Eintragen, Selbstprüfung) verhindert das Speichern nicht mehr
         print("Fehler im Abgleich:", file=sys.stderr)
         traceback.print_exception(e, file=sys.stderr)
         if st is not None:
@@ -3042,7 +3042,7 @@ def diagnose():
     """Verbindung testen: jede Quelle einmal abfragen und beschreiben, was zurückkommt (Status,
     Server, Kodierung, was die Leser erkennen). Nimmt, wo es geht, einen Titel deiner
     Wunschliste. Speichert nichts außer einer Sperre (ruhe.py); Schlüssel erscheinen nie im Ergebnis.
-    Ab 0.10.29 nie neben einem Abgleich, mit den Pausen je Server (HOSTS) und ohne ruhende Server zu fragen."""
+    Ab 0.11.0 nie neben einem Abgleich, mit den Pausen je Server (HOSTS) und ohne ruhende Server zu fragen."""
     with _guard:
         if _running.locked() or not _diag.acquire(blocking=False):
             return [BUSY_LINE]

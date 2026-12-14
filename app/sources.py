@@ -15,6 +15,49 @@ import zlib
 
 VERSION = "0.11.3"
 
+# Nur redaktionelle Hinweise zur Bedienung. Keine Laufzeitdaten übernehmen.
+NEUIGKEITEN = [
+    ("0.11.3", "14.12.2026", [
+        "Die README ist kurz. Einrichten, Ansichten und alle Versionen stehen in den Dateien unter docs/ im Repository.",
+        "Scheitert das Vorrechnen der Ansichten, steht der Fehler einmal im Protokoll, statt still unterzugehen.",
+    ]),
+    ("0.11.2", "14.12.2026", [
+        "Die letzte Karte der Einstellungen, „Betrieb“, zeigt den Zustand auf einen Blick: Speicher, Sicherungen, ruhende Quellen, letzte Abgleiche und Sperren.",
+        "Ein Leistungstest misst mit einer erfundenen Sammlung in deiner Größe, ohne deine Daten anzufassen.",
+    ]),
+    ("0.11.1", "14.12.2026", [
+        "Entscheidungen in der Sammlung („DE fehlt“ ignorieren, „Liste gilt“, „dieselbe Fassung“) sind deutlich schneller. Nur die betroffenen Zeilen werden neu geladen.",
+        "Beschreibungen laden erst beim Aufklappen. Eine unveränderte Sammlung lädt der Browser nicht erneut.",
+    ]),
+    ("0.11.0", "14.12.2026", [
+        "Deine Entscheidungen in der Sammlung stehen in einer eigenen Datei. Importe und Abgleiche können sie nicht mehr überschreiben.",
+        "Sperrt eine Quelle den Abruf, ruht nur dieser Server 24 Stunden. Ein abgebrochener Abgleich setzt beim Zwischenstand fort.",
+        "Das Tool sichert täglich, prüft die Sicherung monatlich und spielt sie auf Wunsch feldweise mit Vorschau ein.",
+    ]),
+    ("0.10.35", "14.12.2026", [
+        "Bei Spielen mit mehreren Launchern zeigen die Einzelheiten abweichende Spielerzahlen und Spielmodi der jeweiligen Fassung.",
+        "Mit aktivem LAN-Filter zählt jede passende Fassung. Die Sammlung zeigt an, welche LAN-Spielerzahl zu welchem Launcher gehört.",
+    ]),
+    ("0.10.34", "14.12.2026", [
+        "Die Sammlung nutzt auch ausdrücklich eingetragenen Einzelspieler aus Playnite als Ersatzangabe. Die Quelle steht an der Spielerzahl.",
+    ]),
+    ("0.10.33", "14.12.2026", [
+        "Bei unbekannter Spielerzahl und unbekanntem Spielmodus bleibt „max. Spieler“ leer. Ein belegter Einzelspielermodus erscheint als 1.",
+    ]),
+    ("0.10.32", "14.12.2026", [
+        "Docker und Portainer können jetzt den Betriebszustand des VR-Navigators anzeigen. Dazu prüft der Dienst den Datenordner und einen aktivierten Zeitplan.",
+    ]),
+    ("0.10.31", "14.12.2026", [
+        "Ein Klick auf die Versionsnummer in der Kopfzeile öffnet „Was ist neu?“.",
+        "Nach einem Update weist die Startseite auf die neue Version hin. Mit „Gelesen“ blendest du den Hinweis in diesem Browser aus.",
+    ]),
+    ("0.10.29", "13.12.2026", [
+        "Unter Sammlung → Alle kannst du Plattformen kombinieren, die Spielerzahl bis zehn filtern und ein Zufallsspiel aus den Treffern ziehen.",
+        "Übereinstimmende PC-Spiele aus mehreren Launchern stehen in einer Zeile. Die Spieldetails führen zu den verfügbaren Launchern.",
+        "In „Jetzt“ und auf der Wunschliste zählt für den Vergleich mit Meta das günstigste verfügbare PC-Angebot einschließlich Keyshops.",
+    ]),
+]
+
 # Das Tool gibt sich immer als es selbst zu erkennen. Antwortet eine Quelle mit
 # einer Sperre (403, 429) oder einer Prüfseite, hört es auf, statt sich zu tarnen.
 USER_AGENT = f"vr-navigator/{VERSION} (privates Sammlungs-Tool)"

@@ -5,8 +5,9 @@ Neueste Version zuerst. Bis 0.10.28 standen diese Einträge oben in der README; 
 ## 0.11.3
 
 Die README ist kurz (Zweck, Start, Einrichten, Nutzung, Betrieb); Einzelheiten stehen in `docs/` (diese Datei,
-[einrichten.md](einrichten.md), [ansichten.md](ansichten.md)). Nach einem Update steht oben einmal, was neu ist
-(„verstanden“ blendet es aus). Scheitert das Vorrechnen der Ansichten im Hintergrund, steht der Fehler im Protokoll
+[einrichten.md](einrichten.md), [ansichten.md](ansichten.md)). Die kurzen Hinweise in der Oberfläche
+(„Was ist neu?“ an der Versionsnummer, ab 0.10.31) kommen aus `sources.NEUIGKEITEN`, diese Datei bleibt die
+ausführliche Liste. Scheitert das Vorrechnen der Ansichten im Hintergrund, steht der Fehler im Protokoll
 des Containers (vorher still), und der Server versucht es erst nach einer Minute wieder.
 
 ## 0.11.2
@@ -29,12 +30,65 @@ Deine Entscheidungen zur Sammlung stehen in einer eigenen kleinen Datei (`eingab
 löscht die übernommenen Recherchen zu Lenkrad und VR-Mods nicht mehr. Der Umzug geschieht beim ersten Start, nach einer
 Sicherung und mit Prüfung; siehe [sammlung-felder.md](sammlung-felder.md).
 
-## 0.10.29
-
 Nach einer Sperre (403, 429, Prüfseite) ruht der ganze Server 24 Stunden, auch für den Verbindungstest, und das
 übersteht einen Neustart. Der Abgleich speichert nach jeder Quelle und holt einen unterbrochenen Lauf nach. Täglich eine
 Sicherung im Datenordner, monatlich ein Wiederherstellungstest. „Sicherung einlesen“ zeigt erst eine Vorschau und spielt
-feldweise ein. `/healthz` für den Docker-Healthcheck.
+feldweise ein.
+
+(Ruhezeiten und Sicherungen hießen im Entwurf zuerst 0.10.29; die Nummer gehört seit dem Zusammenführen
+zur Fassung auf main, deshalb stehen sie hier unter 0.11.0.)
+
+## 0.10.35
+
+Die Einzelheiten zusammengefasster PC-Spiele zeigen abweichende
+Spielerangaben mit dem jeweiligen Launcher. Mit aktivem LAN-Filter zählt jede Fassung einzeln.
+Die Spalte **LAN-Spieler** zeigt die passenden Launcher und deren LAN-Kapazität.
+
+## 0.10.34
+
+Die Sammlung übernimmt ausdrückliche Einzelspielerangaben aus der
+Playnite-Spalte `Features`, wenn keine stärkeren Daten vorliegen. Dafür den Export erneut einlesen.
+
+## 0.10.33
+
+Ohne angegebene Spielerzahl erscheint in „max. Spieler“ eine **1**, wenn Steam
+oder IGDB Einzelspieler für die Fassung belegt. Bei unbekanntem Spielmodus bleibt das Feld leer.
+
+## 0.10.32
+
+Docker und Portainer können den Betriebszustand des VR-Navigators anzeigen.
+
+## 0.10.31
+
+Die Versionsnummer im Kopf öffnet **Was ist neu?**. Nach einem Update
+erscheint ein Hinweis. **Gelesen** blendet ihn in diesem Browser aus.
+
+## 0.10.30
+
+Der [Wegweiser für die Entwicklung](../CLAUDE.md#wegweiser) führt zu den Dateien
+und Tests je Bereich. Die JavaScript-Dateien sind nach Ansicht und Aufgabe aufgeteilt. Bedienung,
+Datendateien und Installationsweg bleiben gleich.
+
+## 0.10.29
+
+Unter **Sammlung → Alle → Plattformen** lassen sich PC, VR, Switch, Switch 2
+und ältere Systeme kombinieren. Die Schnellwahlen liefern PC + VR, zusätzlich beide Switch-Generationen
+oder alle Systeme ohne Nintendo. Die Einzelreiter bleiben als Schnellzugriff erhalten.
+
+PC-Spiele mit gleichem Namen und passenden Angaben stehen einmal in der Liste, mit ihren Launchern
+und verfügbaren Links in den Einzelheiten. Steam-IDs ohne bekannte Importquelle bleiben bis zur
+Bestätigung als Vermutung gekennzeichnet. Bei fehlender eindeutiger Spielseite führt der Link, sofern
+verfügbar, zur gekennzeichneten Suche im jeweiligen Store. Steam-Einzelspieler und plattformbezogene
+IGDB-Mehrspielerdaten werden beim nächsten regulären Abgleich eingelesen.
+
+Für einen Spieleabend lässt sich ein **Zufallsspiel** aus den aktuellen Treffern ziehen.
+„max. Spieler“ bietet jede Stufe von 2 bis 10. Bei aktivem LAN-Filter zählt die LAN-Kapazität.
+Ein Vorschlag zeigt bei vorhandenen Steam-Daten eine Spielszene und verlinkt auf die Steam-Medien.
+
+In Jetzt und auf der VR-Wunschliste zählt beim Meta-Vergleich der niedrigste PC-Preis aus Steam,
+Händler und Keyshop. Die Spalte **PC** zeigt Preis und Herkunft. Die Spaltenköpfe der Listen
+bleiben beim Scrollen sichtbar, wenn die Ansicht als Tabelle dargestellt wird.
+Ein günstiger gg.deals-Preis mit Tiefstpreisbeleg kann auch ohne Steam-Aktion in „Jetzt“ erscheinen.
 
 ## Stand 0.10.28
 

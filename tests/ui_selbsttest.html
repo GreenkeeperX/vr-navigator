@@ -17,6 +17,31 @@ f.addEventListener("load", () => {
   const wait = () => { if(ready()) run(); else if(n++ < 100) setTimeout(wait, 100); else { res.errors.push("Zustand nicht geladen"); done(); } };
   const run = async () => {
     try{
+      const byId = id => w.document.getElementById(id);
+      const version = w.eval("S.version"), note = byId("versionNote"), dialog = byId("versionDialog");
+      if(!note.hidden || w.localStorage.getItem("vn.version") !== version) throw new Error("Erstbesuch zeigt einen Update-Hinweis");
+      w.localStorage.setItem("vn.version", "0.0.0");
+      w.eval("renderHead()");
+      if(note.hidden || !byId("versionNotice").textContent.includes(version)) throw new Error("Update-Hinweis fehlt");
+      byId("versionDetails").click();
+      for(let i = 0; i < 50 && !dialog.querySelector("li"); i++) await new Promise(r => setTimeout(r, 100));
+      if(!dialog.open || !dialog.querySelector("h3")?.textContent.includes(version)) throw new Error("Versionshinweise fehlen");
+      for(const width of [390, 1280]){
+        f.style.width = width + "px";
+        const bounds = dialog.getBoundingClientRect();
+        if(bounds.left < 0 || bounds.right > w.document.documentElement.clientWidth || dialog.scrollWidth > dialog.clientWidth){
+          throw new Error(`Versionsdialog passt nicht bei ${width} px`);
+        }
+      }
+      f.style.width = "390px";
+      dialog.querySelector("form button").click();
+      if(dialog.open) throw new Error("Versionsdialog bleibt offen");
+      byId("versionSeen").click();
+      w.eval("renderHead()");
+      if(!note.hidden || w.localStorage.getItem("vn.version") !== version) throw new Error("Update-Hinweis bleibt sichtbar");
+      byId("versionBtn").click();
+      if(!dialog.open) throw new Error("Versionsnummer öffnet den Dialog nicht");
+      dialog.close();
       const views = w.eval("TABS.map(x => x[0])").map(t => [t, `V.q = ''; V.wsub = 'vr'; V.tab = '${t}'`])
         .concat([["wish:suche", "V.tab = 'wish'; V.q = 'sky'"], ["wish:zu", "V.q = ''; V.folds['w-open'] = true"],
                  ["wish:wertung", "V.folds['w-open'] = false; V.sort = 'rating'; V.lf.cb = true"],
@@ -65,6 +90,84 @@ f.addEventListener("load", () => {
         yr = dFilter(Object.assign({}, D0, {y0: 2019, y1: 2021}));
         return {all: all.length, puzzle: all.filter(g => g.genres.includes("Puzzle")).length, left: no.length, bad: no.filter(g => g.genres.includes("Puzzle")).length,
                 noYear: all.filter(g => !g.year).length, years: yr.map(g => g.year).sort(), label: dLabel(Object.assign({}, D0, {gnot: ["Puzzle"], y0: 2019, y1: 2021}))}; })()`);
+      w.eval(`V.tab = "find"; V.d = {...D0, sys: ""}; V.folds["d-filter"] = false; V.menu = "pf"; render()`);
+      w.document.querySelector('[data-act="dplatform"][data-v="nonin"]').click();
+      const platforms = w.eval(`G_SHOWN.rows.map(platformOf)`);
+      if(!platforms.includes("PC") || !platforms.includes("VR") || platforms.includes("GB") || platforms.includes("SNES")){
+        res.errors.push("Plattformwahl schließt Nintendo nicht aus oder blendet PC/VR aus");
+      }
+      const options = [...w.document.querySelectorAll('[data-dset="min"] option')].map(o => Number(o.value));
+      if([5, 6, 7, 8, 9, 10].some(n => !options.includes(n))) res.errors.push("Spielerzahlfilter unvollständig");
+      w.eval(`V.d.q = G_SHOWN.rows[0].name; render(); document.querySelector('[data-act="dmix"][data-v="one"]').click()`);
+      const picked = w.document.querySelectorAll(".gpick .gr");
+      if(picked.length !== 1 || !w.eval(`dFilter(V.d).some(g => g.key === document.querySelector(".gpick .g-n")?.dataset.s)`)){
+        res.errors.push("Zufallsspiel übernimmt die Filter nicht");
+      }
+      w.eval(`V.d = {...D0, q: "Signal Garden"}; render()`);
+      const single = w.eval(`Object.fromEntries(G_SHOWN.rows.map(g => [g.name, gMaxPl(g)]))`);
+      if(single["Signal Garden Unbekannt"] !== "" || !single["Signal Garden Solo"]?.includes('Einzelspieler laut IGDB">1</span>')){
+        res.errors.push("Die Spielerzahl unterscheidet unbekannt und bestätigten Einzelspieler nicht");
+      }
+      if(single["Signal Garden Import"] !== '<span class="gxc" title="Einzelspieler laut Playnite">1</span>'){
+        res.errors.push("Playnite-Einzelspieler fehlt oder die Quelle ist nicht gekennzeichnet");
+      }
+      w.document.querySelector('[data-act="gopen"][data-s="steam:3000205"]').click();
+      const byLauncher = [...w.document.querySelectorAll(".gd .gdf .fl")].find(x => x.textContent === "Spieler · GOG");
+      if(single["Signal Garden Fassungen"] !== "" || !byLauncher?.nextElementSibling.querySelector('[title="Einzelspieler laut Playnite"]')){
+        res.errors.push("Spielerangabe im zusammengefassten Spiel ist nicht der GOG-Fassung zugeordnet");
+      }
+      if(w.document.documentElement.scrollWidth > w.document.documentElement.clientWidth){
+        res.errors.push("Spielerangaben je Launcher sind zu breit für die Handyansicht");
+      }
+      w.document.querySelector('[data-dmp="lan"]').click();
+      const minPlayers = w.document.querySelector('[data-dset="min"]');
+      minPlayers.value = "8";
+      minPlayers.dispatchEvent(new w.Event("change", {bubbles: true}));
+      if(w.eval(`G_SHOWN.rows.map(g => g.name).join(", ")`) !== "Signal Garden Acht"){
+        res.errors.push("Der LAN-Filter bewertet die Online-Kapazität statt der LAN-Spielerzahl");
+      }
+      w.eval(`V.d = {...D0, q: "LAN Probe"}; delete V.sorts.find; render()`);
+      w.document.querySelector('[data-dmp="lan"]').click();
+      const setSelect = (key, value) => {
+        const el = w.document.querySelector(`[data-dset="${key}"]`);
+        el.value = value;
+        el.dispatchEvent(new w.Event("change", {bubbles: true}));
+      };
+      const lanCells = () => Object.fromEntries([...w.document.querySelectorAll(".gr .g-n")].map(b =>
+        [b.textContent, b.closest(".gr").querySelector('[data-l="LAN-Spieler"]')?.textContent.trim()]));
+      setSelect("min", "2");
+      const includingUnknown = lanCells();
+      if(includingUnknown["LAN Probe Offen"] !== "Steam 2+" || includingUnknown["LAN Probe Wechsel"] !== "GOG 10 · Steam 4"){
+        res.errors.push("Der LAN-Filter zeigt unbekannte oder mehrere Spielerzahlen nicht je Launcher");
+      }
+      setSelect("min", "8");
+      w.document.querySelector('[data-act="tsort"][data-k="pl"]').click();
+      const matches = lanCells();
+      if(Object.keys(matches).join(", ") !== "LAN Probe Wechsel, LAN Probe Gleichstand"
+        || matches["LAN Probe Wechsel"] !== "GOG 10" || matches["LAN Probe Gleichstand"] !== "Steam 8 · Epic 8"){
+        res.errors.push("Der LAN-Filter oder die Sortierung berücksichtigt nicht alle passenden Fassungen");
+      }
+      for(const width of [390, 1280]){
+        f.style.width = width + "px";
+        const doc = w.document.documentElement;
+        if(doc.scrollWidth > doc.clientWidth) res.errors.push(`Die LAN-Spalte passt nicht bei ${width} px`);
+      }
+      f.style.width = "390px";
+      setSelect("st", "Steam");
+      const steam = lanCells();
+      if(Object.keys(steam).length !== 1 || steam["LAN Probe Gleichstand"] !== "Steam 8"){
+        res.errors.push("LAN und Launcher müssen in derselben Fassung passen");
+      }
+      setSelect("st", "");
+      w.document.querySelector('[data-dmp="coop"]').click();
+      if(Object.keys(lanCells()).length) res.errors.push("LAN und Koop wurden aus verschiedenen Fassungen kombiniert");
+      const price = w.eval(`(() => {
+        const r = {live: {meta: {price: 20}, steam: {price: 39}, gg: {url: "https://gg.deals/game/city-lines/"}},
+          pc_best: {price: 8, src: "gg.deals Keyshop"}, best_all: {best: 7, shop: "gg"}, gap_now: 12};
+        return vrCells(r).now[0] === 8 && vrGap(r) === 1 && vrPrice(r, "steam").includes("Keyshop") &&
+          shopsHtml(r).includes("12 € günstiger");
+      })()`);
+      if(!price) res.errors.push("VR-Preisvergleich verwendet den günstigen Keyshop nicht durchgängig");
     }catch(e){ res.errors.push(String(e)); }
     done();
   };

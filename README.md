@@ -60,7 +60,7 @@ herunterladen“ (Stand und Protokoll des Abgleichs, Preisverlauf und Einstellun
 Konten, zum Nachprüfen; zum Einlesen nicht nötig). Die Sicherung enthält deine Käufe; sie gehört
 nicht ins Repository. Schlüssel, Konten und der Preisverlauf (`history.json`) sind nicht darin.
 
-**Einlesen** (ab 0.10.29) zeigt erst, was sich ändert (Titel, Mein Stand, Sammlung, PC-Wunschliste je mit der Zahl jetzt
+**Einlesen** (ab 0.11.0) zeigt erst, was sich ändert (Titel, Mein Stand, Sammlung, PC-Wunschliste je mit der Zahl jetzt
 und in der Sicherung), und spielt erst nach der Bestätigung ein. Übernommen wird feldweise: Was die Sicherung nicht
 enthält (etwa die Sammlung in Sicherungen vor 0.4.0 oder Mein Stand vor 0.6.0), bleibt wie es ist; was nicht die
 erwartete Form hat oder keinen Namen trägt, wird ausgelassen und in der Vorschau genannt; Zahlen ohne Wert (NaN,
@@ -73,7 +73,7 @@ Playnite-Export die übernommenen Recherchen). Beim ersten Start von 0.11.0 zieh
 um, nach einer Sicherung und mit Prüfung; `collection.json` bleibt dabei unverändert. Einzelheiten in
 [docs/sammlung-felder.md](docs/sammlung-felder.md).
 
-**Sicherungen im Datenordner** (ab 0.10.29): Einmal am Tag (und vor jedem Einspielen) legt der Server dieselbe
+**Sicherungen im Datenordner** (ab 0.11.0): Einmal am Tag (und vor jedem Einspielen) legt der Server dieselbe
 Sicherung gepackt unter `sicherungen/` im Datenordner ab, es bleiben die 14 neuesten. Einmal im Monat packt er die
 jüngste in einen temporären Ordner aus, liest sie wie beim Einspielen und rechnet die Ansichten damit durch
 (Wiederherstellungstest); die echten Dateien bleiben dabei unberührt. Ergebnis und letzte Sicherung stehen in
@@ -81,6 +81,10 @@ jüngste in einen temporären Ordner aus, liest sie wie beim Einspielen und rech
 
 ## Betrieb und Sicherheit
 
+- Der Container prüft den Betrieb über `/healthz`. Der Endpunkt meldet 200 bei beschreibbarem
+  Datenordner und laufendem Zeitplan-Thread, sonst 503 mit einem kurzen Grund. Bei `AUTO_SYNC=0`
+  genügt der beschreibbare Datenordner. Die Prüfung liest keine Datendateien und fragt keine
+  externen Quellen ab.
 - Der Server nimmt nur JSON-Anfragen bis 1 MB an (Importe und Sicherungen bis 50 MB) und
   antwortet nur unter IP-Adressen, Namen ohne Punkt, Namen im eigenen Netz und Namen aus
   `ALLOWED_HOSTS` (Schutz gegen DNS-Rebinding).
@@ -88,9 +92,7 @@ jüngste in einen temporären Ordner aus, liest sie wie beim Einspielen und rech
   sind nur mit http und https klickbar.
 - Abrufe laufen über `sources.request`: ehrliche Kennung, nur öffentliche Ziele, Grenzen für
   Zeit und Größe, Pausen zwischen zwei Abrufen, nach 403, 429 oder Prüfseite 24 Stunden Ruhe für den ganzen Server
-  (ab 0.10.29, `RUHE_STUNDEN` ändert die Länge).
-- `GET /healthz` (ab 0.10.29) ist das Lebenszeichen für den `HEALTHCHECK` im Image: Version, Datenordner beschreibbar,
-  läuft ein Abgleich; es liest keine großen Dateien.
+  (ab 0.11.0, `RUHE_STUNDEN` ändert die Länge).
 - **Statuskarte „Betrieb“** (ab 0.11.2, unten in den Einstellungen): zugeklappt nur der Gesamtstatus („alles in
   Ordnung“, Hinweise violett, Probleme rot mit Grund), aufgeklappt Quellen, ruhende Server, die letzten Läufe und
   Sperren, letzte Sicherung, letzter Wiederherstellungstest, Daten, Speicher, freier Platz und Version. Der

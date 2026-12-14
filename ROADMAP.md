@@ -153,6 +153,44 @@ Bestätigen und Einlesen von Hand. Als Nächstes:
 
 ## Danach
 
+- 0.10.35: Bei gemeinsamen PC-Zeilen stehen abweichende Spielerangaben in den Einzelheiten bei
+  ihrem Launcher. Mit aktivem LAN-Filter müssen Launcher, Spielerzahl und gewählte Modi in
+  derselben Fassung passen. Die Tabelle zeigt die passenden Fassungen mit ihrer LAN-Spielerzahl.
+  Die Browserprüfung deckt gleiche und abweichende Zahlen, unbekannte Kapazität und kombinierte
+  Filter mit erfundenen Daten ab.
+
+- 0.10.34: „Single Player“ oder „Einzelspieler“ aus der Playnite-Spalte `Features` ist nach dem
+  Einlesen eine gekennzeichnete Ersatzangabe für die Sammlung. Die Stichprobe öffentlicher
+  Steam-Antworten bestätigt, dass die Kategorien Modi und keine Höchstspielerzahlen liefern.
+
+- 0.10.33: Ohne Spielerzahl ergibt ein belegter Einzelspielermodus für die Fassung die Anzeige „1“.
+  Die Prüfung mit erfundenen Daten deckt zusammengeführte Launcher, fremde Plattformen und
+  den LAN-Filter bei unterschiedlichen Online- und LAN-Spielerzahlen ab.
+
+- 0.10.32: Docker meldet den Betriebszustand über `/healthz`. Der Check prüft den Schreibzugriff
+  auf den Datenordner und den gestarteten Zeitplan. Der Pull-Request-Test startet dafür das
+  Image mit schreibgeschütztem System und einem eigenen Testdatenordner.
+
+- 0.10.31: „Was ist neu?“ ist über die Versionsnummer verfügbar. Der Update-Hinweis lässt sich
+  je Browser quittieren. Die Texte werden bei Bedarf aus einer redaktionell gepflegten Liste geladen.
+
+- 0.10.30: Die Oberfläche ist nach Zuständigkeit aufgeteilt. Der Wegweiser in `CLAUDE.md` zeigt
+  die Einstiegspunkte und gezielten Tests. Der Vergleich mit 0.10.29 bestätigt dieselben Anweisungen
+  in derselben Ladereihenfolge. Alle 151 Tests einschließlich Chromium sind grün. Je 24 Ansichten bei
+  390 und 1280 Pixeln lieferten dieselben Browserergebnisse wie 0.10.29. Weitere Aufteilungen sind
+  sinnvoll, wenn eine konkrete Änderung dadurch weniger Quelltext und Abhängigkeiten lesen muss.
+
+- 0.10.29 umgesetzt: Launcherübergreifende PC-Zeilen, plattformbezogene Mehrspielerdaten,
+  kombinierbare Plattformfilter, LAN-Spielerzahl bis zehn, Zufallsspiel aus den Filtern und
+  durchgehender Meta-PC-Preisvergleich. Als Nächstes bei Bedarf kurze Gameplay-Clips je Fassung
+  kuratieren, sobald eine belastbare Quelle die Clips eindeutig zuordnet. Aktuell führt der
+  Medienlink zur verifizierten Steam-Spielseite. Geprüft mit 151 Tests einschließlich Chromium;
+  die Zuordnung weiterer Spiele in einer bestehenden Sammlung ist nach dem Abgleich prüfbar.
+
+- Nächster Praxistest nach einem regulären Abgleich: Spiele mit mehreren Launchern, die
+  Mehrspielerangaben je Plattform und die LAN-Spielerzahl stichprobenartig prüfen. Befunde bei
+  Bedarf mit erfundenen Testdaten nachstellen.
+
 - Flat-to-VR, Schritt 2 (nach 0.10.28): ähnliche Namen (Editionen, Remakes), die der Abgleich bewusst nicht zuordnet,
   als Liste unter „Zu erledigen“ mit „passt“ und „falsch“; Source-Ports auch für Retro-Spiele, wenn gewünscht.
   Nur verlinken, nicht auslesen: PCVR Central (keine offene Lizenz), UEVR Deluxe (keine dokumentierte Schnittstelle).
@@ -165,13 +203,22 @@ Bestätigen und Einlesen von Hand. Als Nächstes:
   vergleicht nur Pakete, deren Inhalt es kennt (0.10.2)
 - weitere Anbieter über gg.deals
 
-## Stabilisierung nach dem Review (ab 0.10.29)
+## Stabilisierung nach dem Review (ab 0.11.0)
 
-Reihenfolge fest: V-1 Betrieb und Fehlerbehandlung (0.10.29), dann die Schreibfelder der Sammlung erfassen und V-2
+Reihenfolge fest: V-1 Betrieb und Fehlerbehandlung (0.11.0), dann die Schreibfelder der Sammlung erfassen und V-2
 Nutzereingaben aus `collection.json` in eine eigene kleine Datei (0.11.0, `docs/sammlung-felder.md`), V-3 schlanke Listen und
 Messung vorher und nachher (0.11.1, `docs/leistung.md`: eine Entscheidung 0,17 statt 0,85 s, SQLite nicht nötig),
 V-5 Statuskarte „Betrieb“ im Einstellungsreiter (0.11.2: eingeklappt der Gesamtstatus, Leistungstest im eigenen
-Prozess), danach Dokumentation, Altlasten und V-6.
+Prozess), danach Dokumentation, Altlasten und V-6 (0.11.3: README knapp, Einzelheiten in `docs/`).
+
+Zusammengeführt mit 0.10.29 bis 0.10.35 (parallel auf main entstanden): Von dort gelten „Was ist neu?“ an der
+Versionsnummer (`sources.NEUIGKEITEN`, 0.10.31) und `/healthz` (0.10.32); die eigenen Fassungen aus dem Entwurf sind
+entfallen. Ruhezeit und Sicherungen hießen im Entwurf 0.10.29 und stehen jetzt unter 0.11.0. Die Oberfläche der
+Stabilisierung steht in den aufgeteilten Skripten. Seit 0.10.29 fasst die Sammlung gleichnamige PC-Spiele mehrerer
+Launcher zu einer Zeile zusammen; eine Entscheidung an einer solchen Zeile tauscht deshalb nicht nur Zeilen, sondern
+lädt die Sammlung neu (`server.decided`). Die Entscheidungen der Retro-Listen sind davon nicht betroffen.
+
+Als Nächstes (Entscheidung 14.12.2026): Schnellsuche über Sammlung und Wünsche mit Strg+K und „/“, in der Hilfe erklärt.
 
 Später, wenn belegbar: VR-Platzbedarf (Spielfläche, sitzend, stehend, Roomscale; nur dokumentierte Angaben) und die
 Qualität eines UEVR-Profils als weiteres Kriterium der bestehenden KI-Aufträge (mit Quellen und Stand, erst Vorschau).
@@ -181,14 +228,15 @@ Qualität eines UEVR-Profils als weiteres Kriterium der bestehenden KI-Aufträge
 Pokédex, eShopKompass und VR-Navigator bleiben eigenständig (kein gemeinsamer Kern, keine Submodule). Hier steht, was
 sich lohnen könnte, hinüber oder herüber zu nehmen; übernommen wird nur nach Prüfung im jeweiligen Projekt.
 
-- Ruhezeit je Server statt je Quelle, sofort gespeichert (`app/ruhe.py`, 0.10.29): lohnt im eShopKompass, wenn dort
+- Ruhezeit je Server statt je Quelle, sofort gespeichert (`app/ruhe.py`, 0.11.0): lohnt im eShopKompass, wenn dort
   mehrere Quellen denselben Server fragen; mit nur einer Quelle je Server bringt es wenig.
-- Zwischenstand des Abgleichs nach jeder Quelle und Erkennung eines unterbrochenen Laufs (0.10.29): passt zu jedem
+- Zwischenstand des Abgleichs nach jeder Quelle und Erkennung eines unterbrochenen Laufs (0.11.0): passt zu jedem
   Projekt mit längeren Läufen und Watchtower-Neustarts.
 - Tägliche Sicherung im Datenordner mit monatlichem Wiederherstellungstest im temporären Ordner (`app/sicherung.py`):
   übertragbar, die Teile der Sicherung sind je Projekt andere.
 - Feldweises Einspielen mit Vorschau und Sicherung vorher, NaN und Unendlich abgelehnt: übertragbar.
-- `/healthz` und `HEALTHCHECK` im Image: übertragbar ohne Anpassung.
+- `/healthz` und `HEALTHCHECK` im Image (0.10.32): übertragbar ohne Anpassung.
+- „Was ist neu?“ aus einer gepflegten Liste im Code, quittierbar je Browser (0.10.31): übertragbar ohne Anpassung.
 - Nutzereingaben getrennt von abgerufenen Daten, eingesetzt beim Lesen (0.11.0): der eShopKompass hat dasselbe Muster
   (Mein Stand neben großen Abrufdaten); lohnt dort, wenn seine Sammlung beim Haken spürbar langsam schreibt. Erst messen.
 - ETag und 304 für die großen Antworten, mit HTTP/1.1 (sonst fragt Chromium nicht nach), dazu Stile und Skript mit der
