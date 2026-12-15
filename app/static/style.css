@@ -370,6 +370,14 @@ details.op .ux{color:var(--warn)}
 .gr.nph .sth .sa{font-size:9px;margin-left:2px}
 /* Medien (0.11.13, ab 0.11.14 direkt unter den Angaben): Spielszene zum Blättern mit Großansicht, Video, Spielseite */
 .gmedia{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:flex-start;margin-top:8px}
+/* 0.11.15: Einzelheiten mit Medien in drei Spalten: Bild und Video, Angaben, Mein Stand und Beschreibung */
+.gd.hasm{grid-template-columns:clamp(200px,24%,300px) minmax(0,1fr) minmax(0,1fr);grid-template-areas:"m f s" "l l l";column-gap:18px}
+.gd.hasm>.gmedia{grid-area:m;flex-direction:column;flex-wrap:nowrap;gap:6px;margin:2px 0 0;padding-left:14px}
+.gd.hasm>.gmedia .gm-shot{width:100%}
+.gd.hasm>.gmedia .gm-info{flex:0 0 auto}
+.gd.hasm>.gdf,.gd.hasm>.gdv{grid-area:f;padding-left:0}
+.gd.hasm>.gdm{grid-area:s}
+.gd.hasm>.gds{grid-area:l}
 .gm-shot{position:relative;flex:0 0 auto;width:min(100%,260px);line-height:0;border-radius:6px;overflow:hidden;background:var(--chip)}
 .gm-big{display:block;width:100%;padding:0;border:0;background:none;cursor:zoom-in;border-radius:0}
 .gm-shot img{width:100%;height:auto;aspect-ratio:16/9;object-fit:cover}
@@ -500,7 +508,8 @@ details.menu .opts .chip{font-size:12px}
   .gd{grid-template-columns:minmax(0,1fr)}
   .gdf,.gdv,.gdm,.vdf,.vdp,.gdm.vdd,.vdm{grid-column:1}
   .gdm.vdd{display:flex}
-  .gdf,.gdv,.gd .gds,.vdf,.vdm{padding-left:4px}
+  .gdf,.gdv,.gd .gds,.vdf,.vdm,.gd.hasm>.gdf,.gd.hasm>.gdv,.gd.hasm>.gmedia{padding-left:4px}
+  .gd.hasm{grid-template-columns:minmax(0,1fr);grid-template-areas:"m" "f" "s" "l"}
 }
 /* Titel kopieren und Liste herunterladen (0.8.7) */
 .gh-t .gcopy{margin-left:6px;text-decoration:none;font-size:13px;color:var(--muted)}

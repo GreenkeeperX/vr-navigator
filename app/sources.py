@@ -13,10 +13,14 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.11.14"
+VERSION = "0.11.15"
 
 # Nur redaktionelle Hinweise zur Bedienung. Keine Laufzeitdaten übernehmen.
 NEUIGKEITEN = [
+    ("0.11.15", "16.12.2026", [
+        "Aufgeklappte Spiele mit Bild zeigen jetzt drei Spalten: links Spielszene und Video, in der Mitte die Angaben, rechts Mein Stand und Beschreibung. So steht alles nebeneinander, statt nach unten zu rutschen.",
+        "Am Handy steht das Bild zuerst, darunter Angaben und Mein Stand.",
+    ]),
     ("0.11.14", "15.12.2026", [
         "Die Spielszene steht jetzt immer direkt unter den Angaben, egal wie lang Mein Stand und Beschreibung daneben sind.",
         "Bis zu acht Spielszenen von der Steam-Seite lassen sich mit den Pfeilen durchblättern; ein Klick auf das Bild zeigt es groß, auch dort mit Blättern und Pfeiltasten.",

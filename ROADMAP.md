@@ -234,6 +234,7 @@ Source-Ports für Retro- und Konsolenspiele über das System in `required_files`
 VRMods-List als weitere Quelle für „VR per Mod“ (CC BY 4.0, Seite aus dem Repository gelesen): 0.11.12.
 Spielszene, Video der Steam-Seite und eigener Clip in den Einzelheiten und im Zufallsspiel (Entscheidung 15.12.2026): 0.11.13.
 Bilder direkt unter den Angaben, bis zu acht zum Blättern mit Großansicht, Clip-Eintrag in der Linkzeile: 0.11.14.
+Einzelheiten mit Medien in drei Spalten (Bild links, Angaben, Mein Stand), Entscheidung 16.12.2026: 0.11.15.
 Später möglich: Bilder für Meta-Titel ohne Steam-Fassung, sobald eine abrufbare Quelle sie der Fassung zuordnet.
 
 ## Von den Geschwistern

@@ -588,7 +588,8 @@ function gDetail(g, gc = 2, shownCols = new Set()){
   const side = `<div class="gdm"><span class="gtags ggen"></span><span class="fl">Mein Stand</span>${shown}${g.desc ? `<p class="gdesc${V.gDesc === g.key ? " full" : ""}" data-act="gdesc" data-s="${esc(g.key)}" title="${dtip}${V.gDesc === g.key ? "" : ". Klick zeigt alles"}">${esc(g.desc)}</p>` : g.hd && g.desc === undefined ? `<p class="gdesc hint">Beschreibung lädt …</p>` : ""}${played}</div>`;
   if(g.lib){
     const r = g.lib;
-    return `<div class="gd vrd" style="--gc:${gc}"><div class="gdv"><div class="gbadges">${badges(Object.assign({}, r, shownCols.has("own") ? {where: ""} : {}, shownCols.has("cb") ? {crossbuy: null} : {}))}</div>${factsHtml(r)}${opinionHtml(r)}${r.note ? `<div class="note">${esc(r.note)}</div>` : ""}${moreHtml(r)}${gMedia(g)}</div>${side}</div>`;
+    const gm = gMedia(g);
+    return `<div class="gd vrd${gm ? " hasm" : ""}" style="--gc:${gc}">${gm}<div class="gdv"><div class="gbadges">${badges(Object.assign({}, r, shownCols.has("own") ? {where: ""} : {}, shownCols.has("cb") ? {crossbuy: null} : {}))}</div>${factsHtml(r)}${opinionHtml(r)}${r.note ? `<div class="note">${esc(r.note)}</div>` : ""}${moreHtml(r)}</div>${side}</div>`;
   }
   if(kOn(g)) return kDetail(g, side, gc);
   if(g.eshop){
@@ -657,7 +658,9 @@ function gDetail(g, gc = 2, shownCols = new Set()){
     g.wp && `<a href="https://de.wikipedia.org/wiki/${encodeURIComponent(g.wp.replace(/ /g, "_"))}" target="_blank" rel="noopener noreferrer">Wikipedia</a>`,
     g.wd && `<a href="https://www.wikidata.org/wiki/${encodeURIComponent(g.wd)}" target="_blank" rel="noopener noreferrer">Wikidata</a>`,
     g.deku_slug && `<a href="https://www.dekudeals.com/items/${encodeURIComponent(g.deku_slug)}" target="_blank" rel="noopener noreferrer">DekuDeals</a>`].filter(Boolean).join(" · ");
-  return `<div class="gd" style="--gc:${gc}"><div class="gdf">${facts}${gMedia(g)}</div>${side}<p class="hint gds">${small}</p></div>`;
+  // 0.11.15 (Entscheidung 16.12.2026): mit Medien drei Spalten, Bild links, dann Angaben, dann Mein Stand
+  const gm = gMedia(g);
+  return `<div class="gd${gm ? " hasm" : ""}" style="--gc:${gc}">${gm}<div class="gdf">${facts}</div>${side}<p class="hint gds">${small}</p></div>`;
 }
 // Sim-Racing (0.8.3, Listen ab 0.8.5): bestätigt in einer Liste der Rennspiele; nur Steam-Schlagwörter: gestrichelt; ab 0.8.20 beide umrandet, ohne „?“
 const WHEEL_SRC = {"SimHub": ["https://www.simhubdash.com/supported-games/", "SimHub unterstützt das Spiel (Liste der Rennspiele)"],
