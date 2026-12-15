@@ -169,7 +169,7 @@ f.addEventListener("load", () => {
       w.document.querySelector('[data-act="gopen"][data-s="steam:3000206"]').click();
       const mixed = w.document.querySelector(".gr.open + .gd .gmedia");
       if(!mixed || mixed.querySelector(".gm-cap")?.textContent !== "Steam-Spielszene" || !mixed.querySelector(".gm-h").textContent.includes("Steam-Fassung")
-        || !mixed.querySelector(".gm-shot").title.includes("nicht für GOG") || lanCells()["LAN Probe Wechsel"] !== "GOG 10"){
+        || !mixed.querySelector(".gm-big").title.includes("nicht für GOG") || lanCells()["LAN Probe Wechsel"] !== "GOG 10"){
         res.errors.push("Das Bild der Steam-/GOG-Zeile ist nicht der Steam-Fassung zugeordnet");
       }
       if(!mixed?.querySelector(".gm-v a")?.textContent.includes("Gameplay ansehen")) res.errors.push("Video der Steam-Seite fehlt");
@@ -194,12 +194,31 @@ f.addEventListener("load", () => {
           f.style.width = width + "px";
           const doc = w.document.documentElement;
           if(doc.scrollWidth > doc.clientWidth) res.errors.push(`Medien passen nicht bei ${width} px (${k})`);
-          const shot = m?.querySelector(".gm-shot")?.getBoundingClientRect(), facts = m?.closest(".gd")?.querySelector(".gdf")?.getBoundingClientRect();
-          if(shot && facts && width === 390 && shot.top < facts.bottom - 1) res.errors.push("Das Bild steht am Handy nicht unter den Angaben");
+          // 0.11.14: direkt unter der letzten Angabe, egal wie lang Mein Stand und Beschreibung daneben sind
+          const shot = m?.querySelector(".gm-shot")?.getBoundingClientRect(), above = m?.previousElementSibling?.getBoundingClientRect();
+          if(shot && above && (shot.top < above.bottom - 1 || shot.top - above.bottom > 24)) res.errors.push(`Das Bild steht bei ${width} px nicht direkt unter den Angaben`);
         }
         f.style.width = "390px";
       }
       const [clip, img, page] = ["steam:3000211", "steam:3000212", "steam:3000213"].map(k => media[k]);
+      // 0.11.14: weitere Bilder kommen beim Aufklappen, blättern und Großansicht
+      w.eval(`V.gOpen = "steam:3000212"; render()`);
+      for(let i = 0; i < 30 && !w.document.querySelector(".gr.open + .gd .gm-nav"); i++) await new Promise(r => setTimeout(r, 100));
+      const cap = () => w.document.querySelector(".gr.open + .gd .gm-cap")?.textContent;
+      if(cap() !== "Steam-Spielszene 1/3") res.errors.push("Weitere Spielszenen fehlen: " + cap());
+      w.document.querySelector(".gr.open + .gd .gm-nav.next").click();
+      if(cap() !== "Steam-Spielszene 2/3") res.errors.push("Blättern geht nicht: " + cap());
+      w.document.querySelector(".gr.open + .gd .gm-big").click();
+      const box = w.document.getElementById("shotbox");
+      if(!box?.open || !box.querySelector("img")?.src.endsWith("ss_2.1920x1080.jpg")) res.errors.push("Großansicht fehlt oder zeigt nicht das große Bild");
+      box?.querySelector(".gm-nav.next")?.click();
+      if(!w.document.getElementById("shotbox")?.querySelector("img")?.src.endsWith("ss_3.1920x1080.jpg")) res.errors.push("Blättern in der Großansicht geht nicht");
+      box?.close();
+      // Clip eintragen über die Linkzeile, das Formular steht dann im Medienbereich
+      if(w.document.querySelector(".gr.open + .gd .gmedia .gclip")) res.errors.push("Clip-Formular steht ungefragt im Medienbereich");
+      w.document.querySelector('.gr.open + .gd .gds [data-act="clipedit"]').click();
+      if(!w.document.querySelector('.gr.open + .gd .gmedia .gclip [data-clip="url"]')) res.errors.push("„eigenen Clip eintragen“ öffnet kein Formular");
+      w.eval(`V.clipEdit = ""; V.gOpen = null; render()`);
       if(!clip.img || !clip.video.includes("Gameplay ansehen · 0:40") || !clip.meta.includes("YouTube · ab 1:35")) res.errors.push("Bild mit Clip falsch: " + JSON.stringify(clip));
       if(!img.img || img.video || !img.page.includes("Spielbilder und Trailer auf Steam")) res.errors.push("Nur Bild falsch: " + JSON.stringify(img));
       if(page.img || page.video || page.page !== "Spielbilder und Trailer auf Steam") res.errors.push("Nur Laden falsch: " + JSON.stringify(page));

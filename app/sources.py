@@ -13,10 +13,15 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.11.13"
+VERSION = "0.11.14"
 
 # Nur redaktionelle Hinweise zur Bedienung. Keine Laufzeitdaten übernehmen.
 NEUIGKEITEN = [
+    ("0.11.14", "15.12.2026", [
+        "Die Spielszene steht jetzt immer direkt unter den Angaben, egal wie lang Mein Stand und Beschreibung daneben sind.",
+        "Bis zu acht Spielszenen von der Steam-Seite lassen sich mit den Pfeilen durchblättern; ein Klick auf das Bild zeigt es groß, auch dort mit Blättern und Pfeiltasten.",
+        "„eigenen Clip eintragen“ steht jetzt klein in der Linkzeile unten; das Formular erscheint erst nach dem Klick.",
+    ]),
     ("0.11.13", "15.12.2026", [
         "Aufgeklappte Spiele der Sammlung zeigen eine Spielszene von der Steam-Seite, klar als Steam-Fassung gekennzeichnet, auch in einer gemeinsamen Steam-/GOG-Zeile.",
         "„Gameplay ansehen“ oder „Trailer ansehen“ führt zum Video der Steam-Seite; ohne Video bleibt der Link zu Spielbildern und Trailern im Laden.",

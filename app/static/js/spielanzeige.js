@@ -507,6 +507,15 @@ function gMarkHtml(g){
    Steam-Seite; ohne Video die Spielseite des Ladens. Nur aufgeklappt und im Zufallsspiel, Bilder erst dann geladen */
 const M_STORES = new Set(["Steam", "Meta", "GOG", "Epic", "itch", "Xbox", "Humble"]);
 const mLen = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+// Spielszenen (0.11.14): weitere kommen erst beim Aufklappen (/api/details); bis dahin die erste
+const shotsOf = g => (Array.isArray(g.shots) && g.shots.length ? g.shots : safeUrl(g.screenshot) ? [[g.screenshot, ""]] : []).filter(x => safeUrl(x[0]));
+const clipOk = g => !g.lib && !g.from_vr && !g.eshop && !g.retro && !!C?.games?.some(x => x.key === g.key);
+function clipForm(g){
+  const c = g.clip;
+  return `<div class="gclip"><input type="url" placeholder="https://… mit Startzeit, etwa &t=95" value="${esc(c?.url || "")}" aria-label="Link zum Clip" data-clip="url">
+    <input placeholder="Länge 0:45" value="${c?.len ? mLen(c.len) : ""}" aria-label="Länge des Clips" data-clip="len" size="7">
+    <button data-act="clipsave" data-s="${esc(g.key)}">Speichern</button> <button class="link" data-act="clipedit" data-s="">abbrechen</button>${c ? ` <button class="link" data-act="clipsave" data-s="${esc(g.key)}" data-v="del">Clip entfernen</button>` : ""}</div>`;
+}
 function gMedia(g, big){
   const links = (g.lib ? g.lib.links || [] : g.launcher_links || []).filter(l => safeUrl(l.url) && M_STORES.has(l.label) && (l.label !== "Steam" || !g.lib || g.lib.steam_sure));
   const steam = links.find(l => l.label === "Steam"), store = steam || links.find(l => l.label === "Meta") || links[0];
@@ -514,7 +523,11 @@ function gMedia(g, big){
   const kind = g.lib ? "VR-Spiel" : g.vr ? "PC-Spiel mit VR" : "PC-Spiel";
   const others = (g.stores || []).filter(x => x !== "Steam");
   const shotTip = `Bild von der Steam-Seite, gilt für die Steam-Fassung${others.length ? ` (nicht für ${others.join(", ")})` : ""}. Steam sagt nicht, ob die Szene in VR aufgenommen ist`;
-  const shot = sure && safeUrl(g.screenshot) ? `<a class="gm-shot" href="${esc(steam?.url || g.screenshot)}" target="_blank" rel="noopener noreferrer" title="${esc(shotTip)}"><img src="${esc(g.screenshot)}" alt="${esc(g.name)}, Spielszene" loading="lazy" referrerpolicy="no-referrer"><span class="gm-cap">Steam-Spielszene</span></a>` : "";
+  if(big && g.hd && g.desc === undefined) needDetail(g.key);       // Zufallsspiel: weitere Bilder holen
+  const shots = sure ? shotsOf(g) : [], n = shots.length, ix = n ? ((V.shotIx?.[g.key] || 0) % n + n) % n : 0;
+  const nav = (d, l) => `<button class="gm-nav ${d < 0 ? "prev" : "next"}" data-act="shotnav" data-s="${esc(g.key)}" data-v="${d}" aria-label="${l}" title="${l}">${d < 0 ? "‹" : "›"}</button>`;
+  const shot = n ? `<div class="gm-shot"><button class="gm-big" data-act="shotbig" data-s="${esc(g.key)}" aria-label="Großansicht" title="${esc(shotTip)}. Klick: Großansicht"><img src="${esc(shots[ix][0])}" alt="${esc(g.name)}, Spielszene ${ix + 1}" loading="lazy" referrerpolicy="no-referrer"></button>
+    <span class="gm-cap">Steam-Spielszene${n > 1 ? ` ${ix + 1}/${n}` : ""}</span>${n > 1 ? nav(-1, "Vorheriges Bild") + nav(1, "Nächstes Bild") : ""}</div>` : "";
   const c = g.clip && safeUrl(g.clip.url) ? g.clip : null, mv = sure && steam && g.movie ? g.movie : null;
   let video = "", vmeta = "";
   if(c){
@@ -525,13 +538,37 @@ function gMedia(g, big){
     vmeta = [`Steam${mv.name ? ` „${esc(mv.name)}“` : ""}`, mv.n > 1 && `${mv.n} Videos auf der Steam-Seite`].filter(Boolean).join(" · ");
   }
   const page = store && (!video || shot) ? extLink(store.url, `Spielbilder und Trailer ${store.label === "Meta" ? "im Meta Store" : store.label === "Steam" ? "auf Steam" : "bei " + esc(store.label)}`) : "";
-  const own = !g.lib && !g.from_vr && !g.eshop && !g.retro && C?.games?.some(x => x.key === g.key) ? `<details class="gclip"><summary>${c ? "eigenen Clip ändern" : "eigenen Clip eintragen"}</summary>
-    <input type="url" placeholder="https://… mit Startzeit, etwa &t=95" value="${esc(c?.url || "")}" aria-label="Link zum Clip" data-clip="url">
-    <input placeholder="Länge 0:45" value="${c?.len ? mLen(c.len) : ""}" aria-label="Länge des Clips" data-clip="len" size="7">
-    <button data-act="clipsave" data-s="${esc(g.key)}">Speichern</button>${c ? ` <button class="link" data-act="clipsave" data-s="${esc(g.key)}" data-v="del">entfernen</button>` : ""}</details>` : "";
-  if(!shot && !video && !page && !own) return "";
+  const edit = V.clipEdit === g.key && clipOk(g) ? clipForm(g) : "";
+  if(!shot && !video && !page && !edit) return "";
   const head = shot ? `<span class="gm-h" title="${esc(shotTip)}">Medien · Steam-Fassung · ${kind}</span>` : `<span class="gm-h">Medien</span>`;
-  return `<div class="gmedia${big ? " big" : ""}">${shot}<div class="gm-info">${head}${video ? `<span class="gm-v">${video}</span>` : ""}${vmeta ? `<span class="hint">${vmeta}</span>` : ""}${page ? `<span class="hint">${page}</span>` : ""}${own}</div></div>`;
+  return `<div class="gmedia${big ? " big" : ""}">${shot}<div class="gm-info">${head}${video ? `<span class="gm-v">${video}</span>` : ""}${vmeta ? `<span class="hint">${vmeta}</span>` : ""}${page ? `<span class="hint">${page}</span>` : ""}${edit}</div></div>`;
+}
+// Großansicht (0.11.14): eigener Dialog, Pfeiltasten und Knöpfe blättern, Esc oder Klick daneben schließt
+function shotBox(key){
+  const g = allGames().find(x => x.key === key);
+  const shots = g ? shotsOf(g) : [];
+  if(!shots.length) return;
+  let box = $("shotbox");
+  if(!box){
+    box = document.createElement("dialog");
+    box.id = "shotbox"; box.className = "shotbox"; box.setAttribute("aria-label", "Spielszene groß");
+    box.addEventListener("click", ev => { if(ev.target === box) box.close(); });
+    box.addEventListener("keydown", ev => { if(ev.key === "ArrowLeft" || ev.key === "ArrowRight"){ ev.preventDefault(); shotStep(box.dataset.key, ev.key === "ArrowLeft" ? -1 : 1); } });
+    document.body.appendChild(box);
+  }
+  box.dataset.key = key;
+  const n = shots.length, ix = ((V.shotIx?.[key] || 0) % n + n) % n, [small, full] = shots[ix];
+  box.innerHTML = `<figure><img src="${esc(safeUrl(full) ? full : small)}" alt="${esc(g.name)}, Spielszene ${ix + 1}" referrerpolicy="no-referrer">
+    <figcaption>${esc(g.name)} · Steam-Spielszene${n > 1 ? ` ${ix + 1}/${n}` : ""}</figcaption></figure>
+    ${n > 1 ? `<button class="gm-nav prev" data-act="shotnav" data-s="${esc(key)}" data-v="-1" aria-label="Vorheriges Bild">‹</button><button class="gm-nav next" data-act="shotnav" data-s="${esc(key)}" data-v="1" aria-label="Nächstes Bild">›</button>` : ""}
+    <form method="dialog"><button class="sb-x" aria-label="Schließen" title="Schließen (Esc)">×</button></form>`;
+  if(!box.open) box.showModal();
+}
+function shotStep(key, d){
+  V.shotIx = V.shotIx || {};
+  V.shotIx[key] = (V.shotIx[key] || 0) + d;
+  if($("shotbox")?.open) shotBox(key);
+  render();
 }
 /* Einzelheiten (wie im eShopKompass): links die Angaben untereinander, rechts Mein Stand, darunter klein
    Herkunft und Links. Bei VR-Titeln dieselben Fakten, Recherche und Klappe wie in der Wunschliste */
@@ -551,7 +588,7 @@ function gDetail(g, gc = 2, shownCols = new Set()){
   const side = `<div class="gdm"><span class="gtags ggen"></span><span class="fl">Mein Stand</span>${shown}${g.desc ? `<p class="gdesc${V.gDesc === g.key ? " full" : ""}" data-act="gdesc" data-s="${esc(g.key)}" title="${dtip}${V.gDesc === g.key ? "" : ". Klick zeigt alles"}">${esc(g.desc)}</p>` : g.hd && g.desc === undefined ? `<p class="gdesc hint">Beschreibung lädt …</p>` : ""}${played}</div>`;
   if(g.lib){
     const r = g.lib;
-    return `<div class="gd vrd" style="--gc:${gc}"><div class="gdv"><div class="gbadges">${badges(Object.assign({}, r, shownCols.has("own") ? {where: ""} : {}, shownCols.has("cb") ? {crossbuy: null} : {}))}</div>${factsHtml(r)}${opinionHtml(r)}${r.note ? `<div class="note">${esc(r.note)}</div>` : ""}${moreHtml(r)}</div>${side}${gMedia(g)}</div>`;
+    return `<div class="gd vrd" style="--gc:${gc}"><div class="gdv"><div class="gbadges">${badges(Object.assign({}, r, shownCols.has("own") ? {where: ""} : {}, shownCols.has("cb") ? {crossbuy: null} : {}))}</div>${factsHtml(r)}${opinionHtml(r)}${r.note ? `<div class="note">${esc(r.note)}</div>` : ""}${moreHtml(r)}${gMedia(g)}</div>${side}</div>`;
   }
   if(kOn(g)) return kDetail(g, side, gc);
   if(g.eshop){
@@ -613,12 +650,14 @@ function gDetail(g, gc = 2, shownCols = new Set()){
   const tdbUrl = g.tdb_id ? `https://www.gametdb.com/${{GameCube: "Wii", Wii: "Wii", DS: "DS", "3DS": "3DS"}[g.system] || "Wii"}/${encodeURIComponent(g.tdb_id)}` : "";
   const links = (g.launcher_links || []).filter(l => safeUrl(l.url)).map(l => extLink(l.url, esc(l.label)));
   if(g.system === "PC" && !links.length) links.push(g.store ? "Keine Spielseite für diesen Launcher hinterlegt" : "Im Import fehlt eine bekannte Launcher-Angabe");
-  const small = [langs, g.added && `hinzugefügt am ${day(g.added)}`, src, ...links,
+  // 0.11.14: eigener Clip über die Linkzeile, das Formular erscheint im Medienbereich
+  const clipLink = clipOk(g) ? `<button class="link" data-act="clipedit" data-s="${esc(V.clipEdit === g.key ? "" : g.key)}" title="Ein Video mit Startzeit, das vor dem Steam-Video steht">${g.clip ? "eigenen Clip ändern" : "eigenen Clip eintragen"}</button>` : "";
+  const small = [langs, g.added && `hinzugefügt am ${day(g.added)}`, src, ...links, clipLink,
     tdbUrl && `<a href="${esc(tdbUrl)}" target="_blank" rel="noopener noreferrer">GameTDB</a>`,
     g.wp && `<a href="https://de.wikipedia.org/wiki/${encodeURIComponent(g.wp.replace(/ /g, "_"))}" target="_blank" rel="noopener noreferrer">Wikipedia</a>`,
     g.wd && `<a href="https://www.wikidata.org/wiki/${encodeURIComponent(g.wd)}" target="_blank" rel="noopener noreferrer">Wikidata</a>`,
     g.deku_slug && `<a href="https://www.dekudeals.com/items/${encodeURIComponent(g.deku_slug)}" target="_blank" rel="noopener noreferrer">DekuDeals</a>`].filter(Boolean).join(" · ");
-  return `<div class="gd" style="--gc:${gc}"><div class="gdf">${facts}</div>${side}${gMedia(g)}<p class="hint gds">${small}</p></div>`;
+  return `<div class="gd" style="--gc:${gc}"><div class="gdf">${facts}${gMedia(g)}</div>${side}<p class="hint gds">${small}</p></div>`;
 }
 // Sim-Racing (0.8.3, Listen ab 0.8.5): bestätigt in einer Liste der Rennspiele; nur Steam-Schlagwörter: gestrichelt; ab 0.8.20 beide umrandet, ohne „?“
 const WHEEL_SRC = {"SimHub": ["https://www.simhubdash.com/supported-games/", "SimHub unterstützt das Spiel (Liste der Rennspiele)"],

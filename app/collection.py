@@ -11,7 +11,7 @@ import math
 import re
 from urllib.parse import quote
 
-from . import eingaben, flat2vr, igdb, platz, sources, titles, wheel  # eingaben: Nutzerfelder beim Lesen (0.11.0)
+from . import eingaben, flat2vr, igdb, platz, prices, sources, titles, wheel  # eingaben: Nutzerfelder beim Lesen (0.11.0)
 from . import store as datastore      # „store“ heißt hier sonst der Launcher
 
 FILE = "collection.json"
@@ -521,6 +521,8 @@ def check(r, st):
     r["screenshot"] = st.get("screenshot") or ""
     if st.get("movie"):
         r["movie"] = st["movie"]                 # 0.11.13: Video der Steam-Seite
+    if len(prices.unpack_shots(st.get("shots"))) > 1:
+        r["shots"] = prices.unpack_shots(st["shots"])                # 0.11.14: weitere Spielszenen, erst beim Aufklappen geladen
     r["steam_solo"] = bool(st.get("solo"))
     if r["steam_solo"]:
         r["solo_src"] = "Steam"
@@ -847,8 +849,9 @@ def _pc_vr(rows, data, wmatch=None):
             r["launcher_links"].extend(l for l in titles.search_links(t) if l["label"] == "Meta")
         inf = library.info(t)
         r["screenshot"] = inf.get("screenshot") or ""
-        if inf.get("movie"):
-            r["movie"] = inf["movie"]
+        for f in ("movie", "shots"):
+            if inf.get(f):
+                r[f] = inf[f]
         # Lenkrad (0.8.8): auch die VR-Titel ohne Playnite-Eintrag, über Steam-ID und Namen
         w = wheel.row(wmatch, sid, None, t["name"]) if wmatch else None
         if w:

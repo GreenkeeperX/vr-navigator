@@ -207,7 +207,7 @@ STEAM_MP = {"multi": {1, 9, 20, 24, 27, 36, 37, 38, 39, 44, 47, 48, 49}, "online
 STEAM_VR = {31, 53, 54}
 
 
-DETAILS_V = 5                  # Einzelspieler und Vorschaubild aus den Steam-Details; 5 (0.11.13): Video
+DETAILS_V = 6                  # Einzelspieler und Vorschaubild aus den Steam-Details; 5 (0.11.13): Video; 6 (0.11.14): Bilder
 PA_V = 1                       # 0.11.7: Spielfläche; nur VR-Apps werden dafür neu gelesen (details_stale)
 
 
@@ -218,15 +218,42 @@ def details_stale(r):
 STEAM_XP = 27
 
 
-def _steam_screenshot(d, appid):
+SHOTS_MAX = 8                  # 0.11.14: so viele Spielszenen je Spiel zum Durchblättern
+
+
+def _steam_shots(d, appid):
+    """Spielszenen der Steam-Seite als [[Vorschau, groß], …], höchstens SHOTS_MAX; nur Bilder dieser App von Steams
+    eigenem Server. Fehlt das große Bild, steht dort "" (die Großansicht zeigt dann die Vorschau)."""
     root = r"https://(?:shared|cdn)\.(?:akamai|cloudflare|fastly)\.steamstatic\.com"
     path = rf"/(?:store_item_assets/)?steam/apps/{re.escape(str(appid))}/[\w/.-]+\.(?:jpe?g|png)"
+    ok = lambda u: (lambda x: x if re.fullmatch(root + path, x, re.ASCII) else "")(str(u or "").split("?", 1)[0])
+    out = []
     for s in d.get("screenshots") or []:
-        if isinstance(s, dict):
-            url = str(s.get("path_thumbnail") or "").split("?", 1)[0]
-            if re.fullmatch(root + path, url, re.ASCII):
-                return url
-    return ""
+        if isinstance(s, dict) and ok(s.get("path_thumbnail")) and len(out) < SHOTS_MAX:
+            out.append([ok(s.get("path_thumbnail")), ok(s.get("path_full"))])
+    return out
+
+
+def _steam_screenshot(d, appid):
+    shots = _steam_shots(d, appid)
+    return shots[0][0] if shots else ""
+
+
+def pack_shots(shots):
+    """Kurz abgelegt (collection.json bleibt klein): gemeinsamer Anfang der Adressen und je Bild nur der Rest."""
+    if not shots:
+        return None
+    base = shots[0][0].rsplit("/", 1)[0] + "/"
+    if not all(u.startswith(base) for s in shots for u in s if u):
+        return {"base": "", "f": shots}
+    return {"base": base, "f": [[u[len(base):] if u else "" for u in s] for s in shots]}
+
+
+def unpack_shots(p):
+    if not isinstance(p, dict) or not isinstance(p.get("f"), list):
+        return []
+    base = str(p.get("base") or "")
+    return [[base + str(u) if u else "" for u in s[:2]] for s in p["f"] if isinstance(s, list) and s and s[0]]
 
 
 # 0.11.13: Videos der Steam-Seite. Steam nennt keine Länge; eine Datei nur von Steams eigenem Server
@@ -288,7 +315,7 @@ def steam_details(text, appid):
             "devs": names("developers"), "pubs": names("publishers"), "langs": len(langs),
             "de": any(x.strip().casefold() in ("deutsch", "german") for x in langs), "xp": STEAM_XP in cats,
             "solo": 2 in cats and not cats & STEAM_MP["multi"], "screenshot": _steam_screenshot(d, appid), "v": DETAILS_V,
-            "movie": _steam_movie(d),
+            "movie": _steam_movie(d), "shots": pack_shots(_steam_shots(d, appid)),
             # 0.11.7: Spielfläche aus der VR-Zeile der Anforderungen und der Beschreibung (nur für VR-Apps)
             "pa": platz.from_steam(d) if cats & STEAM_VR else None, "pav": PA_V}
 

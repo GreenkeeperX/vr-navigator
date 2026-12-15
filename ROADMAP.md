@@ -233,6 +233,7 @@ Mehrspieler-Spiele zuerst: 0.11.10 (Grundlage seit 0.8.23 und 0.10.1).
 Source-Ports für Retro- und Konsolenspiele über das System in `required_files` des Flat2VR Index: 0.11.11.
 VRMods-List als weitere Quelle für „VR per Mod“ (CC BY 4.0, Seite aus dem Repository gelesen): 0.11.12.
 Spielszene, Video der Steam-Seite und eigener Clip in den Einzelheiten und im Zufallsspiel (Entscheidung 15.12.2026): 0.11.13.
+Bilder direkt unter den Angaben, bis zu acht zum Blättern mit Großansicht, Clip-Eintrag in der Linkzeile: 0.11.14.
 Später möglich: Bilder für Meta-Titel ohne Steam-Fassung, sobald eine abrufbare Quelle sie der Fassung zuordnet.
 
 ## Von den Geschwistern
