@@ -1636,6 +1636,44 @@ class TestFlat2vr(unittest.TestCase):
         hit, _ = flat2vr.assign(collection.f2vr_items(col), ports, [], lambda q: collection.system_of([q]))
         self.assertEqual([p["name"] for p in hit["retro:n64:2"]["ports"]], ["Orbit Racer VR"])
 
+    def test_rules(self):
+        """0.11.12 (aus einem Praxistest): Launcher mit Jahren bis 3 auseinander sind dasselbe Spiel; ein Jahreszusatz
+        weit weg vom Spiel ist eine andere Fassung und kein Vorschlag; „Anniversary“ allein ist Teil des Namens;
+        Automaten-Ports (MAME) und IWAD-Ports schlagen nichts für Handhelds vor."""
+        from app import flat2vr
+        self.assertEqual(flat2vr.needs("MAME romset neonbrawl.zip"), (["Arcade"], False, False))
+        self.assertEqual(flat2vr.needs("IWAD from your own copy (DOOMX.WAD)"), ([], True, False))
+        sp = lambda name, game, req: f2_port(name, [game], category="source-port", required_files=req)
+        ports = flat2vr.parse_ports(json.dumps(F2_PORTS + [
+            f2_port("Drift Club VR", ["Drift Club"]),
+            f2_port("Star Hopper VR", ["Star Hopper (1996)"]),
+            f2_port("Glow Ranger VR", ["Glow Ranger"]),
+            sp("Neon Brawler VR", "Neon Brawler", "MAME romset neonbrawl.zip"),
+            sp("Pit Warden Classic VR", "Pit Warden", "IWAD from your own copy (PITWARD.WAD)")]))
+        col = {"games": {
+            "steam:41": {"name": "Drift Club", "store": "Steam", "id": "3000341", "released": "2019-02-01"},
+            "epic:42": {"name": "Drift Club", "store": "Epic", "id": "d42", "released": "2021-11-01"},
+            "steam:43": {"name": "Star Hopper", "store": "Steam", "id": "3000343", "released": "2013-03-05"},
+            "gog:44": {"name": "Star Hopper", "store": "GOG", "id": "s44", "released": "1997-01-01"},
+            "steam:45": {"name": "Glow Ranger Anniversary", "store": "Steam", "id": "3000345"},
+            "steam:46": {"name": "Glow Ranger Anniversary Edition", "store": "Steam", "id": "3000346"},
+            "retro:gba:47": {"name": "Neon Brawler", "system": "GBA", "src": "retro"},
+            "retro:snes:48": {"name": "Pit Warden", "system": "SNES", "src": "retro"},
+            "gog:49": {"name": "Pit Warden", "store": "GOG", "id": "p49"}}}
+        near = []
+        hit, amb = flat2vr.assign(collection.f2vr_items(col), ports, [], lambda q: collection.system_of([q]), near)
+        self.assertEqual(amb, 0)
+        self.assertEqual([p["name"] for p in hit["steam:41"]["ports"]], ["Drift Club VR"])     # 2019 und 2021: ein Spiel
+        self.assertEqual([p["name"] for p in hit["epic:42"]["ports"]], ["Drift Club VR"])
+        self.assertEqual([p["name"] for p in hit["gog:49"]["ports"]], ["Pit Warden Classic VR"])  # IWAD: PC-Fassung
+        for k in ("steam:43", "gog:44", "steam:45", "steam:46", "retro:gba:47", "retro:snes:48"):
+            self.assertNotIn(k, hit)
+        got = {(x["key"], x["src"]) for x in near}
+        self.assertEqual(got, {("gog:44", "Star Hopper VR"), ("steam:46", "Glow Ranger VR")})   # 1997 nah an 1996, 2013 nicht
+        self.assertFalse(flat2vr.same_game([{"store": "Steam", "year": "2013"}, {"store": "GOG", "year": "1997"}]))
+        self.assertTrue(flat2vr.same_game([{"store": "Steam", "year": "2019"}, {"store": "Epic", "year": "2022"}]))
+        self.assertFalse(flat2vr.same_game([{"store": "Steam", "ig": 1}, {"store": "Epic", "ig": 2}]))
+
     def fake(self, ports, uevr, status=200):
         calls = []
 

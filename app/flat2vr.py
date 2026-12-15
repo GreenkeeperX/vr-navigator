@@ -70,9 +70,11 @@ _NEEDS = [(n, re.compile(p, re.I)) for n, p in (
     ("PS4", r"\bps ?4\b|\bcusa\d"),
     ("Xbox 360", r"xbox 360"),
     ("Xbox", r"\bxbox\b(?! ?(?:360|one|series))|\.xiso\b|\.xbe\b"),
-    ("Dreamcast", r"dreamcast"))]
+    ("Dreamcast", r"dreamcast"),
+    # 0.11.12: Automaten (MAME, NAOMI, Model 2 …); solche Spiele führt die Sammlung nicht, es gibt also nie einen Vorschlag
+    ("Arcade", r"\bmame\b|\bnaomi\b|\barcade\b|model 2|lindbergh|chihiro"))]
 # „on a PC“ oder „a Windows PC is needed“ heißt nur, dass zum Einrichten ein PC nötig ist, nicht die PC-Fassung
-_NEEDS_PC = re.compile(r"(?i)\bsteam\b|\bgog\b|(?<!on a )(?<!windows )\bpc\b|\bdos\b|epic games|\bwindows (?:copy|install)")
+_NEEDS_PC = re.compile(r"(?i)\bsteam\b|\bgog\b|(?<!on a )(?<!windows )\bpc\b|\bdos\b|epic games|\bwindows (?:copy|install)|\.wad\b|\biwads?\b")
 _BUNDLED = re.compile(r"(?i)^\s*none\b")
 
 
@@ -261,8 +263,8 @@ def _wants(names, sys_of):
 
 # 0.11.9: Zusätze am Ende eines Namens, die nur eine Fassung unterscheiden (nach titles.norm). Ein Name, der sich nur
 # darin unterscheidet, wird nie von allein zugeordnet, sondern unter „Zu erledigen“ vorgeschlagen.
-_EDITION = re.compile(r"(?:\s+(?:\d+(?:st|nd|rd|th)\s+)?(?:game of the year|goty|definitive|enhanced|complete|special|deluxe|gold|"
-                      r"ultimate|anniversary|directors cut|remastered|remaster|remake|redux|hd)(?:\s+edition)?|\s+edition)+$")
+_EDITION = re.compile(r"(?:\s+(?:\d+(?:st|nd|rd|th)\s+)?(?:anniversary\s+edition|game of the year|goty|definitive|enhanced|complete|special|deluxe|gold|"
+                      r"ultimate|directors cut|remastered|remaster|remake|redux|hd)(?:\s+edition)?|\s+edition)+$")
 
 
 def core(k):
@@ -272,11 +274,28 @@ def core(k):
     return c if len(c) >= 3 else k
 
 
+SAME_YEARS = 3              # 0.11.12: so weit dürfen die Jahre zweier Launcher auseinander liegen (Early Access, späterer Start)
+
+
+def _year(h):
+    y = str(h.get("year") or "")[:4]
+    return int(y) if y.isdigit() else None
+
+
+def _far(year, h, gap=1):
+    """Jahr der Quelle und Jahr des Spiels sind beide bekannt und liegen mehr als gap Jahre auseinander."""
+    y = _year(h)
+    return bool(year) and y is not None and abs(int(year) - y) > gap
+
+
 def same_game(hits):
     """Mehrere Spiele mit demselben Namen sind dasselbe Spiel in mehreren Launchern (wie collection.group_pc): jedes aus
-    einem anderen Laden, und kein Widerspruch bei Jahr oder IGDB-Kennung."""
+    einem anderen Laden, keine zwei IGDB-Kennungen und, ab 0.11.12, Jahre höchstens SAME_YEARS auseinander (die Läden
+    nennen oft verschiedene Starttermine; ein Spiel und seine Neuauflage gleichen Namens liegen meist weiter auseinander)."""
+    years = [y for y in (_year(h) for h in hits) if y is not None]
     return (len({h.get("store") or "" for h in hits}) == len(hits)
-            and all(len({str(h.get(f)) for h in hits if h.get(f)}) <= 1 for f in ("year", "ig")))
+            and len({str(h.get("ig")) for h in hits if h.get("ig")}) <= 1
+            and (not years or max(years) - min(years) <= SAME_YEARS))
 
 
 def near_id(field, val):
@@ -319,8 +338,9 @@ def assign(items, ports, uevr, sys_of=None, near=None):
         if year:
             fit = [h for h in hits if str(h.get("year") or "") == year]
             if not fit:
+                # 0.11.12: liegen die Jahre weiter auseinander, ist es meist eine Neuauflage: kein Vorschlag
                 cands.extend((h, field, val, f"laut Quelle von {year}, dein Spiel " + (f"von {h['year']}" if h.get("year") else "ohne Jahr"))
-                             for h in hits)
+                             for h in hits if not _far(year, h))
             hits = fit
         if len(hits) > 1 and not same_game(hits):
             amb.add((sysname, k))
@@ -332,7 +352,7 @@ def assign(items, ports, uevr, sys_of=None, near=None):
             c = core(k)
             seen = set()
             for h in (idx.get((sysname, c)) or [] if c != k else []) + (cidx.get((sysname, k)) or []) + (cidx.get((sysname, c)) or [] if c != k else []):
-                if h["key"] not in seen:
+                if h["key"] not in seen and not _far(year, h):
                     seen.add(h["key"])
                     cands.append((h, field, val, "ähnlicher Name (andere Fassung)"))
             return
@@ -358,7 +378,7 @@ def assign(items, ports, uevr, sys_of=None, near=None):
             for sysname in p.get("sys") or []:
                 put((w[0], sysname) + w[2:], "ports", p)
             if not p.get("sys") and not p.get("pcreq") and not p.get("bundled"):
-                cands.extend((h, "ports", p, "System laut Index unklar") for h in nidx.get(w[0]) or [])
+                cands.extend((h, "ports", p, "System laut Index unklar") for h in nidx.get(w[0]) or [] if not _far(w[2], h))
     for g in uevr or []:
         for w in _wants([g["name"]], sys_of):
             if w[1] == "PC":

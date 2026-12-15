@@ -20,6 +20,7 @@ NEUIGKEITEN = [
     ("0.11.12", "15.12.2026", [
         "Neue Quelle für „VR per Mod“: die VRMods-List mit rund 250 VR-Mods, viele davon nicht im Flat2VR Index.",
         "Die Einzelheiten nennen bei diesen Mods Ersteller, Steuerung, Perspektive und den Komfort laut Liste.",
+        "Weniger falsche Vorschläge unter „VR per Mod: ähnlicher Name“: Neuauflagen mit gleichem Namen und Automaten-Ports werden nicht mehr vorgeschlagen.",
     ]),
     ("0.11.11", "15.12.2026", [
         "Source-Ports aus dem Flat2VR Index gelten jetzt auch für Retro- und Konsolenspiele deiner Sammlung, etwa ein VR-Port, der ein N64-ROM verlangt.",
