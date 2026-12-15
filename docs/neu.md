@@ -2,6 +2,15 @@
 
 Neueste Version zuerst. Bis 0.10.28 standen diese Einträge oben in der README; sie sind hier unverändert gesammelt.
 
+## 0.11.15
+
+Neue Anordnung der Einzelheiten mit Medien (vier Varianten als Bildschirmfotos verglichen, Entscheidung 16.12.2026):
+Hat ein Spiel Medien, hat `.gd` die Klasse `hasm` und drei eigene Spalten statt des Rasters der Zeile: links der
+Medienbereich (Bild, Video, Spielseite; `clamp(200px, 24 %, 300px)`), in der Mitte die Angaben (`.gdf`, bei VR-Titeln
+`.gdv`), rechts Mein Stand und Beschreibung (`.gdm`), darunter die Linkzeile. Ohne Medien bleibt alles wie bisher im
+Raster der Zeile (Mein Stand unter der Spalte Genre). Am Handy (bis 760 px) untereinander: Medien, Angaben, Mein Stand.
+Der Chromium-Selbsttest prüft breit „links neben den Angaben, oben bündig“ und schmal „über den Angaben“.
+
 ## 0.11.14
 
 Nachbesserung des Medienbereichs nach dem ersten Blick (15.12.2026):

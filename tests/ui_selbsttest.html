@@ -194,9 +194,11 @@ f.addEventListener("load", () => {
           f.style.width = width + "px";
           const doc = w.document.documentElement;
           if(doc.scrollWidth > doc.clientWidth) res.errors.push(`Medien passen nicht bei ${width} px (${k})`);
-          // 0.11.14: direkt unter der letzten Angabe, egal wie lang Mein Stand und Beschreibung daneben sind
-          const shot = m?.querySelector(".gm-shot")?.getBoundingClientRect(), above = m?.previousElementSibling?.getBoundingClientRect();
-          if(shot && above && (shot.top < above.bottom - 1 || shot.top - above.bottom > 24)) res.errors.push(`Das Bild steht bei ${width} px nicht direkt unter den Angaben`);
+          // 0.11.15: breit links neben den Angaben, oben bündig; am Handy über den Angaben
+          const box = m?.getBoundingClientRect(), facts = m?.closest(".gd")?.querySelector(".gdf")?.getBoundingClientRect();
+          if(box && facts && (width > 760 ? box.right > facts.left + 1 || Math.abs(box.top - facts.top) > 12 : box.bottom > facts.top + 1)){
+            res.errors.push(`Medien stehen bei ${width} px nicht ${width > 760 ? "links neben" : "über"} den Angaben`);
+          }
         }
         f.style.width = "390px";
       }
