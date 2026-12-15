@@ -243,13 +243,13 @@ def collection_view():
 
 # Nur in den Einzelheiten gebraucht (0.11.1): fehlt in /api/collection, kommt beim Aufklappen über /api/details.
 # Die Beschreibung ist rund ein Drittel der Antwort; hd sagt der Oberfläche, dass es eine gibt
-DETAIL_FIELDS = ("desc",)
+DETAIL_FIELDS = ("desc", "shots")       # shots ab 0.11.14: weitere Spielszenen
 
 
 def slim(r):
     """Zeile der Sammlung ohne die Felder der Einzelheiten."""
     out = {k: v for k, v in r.items() if k not in DETAIL_FIELDS}
-    if r.get("desc"):
+    if r.get("desc") or r.get("shots"):
         out["hd"] = 1
     return out
 
@@ -273,7 +273,7 @@ def collection_body():
 def details(keys):
     """Felder der Einzelheiten je Spiel (0.11.1) aus der zwischengespeicherten Sammlung: {Schlüssel: {Feld: Wert}}."""
     want = {str(k) for k in keys[:5000] if isinstance(k, str)}
-    return {r["key"]: {f: r.get(f) or "" for f in DETAIL_FIELDS}
+    return {r["key"]: {f: r.get(f) or "" for f in DETAIL_FIELDS if f == "desc" or r.get(f)}
             for r in collection_view().get("games") or [] if r["key"] in want}
 
 

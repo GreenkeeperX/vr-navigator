@@ -593,6 +593,15 @@ class TestCollection(unittest.TestCase):
         self.assertEqual(prices._steam_movie({"movies": [{"name": "Teaser", "hls_h264": "https://x/a.m3u8"}]}),
                          {"name": "Teaser", "url": "", "gp": False, "n": 1})          # neuer Aufbau ohne Datei: Steam-Seite
         self.assertIsNone(prices._steam_movie({}))
+        # 0.11.14: bis zu acht Spielszenen, kurz abgelegt; nur Bilder dieser App von Steam
+        cdn = "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/3700101/"
+        d["screenshots"] = [{"path_thumbnail": f"{cdn}ss_{n}.600x338.jpg?t=1", "path_full": f"{cdn}ss_{n}.1920x1080.jpg?t=1"} for n in range(10)] + \
+            [{"path_thumbnail": "https://example.org/ss_x.jpg"}]
+        packed = prices.pack_shots(prices._steam_shots(d, "3700101"))
+        self.assertEqual((packed["base"], packed["f"][0]), (cdn, ["ss_0.600x338.jpg", "ss_0.1920x1080.jpg"]))
+        self.assertEqual(len(prices.unpack_shots(packed)), prices.SHOTS_MAX)
+        self.assertEqual(prices.unpack_shots(packed)[1][1], cdn + "ss_1.1920x1080.jpg")
+        self.assertEqual(prices.unpack_shots(None), [])
         app = {"3700101": {"success": True, "data": dict(d, type="game", name="City Lines")}}
         self.assertTrue(prices.steam_details(json.dumps(app), "3700101")["movie"]["gp"])
         self.assertEqual(collection.clip("https://youtu.be/abc?t=1m35s", "0:40"), {"url": "https://youtu.be/abc?t=1m35s", "src": "YouTube", "start": 95, "len": 40})
@@ -612,6 +621,11 @@ class TestCollection(unittest.TestCase):
         c = store.load_json(collection.FILE, collection.EMPTY)
         row = next(r for r in collection.view(c)["games"] if r["name"] == "City Lines")
         self.assertEqual((row["key"], row["movie"]["name"], row["clip"]["store"], row["clip"]["src"]), ("steam:3700101", "Co-op Gameplay", "GOG", "Twitch"))
+        self.assertEqual(len(row["shots"]), prices.SHOTS_MAX)
+        self.assertTrue(row["screenshot"].endswith("/ss_0.600x338.jpg"))
+        lean = server.slim(row)
+        self.assertNotIn("shots", lean)        # kommt erst beim Aufklappen (/api/details)
+        self.assertEqual(lean["hd"], 1)
         eingaben.save(c, collection.set_clip(c, "gog:880001", ""))
         self.assertNotIn("clip", store.load_json(collection.FILE, collection.EMPTY)["games"]["gog:880001"])
         with self.assertRaises(ValueError):
@@ -5168,9 +5182,13 @@ class TestUi(unittest.TestCase):
                                                   "movie": {"name": "Gameplay Trailer", "url": "", "gp": True, "n": 2}}
         for i, name, extra in (("3000211", "Medien Bild und Clip", {"clip": collection.clip("https://www.youtube.com/watch?v=probe&t=95", "0:40")}),
                                ("3000212", "Medien nur Bild", {}), ("3000213", "Medien nur Laden", None)):
+            # 0.11.14: „nur Bild“ hat drei Spielszenen zum Blättern
             game = {"name": name, "store": "Steam", "id": i, "system": "PC"}
             if extra is not None:
                 game.update(extra, steam={"ok": True, "v": prices.DETAILS_V, "screenshot": shot(i)})
+                if i == "3000212":
+                    base = shot(i).rsplit("/", 1)[0] + "/"
+                    game["steam"]["shots"] = prices.pack_shots([[base + f"ss_{n}.600x338.jpg", base + f"ss_{n}.1920x1080.jpg"] for n in (1, 2, 3)])
             col["games"]["steam:" + i] = game
         collection.replace(col, collection.parse("Name,Spiel-ID,Quelle,Plattformen,Features,Genres\n"
                                                  "Harbor Heist,CUSA00101_00,PlayStation,Sony PlayStation 4,\"Local Co-Op\",Shooter\n"
@@ -5704,7 +5722,7 @@ class TestLeistung(unittest.TestCase):
     def test_sammlung_schlank_mit_etag(self):
         code, h, body = self.call("/api/collection")
         c = json.loads(body)
-        self.assertEqual((code, h["Cache-Control"], c["detail"]), (200, "no-cache", ["desc"]))
+        self.assertEqual((code, h["Cache-Control"], c["detail"]), (200, "no-cache", ["desc", "shots"]))
         self.assertFalse([r for r in c["games"] if "desc" in r])
         with_desc = [r["key"] for r in c["games"] if r.get("hd")]
         self.assertGreater(len(with_desc), 100)

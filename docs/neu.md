@@ -2,6 +2,28 @@
 
 Neueste Version zuerst. Bis 0.10.28 standen diese Einträge oben in der README; sie sind hier unverändert gesammelt.
 
+## 0.11.14
+
+Nachbesserung des Medienbereichs nach dem ersten Blick (15.12.2026):
+
+- **Platz**: Der Medienbereich steht jetzt in der Spalte der Angaben (`.gdf`, bei VR-Titeln `.gdv`) direkt unter der
+  letzten Angabe. Bisher stand er in einer eigenen Zeile des Rasters unter Angaben und Mein Stand, sodass eine lange
+  Beschreibung daneben eine große Lücke darüber erzeugte. Am Handy bleibt die Reihenfolge Angaben, Medien, Mein Stand.
+- **Mehrere Bilder**: Die Steam-Details legen bis zu acht Spielszenen ab (`prices._steam_shots`, `SHOTS_MAX`), je
+  Vorschau und großes Bild, kurz gepackt (`pack_shots`: gemeinsamer Anfang der Adresse, je Bild nur der Dateiname),
+  damit `collection.json` klein bleibt. Dafür `DETAILS_V` 6: die Details kommen nach und nach erneut dran. In der
+  Sammlung sind die Bilder ein Feld der Einzelheiten (`server.DETAIL_FIELDS`, `shots`) und kommen erst beim Aufklappen
+  über `/api/details`; bis dahin zeigt die Zeile die erste Szene. Pfeile im Bild blättern, „Steam-Spielszene 2/5“ zählt.
+- **Großansicht**: Klick auf das Bild öffnet einen Dialog (`shotBox`) mit dem großen Bild, Pfeilen, Pfeiltasten, Esc
+  oder Klick daneben zum Schließen. Eine Vergrößerung beim Überfahren gibt es nicht: am Handy gibt es kein Überfahren,
+  und ein großes Bild beim bloßen Überfahren der Liste wäre im Weg.
+- **Eigener Clip**: „eigenen Clip eintragen“ (oder „ändern“) steht klein in der Linkzeile unten; erst ein Klick zeigt
+  das Formular im Medienbereich (`V.clipEdit`).
+
+Geprüft im Chromium-Selbsttest: Bild direkt unter den Angaben bei 390 und 1366 px, Blättern, Großansicht mit großem
+Bild und Blättern, Clip-Formular erst nach dem Klick; Unit-Test für Auswahl, Packen und dass die Bilder nicht in der
+schlanken Sammlung stehen.
+
 ## 0.11.13
 
 Spielbilder und Gameplay-Links in den Einzelheiten der Sammlung und im Zufallsspiel, damit sich ein Spieleabend schneller

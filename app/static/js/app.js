@@ -304,12 +304,16 @@ document.addEventListener("click", async ev => {
     }catch(e){ toast(e.message); }
     render();
   }
+  else if(a === "clipedit"){ V.clipEdit = el.dataset.s || ""; render(); return; }
+  else if(a === "shotnav"){ shotStep(el.dataset.s, Number(v) || 0); return; }
+  else if(a === "shotbig"){ shotBox(el.dataset.s); return; }
   else if(a === "clipsave"){
     // Eigener Gameplay-Clip (0.11.13): Link mit Startzeit, Länge freiwillig; „entfernen“ ohne Link
     const box = el.closest(".gclip"), val = f => box?.querySelector(`[data-clip="${f}"]`)?.value || "";
     const del = el.dataset.v === "del";
     const res = await api("/api/clip", {key: el.dataset.s, url: del ? "" : val("url"), len: del ? "" : val("len")});
     await patchC(res);
+    V.clipEdit = "";
     toast(del ? "Clip entfernt" : "Clip gespeichert");
     render();
   }
