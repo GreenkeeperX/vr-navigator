@@ -23,7 +23,7 @@ from urllib.parse import parse_qs, urlparse
 
 from . import titles
 
-V = 1
+V = 2                       # 2 (0.11.11): Ports mit den Systemen, die ihre Dateien verlangen (`needs`)
 PORTS = "https://raw.githubusercontent.com/jrejaud/awesome-flat2vr/HEAD/data/ports.json"
 PORTS_HOME = "https://github.com/jrejaud/awesome-flat2vr"
 PORTS_NAME = "Flat2VR Index"
@@ -42,6 +42,38 @@ CTLS = {"6dof": "Bewegungssteuerung (6DOF)", "3dof": "3DOF", "gamepad": "Gamepad
 STATES = {"alpha": "Alpha", "beta": "Beta", "stable": "stabil", "abandoned": "aufgegeben"}
 _YEAR_PC = re.compile(r"(?i)^(19[7-9]\d|20[0-4]\d)(?:\s+pc(?:\s+port)?)?$")     # „1999“, „2002 PC“, „2024 PC port“
 _QUAL = re.compile(r"^(.*\S)\s*\(([^()]+)\)\s*$")
+# 0.11.11: welches System die Dateien eines Source-Ports verlangen, aus „required_files“ (Namen wie in collection.SYSTEMS).
+# Dateiendungen und Produktcodes zählen mit („.z64“, „SCUS-94…“ ist PS1); eine Erwähnung reicht, Zahlen werden nicht geraten.
+_NEEDS = [(n, re.compile(p, re.I)) for n, p in (
+    ("N64", r"\bn64\b|nintendo 64|\.[zvn]64\b"),
+    ("SNES", r"\bsnes\b|super nintendo|super famicom|\.sfc\b|\.smc\b"),
+    ("NES", r"\bnes\b|\.nes\b|\bfamicom\b"),
+    ("GBA", r"\bgba\b|game ?boy advance"),
+    ("GBC", r"\.gbc\b|\bgbc\b|game ?boy colou?r"),
+    ("GB", r"\.gb\b|\.gb/|game ?boy(?! advance| colou?r)"),
+    ("3DS", r"\b3ds\b"),
+    ("DS", r"\bnds\b|nintendo ds\b"),
+    ("GameCube", r"gamecube|\.gcm\b"),
+    ("Wii U", r"\bwii ?u\b"),
+    ("Wii", r"\bwii\b(?! ?u\b)|\.wbfs\b"),
+    ("Switch", r"\bswitch\b|\.nsp\b|\.xci\b"),
+    ("PS1", r"\bps ?1\b|\bpsx\b|playstation(?! ?[2-5])|\b(?:scus-94|slus[-_]0|sces-0)"),
+    ("PS2", r"\bps ?2\b|playstation ?2|\b(?:scus-97|slus[-_]2|sces-5)"),
+    ("PSP", r"\bpsp\b|\bucus-"),
+    ("PS4", r"\bps ?4\b|\bcusa\d"),
+    ("Xbox 360", r"xbox 360"),
+    ("Xbox", r"\bxbox\b(?! ?(?:360|one|series))|\.xiso\b|\.xbe\b"),
+    ("Dreamcast", r"dreamcast"))]
+# „on a PC“ oder „a Windows PC is needed“ heißt nur, dass zum Einrichten ein PC nötig ist, nicht die PC-Fassung
+_NEEDS_PC = re.compile(r"(?i)\bsteam\b|\bgog\b|(?<!on a )(?<!windows )\bpc\b|\bdos\b|epic games|\bwindows (?:copy|install)")
+_BUNDLED = re.compile(r"(?i)^\s*none\b")
+
+
+def needs(text):
+    """Systeme, deren Spieldateien ein Port verlangt (aus „required_files“), und ob es die PC-Fassung sein kann."""
+    t = str(text or "")
+    found = [n for n, rx in _NEEDS if rx.search(t)]
+    return found, bool(_NEEDS_PC.search(t)), bool(_BUNDLED.search(t))
 
 
 def _https(u):
@@ -80,7 +112,8 @@ def parse_ports(text):
         if not games:
             continue
         bugs = [_s(b, 160) for b in (p.get("known_bugs") or []) if isinstance(b, str) and _s(b)]
-        out.append({"slug": slug, "name": _s(p["name"]), "games": games[:8],
+        sysn, pc, bundled = needs(p.get("required_files"))
+        out.append({"sys": sysn, "pcreq": pc, "bundled": bundled,"slug": slug, "name": _s(p["name"]), "games": games[:8],
                     "cat": p.get("category") if p.get("category") in CATS else "",
                     "plat": p.get("platform") if p.get("platform") in PLATS else "",
                     "ctl": p.get("controls") if p.get("controls") in CTLS else "",
@@ -251,9 +284,25 @@ def assign(items, ports, uevr, sys_of=None, near=None):
             if not h.get("vr"):
                 place(h, field, val)
 
+    nidx = {}       # 0.11.11: Spiele außer PC nach Namen, für Source-Ports ohne erkennbares System
+    for (sysname, k), its in idx.items():
+        if sysname != "PC":
+            nidx.setdefault(k, []).extend(its)
     for p in ports or []:
         for w in _wants(p["games"], sys_of):
-            put(w, "ports", p)
+            src_port = w[1] == "PC" and p.get("cat") == "source-port"
+            # 0.11.11: verlangt ein Source-Port nur die Dateien einer Konsole, gilt er nicht für die PC-Fassung
+            if not (src_port and p.get("sys") and not p.get("pcreq")):
+                put(w, "ports", p)
+            if not src_port:
+                continue
+            # 0.11.11: ohne Systemzusatz im Namen verlangen Source-Ports oft die Dateien einer Konsole („N64 ROM“); dann
+            # gilt der Name auch für die Spiele dieses Systems. Nennt der Index kein System und keine PC-Fassung, kommen
+            # gleichnamige Spiele anderer Systeme nur als Vorschlag
+            for sysname in p.get("sys") or []:
+                put((w[0], sysname) + w[2:], "ports", p)
+            if not p.get("sys") and not p.get("pcreq") and not p.get("bundled"):
+                cands.extend((h, "ports", p, "System laut Index unklar") for h in nidx.get(w[0]) or [])
     for g in uevr or []:
         for w in _wants([g["name"]], sys_of):
             if w[1] == "PC":
@@ -279,7 +328,7 @@ def assign(items, ports, uevr, sys_of=None, near=None):
 
 def row_ports(ports):
     """Was die Oberfläche je Port braucht (ohne Spieleliste und Autorenlinks)."""
-    keep = ("slug", "name", "cat", "plat", "ctl", "st", "ver", "vdate", "dl", "src", "home", "by", "price", "bugs", "bugs_n", "chk")
+    keep = ("slug", "name", "cat", "plat", "ctl", "st", "ver", "vdate", "dl", "src", "home", "by", "price", "bugs", "bugs_n", "chk", "sys")
     return [{k: p.get(k) for k in keep} for p in ports]
 
 

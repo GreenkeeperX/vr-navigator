@@ -614,7 +614,7 @@ const nxLink = (g, m) => `<a href="https://www.nexusmods.com/${encodeURIComponen
 function f2Port(p){
   const url = safeUrl(p.src) ? p.src : safeUrl(p.dl) ? p.dl : safeUrl(p.home) ? p.home : "";
   const tip = [`Laut Flat2VR Index${p.chk ? `, zuletzt geprüft am ${day(p.chk)}` : ""}`, p.by?.length && `von ${p.by.join(", ")}`, p.price && `Preis: ${p.price}`,
-    p.bugs?.length && `Bekannte Fehler: ${p.bugs.join("; ")}${p.bugs_n > p.bugs.length ? ` und ${p.bugs_n - p.bugs.length} weitere` : ""}`].filter(Boolean).join("\n");
+    p.sys?.length && `Verlangt die Spieldateien von: ${p.sys.join(", ")}`, p.bugs?.length && `Bekannte Fehler: ${p.bugs.join("; ")}${p.bugs_n > p.bugs.length ? ` und ${p.bugs_n - p.bugs.length} weitere` : ""}`].filter(Boolean).join("\n");
   const facts = [p.st && `<span class="${p.st === "abandoned" ? "err" : ""}">${esc(F2_ST[p.st] || p.st)}</span>`, F2_PLAT[p.plat] && esc(F2_PLAT[p.plat]), F2_CTL[p.ctl] && esc(F2_CTL[p.ctl]),
     p.ver && esc(p.ver === "unversioned" ? "ohne Versionsnummer" : p.ver) + (p.vdate ? ` vom ${day(p.vdate)}` : ""), p.bugs_n && `${p.bugs_n} bekannte${p.bugs_n === 1 ? "r" : ""} Fehler`].filter(Boolean);
   const name = url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(p.name)}</a>` : esc(p.name);

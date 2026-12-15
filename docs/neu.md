@@ -2,6 +2,25 @@
 
 Neueste Version zuerst. Bis 0.10.28 standen diese Einträge oben in der README; sie sind hier unverändert gesammelt.
 
+## 0.11.11
+
+Source-Ports für Retro- und Konsolenspiele (Flat-to-VR, ROADMAP). Der Flat2VR Index nennt bei den meisten Source-Ports
+das Spiel ohne System („Super Mario 64“), sagt aber in `required_files`, welche Dateien der Port braucht („N64 ROM
+(.z64)“, „GameCube disc image“, „SCUS-94900“). `flat2vr.needs` liest daraus die Systeme (Namen wie in der Sammlung, auch
+Dateiendungen und Produktcodes), ob die PC-Fassung genügt (Steam, GOG, DOS, PC; „auf einem PC einrichten“ zählt nicht)
+und ob der Port seine Daten mitbringt.
+
+- Nennt `required_files` ein System, gilt der Name auch für die Spiele dieses Systems in der Sammlung (gleiche Regeln:
+  ganzer Name, Doppelte bekommen nichts, ähnliche Namen als Vorschlag).
+- Verlangt ein Port nur Konsolendateien, bekommt die PC-Fassung desselben Namens ihn nicht mehr (bisher galt jeder Name
+  ohne Systemzusatz für den PC, auch wenn der Port etwa eine Xbox-Disc verlangt).
+- Nennt der Index weder System noch PC-Fassung und bringt der Port keine Daten mit, kommen gleichnamige Spiele anderer
+  Systeme als Vorschlag unter „Zu erledigen“ („System laut Index unklar“), mit „passt“ und „falsch“.
+- Die Einzelheiten nennen im Tooltip des Ports, welche Spieldateien er verlangt.
+
+`flat2vr.json` bekommt dafür je Port `sys`, `pcreq` und `bundled` (`flat2vr.V` 2); der nächste Abgleich liest den Index
+einmal ohne „wenn geändert“ neu. Alte Dateien laden weiter, bis dahin gilt die bisherige Zuordnung.
+
 ## 0.11.10
 
 Freie Abrufe für die PC-Sammlung (ROADMAP seit 0.4.8). Den größten Teil gab es schon: Seit 0.8.23 misst „Aktive Spieler

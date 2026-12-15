@@ -1584,6 +1584,43 @@ class TestFlat2vr(unittest.TestCase):
         with self.assertRaises(ValueError):
             collection.settle_f2vr(c, ["steam:12"], "x:etwas", True)
 
+    def test_retro(self):
+        """0.11.11: Source-Ports nennen das System oft nur in „required_files“; dann gilt der Name für die Spiele dieses
+        Systems und nicht für die PC-Fassung. Ohne erkennbares System nur ein Vorschlag, mitgelieferte Daten nie."""
+        from app import flat2vr
+        self.assertEqual(flat2vr.needs("A legally obtained USA Orbit Racer N64 ROM (.z64)"), (["N64"], False, False))
+        self.assertEqual(flat2vr.needs("Your own .gb/.gbc ROM"), (["GBC", "GB"], False, False))
+        self.assertEqual(flat2vr.needs("Own disc image (SCUS-94000) as .cue + .bin"), (["PS1"], False, False))
+        self.assertEqual(flat2vr.needs("ROM converted with a tool on a PC"), ([], False, False))
+        self.assertEqual(flat2vr.needs("GameCube disc image; PC version also needs a patch"), (["GameCube"], True, False))
+        self.assertEqual(flat2vr.needs("None; game data is bundled in the APK."), ([], False, True))
+        sp = lambda name, game, req: f2_port(name, [game], category="source-port", required_files=req)
+        ports = flat2vr.parse_ports(json.dumps(F2_PORTS + [
+            sp("Comet Wing VR", "Comet Wing", "Supported clean SNES Comet Wing ROM (.sfc/.smc)"),
+            sp("Orbit Racer VR", "Orbit Racer 64", "Own copy of Orbit Racer 64 (US) ROM"),
+            sp("Free Arena VR", "Free Arena", "None; game data is bundled in the APK."),
+            sp("Tower Siege VR", "Tower Siege", "Own copy of Tower Siege from Steam or GOG")]))
+        self.assertEqual(next(p for p in ports if p["name"] == "Comet Wing VR")["sys"], ["SNES"])
+        col = {"games": {
+            "retro:snes:1": {"name": "Comet Wing", "system": "SNES", "src": "retro"},
+            "steam:21": {"name": "Comet Wing", "store": "Steam", "id": "3000321"},          # PC-Fassung: Port verlangt das SNES-ROM
+            "retro:n64:2": {"name": "Orbit Racer 64", "system": "N64", "src": "retro"},
+            "retro:gba:3": {"name": "Free Arena", "system": "GBA", "src": "retro"},
+            "retro:gba:4": {"name": "Tower Siege", "system": "GBA", "src": "retro"},
+            "steam:24": {"name": "Tower Siege", "store": "Steam", "id": "3000324"}}}
+        near = []
+        hit, _ = flat2vr.assign(collection.f2vr_items(col), ports, [], lambda q: collection.system_of([q]), near)
+        self.assertEqual([p["name"] for p in hit["retro:snes:1"]["ports"]], ["Comet Wing VR"])
+        self.assertNotIn("steam:21", hit)
+        self.assertEqual([p["name"] for p in hit["steam:24"]["ports"]], ["Tower Siege VR"])     # PC-Fassung verlangt
+        for k in ("retro:n64:2", "retro:gba:3", "retro:gba:4"):
+            self.assertNotIn(k, hit)
+        self.assertEqual([(x["key"], x["src"], x["why"]) for x in near], [("retro:n64:2", "Orbit Racer VR", "System laut Index unklar")])
+        # „passt“ ordnet zu
+        col["games"]["retro:n64:2"]["f2vr_ok"] = {"p:orbit-racer-vr": True}
+        hit, _ = flat2vr.assign(collection.f2vr_items(col), ports, [], lambda q: collection.system_of([q]))
+        self.assertEqual([p["name"] for p in hit["retro:n64:2"]["ports"]], ["Orbit Racer VR"])
+
     def fake(self, ports, uevr, status=200):
         calls = []
 
