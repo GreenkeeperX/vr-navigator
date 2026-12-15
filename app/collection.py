@@ -11,7 +11,7 @@ import math
 import re
 from urllib.parse import quote
 
-from . import eingaben, flat2vr, igdb, platz, prices, sources, titles, wheel  # eingaben: Nutzerfelder beim Lesen (0.11.0)
+from . import bilder, eingaben, flat2vr, igdb, platz, prices, sources, titles, wheel  # eingaben: Nutzerfelder beim Lesen (0.11.0)
 from . import store as datastore      # „store“ heißt hier sonst der Launcher
 
 FILE = "collection.json"
@@ -1274,6 +1274,13 @@ def row(k, g, data, wmatch, f2vr):
         merge_wiki(r, g["wiki"])
     if (g.get("deku") or {}).get("slug"):
         merge_deku(r, g["deku"])
+    # 0.11.17: ohne belegtes Steam-Bild Bilder aus IGDB, libretro-thumbnails und GameTDB; VR-Titel ohne Steam nicht
+    if (not r.get("screenshot") or r.get("guess") or r.get("store_doubt")) and g.get("src") != PCVR:
+        alt = bilder.pics(g)
+        if alt:
+            r["pic"] = alt[0]
+            if len(alt) > 1:
+                r["pics"] = alt
     # VR per Mod (0.8.1): PCGamingWiki „hackable“, vorpX; Nexus Mods mit Spielseite und Mods
     pc, nx = g.get("pcgw") or {}, g.get("nexus") or {}
     merge_pcgw(r, pc)

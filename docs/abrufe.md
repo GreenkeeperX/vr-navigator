@@ -45,7 +45,7 @@ für sich, außer sie hängt von einer anderen ab oder teilt mit ihr den Server)
 | QuestStoreDB | QuestStoreDB | queststoredb.com |
 | VRDB | VRDB | vrdb.app |
 | Steam-Spieler | Spielerzahlen, aktive Spieler PC | api.steampowered.com |
-| IGDB | IGDB | api.igdb.com |
+| IGDB | IGDB (ab 0.11.17 mit Bildkennungen; ältere Einträge gebündelt über die IGDB-ID nachgelesen) | api.igdb.com |
 | PCGamingWiki, Flat2VR | PCGamingWiki, ab 0.10.28 Flat2VR Index und UEVR Hub | pcgamingwiki.com, raw.githubusercontent.com |
 | Nexus Mods | Nexus Mods | api.nexusmods.com |
 | Sim-Racing, Retro | Sim-Racing, Retro-Fassungen, GameTDB | api.steampowered.com, Listen der Rennsimulationen, raw.githubusercontent.com, gametdb.com |

@@ -494,8 +494,10 @@ const G_VIEWS = [["list", "Liste", "Liste wie bisher, ohne Bilder"], ["thumb", "
   ["tiles", "Kacheln", "Kacheln mit Bild, Name und den wichtigsten Angaben"], ["poster", "Plakat", "Große Bilder, Name und Spieler im Bild"]];
 const gView = () => G_VIEWS.some(x => x[0] === V.gview) ? V.gview : "list";
 // Das erste Bild eines Spiels für Vorschau und Kacheln, nur bei belegter Fassung (wie gMedia)
-const firstShot = g => (g.lib ? g.lib.steam_sure : !g.guess && !g.store_doubt) ? shotsOf(g)[0]?.[0] || "" : "";
-const gThumb = g => { const u = firstShot(g); return u ? `<img class="gthumb" src="${esc(u)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<span class="gthumb none" aria-hidden="true"></span>`; };
+const firstShot = g => picsOf(g)[0] || null;
+// Bild mit Ausweichadresse (data-fb, 0.11.17); fehlt es auch dort, blendet app.js es aus. Hüllen ganz zeigen (cv)
+const picImg = (p, cls, alt) => `<img${cls || p.k === "huelle" ? ` class="${[cls, p.k === "huelle" && "cv"].filter(Boolean).join(" ")}"` : ""} src="${esc(p.t)}"${p.fb && safeUrl(p.fb) ? ` data-fb="${esc(p.fb)}"` : ""} alt="${esc(alt || "")}" loading="lazy" referrerpolicy="no-referrer">`;
+const gThumb = g => { const p = firstShot(g); return p ? picImg(p, "gthumb") : `<span class="gthumb none" aria-hidden="true"></span>`; };
 function gRow(g, cols, pick, thumb){
   const open = (V.gAll ? !V.gShut.has(g.key) : V.gOpen === g.key) && !pick;
   return `<div class="gr${open ? " open" : ""}${thumb ? " th" : ""}"><span class="t">${thumb ? gThumb(g) : ""}<button class="link g-n" data-act="gopen" data-s="${esc(g.key)}" aria-expanded="${open}" title="${esc(g.name)} · Einzelheiten">${esc(g.name)}</button>${gBadges(g)}</span>` +
@@ -511,7 +513,7 @@ function gTiles(list, cols, poster, wrap){
     const open = V.gAll ? !V.gShut.has(g.key) : V.gOpen === g.key, u = firstShot(g);
     const facts = [...main.map(f => f(g)), st && st.cell(g) ? `<span class="tl">${st.cell(g)}</span>` : ""].filter(Boolean).join("");
     return `<div class="gtile${open ? " open" : ""}"><button class="gt-b" data-act="gopen" data-s="${esc(g.key)}" aria-expanded="${open}" title="${esc(g.name)} · Einzelheiten">
-      <span class="gt-i">${u ? `<img src="${esc(u)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<span class="hint">kein Bild</span>`}</span>
+      <span class="gt-i">${u ? picImg(u, "", "") : `<span class="hint">kein Bild</span>`}</span>
       <span class="gt-t"><span class="gt-n">${esc(g.name)}</span><span class="gt-f">${facts}</span>${!poster && gen ? `<span class="gt-g">${gen.cell(g)}</span>` : ""}</span></button></div>` +
       (open ? `<div class="gt-d">${wrap(gRow(g, cols))}</div>` : "");
   }).join("") + `</div>`;
@@ -531,6 +533,17 @@ const M_STORES = new Set(["Steam", "Meta", "GOG", "Epic", "itch", "Xbox", "Humbl
 const mLen = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 // Spielszenen (0.11.14): weitere kommen erst beim Aufklappen (/api/details); bis dahin die erste
 const shotsOf = g => (Array.isArray(g.shots) && g.shots.length ? g.shots : safeUrl(g.screenshot) ? [[g.screenshot, ""]] : []).filter(x => safeUrl(x[0]));
+/* Alle Bilder eines Spiels (0.11.17): Steam bei belegter Steam-Fassung, sonst die Ersatzbilder aus IGDB, libretro und
+   GameTDB (collection.py, bilder.py). Je Bild t (klein), f (groß), q (Quelle), k (szene, huelle), name (nur über den
+   Namen zugeordnet), fb (Ausweichadresse) */
+function picsOf(g){
+  const steamOk = g.lib ? g.lib.steam_sure : !g.guess && !g.store_doubt;
+  const st = steamOk ? shotsOf(g).map(x => ({t: x[0], f: x[1], q: "Steam", k: "szene"})) : [];
+  if(st.length || g.lib) return st;
+  return (Array.isArray(g.pics) && g.pics.length ? g.pics : g.pic ? [g.pic] : []).filter(p => p && safeUrl(p.t));
+}
+const picCap = p => p.q === "Steam" ? "Steam-Spielszene" : `${p.k === "huelle" ? "Hülle" : "Spielszene"} laut ${p.q}`;
+const picTip = (p, g) => p.q === "Steam" ? "" : `Bild von ${p.q}${p.name ? ", das Spiel ist dort nur über den Namen zugeordnet" : ""}; Steam hat für dieses Spiel kein belegtes Bild`;
 const clipOk = g => !g.lib && !g.from_vr && !g.eshop && !g.retro && !!C?.games?.some(x => x.key === g.key);
 function clipForm(g){
   const c = g.clip;
@@ -546,10 +559,11 @@ function gMedia(g, big){
   const others = (g.stores || []).filter(x => x !== "Steam");
   const shotTip = `Bild von der Steam-Seite, gilt für die Steam-Fassung${others.length ? ` (nicht für ${others.join(", ")})` : ""}. Steam sagt nicht, ob die Szene in VR aufgenommen ist`;
   if(big && g.hd && g.desc === undefined) needDetail(g.key);       // Zufallsspiel: weitere Bilder holen
-  const shots = sure ? shotsOf(g) : [], n = shots.length, ix = n ? ((V.shotIx?.[g.key] || 0) % n + n) % n : 0;
+  const shots = picsOf(g), n = shots.length, ix = n ? ((V.shotIx?.[g.key] || 0) % n + n) % n : 0, p = shots[ix];
+  const isSteam = p?.q === "Steam", tip = isSteam ? shotTip : p ? picTip(p, g) : "";
   const nav = (d, l) => `<button class="gm-nav ${d < 0 ? "prev" : "next"}" data-act="shotnav" data-s="${esc(g.key)}" data-v="${d}" aria-label="${l}" title="${l}">${d < 0 ? "‹" : "›"}</button>`;
-  const shot = n ? `<div class="gm-shot"><button class="gm-big" data-act="shotbig" data-s="${esc(g.key)}" aria-label="Großansicht" title="${esc(shotTip)}. Klick: Großansicht"><img src="${esc(shots[ix][0])}" alt="${esc(g.name)}, Spielszene ${ix + 1}" loading="lazy" referrerpolicy="no-referrer"></button>
-    <span class="gm-cap">Steam-Spielszene${n > 1 ? ` ${ix + 1}/${n}` : ""}</span>${n > 1 ? nav(-1, "Vorheriges Bild") + nav(1, "Nächstes Bild") : ""}</div>` : "";
+  const shot = n ? `<div class="gm-shot"><button class="gm-big" data-act="shotbig" data-s="${esc(g.key)}" aria-label="Großansicht" title="${esc(tip)}. Klick: Großansicht">${picImg(p, "", `${g.name}, Bild ${ix + 1}`)}</button>
+    <span class="gm-cap${p.name ? " gxc" : ""}">${picCap(p)}${n > 1 ? ` ${ix + 1}/${n}` : ""}</span>${n > 1 ? nav(-1, "Vorheriges Bild") + nav(1, "Nächstes Bild") : ""}</div>` : "";
   const c = g.clip && safeUrl(g.clip.url) ? g.clip : null, mv = sure && steam && g.movie ? g.movie : null;
   let video = "", vmeta = "";
   if(c){
@@ -562,13 +576,14 @@ function gMedia(g, big){
   const page = store && (!video || shot) ? extLink(store.url, `Spielbilder und Trailer ${store.label === "Meta" ? "im Meta Store" : store.label === "Steam" ? "auf Steam" : "bei " + esc(store.label)}`) : "";
   const edit = V.clipEdit === g.key && clipOk(g) ? clipForm(g) : "";
   if(!shot && !video && !page && !edit) return "";
-  const head = shot ? `<span class="gm-h" title="${esc(shotTip)}">Medien · Steam-Fassung · ${kind}</span>` : `<span class="gm-h">Medien</span>`;
+  const head = shot && isSteam ? `<span class="gm-h" title="${esc(shotTip)}">Medien · Steam-Fassung · ${kind}</span>`
+    : shot ? `<span class="gm-h" title="${esc(tip)}">Medien · Bild von ${esc(p.q)} · ${kind}</span>` : `<span class="gm-h">Medien</span>`;
   return `<div class="gmedia${big ? " big" : ""}">${shot}<div class="gm-info">${head}${video ? `<span class="gm-v">${video}</span>` : ""}${vmeta ? `<span class="hint">${vmeta}</span>` : ""}${page ? `<span class="hint">${page}</span>` : ""}${edit}</div></div>`;
 }
 // Großansicht (0.11.14): eigener Dialog, Pfeiltasten und Knöpfe blättern, Esc oder Klick daneben schließt
 function shotBox(key){
   const g = allGames().find(x => x.key === key);
-  const shots = g ? shotsOf(g) : [];
+  const shots = g ? picsOf(g) : [];
   if(!shots.length) return;
   let box = $("shotbox");
   if(!box){
@@ -579,9 +594,9 @@ function shotBox(key){
     document.body.appendChild(box);
   }
   box.dataset.key = key;
-  const n = shots.length, ix = ((V.shotIx?.[key] || 0) % n + n) % n, [small, full] = shots[ix];
-  box.innerHTML = `<figure><img src="${esc(safeUrl(full) ? full : small)}" alt="${esc(g.name)}, Spielszene ${ix + 1}" referrerpolicy="no-referrer">
-    <figcaption>${esc(g.name)} · Steam-Spielszene${n > 1 ? ` ${ix + 1}/${n}` : ""}</figcaption></figure>
+  const n = shots.length, ix = ((V.shotIx?.[key] || 0) % n + n) % n, p = shots[ix];
+  box.innerHTML = `<figure>${picImg(Object.assign({}, p, {t: safeUrl(p.f) ? p.f : p.t, fb: safeUrl(p.f) ? p.t : p.fb}), "", `${g.name}, Bild ${ix + 1}`).replace(' loading="lazy"', "")}
+    <figcaption>${esc(g.name)} · ${picCap(p)}${n > 1 ? ` ${ix + 1}/${n}` : ""}</figcaption></figure>
     ${n > 1 ? `<button class="gm-nav prev" data-act="shotnav" data-s="${esc(key)}" data-v="-1" aria-label="Vorheriges Bild">‹</button><button class="gm-nav next" data-act="shotnav" data-s="${esc(key)}" data-v="1" aria-label="Nächstes Bild">›</button>` : ""}
     <form method="dialog"><button class="sb-x" aria-label="Schließen" title="Schließen (Esc)">×</button></form>`;
   if(!box.open) box.showModal();

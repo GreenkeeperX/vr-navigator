@@ -2,6 +2,28 @@
 
 Neueste Version zuerst. Bis 0.10.28 standen diese Einträge oben in der README; sie sind hier unverändert gesammelt.
 
+## 0.11.17
+
+Bilder als Ersatz, wenn Steam keins hat (Entscheidung 16.12.2026: IGDB, libretro und GameTDB). Neues Modul
+`app/bilder.py`, ohne Netz; gespeichert werden nur Kennungen, der Browser lädt die Bilder direkt von der Quelle.
+
+- **Reihenfolge**: Steam bei belegter Steam-Fassung geht immer vor. Sonst bei Retro das Bildschirmfoto von
+  libretro-thumbnails (`Named_Snaps`, Ausweichadresse `Named_Titles`) unter dem Namen der Fassung aus der
+  libretro-database (`lr.n`; die Zeichen &*/:`<>?\|" werden wie bei RetroArch zu „_“), dann IGDB-Spielszenen,
+  die GameTDB-Hülle und die IGDB-Hülle. Höchstens acht Bilder. VR-Titel ohne Steam-Fassung bekommen weiter keins.
+- **IGDB**: Die Abfrage holt `cover.image_id` und `screenshots.image_id` dazu, am Spiel `igdb.img` (`c`, `s`).
+  `igdb.V` 4. Einträge mit Stand 3 (`V_IMG`) liest der Abgleich gebündelt über die IGDB-ID nach (400 je Anfrage), ohne
+  erneute Namenssuche; Spielzeit bleibt, Einträge ohne Treffer gelten weiter. Die PC-Wunschliste liest deshalb nichts neu.
+  Bilder: `t_screenshot_med` (klein), `t_1080p` (groß), Hülle `t_cover_big`.
+- **GameTDB**: Hülle über die Spiel-ID (`tdb.id`), Wii und GameCube `wii/cover/<Sprache>/<ID6>.png`, DS und 3DS
+  `ds|3ds/cover/<Sprache>/<ID4>.jpg`, groß `coverM`; Sprache nach dem Regionsbuchstaben der ID (Deutschland und
+  Europa erst DE, Ausweichadresse EN; USA US; Japan JA), wie USB Loader GX und rom-properties sie wählen. PS3 noch nicht.
+- **Oberfläche**: `picsOf` vereint Steam und Ersatz; Beschriftung „Spielszene laut IGDB“, „Hülle laut GameTDB“,
+  Überschrift „Medien · Bild von …“. Violett, wenn das Spiel dort nur über den Namen zugeordnet ist (nicht über die
+  Steam-ID oder die Spiel-ID). Hüllen werden ganz gezeigt (`object-fit: contain`). Lädt ein Bild nicht, nimmt die
+  Seite die Ausweichadresse (`data-fb`), sonst blendet sie es aus. In der Zeile steht das erste Bild (`pic`) für
+  Vorschau und Kacheln, alle (`pics`) kommen mit den Einzelheiten.
+
 ## 0.11.16
 
 Vier Ansichten der Sammlung zum Umschalten (Vergleich als Bildschirmfotos, Entscheidung 16.12.2026): ein Segment in

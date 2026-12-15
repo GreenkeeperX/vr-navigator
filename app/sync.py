@@ -1787,8 +1787,10 @@ def _igdb(settings, log):
         r = g.get("igdb")
         if g.get("src") == collection.ESHOP:
             return False
-        if not r or r.get("v") != igdb.V:
+        if not r or r.get("v") not in (igdb.V, igdb.V_IMG):
             return True
+        if r.get("v") == igdb.V_IMG and not r.get("none"):
+            return True                 # 0.11.17: Bilder fehlen noch, gebündelt über die IGDB-ID
         if r.get("none") and _own_title(g) and not r.get("own"):
             return True                 # 0.8.16: mit dem Titel aus deiner Ordner-Liste noch nicht gesucht
         return (r.get("at") or "") < (old_miss if r.get("none") else old)
@@ -1822,6 +1824,24 @@ def _igdb(settings, log):
         except ValueError:
             return None
     got, unlinked = {}, []
+    # 0.11.17: schon zugeordnete Spiele aus der Zeit vor den Bildern nur über ihre IGDB-ID neu lesen, gebündelt
+    known = {k: games[k]["igdb"]["id"] for _, k in todo if (games[k].get("igdb") or {}).get("v") == igdb.V_IMG
+             and games[k]["igdb"].get("id")}
+    for part in igdb.chunks(list(known)):
+        if src.stopped:
+            break
+        progress("IGDB, Bilder", len(got), len(known))
+        found = ask("games", igdb.games_query(sorted({known[k] for k in part})), "Spiele mit Bildern")
+        if found is None:
+            break
+        by = {g.get("id"): g for g in found if isinstance(g, dict)}
+        for k in part:
+            hit, was = by.get(known[k]), games[k]["igdb"]
+            # Nicht mehr bei IGDB: die alte Fassung bleibt, nur ohne Bilder
+            got[k] = igdb.compact(hit, games[k].get("system") or "PC") if hit else {x: v for x, v in was.items() if x not in ("at", "v")}
+            if hit and was.get("hours"):
+                got[k]["hours"] = was["hours"]
+    todo = [(a, k) for a, k in todo if k not in known]
     steam = [k for _, k in todo if games[k].get("store") == "Steam" and str(games[k].get("id") or "").isdigit()
              and (games[k].get("system") or "PC") == "PC"]
     for part in igdb.chunks(steam):
@@ -2154,7 +2174,7 @@ def _pcwish_info(settings, log):
     rec = _trend_fill(src, tdue, lambda k: str(items[k]["appid"]), "PC-Wunschliste, Trend")
     ig = {}
     if settings.get("igdb_id") and settings.get("igdb_secret") and not src.stopped:
-        due = {k: str(e["appid"]) for k, e in items.items() if at(e, "igdb") < old_i or (e.get("igdb") or {}).get("v") != igdb.V}
+        due = {k: str(e["appid"]) for k, e in items.items() if at(e, "igdb") < old_i or (e.get("igdb") or {}).get("v") not in (igdb.V, igdb.V_IMG)}
         if due:
             isrc = _Source("IGDB", log, pause=IGDB_PAUSE)
             tok = igdb.token(isrc.get(igdb.TWITCH, shown="Twitch-Anmeldung", data=igdb.token_body(settings["igdb_id"], settings["igdb_secret"])))

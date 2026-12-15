@@ -25,7 +25,7 @@ neuer Schlüssel, wie bisher.
 **Aus Quellen und Importen** (der Abgleich oder ein Import schreibt sie neu, verloren geht dabei nichts Eigenes):
 `name`, `store`, `store_guess`, `id`, `src`, `system`, `mp`, `players`, `genres`, `released`, `added`, `dev`, `pub`,
 `score`, `score_src`, `critic`, `stores`, ab 0.10.34 `playnite_solo` (Playnite, Steam-Konto, gg.deals, eShopKompass); `files`, `regions`, `langs`,
-`lang_guess`, `flags`, `size`, `tid`, `serial`, `dumps`, `gone` (Retro-Liste); `lr` (libretro), `igdb`, `rev`, `steam`,
+`lang_guess`, `flags`, `size`, `tid`, `serial`, `dumps`, `gone` (Retro-Liste); `lr` (libretro), `igdb` (ab 0.11.17 mit `img`: Hülle `c`, Spielszenen `s` als IGDB-Bildkennungen), `rev`, `steam`,
 `stag`, `play`, `pcgw`, `nexus`, `tdb` (GameTDB), `deku`, `wiki`; `pl`, `mc`, `oc`, `hours`, `usk`, `desc`, `desc_lang`,
 `kv`, `ext_mine` (eShopKompass); `mark` und `info` (Altlast, nur noch weitergereicht).
 
