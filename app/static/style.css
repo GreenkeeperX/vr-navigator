@@ -419,6 +419,9 @@ details.op .ux{color:var(--warn)}
 .poster .gt-t .hint{color:rgb(255 255 255/.75)}
 .poster .gtile.open .gt-b{outline:2px solid var(--brand)}
 @media (max-width:620px){.gtiles,.gtiles.poster{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.gt-t{padding:6px 8px 8px}.gview{margin-left:0}}
+img.broken{visibility:hidden}
+.gm-cap.gxc{color:#c3abff}   /* violett auf dem dunklen Bildetikett lesbar (Farbe des dunklen Themas) */
+.gt-i img.cv,.gm-shot img.cv,img.gthumb.cv{object-fit:contain;background:var(--chip)}   /* 0.11.17: Hüllen ganz zeigen */
 .shotbox{padding:0;border:0;background:transparent;max-width:min(96vw,1400px);overflow:visible}
 .shotbox::backdrop{background:rgb(0 0 0/.82)}
 .shotbox figure{margin:0;position:relative}

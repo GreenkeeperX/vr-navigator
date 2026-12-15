@@ -583,6 +583,74 @@ class TestCollection(unittest.TestCase):
         games["gog:880001"]["igdb"]["id"] = 176
         self.assertEqual(len(collection.view({"games": games})["games"]), 3)
 
+    def test_pictures_without_steam(self):
+        """0.11.17: Bilder aus IGDB, libretro-thumbnails und GameTDB nur ohne belegtes Steam-Bild; Reihenfolge, Adressen,
+        Ausweichadresse, Kennzeichnung bei Zuordnung über den Namen; VR-Titel ohne Steam bekommen keins."""
+        from app import bilder, igdb, server
+        ig = igdb.compact({"id": 11, "name": "Pixel Kart", "cover": {"image_id": "co1abc"},
+                           "screenshots": [{"image_id": "sc9xyz"}, {"image_id": "../evil"}, {"image_id": "sc8uvw"}]}, "SNES")
+        self.assertEqual(ig["img"], {"c": "co1abc", "s": ["sc9xyz", "sc8uvw"]})
+        self.assertNotIn("img", igdb.compact({"id": 12, "name": "Ohne"}, "PC"))
+        lr = bilder.libretro("Nintendo - Super Nintendo Entertainment System", "Pixel Kart: Turbo & Co (Europe)")
+        self.assertEqual(lr["t"], "https://thumbnails.libretro.com/Nintendo%20-%20Super%20Nintendo%20Entertainment%20System/"
+                                  "Named_Snaps/Pixel%20Kart_%20Turbo%20_%20Co%20%28Europe%29.png")
+        self.assertIn("/Named_Titles/", lr["fb"])
+        wii = bilder.gametdb("Wii", "RPKP01")
+        self.assertEqual((wii["t"], wii["fb"]), ("https://art.gametdb.com/wii/cover/DE/RPKP01.png", "https://art.gametdb.com/wii/cover/EN/RPKP01.png"))
+        ds = bilder.gametdb("DS", "APKE", via="name")
+        self.assertEqual((ds["t"], ds["f"], ds.get("fb"), ds["name"]), ("https://art.gametdb.com/ds/cover/US/APKE.jpg",
+                                                                         "https://art.gametdb.com/ds/coverM/US/APKE.jpg", None, True))
+        self.assertIsNone(bilder.gametdb("PS3", "BLES01017"))
+        self.assertIsNone(bilder.gametdb("Wii", "RP/P01"))
+        store.save_json(collection.FILE, {"games": {
+            "retro:snes:pixel kart": {"name": "Pixel Kart", "system": "SNES", "src": "retro", "lr": {"n": "Pixel Kart (Europe)"},
+                                      "igdb": dict(ig, at="2026-12-01", v=igdb.V)},
+            "name:wii:pixel party": {"name": "Pixel Party", "system": "Wii", "tdb": {"id": "RPKP01", "via": "id", "v": 1}},
+            "steam:3000501": {"name": "Comet Hop", "store": "Steam", "id": "3000501", "igdb": dict(ig, id=13, at="2026-12-01", v=igdb.V),
+                              "steam": {"ok": True, "name": "Comet Hop", "screenshot": "https://shared.fastly.steamstatic.com/a/ss.jpg"}},
+            "gog:lantern": {"name": "Lantern Road", "store": "GOG", "id": "lantern", "igdb": dict(ig, id=14, img={"c": "co2def"}, at="2026-12-01", v=igdb.V)},
+            "pcvr:meta-only": {"name": "Meta Only", "src": collection.PCVR, "igdb": dict(ig, id=15, at="2026-12-01", v=igdb.V)}}, "n": 5})
+        rows = {x["key"]: x for x in collection.view(store.load_json(collection.FILE, collection.EMPTY))["games"]}
+        rk = rows["retro:snes:pixel kart"]
+        self.assertEqual([(p["q"], p["k"]) for p in rk["pics"]], [("libretro", "szene"), ("IGDB", "szene"), ("IGDB", "szene"), ("IGDB", "huelle")])
+        self.assertEqual(rk["pic"], rk["pics"][0])
+        self.assertTrue(rk["pics"][1]["name"])          # Retro über den Namen bei IGDB
+        self.assertEqual(rk["pics"][1]["t"], "https://images.igdb.com/igdb/image/upload/t_screenshot_med/sc9xyz.jpg")
+        self.assertEqual(rows["name:wii:pixel party"]["pic"]["q"], "GameTDB")
+        self.assertNotIn("pics", rows["name:wii:pixel party"])
+        self.assertNotIn("pic", rows["steam:3000501"])   # Steam geht vor
+        self.assertEqual(rows["gog:lantern"]["pic"]["k"], "huelle")
+        self.assertNotIn("pic", rows["pcvr:meta-only"])
+        slim = server.slim(rk)
+        self.assertNotIn("pics", slim)
+        self.assertEqual((slim["pic"]["q"], slim["hd"]), ("libretro", 1))
+
+    def test_igdb_pictures_reread(self):
+        """0.11.17: Einträge aus der Zeit vor den Bildern liest der Abgleich gebündelt über die IGDB-ID nach, ohne
+        Namenssuche; Spielzeit bleibt; Einträge ohne Treffer gelten weiter als aktuell."""
+        from app import igdb
+        now = titles.now_iso()
+        store.save_json(collection.FILE, {"games": {
+            "name:ps2:star hop": {"name": "Star Hop", "system": "PS2", "igdb": {"id": 9, "name": "Star Hop", "hours": {"h": 5.0}, "at": now, "v": igdb.V_IMG}},
+            "name:ps2:moth": {"name": "Moth", "system": "PS2", "igdb": {"none": True, "at": now, "v": igdb.V_IMG}}}, "n": 2})
+        calls = []
+
+        def fake(url, timeout=25, ua=None, headers=None, data=None):
+            body = (data or b"").decode()
+            calls.append((url, body))
+            if "twitch" in url:
+                return json.dumps({"access_token": "tok"})
+            if url.endswith("/games") and "where id = (9)" in body:
+                return json.dumps([{"id": 9, "name": "Star Hop", "screenshots": [{"image_id": "sc1abc"}]}])
+            return "[]"
+        sources.fetch = fake
+        sync._igdb(dict(sync.SETTINGS, igdb_id="a" * 30, igdb_secret="b" * 30), lambda m: None)
+        self.assertFalse(any("search" in b or "name ~" in b for u, b in calls))
+        g = store.load_json(collection.FILE, collection.EMPTY)["games"]
+        self.assertEqual((g["name:ps2:star hop"]["igdb"]["img"], g["name:ps2:star hop"]["igdb"]["v"]), ({"s": ["sc1abc"]}, igdb.V))
+        self.assertEqual(g["name:ps2:star hop"]["igdb"]["hours"], {"h": 5.0})
+        self.assertEqual(g["name:ps2:moth"]["igdb"]["v"], igdb.V_IMG)
+
     def test_media_movie_clip_and_versions(self):
         """0.11.13: Video der Steam-Seite (Gameplay vor Trailer, nur Dateien von Steam), eigener Clip mit Startzeit in
         eingaben.json, je Fassung; in der gemeinsamen Steam-/GOG-Zeile bleibt der Clip der GOG-Fassung als GOG erkennbar."""
@@ -5190,6 +5258,10 @@ class TestUi(unittest.TestCase):
                     base = shot(i).rsplit("/", 1)[0] + "/"
                     game["steam"]["shots"] = prices.pack_shots([[base + f"ss_{n}.600x338.jpg", base + f"ss_{n}.1920x1080.jpg"] for n in (1, 2, 3)])
             col["games"]["steam:" + i] = game
+        # 0.11.17: ohne Steam Bilder von IGDB, über den Namen zugeordnet (violett), drei zum Blättern
+        col["games"]["gog:medien-ersatz"] = {"name": "Medien Ersatzbild", "store": "GOG", "id": "medien-ersatz", "system": "PC",
+                                             "igdb": {"id": 31, "name": "Medien Ersatzbild", "at": now, "v": 4,
+                                                      "img": {"c": "coprobe1", "s": ["scprobe1", "scprobe2"]}}}
         collection.replace(col, collection.parse("Name,Spiel-ID,Quelle,Plattformen,Features,Genres\n"
                                                  "Harbor Heist,CUSA00101_00,PlayStation,Sony PlayStation 4,\"Local Co-Op\",Shooter\n"
                                                  "Pixel Kart,,,Nintendo Super Nintendo Entertainment System,,Racing\n"))
@@ -5722,7 +5794,7 @@ class TestLeistung(unittest.TestCase):
     def test_sammlung_schlank_mit_etag(self):
         code, h, body = self.call("/api/collection")
         c = json.loads(body)
-        self.assertEqual((code, h["Cache-Control"], c["detail"]), (200, "no-cache", ["desc", "shots"]))
+        self.assertEqual((code, h["Cache-Control"], c["detail"]), (200, "no-cache", ["desc", "shots", "pics"]))
         self.assertFalse([r for r in c["games"] if "desc" in r])
         with_desc = [r["key"] for r in c["games"] if r.get("hd")]
         self.assertGreater(len(with_desc), 100)

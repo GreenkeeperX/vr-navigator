@@ -101,6 +101,7 @@ async function loadDetails(keys){
   for(const g of C?.games || []) if(want.has(g.key) && g.desc === undefined){
     g.desc = (got[g.key] || {}).desc || "";
     if(Array.isArray(got[g.key]?.shots)) g.shots = got[g.key].shots;     // 0.11.14: weitere Spielszenen
+    if(Array.isArray(got[g.key]?.pics)) g.pics = got[g.key].pics;        // 0.11.17: Bilder ohne Steam
   }
 }
 function needDetail(key){
@@ -120,7 +121,7 @@ function patchC(res){
   const rows = res?.rows;
   if(res?.reload || !rows){ C = null; return; }          // Server konnte nicht nur Zeilen tauschen: ganz neu laden
   if(!C?.games) return;
-  const games = C.games.map(g => { const n = rows[g.key]; if(!n) return g; if(n.desc === undefined && g.desc !== undefined){ n.desc = g.desc; if(g.shots) n.shots = g.shots; } return n; });
+  const games = C.games.map(g => { const n = rows[g.key]; if(!n) return g; if(n.desc === undefined && g.desc !== undefined){ n.desc = g.desc; if(g.shots) n.shots = g.shots; if(g.pics) n.pics = g.pics; } return n; });
   C = Object.assign({}, C, {games, genres: [...new Set(games.flatMap(g => g.genres))].sort()});
 }
 async function loadCollection(){

@@ -7,11 +7,11 @@ Vorbild und Unterbau ist der [eShopKompass](https://github.com/GreenkeeperX/esho
 Python ohne Zusatzpakete, Daten als JSON-Dateien, Oberfläche in reinem JavaScript, gehärteter
 Docker-Container.
 
-**Stand 0.11.16:** Wunschliste (VR mit Abgleich gegen die Wunschlisten der Läden, PC als Spiegel der
+**Stand 0.11.17:** Wunschliste (VR mit Abgleich gegen die Wunschlisten der Läden, PC als Spiegel der
 gg.deals-Wunschliste), Jetzt (was gerade nah am Tief ist), Sammlung über alle Systeme mit Retro-Liste aus dem
 ROM-Ordner, Mein Stand, Filter und Vorschläge, Konten (Steam, gg.deals, Sharenite), Live-Preise von QuestStoreDB
 (Meta), Steam und gg.deals, Messwerte (Spieler, Updates, Crossbuy, Wertungen) und daraus das Urteil „wo kaufen“; in der Sammlung Spielszenen
-zum Blättern und Gameplay-Link je Fassung, Ansichten Liste, Vorschau, Kacheln und Plakat.
+zum Blättern und Gameplay-Link je Fassung, Ansichten Liste, Vorschau, Kacheln und Plakat, Bilder ohne Steam aus IGDB, libretro und GameTDB.
 Was sich je Version geändert hat: [docs/neu.md](docs/neu.md).
 
 ## Starten

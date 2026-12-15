@@ -243,13 +243,13 @@ def collection_view():
 
 # Nur in den Einzelheiten gebraucht (0.11.1): fehlt in /api/collection, kommt beim Aufklappen über /api/details.
 # Die Beschreibung ist rund ein Drittel der Antwort; hd sagt der Oberfläche, dass es eine gibt
-DETAIL_FIELDS = ("desc", "shots")       # shots ab 0.11.14: weitere Spielszenen
+DETAIL_FIELDS = ("desc", "shots", "pics")       # shots ab 0.11.14: weitere Spielszenen; pics ab 0.11.17: Bilder ohne Steam
 
 
 def slim(r):
     """Zeile der Sammlung ohne die Felder der Einzelheiten."""
     out = {k: v for k, v in r.items() if k not in DETAIL_FIELDS}
-    if r.get("desc") or r.get("shots"):
+    if r.get("desc") or r.get("shots") or r.get("pics"):
         out["hd"] = 1
     return out
 

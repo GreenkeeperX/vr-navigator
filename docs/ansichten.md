@@ -232,6 +232,9 @@ Aus der README ausgelagert (0.11.3), unverändert. Kurzfassung in der [README](.
   Ab 0.11.16 hat die Leiste vier Ansichten: „Liste“ wie bisher, „Vorschau“ (kleines Bild vor dem Namen), „Kacheln“
   (Bild, Name, die ersten Angaben, Launcher, Genres) und „Plakat“ (großes Bild, Name und Spieler im Bild). Ein Klick auf
   eine Kachel klappt darunter die Zeile mit ihren Einzelheiten auf; die Ansicht bleibt gespeichert. Bild nur bei belegter Fassung, sonst „kein Bild“.
+  Ab 0.11.17 haben Spiele ohne Steam-Bild Ersatzbilder: bei Retro das Bildschirmfoto von libretro-thumbnails, dann
+  Spielszenen von IGDB, die Hülle von GameTDB (Wii, GameCube, DS, 3DS) und die Hülle von IGDB. Die Beschriftung nennt die
+  Quelle („Spielszene laut IGDB“, „Hülle laut GameTDB“), violett, wenn das Spiel dort nur über den Namen zugeordnet ist.
   Filter und Zufall stehen in der Adresse (`#sammlung?…`, alte Lesezeichen mit `#entdecken?…`
   gelten weiter), eine Mischung lässt sich so als Lesezeichen merken.
   Merkmale stammen aus Playnite: Mehrspieler aus `Features` und Schlagwörtern, die höchste

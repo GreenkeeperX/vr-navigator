@@ -236,7 +236,8 @@ Spielszene, Video der Steam-Seite und eigener Clip in den Einzelheiten und im Zu
 Bilder direkt unter den Angaben, bis zu acht zum Blättern mit Großansicht, Clip-Eintrag in der Linkzeile: 0.11.14.
 Einzelheiten mit Medien in drei Spalten (Bild links, Angaben, Mein Stand), Entscheidung 16.12.2026: 0.11.15.
 Vier umschaltbare Ansichten der Sammlung (Liste, Vorschau, Kacheln, Plakat), Entscheidung 16.12.2026: 0.11.16.
-Als Nächstes: weitere Bildquellen als Ersatz, wenn Steam kein Bild hat (IGDB, libretro-thumbnails für Retro, GameTDB), Entscheidung 16.12.2026.
+Bilder als Ersatz, wenn Steam keins hat: IGDB, libretro-thumbnails für Retro, GameTDB-Hüllen für Wii, GameCube, DS und 3DS (Entscheidung 16.12.2026): 0.11.17.
+Später möglich: PS3-Hüllen von GameTDB, sobald der Pfad dort belegt ist.
 Später möglich: Bilder für Meta-Titel ohne Steam-Fassung, sobald eine abrufbare Quelle sie der Fassung zuordnet.
 
 ## Von den Geschwistern

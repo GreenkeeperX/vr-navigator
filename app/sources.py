@@ -13,10 +13,15 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.11.16"
+VERSION = "0.11.17"
 
 # Nur redaktionelle Hinweise zur Bedienung. Keine Laufzeitdaten übernehmen.
 NEUIGKEITEN = [
+    ("0.11.17", "16.12.2026", [
+        "Spiele ohne Bild von Steam zeigen jetzt Bilder aus IGDB, bei Retro-Spielen Bildschirmfotos von libretro und bei Wii, GameCube, DS und 3DS die Hülle von GameTDB.",
+        "Die Quelle steht am Bild. Ist das Spiel dort nur über den Namen zugeordnet, ist die Beschriftung violett.",
+        "Steam geht weiter vor. VR-Titel ohne Steam-Fassung bekommen weiter kein Bild.",
+    ]),
     ("0.11.16", "16.12.2026", [
         "Die Sammlung hat oben rechts vier Ansichten: Liste wie bisher, Vorschau mit kleinem Bild vor dem Namen, Kacheln mit Bild und den wichtigsten Angaben, Plakat mit großen Bildern.",
         "Ein Klick auf eine Kachel klappt die Einzelheiten darunter auf. Die gewählte Ansicht bleibt beim nächsten Besuch.",
