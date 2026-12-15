@@ -229,6 +229,9 @@ Aus der README ausgelagert (0.11.3), unverändert. Kurzfassung in der [README](.
   belegter Steam-Fassung, als „Steam-Spielszene“ gekennzeichnet), „Gameplay ansehen“ oder „Trailer ansehen“ zum Video
   der Steam-Seite, sonst der Link zu Spielbildern und Trailern im Laden. Ein eigener Clip mit Startzeit lässt sich je
   Spiel eintragen (ab 0.11.14 über die Linkzeile unten) und steht dann vorn. Meta-Titel ohne Steam-Fassung bekommen kein Bild, nur den Link zum Meta Store.
+  Ab 0.11.16 hat die Leiste vier Ansichten: „Liste“ wie bisher, „Vorschau“ (kleines Bild vor dem Namen), „Kacheln“
+  (Bild, Name, die ersten Angaben, Launcher, Genres) und „Plakat“ (großes Bild, Name und Spieler im Bild). Ein Klick auf
+  eine Kachel klappt darunter die Zeile mit ihren Einzelheiten auf; die Ansicht bleibt gespeichert. Bild nur bei belegter Fassung, sonst „kein Bild“.
   Filter und Zufall stehen in der Adresse (`#sammlung?…`, alte Lesezeichen mit `#entdecken?…`
   gelten weiter), eine Mischung lässt sich so als Lesezeichen merken.
   Merkmale stammen aus Playnite: Mehrspieler aus `Features` und Schlagwörtern, die höchste

@@ -229,6 +229,32 @@ f.addEventListener("load", () => {
       const big = w.document.querySelector(".gpick .gmedia.big");
       if(!big?.querySelector(".gm-shot img") || !big.querySelector(".gm-v")) res.errors.push("Zufallsspiel ohne Medien");
       w.eval(`V.d = {...D0}; render()`);
+      // 0.11.16: vier Ansichten der Sammlung; Vorschau mit Bild vor dem Namen, Kacheln und Plakat mit Bild, Klick klappt auf
+      w.eval(`V.d = {...D0, q: "Medien"}; V.gOpen = null; render()`);
+      const gviews = [...w.document.querySelectorAll(".gview button")].map(b => b.dataset.v).join(",");
+      if(gviews !== "list,thumb,tiles,poster") res.errors.push("Ansichten fehlen: " + gviews);
+      for(const width of [390, 1366]){
+        f.style.width = width + "px";
+        for(const v of ["thumb", "tiles", "poster"]){
+          w.document.querySelector(`.gview button[data-v="${v}"]`).click();
+          if(!w.document.querySelector(`.gview button[data-v="${v}"].on`)) res.errors.push(`Ansicht ${v} nicht gewählt`);
+          if(v === "thumb" && !w.document.querySelector(".gr.th img.gthumb")) res.errors.push("Vorschau ohne Bild");
+          if(v !== "thumb"){
+            const tile = w.document.querySelector(`.gtiles${v === "poster" ? ".poster" : ":not(.poster)"} .gtile .gt-i img`);
+            if(!tile) res.errors.push(`${v} ohne Bild`);
+            tile?.closest(".gt-b").click();
+            if(!w.document.querySelector(".gt-d .gr.open + .gd")) res.errors.push(`${v}: Klick klappt nicht auf`);
+            w.eval(`V.gOpen = null; render()`);
+          }
+          const doc = w.document.documentElement;
+          if(doc.scrollWidth > doc.clientWidth) res.errors.push(`Ansicht ${v} passt nicht bei ${width} px`);
+        }
+      }
+      f.style.width = "390px";
+      if(!(JSON.parse(w.localStorage.getItem("vn.view") || "{}").gview === "poster")) res.errors.push("Ansicht wird nicht gemerkt");
+      w.document.querySelector('.gview button[data-v="list"]').click();
+      if(w.document.querySelector(".gtiles, .gr.th")) res.errors.push("Liste zeigt noch Bilder");
+      w.eval(`V.d = {...D0}; render()`);
       // 0.11.4: Schnellsuche mit Strg+K und „/“, nicht beim Tippen in einem Feld; Enter führt zu den Einzelheiten
       const qs = w.document.getElementById("qs"), qsIn = w.document.getElementById("qsIn");
       const key = (el, k, ctrl) => el.dispatchEvent(new w.KeyboardEvent("keydown", {key: k, ctrlKey: !!ctrl, bubbles: true, cancelable: true}));
