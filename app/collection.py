@@ -1050,7 +1050,7 @@ def f2vr_items(col):
 
 def f2vr_match(col):
     """Ports und UEVR-Profile je Spiel der Sammlung aus flat2vr.json und uevr.json (0.10.28)."""
-    ports = (datastore.load_json(flat2vr.PORTS_FILE, {}) or {}).get("ports") or []
+    ports = flat2vr.load_ports(datastore.load_json)       # ab 0.11.12 mit der VRMods-List
     uevr = (datastore.load_json(flat2vr.UEVR_FILE, {}) or {}).get("games") or []
     if not ports and not uevr:
         return {}, 0
@@ -1060,7 +1060,7 @@ def f2vr_match(col):
 def f2vr_near(col):
     """Ähnliche Namen zu Ports und UEVR-Profilen für „Zu erledigen“ (0.11.9), noch ohne deine Entscheidung. Dasselbe
     Spiel in mehreren Launchern steht einmal da (keys: alle Fassungen, die Entscheidung gilt für alle)."""
-    ports = (datastore.load_json(flat2vr.PORTS_FILE, {}) or {}).get("ports") or []
+    ports = flat2vr.load_ports(datastore.load_json)       # ab 0.11.12 mit der VRMods-List
     uevr = (datastore.load_json(flat2vr.UEVR_FILE, {}) or {}).get("games") or []
     if not ports and not uevr:
         return []

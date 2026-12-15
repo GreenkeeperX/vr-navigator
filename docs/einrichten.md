@@ -39,7 +39,9 @@ selbst, Meta kommt per Lesezeichen, alles andere als Datei. Gelöscht wird beim 
   beliebtesten Mods und die mit VR im Namen.
 - **Flat2VR Index und UEVR Hub** (0.10.28): ohne Konto und Schlüssel. Die Daten des Flat2VR Index stehen unter
   CC0 1.0 (github.com/jrejaud/awesome-flat2vr), der UEVR Hub sammelt Profile der Community (uevr-profiles.github.io);
-  das Tool liest nur Namen und Angaben und verlinkt Ports und Profile, es lädt nichts davon herunter.
+  das Tool liest nur Namen und Angaben und verlinkt Ports und Profile, es lädt nichts davon herunter. Ab 0.11.12 kommt die
+  VRMods-List dazu (github.com/RototRobot/VRMods-List, CC BY 4.0), ebenfalls ohne Konto; die
+  Einzelheiten nennen sie als Quelle.
 
 Schlüssel und Wunschlisten-Link bleiben auf deinem Server, nicht in der Sicherung, nicht im
 Protokoll, nie zurück im Browser.

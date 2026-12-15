@@ -197,13 +197,14 @@ def price_stats(data=None, pw=None, hist=None):
 
 
 # Was der Zustand liest (0.10.15): ändert sich keine dieser Dateien, kommt er aus dem Zwischenspeicher
-STATE_FILES = ("data.json", collection.FILE, eingaben.FILE, pcwish.FILE, "history.json", "settings.json", wheel.LIST_FILE, flat2vr.PORTS_FILE, flat2vr.UEVR_FILE)
+STATE_FILES = ("data.json", collection.FILE, eingaben.FILE, pcwish.FILE, "history.json", "settings.json", wheel.LIST_FILE, flat2vr.PORTS_FILE, flat2vr.UEVR_FILE,
+               flat2vr.VRML_FILE)
 
 
 def _state_core():
     data = store.load_data()
     near, own, de = memo("retro", (collection.FILE, eingaben.FILE), _retro_lists)
-    f2near = memo("f2vr_near", (collection.FILE, eingaben.FILE, flat2vr.PORTS_FILE, flat2vr.UEVR_FILE),
+    f2near = memo("f2vr_near", (collection.FILE, eingaben.FILE, flat2vr.PORTS_FILE, flat2vr.UEVR_FILE, flat2vr.VRML_FILE),
                   lambda: collection.f2vr_near(store.load_json(collection.FILE, collection.EMPTY)))
     games = collection_view().get("games") or []
     hist, pw = store.load_json("history.json", {}), store.load_json(pcwish.FILE, pcwish.EMPTY)
@@ -231,7 +232,7 @@ def state():
 
 
 # Was die Sammlung liest; ab 0.11.0 mit den Nutzereingaben (eine Entscheidung ändert nur eingaben.json)
-COL_FILES = (collection.FILE, eingaben.FILE, "data.json", wheel.LIST_FILE, flat2vr.PORTS_FILE, flat2vr.UEVR_FILE)
+COL_FILES = (collection.FILE, eingaben.FILE, "data.json", wheel.LIST_FILE, flat2vr.PORTS_FILE, flat2vr.UEVR_FILE, flat2vr.VRML_FILE)
 
 
 def collection_view():

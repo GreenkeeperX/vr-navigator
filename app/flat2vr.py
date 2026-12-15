@@ -17,6 +17,7 @@ Ab 0.11.9 kommen ähnliche Namen, die so nicht zugeordnet werden, als Vorschlag 
 deine Entscheidung „passt“ oder „falsch“ liegt am Spiel in eingaben.json (`f2vr_ok`).
 Abgerufen in sync._flat2vr; die Dateien flat2vr.json und uevr.json liegen im Datenordner, die Sammlung bleibt unberührt.
 """
+import html
 import json
 import re
 from urllib.parse import parse_qs, urlparse
@@ -32,6 +33,12 @@ UEVR_HOME = "https://uevr-profiles.github.io/"
 UEVR_NAME = "UEVR Hub"
 PORTS_FILE = "flat2vr.json"
 UEVR_FILE = "uevr.json"
+# 0.11.12: VRMods-List (github.com/RototRobot/VRMods-List, CC BY 4.0): nur als Seite für GitHub Pages, gelesen aus dem Repository
+VRML = "https://raw.githubusercontent.com/RototRobot/VRMods-List/master/index.html"
+VRML_HOME = "https://rototrobot.github.io/VRMods-List/"
+VRML_NAME = "VRMods-List"
+VRML_FILE = "vrmods.json"
+MIN_VRML = 100
 MIN_PORTS = 20              # weniger Einträge heißt: die Datei sah anders aus, alte Liste behalten
 MIN_UEVR = 50
 REMOVED_KEEP = 50           # so viele entfernte Einträge bleiben zum Nachsehen
@@ -63,9 +70,11 @@ _NEEDS = [(n, re.compile(p, re.I)) for n, p in (
     ("PS4", r"\bps ?4\b|\bcusa\d"),
     ("Xbox 360", r"xbox 360"),
     ("Xbox", r"\bxbox\b(?! ?(?:360|one|series))|\.xiso\b|\.xbe\b"),
-    ("Dreamcast", r"dreamcast"))]
+    ("Dreamcast", r"dreamcast"),
+    # 0.11.12: Automaten (MAME, NAOMI, Model 2 …); solche Spiele führt die Sammlung nicht, es gibt also nie einen Vorschlag
+    ("Arcade", r"\bmame\b|\bnaomi\b|\barcade\b|model 2|lindbergh|chihiro"))]
 # „on a PC“ oder „a Windows PC is needed“ heißt nur, dass zum Einrichten ein PC nötig ist, nicht die PC-Fassung
-_NEEDS_PC = re.compile(r"(?i)\bsteam\b|\bgog\b|(?<!on a )(?<!windows )\bpc\b|\bdos\b|epic games|\bwindows (?:copy|install)")
+_NEEDS_PC = re.compile(r"(?i)\bsteam\b|\bgog\b|(?<!on a )(?<!windows )\bpc\b|\bdos\b|epic games|\bwindows (?:copy|install)|\.wad\b|\biwads?\b")
 _BUNDLED = re.compile(r"(?i)^\s*none\b")
 
 
@@ -125,6 +134,55 @@ def parse_ports(text):
                     "hs": [_s(h, 40) for h in (p.get("headsets") or []) if isinstance(h, str)][:6],
                     "chk": _date(p.get("last_checked"))})
     return out
+
+
+_VRML_ITEM = re.compile(r'<div class="game-item"\s+data-tags="([^"]*)"')
+
+
+def _span(block, cls):
+    m = re.search(r'<span class="%s">(.*?)</span>' % cls, block, re.S)
+    return _s(html.unescape(re.sub(r"<[^>]+>", " ", m.group(1)))) if m else ""
+
+
+def parse_vrmods(text):
+    """VR-Mods der VRMods-List (0.11.12) im Aufbau der Ports (`parse_ports`), mit from "vrml": je Karte Spiel, Mod und
+    Ersteller („BetterVR by …“), Link, Steuerung (motion: Bewegungssteuerung, 3dof), Komfort (1 bis 3), Perspektive.
+    Werkzeuge („tool“, etwa Injektoren) stehen für kein Spiel und fallen weg; Emulatoren nennen kein System und zählen
+    wie Source-Ports ohne erkennbares System (nur Vorschlag). None, wenn die Seite keine Karten hat."""
+    t = str(text or "")
+    starts = [(m.start(), m.group(1)) for m in _VRML_ITEM.finditer(t)]
+    if not starts:
+        return None
+    out, seen = [], set()
+    for i, (pos, tags) in enumerate(starts):
+        block = t[pos:starts[i + 1][0] if i + 1 < len(starts) else len(t)]
+        tags = {x.casefold() for x in tags.split()}
+        game, sub = _span(block, "title-main"), _span(block, "title-sub")
+        if not game or "tool" in tags or ("emulator" in tags and not tags & {"1st", "3rd"}):
+            continue
+        m = re.match(r"(?i)^(.*?)\s*\bby\s+(.+)$", sub)
+        mod, by = (m.group(1).strip(" -,"), m.group(2).strip()) if m else (sub, "")
+        link = re.search(r'<a href="([^"]+)"', block)
+        comfort = re.match(r"\s*([123])\b", _span(block, "data-comfort"))
+        slug = "vrml-" + "-".join((titles.norm(game) + " " + titles.norm(by or mod)).split())[:75]
+        if slug in seen:
+            continue
+        seen.add(slug)
+        out.append({"slug": slug, "name": mod or "VR-Mod", "games": [_s(game, 160)], "from": "vrml",
+                    "cat": "source-port" if "emulator" in tags else "mod", "plat": "pcvr",
+                    "ctl": "6dof" if tags & {"motion", "6dof"} else "3dof" if "3dof" in tags else "",
+                    "st": "", "ver": "", "vdate": "", "dl": "", "src": "", "home": _https(html.unescape(link.group(1))) if link else "",
+                    "by": [_s(by, 60)] if by and by.casefold() not in ("me", "the community") else [], "price": "", "bugs": [], "bugs_n": 0,
+                    "hs": [], "chk": "", "sys": [], "pcreq": False, "bundled": False,
+                    "comfort": int(comfort.group(1)) if comfort else 0,
+                    "persp": [p for p in ("1st", "3rd") if p in tags], "uevr": "uevr" in tags})
+    return out
+
+
+def load_ports(load):
+    """Alle Einträge im Aufbau der Ports: Flat2VR Index und ab 0.11.12 die VRMods-List. load: store.load_json."""
+    return (((load(PORTS_FILE, {}) or {}).get("ports") or [])
+            + ((load(VRML_FILE, {}) or {}).get("mods") or []))
 
 
 def _profile_dir(p):
@@ -205,8 +263,8 @@ def _wants(names, sys_of):
 
 # 0.11.9: Zusätze am Ende eines Namens, die nur eine Fassung unterscheiden (nach titles.norm). Ein Name, der sich nur
 # darin unterscheidet, wird nie von allein zugeordnet, sondern unter „Zu erledigen“ vorgeschlagen.
-_EDITION = re.compile(r"(?:\s+(?:\d+(?:st|nd|rd|th)\s+)?(?:game of the year|goty|definitive|enhanced|complete|special|deluxe|gold|"
-                      r"ultimate|anniversary|directors cut|remastered|remaster|remake|redux|hd)(?:\s+edition)?|\s+edition)+$")
+_EDITION = re.compile(r"(?:\s+(?:\d+(?:st|nd|rd|th)\s+)?(?:anniversary\s+edition|game of the year|goty|definitive|enhanced|complete|special|deluxe|gold|"
+                      r"ultimate|directors cut|remastered|remaster|remake|redux|hd)(?:\s+edition)?|\s+edition)+$")
 
 
 def core(k):
@@ -216,11 +274,28 @@ def core(k):
     return c if len(c) >= 3 else k
 
 
+SAME_YEARS = 3              # 0.11.12: so weit dürfen die Jahre zweier Launcher auseinander liegen (Early Access, späterer Start)
+
+
+def _year(h):
+    y = str(h.get("year") or "")[:4]
+    return int(y) if y.isdigit() else None
+
+
+def _far(year, h, gap=1):
+    """Jahr der Quelle und Jahr des Spiels sind beide bekannt und liegen mehr als gap Jahre auseinander."""
+    y = _year(h)
+    return bool(year) and y is not None and abs(int(year) - y) > gap
+
+
 def same_game(hits):
     """Mehrere Spiele mit demselben Namen sind dasselbe Spiel in mehreren Launchern (wie collection.group_pc): jedes aus
-    einem anderen Laden, und kein Widerspruch bei Jahr oder IGDB-Kennung."""
+    einem anderen Laden, keine zwei IGDB-Kennungen und, ab 0.11.12, Jahre höchstens SAME_YEARS auseinander (die Läden
+    nennen oft verschiedene Starttermine; ein Spiel und seine Neuauflage gleichen Namens liegen meist weiter auseinander)."""
+    years = [y for y in (_year(h) for h in hits) if y is not None]
     return (len({h.get("store") or "" for h in hits}) == len(hits)
-            and all(len({str(h.get(f)) for h in hits if h.get(f)}) <= 1 for f in ("year", "ig")))
+            and len({str(h.get("ig")) for h in hits if h.get("ig")}) <= 1
+            and (not years or max(years) - min(years) <= SAME_YEARS))
 
 
 def near_id(field, val):
@@ -263,8 +338,9 @@ def assign(items, ports, uevr, sys_of=None, near=None):
         if year:
             fit = [h for h in hits if str(h.get("year") or "") == year]
             if not fit:
+                # 0.11.12: liegen die Jahre weiter auseinander, ist es meist eine Neuauflage: kein Vorschlag
                 cands.extend((h, field, val, f"laut Quelle von {year}, dein Spiel " + (f"von {h['year']}" if h.get("year") else "ohne Jahr"))
-                             for h in hits)
+                             for h in hits if not _far(year, h))
             hits = fit
         if len(hits) > 1 and not same_game(hits):
             amb.add((sysname, k))
@@ -276,7 +352,7 @@ def assign(items, ports, uevr, sys_of=None, near=None):
             c = core(k)
             seen = set()
             for h in (idx.get((sysname, c)) or [] if c != k else []) + (cidx.get((sysname, k)) or []) + (cidx.get((sysname, c)) or [] if c != k else []):
-                if h["key"] not in seen:
+                if h["key"] not in seen and not _far(year, h):
                     seen.add(h["key"])
                     cands.append((h, field, val, "ähnlicher Name (andere Fassung)"))
             return
@@ -302,7 +378,7 @@ def assign(items, ports, uevr, sys_of=None, near=None):
             for sysname in p.get("sys") or []:
                 put((w[0], sysname) + w[2:], "ports", p)
             if not p.get("sys") and not p.get("pcreq") and not p.get("bundled"):
-                cands.extend((h, "ports", p, "System laut Index unklar") for h in nidx.get(w[0]) or [])
+                cands.extend((h, "ports", p, "System laut Index unklar") for h in nidx.get(w[0]) or [] if not _far(w[2], h))
     for g in uevr or []:
         for w in _wants([g["name"]], sys_of):
             if w[1] == "PC":
@@ -328,7 +404,8 @@ def assign(items, ports, uevr, sys_of=None, near=None):
 
 def row_ports(ports):
     """Was die Oberfläche je Port braucht (ohne Spieleliste und Autorenlinks)."""
-    keep = ("slug", "name", "cat", "plat", "ctl", "st", "ver", "vdate", "dl", "src", "home", "by", "price", "bugs", "bugs_n", "chk", "sys")
+    keep = ("slug", "name", "cat", "plat", "ctl", "st", "ver", "vdate", "dl", "src", "home", "by", "price", "bugs", "bugs_n", "chk", "sys",
+            "from", "comfort", "persp")
     return [{k: p.get(k) for k in keep} for p in ports]
 
 

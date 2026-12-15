@@ -1397,6 +1397,21 @@ F2_PORTS = [f2_port("Lantern Hollow VR", ["Lantern Hollow"], known_bugs=["Zwisch
             f2_port("Harbor Heist Duo", ["Old Harbor / Harbor Heist"], status="abandoned"),
             f2_port("Harbor Heist VR", ["Harbor Heist (PC)"], controls="gamepad")] + \
     [f2_port(f"Filler Port {i}", [f"Filler Game {i}"]) for i in range(20)]
+def vrml_card(game, sub, tags="motion 1st", comfort="2 (Moderate)", link="https://example.org/mod"):
+    """Eine Karte im Aufbau der Seite der VRMods-List (erfunden)."""
+    return (f'<div class="game-item" data-tags="{tags}">\n  <a href="{link}">\n    <div class="image-container">\n'
+            f'      <img src="https://example.org/i.jpg" alt="{game}" loading="lazy">\n      <h3>\n'
+            f'        <span class="title-main">{game}</span>\n        <span class="title-sub">{sub}</span>\n      </h3>\n    </div>\n  </a>\n'
+            f'  <div class="game-info-hidden" style="display: none;">\n    <span class="data-desc">Beschreibung</span>\n'
+            f'    <span class="data-multiplayer">No</span>\n    <span class="data-comfort">{comfort}</span>\n  </div>\n</div>\n')
+
+
+def vrml_page(cards):
+    return ('<!DOCTYPE html><html><head><title>Game Filter Grid</title></head><body><div id="game-grid">\n'
+            + "".join(cards) + "</div></body></html>")
+
+
+VRML_FILL = [vrml_card(f"Filler Mod Game {i}", f"Filler Mod by Maker {i}") for i in range(100)]
 F2_UEVR = [uevr_profile("Quiet Garden", 1, ["6DOF", "Motion Controls"], "2025-05-02T10:00:00Z", "Mala"),
            uevr_profile("Quiet Garden", 2, ["3DoF"], "2024-01-01T10:00:00Z", "Rook"),
            uevr_profile("Lantern Hollow", 3, ["3DOF"])] + [uevr_profile(f"Filler Game {i}", 10 + i) for i in range(50)]
@@ -1621,6 +1636,44 @@ class TestFlat2vr(unittest.TestCase):
         hit, _ = flat2vr.assign(collection.f2vr_items(col), ports, [], lambda q: collection.system_of([q]))
         self.assertEqual([p["name"] for p in hit["retro:n64:2"]["ports"]], ["Orbit Racer VR"])
 
+    def test_rules(self):
+        """0.11.12 (aus einem Praxistest): Launcher mit Jahren bis 3 auseinander sind dasselbe Spiel; ein Jahreszusatz
+        weit weg vom Spiel ist eine andere Fassung und kein Vorschlag; „Anniversary“ allein ist Teil des Namens;
+        Automaten-Ports (MAME) und IWAD-Ports schlagen nichts für Handhelds vor."""
+        from app import flat2vr
+        self.assertEqual(flat2vr.needs("MAME romset neonbrawl.zip"), (["Arcade"], False, False))
+        self.assertEqual(flat2vr.needs("IWAD from your own copy (DOOMX.WAD)"), ([], True, False))
+        sp = lambda name, game, req: f2_port(name, [game], category="source-port", required_files=req)
+        ports = flat2vr.parse_ports(json.dumps(F2_PORTS + [
+            f2_port("Drift Club VR", ["Drift Club"]),
+            f2_port("Star Hopper VR", ["Star Hopper (1996)"]),
+            f2_port("Glow Ranger VR", ["Glow Ranger"]),
+            sp("Neon Brawler VR", "Neon Brawler", "MAME romset neonbrawl.zip"),
+            sp("Pit Warden Classic VR", "Pit Warden", "IWAD from your own copy (PITWARD.WAD)")]))
+        col = {"games": {
+            "steam:41": {"name": "Drift Club", "store": "Steam", "id": "3000341", "released": "2019-02-01"},
+            "epic:42": {"name": "Drift Club", "store": "Epic", "id": "d42", "released": "2021-11-01"},
+            "steam:43": {"name": "Star Hopper", "store": "Steam", "id": "3000343", "released": "2013-03-05"},
+            "gog:44": {"name": "Star Hopper", "store": "GOG", "id": "s44", "released": "1997-01-01"},
+            "steam:45": {"name": "Glow Ranger Anniversary", "store": "Steam", "id": "3000345"},
+            "steam:46": {"name": "Glow Ranger Anniversary Edition", "store": "Steam", "id": "3000346"},
+            "retro:gba:47": {"name": "Neon Brawler", "system": "GBA", "src": "retro"},
+            "retro:snes:48": {"name": "Pit Warden", "system": "SNES", "src": "retro"},
+            "gog:49": {"name": "Pit Warden", "store": "GOG", "id": "p49"}}}
+        near = []
+        hit, amb = flat2vr.assign(collection.f2vr_items(col), ports, [], lambda q: collection.system_of([q]), near)
+        self.assertEqual(amb, 0)
+        self.assertEqual([p["name"] for p in hit["steam:41"]["ports"]], ["Drift Club VR"])     # 2019 und 2021: ein Spiel
+        self.assertEqual([p["name"] for p in hit["epic:42"]["ports"]], ["Drift Club VR"])
+        self.assertEqual([p["name"] for p in hit["gog:49"]["ports"]], ["Pit Warden Classic VR"])  # IWAD: PC-Fassung
+        for k in ("steam:43", "gog:44", "steam:45", "steam:46", "retro:gba:47", "retro:snes:48"):
+            self.assertNotIn(k, hit)
+        got = {(x["key"], x["src"]) for x in near}
+        self.assertEqual(got, {("gog:44", "Star Hopper VR"), ("steam:46", "Glow Ranger VR")})   # 1997 nah an 1996, 2013 nicht
+        self.assertFalse(flat2vr.same_game([{"store": "Steam", "year": "2013"}, {"store": "GOG", "year": "1997"}]))
+        self.assertTrue(flat2vr.same_game([{"store": "Steam", "year": "2019"}, {"store": "Epic", "year": "2022"}]))
+        self.assertFalse(flat2vr.same_game([{"store": "Steam", "ig": 1}, {"store": "Epic", "ig": 2}]))
+
     def fake(self, ports, uevr, status=200):
         calls = []
 
@@ -1630,6 +1683,8 @@ class TestFlat2vr(unittest.TestCase):
                 meta.update(status=status, etag="v1" if "ports" in url else "u1")
             if status == 304:
                 return ""
+            if "index.html" in url:                 # 0.11.12: VRMods-List
+                return vrml_page(VRML_FILL + (self.vrml_cards if hasattr(self, "vrml_cards") else []))
             return json.dumps(ports if "ports.json" in url else uevr)
         fetch.calls = calls
         return fetch
@@ -1645,7 +1700,7 @@ class TestFlat2vr(unittest.TestCase):
         self.assertTrue(r["ok"])
         self.assertEqual((r["ports"], r["uevr"], r["hit_ports"], r["hit_uevr"]), (28, 52, 4, 2))
         self.assertEqual(store.load_json(flat2vr.PORTS_FILE, {})["etag"], "v1")
-        self.assertIn("Flat2VR und UEVR: in deiner Sammlung 4 Spiele mit Port, 2 mit UEVR-Profil; 1 Name passt zu mehreren Spielen und bleibt offen; 3 ähnliche Namen unter „Zu erledigen“", log)
+        self.assertIn("Flat2VR, UEVR und VRMods-List: in deiner Sammlung 4 Spiele mit Port, 2 mit UEVR-Profil; 1 Name passt zu mehreren Spielen und bleibt offen; 3 ähnliche Namen unter „Zu erledigen“", log)
         # gleich danach: kein Abruf
         sources.fetch = net = self.fake(F2_PORTS, F2_UEVR)
         sync._flat2vr(log.append)
@@ -1666,7 +1721,7 @@ class TestFlat2vr(unittest.TestCase):
         store.save_json(flat2vr.PORTS_FILE, dict(after, checked="2026-01-01T00:00:00+00:00"))
         sources.fetch = self.fake([p for p in F2_PORTS if p["name"] != "Lantern Hollow VR"], F2_UEVR)
         sync._flat2vr(log.append)
-        self.assertIn("Flat2VR und UEVR: Flat2VR Index führt „Lantern Hollow VR“ nicht mehr (hing an: Lantern Hollow)", log)
+        self.assertIn("Flat2VR, UEVR und VRMods-List: Flat2VR Index führt „Lantern Hollow VR“ nicht mehr (hing an: Lantern Hollow)", log)
         self.assertEqual(store.load_json(flat2vr.PORTS_FILE, {})["removed"][-1]["games"], ["Lantern Hollow"])
         # eine kaputte Datei ersetzt die gute nicht
         store.save_json(flat2vr.PORTS_FILE, dict(store.load_json(flat2vr.PORTS_FILE, {}), checked="2026-01-01T00:00:00+00:00"))
@@ -1683,6 +1738,44 @@ class TestFlat2vr(unittest.TestCase):
         left = {x["id"] for x in aufgaben.items("vrmod", empty(), games=list(rows.values()))}
         self.assertFalse({"steam:1", "steam:10", "steam:11"} & left)
         self.assertIn("steam:2", left)
+
+    def test_vrml(self):
+        """0.11.12: VRMods-List: Karten der Seite wie Ports; Werkzeuge fallen weg, Emulatoren nur als Vorschlag; der
+        Abgleich liest die Seite mit, die Sammlung zeigt Mod, Ersteller und Komfort."""
+        from app import flat2vr
+        cards = [vrml_card("Lantern Hollow", "BetterLight by Kite Works", "motion 1st", "1 (Casual)"),
+                 vrml_card("Glass Tower", "by Rook &amp; Mala", "3dof 3rd 1st", "3 (Intense)", "https://example.org/glass"),
+                 vrml_card("Injector Kit", "by Someone", "tool"),
+                 vrml_card("Generic Emulator VR Fork", "by Someone", "emulator"),
+                 vrml_card("Orbit Racer 64", "by Me", "1st emulator"),
+                 vrml_card("Bad Link", "by X", link="javascript:alert(1)")]
+        mods = flat2vr.parse_vrmods(vrml_page(cards))
+        self.assertEqual([m["games"][0] for m in mods], ["Lantern Hollow", "Glass Tower", "Orbit Racer 64", "Bad Link"])
+        lh, gt, orb, bad = mods
+        self.assertEqual((lh["name"], lh["by"], lh["ctl"], lh["comfort"], lh["persp"], lh["from"], lh["cat"]),
+                         ("BetterLight", ["Kite Works"], "6dof", 1, ["1st"], "vrml", "mod"))
+        self.assertEqual((gt["name"], gt["by"], gt["ctl"], gt["comfort"], gt["persp"]), ("VR-Mod", ["Rook & Mala"], "3dof", 3, ["1st", "3rd"]))
+        self.assertEqual((orb["cat"], orb["by"]), ("source-port", []))
+        self.assertEqual(bad["home"], "")
+        self.assertIsNone(flat2vr.parse_vrmods("<html>keine Karten</html>"))
+        # Abgleich: die Seite kommt mit, ihre Mods hängen an den Spielen
+        col = json.loads(json.dumps(F2_COL))
+        col["games"]["steam:30"] = {"name": "Glass Tower", "store": "Steam", "id": "3000330"}
+        col["games"]["retro:n64:31"] = {"name": "Orbit Racer 64", "system": "N64", "src": "retro"}
+        store.save_json(collection.FILE, col)
+        self.vrml_cards = cards
+        sources.fetch = self.fake(F2_PORTS, F2_UEVR)
+        log = []
+        r = sync._flat2vr(log.append)
+        self.assertTrue(r["ok"])
+        self.assertEqual(r["vrml"], 104)
+        self.assertEqual(store.load_json(flat2vr.VRML_FILE, {})["mods"][100]["games"], ["Lantern Hollow"])
+        rows = {x["key"]: x for x in collection.view(store.load_json(collection.FILE, {}))["games"]}
+        self.assertEqual([(p["name"], p["from"]) for p in rows["steam:1"]["f2vr"]], [("Lantern Hollow VR", None), ("BetterLight", "vrml")])
+        self.assertEqual(rows["steam:30"]["f2vr"][0]["comfort"], 3)
+        self.assertNotIn("f2vr", rows["retro:n64:31"])
+        near = collection.f2vr_near(store.load_json(collection.FILE, {}))
+        self.assertIn(("retro:n64:31", "System laut Index unklar"), [(x["key"], x["why"]) for x in near])
 
     def test_old_data(self):
         """Ohne die beiden Dateien bleibt die Sammlung wie bisher."""
@@ -4886,7 +4979,7 @@ class TestUi(unittest.TestCase):
         """0.10.28: Ports laut Flat2VR Index als „VR per Mod“, UEVR-Profile als Hinweis, beide in den Einzelheiten."""
         js = ui_js()
         for name in ("g.f2vr?.length || (g.uevr && g.uevr_r?.v !== \"schlecht\")", "const f2Live = g =>", "function f2Port(p)", "function uevrHtml(u)",
-                     "...(g.f2vr || []).map(f2Port), g.uevr && uevrHtml(g.uevr)", '["flat2vr", "Flat2VR Index und UEVR Hub',
+                     "...(g.f2vr || []).map(f2Port), g.uevr && uevrHtml(g.uevr)", '["flat2vr", "Flat2VR Index, UEVR Hub und VRMods-List', 'const F2_FROM = p =>',
                      "ein Profil heißt nicht, dass das Spiel gut läuft", 'safeUrl(p.src) ? p.src'):
             self.assertIn(name, js)
         # ein aufgegebener Port allein gibt keine gefüllte Marke

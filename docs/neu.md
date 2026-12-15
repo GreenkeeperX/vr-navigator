@@ -2,6 +2,37 @@
 
 Neueste Version zuerst. Bis 0.10.28 standen diese Einträge oben in der README; sie sind hier unverändert gesammelt.
 
+## 0.11.12
+
+VRMods-List als weitere Quelle für „VR per Mod“ (ROADMAP, Flat-to-VR). Die Liste
+(github.com/RototRobot/VRMods-List, CC BY 4.0) gibt es nur als Seite für GitHub Pages; der Abgleich liest deren Quelltext
+aus dem Repository (`raw.githubusercontent.com/RototRobot/VRMods-List/master/index.html`, rund 400 KB) wie den Flat2VR
+Index höchstens einmal am Tag und nur, wenn er sich geändert hat (ETag). Von 249 Karten standen bei der Prüfung 153
+Spiele weder im Flat2VR Index noch im UEVR Hub.
+
+`flat2vr.parse_vrmods` liest je Karte Spiel, Mod und Ersteller („BetterVR by …“), Link, Steuerung (Bewegungssteuerung
+oder 3DOF), Perspektive und Komfort (1 bis 3) und legt sie im Aufbau der Ports in `vrmods.json` ab (`from` "vrml").
+Werkzeuge ohne Spiel (Injektoren, vorpX) fallen weg; Emulatoren für ein Spiel nennen kein System und kommen nur als
+Vorschlag unter „Zu erledigen“. Zugeordnet wird mit denselben Regeln wie der Flat2VR Index (`flat2vr.load_ports`), also
+auch mit ähnlichen Namen als Vorschlag. Weniger als 100 Karten gelten als unlesbar, die alte Liste gilt weiter.
+
+In der Sammlung zählen diese Mods wie ein Port („VR per Mod“). Die Einzelheiten nennen Mod, Ersteller, Steuerung, Komfort
+(angenehm, mittel, fordernd) und im Tooltip Perspektive und Quelle („VRMods-List (CC BY 4.0)“, Namensnennung).
+
+Ein Praxistest mit einer echten Sammlung und den aktuellen Listen hat die Regeln für Vorschläge geschärft:
+
+- Dasselbe Spiel in mehreren Launchern darf bis zu drei Jahre auseinander liegen (`flat2vr.SAME_YEARS`; die Läden
+  nennen oft verschiedene Starttermine, etwa Early Access und Vollversion). Bisher galt jedes abweichende Jahr als
+  zweites Spiel.
+- Nennt die Quelle ein Jahr („Spiel (1996)“) und liegt das Spiel mehr als ein Jahr davon entfernt, ist es meist eine
+  Neuauflage gleichen Namens: kein Vorschlag mehr (`flat2vr._far`). Das gilt auch für ähnliche Namen und für
+  Source-Ports ohne erkennbares System.
+- „Anniversary“ allein ist Teil des Namens, nur „Anniversary Edition“ gilt als Fassung.
+- Ports für Automaten (MAME, NAOMI, Model 2 …) gelten für das System „Arcade“, Ports mit IWAD- oder `.wad`-Dateien
+  für die PC-Fassung; beide schlagen nichts mehr für gleichnamige Handheld- oder Konsolenspiele vor.
+
+Im Test sank die Zahl der Vorschläge dadurch um etwa ein Viertel, ohne dass eine Zuordnung verloren ging.
+
 ## 0.11.11
 
 Source-Ports für Retro- und Konsolenspiele (Flat-to-VR, ROADMAP). Der Flat2VR Index nennt bei den meisten Source-Ports
