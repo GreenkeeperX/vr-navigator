@@ -20,12 +20,6 @@ function platformMenu(d, games){
     <div class="chips">${preset("all", "Alle")}${preset("pc", "PC + VR")}${preset("switch", "PC + VR + Switch / Switch 2")}${preset("nonin", "Ohne Nintendo")}</div>
     ${platforms.map(p => `<label><input type="checkbox" data-dpf="${esc(p)}"${!d.pf.length || d.pf.includes(p) ? " checked" : ""}> ${esc(p)}</label>`).join("")}</div></details>`;
 }
-function pickMedia(g){
-  const steam = (g.launcher_links || []).find(l => l.label === "Steam");
-  if(!steam) return "";
-  const picture = safeUrl(g.screenshot) ? `<img src="${esc(g.screenshot)}" alt="${esc(g.name)} – Spielszene" loading="lazy" referrerpolicy="no-referrer">` : "";
-  return `<div class="gp-media">${picture}${extLink(steam.url, "Spielbilder und Trailer auf Steam")}</div>`;
-}
 function findView(){
   if(!C){ loadCollection(); return `<p class="hint">Lädt die Sammlung …</p>`; }
   if(C.error) return `<p class="err">Sammlung nicht lesbar: ${esc(C.error)}</p>`;
@@ -150,7 +144,7 @@ function findView(){
   const glist = (list, head) => `<div class="glist${head ? " box" : ""}" style="--gcols:${gcols}">${head || ""}${list}</div>`;
   const pickCard = picking ? `<div class="card gpick"><h2>${single ? "Zufallsspiel" : d.mix === "wild" ? "Wilde Mischung" : "Vorschlag"}${label ? ` <span class="n">${esc(label)}</span>` : ""}</h2>
     ${pick.length ? glist(pick.map(g => gRow(g, cols, true)).join("")) : `<p class="hint">Nichts passt zu den Filtern.</p>`}
-    ${single && pick.length ? pickMedia(pick[0]) : ""}
+    ${single && pick.length ? gMedia(pick[0], true) : ""}
     <div class="actions"><button data-act="dpickoff">Schließen</button><button class="primary" data-act="dmix" data-v="${d.mix}">Noch mal</button></div></div>` : "";
   const at = S.imports.collection?.at, rat = S.imports.retro?.at;
   const nRetro = inTab.filter(g => g.retro).length, nEsh = inTab.filter(g => g.eshop).length, nPn = inTab.length - nRetro - nEsh, pcTab = !d.sys || d.sys === "PC";

@@ -13,10 +13,16 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.11.12"
+VERSION = "0.11.13"
 
 # Nur redaktionelle Hinweise zur Bedienung. Keine Laufzeitdaten übernehmen.
 NEUIGKEITEN = [
+    ("0.11.13", "15.12.2026", [
+        "Aufgeklappte Spiele der Sammlung zeigen eine Spielszene von der Steam-Seite, klar als Steam-Fassung gekennzeichnet, auch in einer gemeinsamen Steam-/GOG-Zeile.",
+        "„Gameplay ansehen“ oder „Trailer ansehen“ führt zum Video der Steam-Seite; ohne Video bleibt der Link zu Spielbildern und Trailern im Laden.",
+        "Auf Wunsch trägst du je Spiel einen eigenen Clip mit Startzeit ein, etwa einen YouTube-Link mit „&t=95“; Länge und Anbieter stehen daneben.",
+        "Das Zufallsspiel zeigt dieselben Medien mit einem größeren Bild.",
+    ]),
     ("0.11.12", "15.12.2026", [
         "Neue Quelle für „VR per Mod“: die VRMods-List mit rund 250 VR-Mods, viele davon nicht im Flat2VR Index.",
         "Die Einzelheiten nennen bei diesen Mods Ersteller, Steuerung, Perspektive und den Komfort laut Liste.",

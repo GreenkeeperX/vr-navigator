@@ -368,8 +368,20 @@ details.op .ux{color:var(--warn)}
 .gr.nph .sth{cursor:pointer;user-select:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gr.nph .sth:hover,.gr.nph .sth.on{color:var(--ink)}
 .gr.nph .sth .sa{font-size:9px;margin-left:2px}
-.gp-media{display:grid;justify-items:start;gap:6px;margin:6px 10px 12px}
-.gp-media img{width:min(100%,360px);height:auto;aspect-ratio:16/9;object-fit:contain;border-radius:6px}
+/* Medien (0.11.13): Spielszene, Video, Spielseite; in den Einzelheiten über die ganze Breite unter den Angaben */
+.gmedia{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:flex-start;padding-left:14px;margin-top:4px}
+.gm-shot{position:relative;flex:0 0 auto;display:block;width:min(100%,240px);line-height:0;border-radius:6px;overflow:hidden}
+.gm-shot img{width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;background:var(--chip)}
+.gm-cap{position:absolute;left:6px;bottom:6px;font-size:11px;line-height:1.4;padding:1px 6px;border-radius:4px;background:rgb(0 0 0/.68);color:#fff}
+.gm-info{display:flex;flex-direction:column;gap:5px;align-items:flex-start;min-width:0;flex:1 1 220px;font-size:13px}
+.gm-h{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;font-weight:600}
+.gm-v a{display:inline-block;padding:4px 10px;border:1px solid var(--brand);border-radius:6px;color:var(--brand);font-weight:600;text-decoration:none}
+.gm-v a:hover{background:color-mix(in srgb,var(--brand) 14%,transparent)}
+.gclip summary{cursor:pointer;color:var(--muted);font-size:12px}
+.gclip input{margin:4px 4px 0 0;max-width:100%}
+.gclip input[type=url]{width:min(100%,320px)}
+.gmedia.big{margin:6px 10px 12px;padding-left:0}
+.gmedia.big .gm-shot{width:min(100%,480px)}
 .vwl .r small{display:block;color:var(--muted)}
 .gr .r{text-align:right;white-space:nowrap}
 .gr .r.lan-cell{white-space:normal;overflow-wrap:anywhere}
@@ -476,7 +488,7 @@ details.menu .opts .chip{font-size:12px}
   .gd{grid-template-columns:minmax(0,1fr)}
   .gdf,.gdv,.gdm,.vdf,.vdp,.gdm.vdd,.vdm{grid-column:1}
   .gdm.vdd{display:flex}
-  .gdf,.gdv,.gd .gds,.vdf,.vdm{padding-left:4px}
+  .gdf,.gdv,.gd .gds,.vdf,.vdm,.gd .gmedia{padding-left:4px}
 }
 /* Titel kopieren und Liste herunterladen (0.8.7) */
 .gh-t .gcopy{margin-left:6px;text-decoration:none;font-size:13px;color:var(--muted)}

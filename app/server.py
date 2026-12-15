@@ -756,6 +756,15 @@ class Handler(BaseHTTPRequestHandler):
                 # temporärer Datenordner, erfundene Daten, ohne Netz
                 betrieb.start_test(collection_view().get("n") or 0)
                 self._send(200, betrieb.view(collection_view().get("n") or 0))
+            elif path == "/api/clip":
+                # Eigener Gameplay-Clip eines Spiels (0.11.13): {"key", "url", "len"}; ohne url entfernt
+                with store.lock:
+                    col = store.load_json(collection.FILE, collection.EMPTY)
+                    before = store.stamp(*COL_FILES)
+                    keys = collection.set_clip(col, _text(body.get("key"), 300), _text(body.get("url"), 500), _text(body.get("len"), 12))
+                    eingaben.save(col, keys)        # nur die kleine Datei
+                    rows = decided(col, keys, before)
+                self._send(200, {"rows": rows})
             elif path == "/api/details":
                 # Einzelheiten der Sammlung beim Aufklappen (0.11.1): {"keys": [...]}, liest nur den Zwischenspeicher
                 keys = body.get("keys")

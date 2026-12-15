@@ -304,6 +304,15 @@ document.addEventListener("click", async ev => {
     }catch(e){ toast(e.message); }
     render();
   }
+  else if(a === "clipsave"){
+    // Eigener Gameplay-Clip (0.11.13): Link mit Startzeit, Länge freiwillig; „entfernen“ ohne Link
+    const box = el.closest(".gclip"), val = f => box?.querySelector(`[data-clip="${f}"]`)?.value || "";
+    const del = el.dataset.v === "del";
+    const res = await api("/api/clip", {key: el.dataset.s, url: del ? "" : val("url"), len: del ? "" : val("len")});
+    await patchC(res);
+    toast(del ? "Clip entfernt" : "Clip gespeichert");
+    render();
+  }
   else if(a === "ownok"){
     const k = el.dataset.k;
     const take = el.dataset.take === "1";

@@ -207,7 +207,7 @@ STEAM_MP = {"multi": {1, 9, 20, 24, 27, 36, 37, 38, 39, 44, 47, 48, 49}, "online
 STEAM_VR = {31, 53, 54}
 
 
-DETAILS_V = 4                  # Einzelspieler und Vorschaubild aus den Steam-Details
+DETAILS_V = 5                  # Einzelspieler und Vorschaubild aus den Steam-Details; 5 (0.11.13): Video
 PA_V = 1                       # 0.11.7: Spielfläche; nur VR-Apps werden dafür neu gelesen (details_stale)
 
 
@@ -227,6 +227,28 @@ def _steam_screenshot(d, appid):
             if re.fullmatch(root + path, url, re.ASCII):
                 return url
     return ""
+
+
+# 0.11.13: Videos der Steam-Seite. Steam nennt keine Länge; eine Datei nur von Steams eigenem Server
+_STEAM_VIDEO = r"https://(?:video|cdn|shared)\.(?:akamai|cloudflare|fastly)\.steamstatic\.com/[\w/.-]+\.(?:mp4|webm)"
+
+
+def _steam_movie(d):
+    """Das Video der Steam-Seite für „Gameplay ansehen“: zuerst eines mit „Gameplay“ im Namen, sonst das hervorgehobene,
+    sonst das erste. {"name", "url" (Datei bei Steam oder ""), "gp" (Gameplay laut Name), "n" (Videos insgesamt)} oder None."""
+    movies = [m for m in d.get("movies") or [] if isinstance(m, dict)]
+    if not movies:
+        return None
+    gp = lambda m: bool(re.search(r"game\s*play", str(m.get("name") or ""), re.I))
+    m = next((m for m in movies if gp(m)), None) or next((m for m in movies if m.get("highlight")), movies[0])
+    url = ""
+    for kind in ("mp4", "webm"):
+        files = m.get(kind) if isinstance(m.get(kind), dict) else {}
+        for q in ("max", "480"):
+            u = str(files.get(q) or "").split("?", 1)[0].replace("http://", "https://", 1)
+            if not url and re.fullmatch(_STEAM_VIDEO, u, re.ASCII):
+                url = u
+    return {"name": " ".join(str(m.get("name") or "").split())[:80], "url": url, "gp": gp(m), "n": len(movies)}
 
 
 def steam_details(text, appid):
@@ -266,6 +288,7 @@ def steam_details(text, appid):
             "devs": names("developers"), "pubs": names("publishers"), "langs": len(langs),
             "de": any(x.strip().casefold() in ("deutsch", "german") for x in langs), "xp": STEAM_XP in cats,
             "solo": 2 in cats and not cats & STEAM_MP["multi"], "screenshot": _steam_screenshot(d, appid), "v": DETAILS_V,
+            "movie": _steam_movie(d),
             # 0.11.7: Spielfläche aus der VR-Zeile der Anforderungen und der Beschreibung (nur für VR-Apps)
             "pa": platz.from_steam(d) if cats & STEAM_VR else None, "pav": PA_V}
 

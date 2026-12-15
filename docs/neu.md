@@ -2,6 +2,40 @@
 
 Neueste Version zuerst. Bis 0.10.28 standen diese Einträge oben in der README; sie sind hier unverändert gesammelt.
 
+## 0.11.13
+
+Spielbilder und Gameplay-Links in den Einzelheiten der Sammlung und im Zufallsspiel, damit sich ein Spieleabend schneller
+entscheiden lässt (Vorschlag mit zwei Änderungen, Entscheidung 15.12.2026: Videos automatisch aus den Steam-Daten statt
+von Hand gepflegt; Meta-Titel ohne abrufbares Bild bekommen kein Ersatzbild, nur den Link zum Laden).
+
+- **Medienbereich** (`gMedia` in `spielanzeige.js`): unter den Angaben der aufgeklappten Zeile, über die ganze Breite,
+  am Handy also unter den Spielangaben. Launcher und LAN-Spielerzahl bleiben in der Zeile. Das Bild lädt erst beim
+  Aufklappen (`loading="lazy"`, ohne Referrer); die Sammlung lädt dadurch nichts zusätzlich. Das Zufallsspiel nutzt
+  denselben Bereich mit einem Bild bis 480 px Breite (vorher `pickMedia`).
+- **Herkunft beim Bild**: „Steam-Spielszene“ im Bild, darüber „Medien · Steam-Fassung · PC-Spiel“, „PC-Spiel mit VR“
+  oder „VR-Spiel“ (VR laut Steam-Kategorien bzw. VR-Titel im Tool). Das Bild kommt nur, wenn die Steam-Fassung belegt
+  ist: Steam-Spiel der Sammlung ohne geschätzten Launcher oder Zweifel an der ID, VR-Titel mit bestätigter Steam-ID
+  (`steam_sure`). In einer gemeinsamen Steam-/GOG-Zeile sagt der Tooltip „gilt für die Steam-Fassung (nicht für GOG)“;
+  das gilt unabhängig davon, welche Fassung der LAN-Filter gerade als passend zeigt. Steam sagt nicht, ob eine Szene in
+  VR aufgenommen ist; das steht im Tooltip statt einer Vermutung.
+- **Video der Steam-Seite** (`prices._steam_movie`, Feld `movie` der Steam-Details): zuerst ein Video mit „Gameplay“
+  im Namen, sonst das hervorgehobene, sonst das erste. Der Knopf heißt dann „Gameplay ansehen“ oder „Trailer ansehen“,
+  daneben Name und Zahl der Videos. Liefert Steam eine Videodatei (mp4 oder webm von `*.steamstatic.com`), öffnet der
+  Klick sie direkt bei Steam; im neueren Aufbau ohne solche Datei öffnet er die Steam-Seite. Steam nennt keine Länge.
+  Die Steam-Details haben dafür `v` 5 (`DETAILS_V`): alle Einträge kommen nach und nach erneut dran (Sammlung 120 je
+  Lauf, VR-Titel und PC-Wunschliste in ihren Kontingenten).
+- **Eigener Clip** (freiwillig): „eigenen Clip eintragen“ im Medienbereich, ein https-Link mit Startzeit (YouTube und
+  Twitch `t=`, `start=`) und auf Wunsch die Länge („0:45“). Abgelegt als `clip` in `eingaben.json`
+  (`collection.clip`, `collection.set_clip`, `POST /api/clip`; ohne Link entfernt). Er steht vor dem Steam-Video:
+  „Gameplay ansehen · 0:40“, darunter Anbieter, „ab 1:35“ und „dein Clip“. Der Clip gehört zur Fassung, an der er
+  gespeichert ist; liegt er an einer zusammengefassten GOG-Fassung, steht „GOG-Fassung“ dabei.
+- **Ohne Video**: „Spielbilder und Trailer auf Steam“ (oder im Meta Store, bei GOG …), nur echte Spielseiten, keine
+  Ladensuchen. Gibt es weder Bild noch Video noch Spielseite, fehlt der Bereich.
+
+Geprüft mit erfundenen Spielen im Chromium-Selbsttest bei 390 und 1366 px: Bild und Clip, nur Bild, nur Spielseite und
+eine gemeinsame Steam-/GOG-Zeile, bei der LAN laut GOG passt und das Bild als Steam gekennzeichnet bleibt; dazu das
+Zufallsspiel. Unit-Test für Videoauswahl, Clip-Links und die Ablage je Fassung.
+
 ## 0.11.12
 
 VRMods-List als weitere Quelle für „VR per Mod“ (ROADMAP, Flat-to-VR). Die Liste

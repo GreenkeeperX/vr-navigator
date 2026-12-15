@@ -474,7 +474,7 @@ def group_pc(rows):
         main["launcher_links"] = list({l["url"]: l for r in group for l in r.get("launcher_links", ())}.values())
         # 0.11.5: Recherchen hängen am Schlüssel des Spiels; stand eine an einer jetzt ausgeblendeten Fassung, gilt sie
         # für die Zeile (sonst verschwände sie, wenn eine neue Fassung die Gruppe anführt)
-        for f in ("uevr_r", "vrmod_r"):
+        for f in ("uevr_r", "vrmod_r", "clip"):
             if not main.get(f):
                 got = next((r[f] for r in others if r.get(f)), None)
                 if got:
@@ -519,6 +519,8 @@ def check(r, st):
         return
     r["src"], r["vr"], r["guess"] = "steam", bool(st.get("vr")), False
     r["screenshot"] = st.get("screenshot") or ""
+    if st.get("movie"):
+        r["movie"] = st["movie"]                 # 0.11.13: Video der Steam-Seite
     r["steam_solo"] = bool(st.get("solo"))
     if r["steam_solo"]:
         r["solo_src"] = "Steam"
@@ -843,7 +845,10 @@ def _pc_vr(rows, data, wmatch=None):
             r["launcher_links"].append({"label": "Steam", "url": r["url"]})
         if store == "Meta (Crossbuy)" and t.get("meta_id"):
             r["launcher_links"].extend(l for l in titles.search_links(t) if l["label"] == "Meta")
-        r["screenshot"] = library.info(t).get("screenshot") or ""
+        inf = library.info(t)
+        r["screenshot"] = inf.get("screenshot") or ""
+        if inf.get("movie"):
+            r["movie"] = inf["movie"]
         # Lenkrad (0.8.8): auch die VR-Titel ohne Playnite-Eintrag, über Steam-ID und Namen
         w = wheel.row(wmatch, sid, None, t["name"]) if wmatch else None
         if w:
@@ -1136,6 +1141,62 @@ def rows(col, data, keys):
     return out
 
 
+CLIP_HOSTS = {"youtube.com": "YouTube", "youtu.be": "YouTube", "twitch.tv": "Twitch", "vimeo.com": "Vimeo",
+              "steampowered.com": "Steam", "steamstatic.com": "Steam", "steamcommunity.com": "Steam"}
+
+
+def _secs(v):
+    """„1:23“, „83“, „1h2m3s“ oder „83s“ in Sekunden; None, wenn nicht lesbar."""
+    v = str(v or "").strip().lower()
+    if re.fullmatch(r"\d{1,5}", v):
+        return int(v)
+    m = re.fullmatch(r"(?:(\d{1,2}):)?(\d{1,3}):(\d\d)", v)
+    if m:
+        return int(m.group(1) or 0) * 3600 + int(m.group(2)) * 60 + int(m.group(3))
+    m = re.fullmatch(r"(?:(\d{1,2})h)?(?:(\d{1,3})m)?(?:(\d{1,5})s)?", v)
+    if m and any(m.groups()):
+        return int(m.group(1) or 0) * 3600 + int(m.group(2) or 0) * 60 + int(m.group(3) or 0)
+    return None
+
+
+def clip(url, length=""):
+    """Eigener Gameplay-Clip (0.11.13): {"url", "src" (Anbieter), "start" (Sekunden aus dem Link), "len"}. Nur https,
+    ohne Zugangsdaten im Link; Startzeit aus t= oder start= (YouTube, Twitch). ValueError bei einem ungültigen Link."""
+    from urllib.parse import parse_qs, urlsplit
+    url = str(url or "").strip()[:500]
+    try:
+        u = urlsplit(url)
+    except ValueError:
+        u = None
+    if not u or u.scheme != "https" or not u.hostname or u.username or u.password or u.port:
+        raise ValueError("Bitte einen https-Link zum Clip angeben")
+    host = u.hostname.lower()
+    src = next((n for h, n in CLIP_HOSTS.items() if host == h or host.endswith("." + h)), host.removeprefix("www.")[:60])
+    q = parse_qs(u.query)
+    start = _secs((q.get("t") or q.get("start") or [""])[0])
+    out = {"url": url, "src": src}
+    if start:
+        out["start"] = start
+    n = _secs(length)
+    if n:
+        out["len"] = min(n, 36000)
+    elif str(length or "").strip():
+        raise ValueError("Länge bitte als Sekunden oder Minuten:Sekunden, etwa 0:45")
+    return out
+
+
+def set_clip(col, key, url, length=""):
+    """Clip eines Spiels setzen oder (ohne Link) entfernen; nur in der Sammlung, gespeichert über eingaben.save."""
+    g = (col.get("games") or {}).get(key)
+    if not isinstance(g, dict):
+        raise ValueError("kein Spiel der Sammlung")
+    if str(url or "").strip():
+        g["clip"] = clip(url, length)
+    else:
+        g.pop("clip", None)
+    return [key]
+
+
 def row(k, g, data, wmatch, f2vr):
     """Eine Zeile der Sammlung aus einem Spiel (ab 0.11.1 eigene Funktion, vorher Teil von view)."""
     r = {"key": k, "name": g["name"], "system": g.get("system") or "PC", "store": g.get("store") or "", "guess": bool(g.get("store_guess")), "mp": g.get("mp") or [],
@@ -1246,6 +1307,9 @@ def row(k, g, data, wmatch, f2vr):
     # 0.11.5: Qualität der UEVR-Profile laut Recherche (aufgaben.py, Liste uevr)
     if g.get("r_uevr"):
         r["uevr_r"] = g["r_uevr"]
+    # 0.11.13: dein eigener Gameplay-Clip für diese Fassung (freiwillig, eingaben.json)
+    if isinstance(g.get("clip"), dict) and g["clip"].get("url"):
+        r["clip"] = dict(g["clip"], store=r["store"])
     # 0.10.28: VR-Ports laut Flat2VR Index (gefüllte Marke) und UEVR-Profile laut UEVR Hub (Hinweis)
     fx = f2vr.get(k)
     if fx and fx.get("ports"):

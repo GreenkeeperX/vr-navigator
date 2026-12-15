@@ -224,6 +224,10 @@ Aus der README ausgelagert (0.11.3), unverändert. Kurzfassung in der [README](.
   „Geheimtipps“, „Gut, lange her“, „Liegt brach“ (ab 0.9.3: gekauft und laut Steam-Konto nie gespielt); ein zweiter Klick nimmt sie zurück. „Überrasch mich“ zieht
   drei Spiele aus dem, was die Filter zeigen (gut bewertete kommen öfter), „Wilde Mischung“
   würfelt dazu eine Mehrspieler-Art und ein Genre; „Schließen“ blendet die Vorschläge aus.
+  Ab 0.11.13 zeigen die Einzelheiten und das Zufallsspiel einen Medienbereich: Spielszene von der Steam-Seite (nur bei
+  belegter Steam-Fassung, als „Steam-Spielszene“ gekennzeichnet), „Gameplay ansehen“ oder „Trailer ansehen“ zum Video
+  der Steam-Seite, sonst der Link zu Spielbildern und Trailern im Laden. Ein eigener Clip mit Startzeit lässt sich je
+  Spiel eintragen und steht dann vorn. Meta-Titel ohne Steam-Fassung bekommen kein Bild, nur den Link zum Meta Store.
   Filter und Zufall stehen in der Adresse (`#sammlung?…`, alte Lesezeichen mit `#entdecken?…`
   gelten weiter), eine Mischung lässt sich so als Lesezeichen merken.
   Merkmale stammen aus Playnite: Mehrspieler aus `Features` und Schlagwörtern, die höchste
