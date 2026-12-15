@@ -583,6 +583,40 @@ class TestCollection(unittest.TestCase):
         games["gog:880001"]["igdb"]["id"] = 176
         self.assertEqual(len(collection.view({"games": games})["games"]), 3)
 
+    def test_media_movie_clip_and_versions(self):
+        """0.11.13: Video der Steam-Seite (Gameplay vor Trailer, nur Dateien von Steam), eigener Clip mit Startzeit in
+        eingaben.json, je Fassung; in der gemeinsamen Steam-/GOG-Zeile bleibt der Clip der GOG-Fassung als GOG erkennbar."""
+        vid = "https://video.fastly.steamstatic.com/store_trailers/3700101/movie_max.mp4?t=1"
+        d = {"movies": [{"id": 1, "name": "Launch Trailer", "highlight": True, "mp4": {"max": vid}},
+                        {"id": 2, "name": "Co-op  Gameplay", "mp4": {"480": "https://example.org/fake.mp4"}, "webm": {"max": vid.replace(".mp4", ".webm")}}]}
+        self.assertEqual(prices._steam_movie(d), {"name": "Co-op Gameplay", "url": vid.split("?")[0].replace(".mp4", ".webm"), "gp": True, "n": 2})
+        self.assertEqual(prices._steam_movie({"movies": [{"name": "Teaser", "hls_h264": "https://x/a.m3u8"}]}),
+                         {"name": "Teaser", "url": "", "gp": False, "n": 1})          # neuer Aufbau ohne Datei: Steam-Seite
+        self.assertIsNone(prices._steam_movie({}))
+        app = {"3700101": {"success": True, "data": dict(d, type="game", name="City Lines")}}
+        self.assertTrue(prices.steam_details(json.dumps(app), "3700101")["movie"]["gp"])
+        self.assertEqual(collection.clip("https://youtu.be/abc?t=1m35s", "0:40"), {"url": "https://youtu.be/abc?t=1m35s", "src": "YouTube", "start": 95, "len": 40})
+        for bad in ("http://youtu.be/abc", "javascript:alert(1)", "https://user:pw@example.org/x"):
+            with self.assertRaises(ValueError):
+                collection.clip(bad)
+        with self.assertRaises(ValueError):
+            collection.clip("https://youtu.be/abc", "lang")
+        store.DATA_DIR = tempfile.mkdtemp()
+        col = json.loads(json.dumps(collection.EMPTY))
+        col["games"].update(collection.parse("Name,Spiel-ID,Quelle,Plattformen\nCity Lines,3700101,Steam,PC\nCity Lines,880001,GOG,PC\n"))
+        col["games"]["steam:3700101"]["steam"] = dict(prices.steam_details(json.dumps(app), "3700101"), ok=True)
+        store.save_json(collection.FILE, col)
+        c = store.load_json(collection.FILE, collection.EMPTY)
+        eingaben.save(c, collection.set_clip(c, "gog:880001", "https://www.twitch.tv/videos/1?t=2m5s"))
+        self.assertEqual(store.load_json(eingaben.FILE, {})["games"]["gog:880001"]["clip"]["start"], 125)
+        c = store.load_json(collection.FILE, collection.EMPTY)
+        row = next(r for r in collection.view(c)["games"] if r["name"] == "City Lines")
+        self.assertEqual((row["key"], row["movie"]["name"], row["clip"]["store"], row["clip"]["src"]), ("steam:3700101", "Co-op Gameplay", "GOG", "Twitch"))
+        eingaben.save(c, collection.set_clip(c, "gog:880001", ""))
+        self.assertNotIn("clip", store.load_json(collection.FILE, collection.EMPTY)["games"]["gog:880001"])
+        with self.assertRaises(ValueError):
+            collection.set_clip(c, "steam:404", "https://youtu.be/abc")
+
     def test_solo_requires_evidence_for_the_platform(self):
         from app import igdb, pcwish
 
@@ -5127,6 +5161,17 @@ class TestUi(unittest.TestCase):
             game["pcgw"] = {"page": name, "mp": ["online", "lan"], "pl": {"online": 12, "lan": lan},
                             "coop": ["online"] if lan == 4 else []}
             col["games"][shop.lower() + ":" + i] = game
+        # 0.11.13: Medien. Ein Bild nur für die Steam-Fassung der gemeinsamen Steam-/GOG-Zeile (LAN passt bei GOG),
+        # Bild und eigener Clip, nur Bild, nur die Spielseite des Ladens
+        shot = lambda i: f"https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/{i}/ss_probe.600x338.jpg"
+        col["games"]["steam:3000206"]["steam"] = {"ok": True, "v": prices.DETAILS_V, "screenshot": shot("3000206"),
+                                                  "movie": {"name": "Gameplay Trailer", "url": "", "gp": True, "n": 2}}
+        for i, name, extra in (("3000211", "Medien Bild und Clip", {"clip": collection.clip("https://www.youtube.com/watch?v=probe&t=95", "0:40")}),
+                               ("3000212", "Medien nur Bild", {}), ("3000213", "Medien nur Laden", None)):
+            game = {"name": name, "store": "Steam", "id": i, "system": "PC"}
+            if extra is not None:
+                game.update(extra, steam={"ok": True, "v": prices.DETAILS_V, "screenshot": shot(i)})
+            col["games"]["steam:" + i] = game
         collection.replace(col, collection.parse("Name,Spiel-ID,Quelle,Plattformen,Features,Genres\n"
                                                  "Harbor Heist,CUSA00101_00,PlayStation,Sony PlayStation 4,\"Local Co-Op\",Shooter\n"
                                                  "Pixel Kart,,,Nintendo Super Nintendo Entertainment System,,Racing\n"))

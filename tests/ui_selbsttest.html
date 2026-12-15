@@ -165,6 +165,15 @@ f.addEventListener("load", () => {
         if(doc.scrollWidth > doc.clientWidth) res.errors.push(`Die LAN-Spalte passt nicht bei ${width} px`);
       }
       f.style.width = "390px";
+      // 0.11.13: Das Steam-Bild der gemeinsamen Zeile bleibt als Steam gekennzeichnet, auch wenn LAN bei GOG passt
+      w.document.querySelector('[data-act="gopen"][data-s="steam:3000206"]').click();
+      const mixed = w.document.querySelector(".gr.open + .gd .gmedia");
+      if(!mixed || mixed.querySelector(".gm-cap")?.textContent !== "Steam-Spielszene" || !mixed.querySelector(".gm-h").textContent.includes("Steam-Fassung")
+        || !mixed.querySelector(".gm-shot").title.includes("nicht für GOG") || lanCells()["LAN Probe Wechsel"] !== "GOG 10"){
+        res.errors.push("Das Bild der Steam-/GOG-Zeile ist nicht der Steam-Fassung zugeordnet");
+      }
+      if(!mixed?.querySelector(".gm-v a")?.textContent.includes("Gameplay ansehen")) res.errors.push("Video der Steam-Seite fehlt");
+      w.eval(`V.gOpen = null; render()`);
       setSelect("st", "Steam");
       const steam = lanCells();
       if(Object.keys(steam).length !== 1 || steam["LAN Probe Gleichstand"] !== "Steam 8"){
@@ -173,6 +182,32 @@ f.addEventListener("load", () => {
       setSelect("st", "");
       w.document.querySelector('[data-dmp="coop"]').click();
       if(Object.keys(lanCells()).length) res.errors.push("LAN und Koop wurden aus verschiedenen Fassungen kombiniert");
+      // 0.11.13: Medien je Fall, schmal und breit lesbar; Launcher und LAN-Spieler bleiben in der Zeile
+      w.eval(`V.d = {...D0, q: "Medien"}; delete V.sorts.find; V.gOpen = null; render()`);
+      const media = {};
+      for(const k of ["steam:3000211", "steam:3000212", "steam:3000213"]){
+        w.eval(`V.gOpen = ${JSON.stringify(k)}; render()`);
+        const m = w.document.querySelector(".gr.open + .gd .gmedia");
+        media[k] = {img: !!m?.querySelector(".gm-shot img[loading=lazy]"), video: m?.querySelector(".gm-v")?.textContent || "",
+                    meta: m?.querySelector(".gm-info > .hint")?.textContent || "", page: [...(m?.querySelectorAll(".gm-info a") || [])].map(a => a.textContent).join("|")};
+        for(const width of [390, 1366]){
+          f.style.width = width + "px";
+          const doc = w.document.documentElement;
+          if(doc.scrollWidth > doc.clientWidth) res.errors.push(`Medien passen nicht bei ${width} px (${k})`);
+          const shot = m?.querySelector(".gm-shot")?.getBoundingClientRect(), facts = m?.closest(".gd")?.querySelector(".gdf")?.getBoundingClientRect();
+          if(shot && facts && width === 390 && shot.top < facts.bottom - 1) res.errors.push("Das Bild steht am Handy nicht unter den Angaben");
+        }
+        f.style.width = "390px";
+      }
+      const [clip, img, page] = ["steam:3000211", "steam:3000212", "steam:3000213"].map(k => media[k]);
+      if(!clip.img || !clip.video.includes("Gameplay ansehen · 0:40") || !clip.meta.includes("YouTube · ab 1:35")) res.errors.push("Bild mit Clip falsch: " + JSON.stringify(clip));
+      if(!img.img || img.video || !img.page.includes("Spielbilder und Trailer auf Steam")) res.errors.push("Nur Bild falsch: " + JSON.stringify(img));
+      if(page.img || page.video || page.page !== "Spielbilder und Trailer auf Steam") res.errors.push("Nur Laden falsch: " + JSON.stringify(page));
+      // Zufallsspiel: dieselben Medien, größer
+      w.eval(`V.d = {...D0, q: "Medien Bild und Clip", mix: "one", seed: 1}; V.gOpen = null; render()`);
+      const big = w.document.querySelector(".gpick .gmedia.big");
+      if(!big?.querySelector(".gm-shot img") || !big.querySelector(".gm-v")) res.errors.push("Zufallsspiel ohne Medien");
+      w.eval(`V.d = {...D0}; render()`);
       // 0.11.4: Schnellsuche mit Strg+K und „/“, nicht beim Tippen in einem Feld; Enter führt zu den Einzelheiten
       const qs = w.document.getElementById("qs"), qsIn = w.document.getElementById("qsIn");
       const key = (el, k, ctrl) => el.dispatchEvent(new w.KeyboardEvent("keydown", {key: k, ctrlKey: !!ctrl, bubbles: true, cancelable: true}));

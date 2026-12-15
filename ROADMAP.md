@@ -182,9 +182,8 @@ Bestätigen und Einlesen von Hand. Als Nächstes:
 
 - 0.10.29 umgesetzt: Launcherübergreifende PC-Zeilen, plattformbezogene Mehrspielerdaten,
   kombinierbare Plattformfilter, LAN-Spielerzahl bis zehn, Zufallsspiel aus den Filtern und
-  durchgehender Meta-PC-Preisvergleich. Als Nächstes bei Bedarf kurze Gameplay-Clips je Fassung
-  kuratieren, sobald eine belastbare Quelle die Clips eindeutig zuordnet. Aktuell führt der
-  Medienlink zur verifizierten Steam-Spielseite. Geprüft mit 151 Tests einschließlich Chromium;
+  durchgehender Meta-PC-Preisvergleich. Gameplay-Clips je Fassung: ab 0.11.13 automatisch das
+  Video der Steam-Seite, ein eigener Clip mit Startzeit freiwillig. Geprüft mit 151 Tests einschließlich Chromium;
   die Zuordnung weiterer Spiele in einer bestehenden Sammlung ist nach dem Abgleich prüfbar.
 
 - Nächster Praxistest nach einem regulären Abgleich: Spiele mit mehreren Launchern, die
@@ -233,6 +232,8 @@ Mehrspieler-Spiele zuerst: 0.11.10 (Grundlage seit 0.8.23 und 0.10.1).
 
 Source-Ports für Retro- und Konsolenspiele über das System in `required_files` des Flat2VR Index: 0.11.11.
 VRMods-List als weitere Quelle für „VR per Mod“ (CC BY 4.0, Seite aus dem Repository gelesen): 0.11.12.
+Spielszene, Video der Steam-Seite und eigener Clip in den Einzelheiten und im Zufallsspiel (Entscheidung 15.12.2026): 0.11.13.
+Später möglich: Bilder für Meta-Titel ohne Steam-Fassung, sobald eine abrufbare Quelle sie der Fassung zuordnet.
 
 ## Von den Geschwistern
 
