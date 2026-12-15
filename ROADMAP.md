@@ -191,7 +191,7 @@ Bestätigen und Einlesen von Hand. Als Nächstes:
   Mehrspielerangaben je Plattform und die LAN-Spielerzahl stichprobenartig prüfen. Befunde bei
   Bedarf mit erfundenen Testdaten nachstellen.
 
-- Flat-to-VR, weiter (nach 0.11.9): Source-Ports auch für Retro-Spiele, wenn gewünscht.
+- Flat-to-VR, weiter (nach 0.11.11):
   Nur verlinken, nicht auslesen: PCVR Central (keine offene Lizenz), UEVR Deluxe (keine dokumentierte Schnittstelle).
   Später möglich: die VRMods-List (CC BY 4.0, nur als HTML-Seite)
 
@@ -231,6 +231,8 @@ dasselbe Spiel in mehreren Launchern bekommt seinen Port: 0.11.9.
 
 Freie Abrufe für die PC-Sammlung: Restkontingent der VR-Spielerzahlen für „Aktiv“ der Sammlung, gut bewertete
 Mehrspieler-Spiele zuerst: 0.11.10 (Grundlage seit 0.8.23 und 0.10.1).
+
+Source-Ports für Retro- und Konsolenspiele über das System in `required_files` des Flat2VR Index: 0.11.11.
 
 ## Von den Geschwistern
 

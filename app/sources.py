@@ -13,10 +13,15 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.11.10"
+VERSION = "0.11.11"
 
 # Nur redaktionelle Hinweise zur Bedienung. Keine Laufzeitdaten übernehmen.
 NEUIGKEITEN = [
+    ("0.11.11", "15.12.2026", [
+        "Source-Ports aus dem Flat2VR Index gelten jetzt auch für Retro- und Konsolenspiele deiner Sammlung, etwa ein VR-Port, der ein N64-ROM verlangt.",
+        "Verlangt ein Port die Dateien einer Konsole, zeigt ihn die PC-Fassung desselben Spiels nicht mehr an.",
+        "Nennt der Index kein System, steht der Port als Vorschlag unter „Zu erledigen“.",
+    ]),
     ("0.11.10", "15.12.2026", [
         "Sind alle VR-Titel bei den Spielerzahlen aktuell, holt der Abgleich mit dem Rest dieses Kontingents „Aktiv“ für weitere Spiele deiner PC-Sammlung.",
         "Dabei kommen gut bewertete Mehrspieler-Spiele zuerst dran (Steam ab 85 % bei mindestens 50 Rezensionen).",
