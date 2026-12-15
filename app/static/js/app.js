@@ -304,6 +304,7 @@ document.addEventListener("click", async ev => {
     }catch(e){ toast(e.message); }
     render();
   }
+  else if(a === "gview"){ V.gview = v; saveView(); render(); return; }
   else if(a === "clipedit"){ V.clipEdit = el.dataset.s || ""; render(); return; }
   else if(a === "shotnav"){ shotStep(el.dataset.s, Number(v) || 0); return; }
   else if(a === "shotbig"){ shotBox(el.dataset.s); return; }

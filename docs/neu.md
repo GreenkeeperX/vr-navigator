@@ -2,6 +2,24 @@
 
 Neueste Version zuerst. Bis 0.10.28 standen diese Einträge oben in der README; sie sind hier unverändert gesammelt.
 
+## 0.11.16
+
+Vier Ansichten der Sammlung zum Umschalten (Vergleich als Bildschirmfotos, Entscheidung 16.12.2026): ein Segment in
+der Leiste neben „herunterladen“ (`G_VIEWS`, `gView`, gespeichert als `gview` in `vn.view`).
+
+- **Liste**: wie bisher.
+- **Vorschau**: die Zeile bekommt vorn ein Bild 64×36 (`.gr.th`, `gThumb`), sonst gleiche Spalten und Sortierung.
+- **Kacheln**: Raster mit Bild 16:9, Name, den ersten zwei Spalten außer Genre und Launcher, Launcher und Genres
+  (`gTiles`).
+- **Plakat**: größere Bilder, Name, Spieler und Launcher als Schrift im Bild.
+
+Kacheln und Plakat sind Knöpfe; ein Klick klappt unter der Reihe über die ganze Breite die gewohnte Zeile mit ihren
+Einzelheiten auf (`.gt-d`, `grid-auto-flow: dense`, damit die Reihe darüber gefüllt bleibt). Das Bild ist die erste
+Spielszene (`firstShot`), wie im Medienbereich nur bei belegter Steam-Fassung; sonst steht „kein Bild“. Die Bilder
+laden erst beim Scrollen (`loading="lazy"`) und direkt von Steam, gespeichert werden weiter nur Adressen. Am Handy
+(bis 620 px) zwei Kacheln je Reihe. Der Chromium-Selbsttest schaltet alle Ansichten bei 390 und 1366 px durch, prüft
+Bilder, Aufklappen, kein seitliches Scrollen und dass die Wahl gemerkt wird.
+
 ## 0.11.15
 
 Neue Anordnung der Einzelheiten mit Medien (vier Varianten als Bildschirmfotos verglichen, Entscheidung 16.12.2026):

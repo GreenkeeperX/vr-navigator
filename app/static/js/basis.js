@@ -36,8 +36,9 @@ try{
   V.folds = v.folds && typeof v.folds === "object" ? v.folds : {};
   V.sorts = v.sorts && typeof v.sorts === "object" ? v.sorts : {};
   if(v.wsub === "pc" || v.wsub === "vr") V.wsub = v.wsub;
+  if(typeof v.gview === "string") V.gview = v.gview;          // 0.11.16: Ansicht der Sammlung
 }catch(e){}
-function saveView(){ try{ localStorage.setItem("vn.view", JSON.stringify({tab: V.tab, wsub: V.wsub, folds: V.folds, sorts: V.sorts})); }catch(e){} }
+function saveView(){ try{ localStorage.setItem("vn.view", JSON.stringify({tab: V.tab, wsub: V.wsub, folds: V.folds, sorts: V.sorts, gview: V.gview || "list"})); }catch(e){} }
 
 /* ---------------------------------------------------------------- Zeiten, Hinweise, Kopieren */
 function ago(iso){

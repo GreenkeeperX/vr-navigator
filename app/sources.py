@@ -13,10 +13,14 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.11.15"
+VERSION = "0.11.16"
 
 # Nur redaktionelle Hinweise zur Bedienung. Keine Laufzeitdaten übernehmen.
 NEUIGKEITEN = [
+    ("0.11.16", "16.12.2026", [
+        "Die Sammlung hat oben rechts vier Ansichten: Liste wie bisher, Vorschau mit kleinem Bild vor dem Namen, Kacheln mit Bild und den wichtigsten Angaben, Plakat mit großen Bildern.",
+        "Ein Klick auf eine Kachel klappt die Einzelheiten darunter auf. Die gewählte Ansicht bleibt beim nächsten Besuch.",
+    ]),
     ("0.11.15", "16.12.2026", [
         "Aufgeklappte Spiele mit Bild zeigen jetzt drei Spalten: links Spielszene und Video, in der Mitte die Angaben, rechts Mein Stand und Beschreibung. So steht alles nebeneinander, statt nach unten zu rutschen.",
         "Am Handy steht das Bild zuerst, darunter Angaben und Mein Stand.",

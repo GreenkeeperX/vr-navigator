@@ -489,10 +489,32 @@ async function gExport(){
   a.download = name; document.body.appendChild(a); a.click(); a.remove();
   toast(`${num(rows.length)} Spiele als ${name}`);
 }
-function gRow(g, cols, pick){
+// Ansichten der Sammlung (0.11.16, Entscheidung 16.12.2026): Liste, Liste mit Vorschaubild, Kacheln, Plakat
+const G_VIEWS = [["list", "Liste", "Liste wie bisher, ohne Bilder"], ["thumb", "Vorschau", "Liste mit kleinem Bild vorn"],
+  ["tiles", "Kacheln", "Kacheln mit Bild, Name und den wichtigsten Angaben"], ["poster", "Plakat", "Große Bilder, Name und Spieler im Bild"]];
+const gView = () => G_VIEWS.some(x => x[0] === V.gview) ? V.gview : "list";
+// Das erste Bild eines Spiels für Vorschau und Kacheln, nur bei belegter Fassung (wie gMedia)
+const firstShot = g => (g.lib ? g.lib.steam_sure : !g.guess && !g.store_doubt) ? shotsOf(g)[0]?.[0] || "" : "";
+const gThumb = g => { const u = firstShot(g); return u ? `<img class="gthumb" src="${esc(u)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<span class="gthumb none" aria-hidden="true"></span>`; };
+function gRow(g, cols, pick, thumb){
   const open = (V.gAll ? !V.gShut.has(g.key) : V.gOpen === g.key) && !pick;
-  return `<div class="gr${open ? " open" : ""}"><span class="t"><button class="link g-n" data-act="gopen" data-s="${esc(g.key)}" aria-expanded="${open}" title="${esc(g.name)} · Einzelheiten">${esc(g.name)}</button>${gBadges(g)}</span>` +
+  return `<div class="gr${open ? " open" : ""}${thumb ? " th" : ""}"><span class="t">${thumb ? gThumb(g) : ""}<button class="link g-n" data-act="gopen" data-s="${esc(g.key)}" aria-expanded="${open}" title="${esc(g.name)} · Einzelheiten">${esc(g.name)}</button>${gBadges(g)}</span>` +
     cols.map(c => { const v = c.cell(g); return `<span class="${c.cls || ""}${c.k === "genre" || c.k === "op" ? " c-gen" : ""}${v ? "" : " nil"}" data-l="${c.l}">${v || G_NIL}</span>`; }).join("") + `</div>` + (open ? gDetail(g, gCol(cols), new Set(cols.map(c => c.k))) : "");
+}
+/* Kacheln und Plakat (0.11.16): je Spiel ein Knopf mit Bild; aufgeklappt folgt über die ganze Breite die Zeile mit
+   ihren Einzelheiten wie in der Liste. Angaben: die ersten zwei Spalten außer Genre und Launcher, dann Launcher, Genre */
+function gTiles(list, cols, poster, wrap){
+  const cell = c => g => { const v = c.cell(g); return v ? `<span class="tl"><span class="hint">${esc(c.l)}</span> ${v}</span>` : ""; };
+  const main = cols.filter(c => !["genre", "store", "op"].includes(c.k)).slice(0, poster ? 1 : 2).map(cell);
+  const st = cols.find(c => c.k === "store"), gen = cols.find(c => c.k === "genre");
+  return `<div class="gtiles${poster ? " poster" : ""}">` + list.map(g => {
+    const open = V.gAll ? !V.gShut.has(g.key) : V.gOpen === g.key, u = firstShot(g);
+    const facts = [...main.map(f => f(g)), st && st.cell(g) ? `<span class="tl">${st.cell(g)}</span>` : ""].filter(Boolean).join("");
+    return `<div class="gtile${open ? " open" : ""}"><button class="gt-b" data-act="gopen" data-s="${esc(g.key)}" aria-expanded="${open}" title="${esc(g.name)} · Einzelheiten">
+      <span class="gt-i">${u ? `<img src="${esc(u)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<span class="hint">kein Bild</span>`}</span>
+      <span class="gt-t"><span class="gt-n">${esc(g.name)}</span><span class="gt-f">${facts}</span>${!poster && gen ? `<span class="gt-g">${gen.cell(g)}</span>` : ""}</span></button></div>` +
+      (open ? `<div class="gt-d">${wrap(gRow(g, cols))}</div>` : "");
+  }).join("") + `</div>`;
 }
 /* Einzelheiten unter der Zeile (0.9.8, Entscheidung 02.11.2026): links die Angaben bis vor die Spalte Genre, rechts ab
    der Spalte Genre die Genres, die in der Zeile keinen Platz hatten (füllt fitTags), dann Mein Stand, Beschreibung und
@@ -658,7 +680,7 @@ function gDetail(g, gc = 2, shownCols = new Set()){
     g.wp && `<a href="https://de.wikipedia.org/wiki/${encodeURIComponent(g.wp.replace(/ /g, "_"))}" target="_blank" rel="noopener noreferrer">Wikipedia</a>`,
     g.wd && `<a href="https://www.wikidata.org/wiki/${encodeURIComponent(g.wd)}" target="_blank" rel="noopener noreferrer">Wikidata</a>`,
     g.deku_slug && `<a href="https://www.dekudeals.com/items/${encodeURIComponent(g.deku_slug)}" target="_blank" rel="noopener noreferrer">DekuDeals</a>`].filter(Boolean).join(" · ");
-  // 0.11.15 (Entscheidung 16.12.2026): mit Medien drei Spalten, Bild links, dann Angaben, dann Mein Stand
+  // 0.11.15 (Entscheidung 15.12.2026): mit Medien drei Spalten, Bild links, dann Angaben, dann Mein Stand
   const gm = gMedia(g);
   return `<div class="gd${gm ? " hasm" : ""}" style="--gc:${gc}">${gm}<div class="gdf">${facts}</div>${side}<p class="hint gds">${small}</p></div>`;
 }
