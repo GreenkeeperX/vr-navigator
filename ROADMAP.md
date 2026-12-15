@@ -191,9 +191,8 @@ Bestätigen und Einlesen von Hand. Als Nächstes:
   Mehrspielerangaben je Plattform und die LAN-Spielerzahl stichprobenartig prüfen. Befunde bei
   Bedarf mit erfundenen Testdaten nachstellen.
 
-- Flat-to-VR, weiter (nach 0.11.11):
-  Nur verlinken, nicht auslesen: PCVR Central (keine offene Lizenz), UEVR Deluxe (keine dokumentierte Schnittstelle).
-  Später möglich: die VRMods-List (CC BY 4.0, nur als HTML-Seite)
+- Flat-to-VR, weiter (nach 0.11.12): nur verlinken, nicht auslesen: PCVR Central (keine offene Lizenz), UEVR Deluxe
+  (keine dokumentierte Schnittstelle).
 
 - Pakete selbst finden: welche Meta-Bundles einen Wunsch enthalten, nennt bisher keine abrufbare Quelle; das Tool
   vergleicht nur Pakete, deren Inhalt es kennt (0.10.2)
@@ -233,6 +232,7 @@ Freie Abrufe für die PC-Sammlung: Restkontingent der VR-Spielerzahlen für „A
 Mehrspieler-Spiele zuerst: 0.11.10 (Grundlage seit 0.8.23 und 0.10.1).
 
 Source-Ports für Retro- und Konsolenspiele über das System in `required_files` des Flat2VR Index: 0.11.11.
+VRMods-List als weitere Quelle für „VR per Mod“ (CC BY 4.0, Seite aus dem Repository gelesen): 0.11.12.
 
 ## Von den Geschwistern
 

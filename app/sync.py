@@ -49,7 +49,7 @@ JUMP = 0.5                  # Selbstprüfung: Normalpreis ändert sich um mehr a
 NAMES = {"steamacc": "Steam-Konto", "ggwish": "gg.deals-Wunschliste", "sharenite": "Sharenite", "qsdb": "QuestStoreDB", "steam": "Steam",
          "gg": "gg.deals", "reviews": "Steam-Rezensionen", "details": "Steam-Details",
          "rating": "Steam-Wertungen", "vrdb": "VRDB", "players": "Steam-Spieler", "active": "Aktive Spieler PC", "retro": "Retro-Fassungen",
-         "gametdb": "GameTDB", "deku": "DekuDeals", "wiki": "Wikidata", "igdb": "IGDB", "pcwish": "PC-Wunschliste", "pcinfo": "PC-Wunschliste, Spielinfos", "vrinfo": "VR-Titel, Spielinfos", "pcgw": "PCGamingWiki", "nexus": "Nexus Mods", "wheel": "Sim-Racing", "flat2vr": "Flat2VR und UEVR", "eshop": "eShopKompass",
+         "gametdb": "GameTDB", "deku": "DekuDeals", "wiki": "Wikidata", "igdb": "IGDB", "pcwish": "PC-Wunschliste", "pcinfo": "PC-Wunschliste, Spielinfos", "vrinfo": "VR-Titel, Spielinfos", "pcgw": "PCGamingWiki", "nexus": "Nexus Mods", "wheel": "Sim-Racing", "flat2vr": "Flat2VR, UEVR und VRMods-List", "eshop": "eShopKompass",
          "itad": "IsThereAnyDeal"}
 SHOPS = {"meta": "Meta", "steam": "Steam", "gg": "gg.deals Händler"}
 QSDB_HEAD = {"Cookie": "currency=EUR"}     # Preise und Verlauf in Euro
@@ -2427,7 +2427,9 @@ def _flat2vr(log):
     stats = {}
     for kind, url, fname, parse, field, key, least, what in (
             ("ports", flat2vr.PORTS, flat2vr.PORTS_FILE, flat2vr.parse_ports, "ports", "slug", flat2vr.MIN_PORTS, flat2vr.PORTS_NAME),
-            ("uevr", flat2vr.UEVR, flat2vr.UEVR_FILE, flat2vr.parse_uevr, "games", "name", flat2vr.MIN_UEVR, flat2vr.UEVR_NAME)):
+            ("uevr", flat2vr.UEVR, flat2vr.UEVR_FILE, flat2vr.parse_uevr, "games", "name", flat2vr.MIN_UEVR, flat2vr.UEVR_NAME),
+            # 0.11.12: VRMods-List, Seite im Repository (CC BY 4.0)
+            ("vrml", flat2vr.VRML, flat2vr.VRML_FILE, flat2vr.parse_vrmods, "mods", "slug", flat2vr.MIN_VRML, flat2vr.VRML_NAME)):
         cur = store.load_json(fname, {})
         if cur.get("v") == flat2vr.V and (cur.get("checked") or "") > due:
             stats[kind] = len(cur.get(field) or [])
@@ -2458,7 +2460,7 @@ def _flat2vr(log):
         gone = flat2vr.removed(old, new, key) if cur.get("v") == flat2vr.V else []
         rm = list(cur.get("removed") or [])
         for x in gone:
-            hit, _ = flat2vr.assign(items, [x] if kind == "ports" else [], [x] if kind == "uevr" else [], sys_of)
+            hit, _ = flat2vr.assign(items, [x] if kind != "uevr" else [], [x] if kind == "uevr" else [], sys_of)
             had = [names[k] for k in hit]
             rm.append({"name": x["name"], "at": stamp[:10], "games": had[:5]})
             log(f"{label}: {what} führt „{x['name']}“ nicht mehr" + (f" (hing an: {', '.join(had[:5])})" if had else ""))
@@ -2466,7 +2468,7 @@ def _flat2vr(log):
                                 field: new, "removed": rm[-flat2vr.REMOVED_KEEP:]})
         stats[kind] = len(new)
         log(f"{label}: {what} mit {len(new)} Einträgen gelesen" + (f", {len(gone)} weggefallen" if gone else ""))
-    ports = (store.load_json(flat2vr.PORTS_FILE, {}) or {}).get("ports") or []
+    ports = flat2vr.load_ports(store.load_json)
     uevr = (store.load_json(flat2vr.UEVR_FILE, {}) or {}).get("games") or []
     near = []
     hit, amb = flat2vr.assign(items, ports, uevr, sys_of, near)
@@ -2474,7 +2476,7 @@ def _flat2vr(log):
     log(f"{label}: in deiner Sammlung {np} Spiele mit Port, {nu} mit UEVR-Profil"
         + (f"; {amb} Name passt zu mehreren Spielen und bleibt offen" if amb == 1 else f"; {amb} Namen passen zu mehreren Spielen und bleiben offen" if amb else "")
         + (f"; {len(near)} ähnliche Namen unter „Zu erledigen“" if near else ""))      # 0.11.9
-    src.stats = {"ports": stats.get("ports", 0), "uevr": stats.get("uevr", 0), "hit_ports": np, "hit_uevr": nu}
+    src.stats = {"ports": stats.get("ports", 0), "uevr": stats.get("uevr", 0), "vrml": stats.get("vrml", 0), "hit_ports": np, "hit_uevr": nu}
     return src.result()
 
 

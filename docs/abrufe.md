@@ -377,9 +377,10 @@ nur der Zeitpunkt der Prüfung wird einmal am Tag gemerkt.
 | Abruf | Adresse | Liefert |
 |---|---|---|
 | Flat2VR Index | `https://raw.githubusercontent.com/jrejaud/awesome-flat2vr/HEAD/data/ports.json` | je Port Name, Spiele, Art, Plattform, Steuerung, Stand, Version mit Datum, Links, bekannte Fehler, zuletzt geprüft (CC0 1.0) |
+| VRMods-List (ab 0.11.12) | `https://raw.githubusercontent.com/RototRobot/VRMods-List/master/index.html` (Quelltext der Seite auf GitHub Pages) | je Karte Spiel, Mod, Ersteller, Link, Steuerung, Perspektive, Komfort (CC BY 4.0, Repository RototRobot/VRMods-List); Werkzeuge ohne Spiel fallen weg |
 | UEVR Hub | `https://raw.githubusercontent.com/uevr-profiles/repo/main/repo.json` (lädt auch die Seite des Hubs) | je Profil Spielname, Autor, Datum, Schlagwörter 6DOF, 3DOF, Motion Controls, Ordner des Profils |
 
-Abgelegt in `flat2vr.json` und `uevr.json` im Datenordner (`v`, `at`, `checked`, `etag`, die Liste, `removed` mit den
+Abgelegt in `flat2vr.json`, `uevr.json` und ab 0.11.12 `vrmods.json` (Liste `mods`, mindestens 100 Karten) im Datenordner (`v`, `at`, `checked`, `etag`, die Liste, `removed` mit den
 letzten 50 weggefallenen Einträgen und den Spielen, an denen sie hingen). Weniger als 20 Ports oder 50 Spiele mit
 Profil gelten als unlesbar, die alte Liste gilt weiter. Beide Dateien nennen keine Steam-ID; `flat2vr.assign` ordnet
 über die Namen laut Playnite, Steam und IGDB zu (Klammerzusatz muss passen, Doppelte und Spiele mit eingebautem VR

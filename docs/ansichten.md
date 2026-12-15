@@ -186,7 +186,8 @@ Aus der README ausgelagert (0.11.3), unverändert. Kurzfassung in der [README](.
   nimmt den Hinweis weg. Ports und Profile mit nur ähnlichem Namen (Remake, Definitive Edition, anderes Jahr, mehrere
   gleichnamige Spiele) ordnet das Tool nicht von allein zu; ab 0.11.9 stehen sie unter „Zu erledigen“, „VR per Mod:
   ähnlicher Name“, mit „passt“ und „falsch“. Ab 0.11.11 auch bei Retro- und Konsolenspielen: Source-Ports, die laut
-  Flat2VR Index deren Dateien verlangen (etwa ein N64-ROM). **Lenkrad** (0.8.3, Sim-Racing): Steht ein
+  Flat2VR Index deren Dateien verlangen (etwa ein N64-ROM). Ab 0.11.12 zählen auch die Mods der VRMods-List, mit
+  Ersteller, Steuerung, Perspektive und Komfort. **Lenkrad** (0.8.3, Sim-Racing): Steht ein
   PC-Spiel oder ein VR-Titel (ab 0.8.5, auch auf der Wunschliste) in einer Liste der Rennspiele, trägt es
   die Marke „Lenkrad“: die Liste „Supported Games“ von SimHub (ab 0.8.5, über die Steam-ID) oder die
   offene Liste der Rennsimulationen aus dem Simucube-Forum (Direktantriebe mit Force Feedback; was dort

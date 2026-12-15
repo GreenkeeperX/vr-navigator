@@ -120,7 +120,8 @@ pflegen. In die Versionsnotiz kommen nur veröffentlichungsfähige Änderungen a
   vorsichtig über den Namen zuordnen (`assign`), weggefallene Einträge (`removed`); abgerufen in `sync._flat2vr` mit ETag,
   in der Sammlung `collection.f2vr_match`; ab 0.11.9 ähnliche Namen als Vorschlag (`assign` mit near, `core`, `same_game`),
   Liste `collection.f2vr_near`, Entscheidung `collection.settle_f2vr` (`f2vr_ok`); ab 0.11.11 System der Source-Ports aus
-  `required_files` (`needs`), damit auch für Retro- und Konsolenspiele
+  `required_files` (`needs`), damit auch für Retro- und Konsolenspiele; ab 0.11.12 VRMods-List (`parse_vrmods`, `vrmods.json`,
+  zusammen mit den Ports über `load_ports`)
 - `app/igdb.py`: IGDB ohne Netz (Anfragen bauen, Antworten lesen, Steam-Spiele gebündelt über die Steam-ID); abgerufen in `sync._igdb`
 - `app/itad.py`: IsThereAnyDeal ohne Netz: Preise je offiziellem Laden für die PC-Wunschliste; abgerufen in `sync._itad`
 - `app/mods.py`: VR per Mod ohne Netz: PCGamingWiki („VR support“) und Nexus Mods; abgerufen in `sync._pcgw`, `sync._nexus`

@@ -17,6 +17,7 @@ Ab 0.11.9 kommen ähnliche Namen, die so nicht zugeordnet werden, als Vorschlag 
 deine Entscheidung „passt“ oder „falsch“ liegt am Spiel in eingaben.json (`f2vr_ok`).
 Abgerufen in sync._flat2vr; die Dateien flat2vr.json und uevr.json liegen im Datenordner, die Sammlung bleibt unberührt.
 """
+import html
 import json
 import re
 from urllib.parse import parse_qs, urlparse
@@ -32,6 +33,12 @@ UEVR_HOME = "https://uevr-profiles.github.io/"
 UEVR_NAME = "UEVR Hub"
 PORTS_FILE = "flat2vr.json"
 UEVR_FILE = "uevr.json"
+# 0.11.12: VRMods-List (github.com/RototRobot/VRMods-List, CC BY 4.0): nur als Seite für GitHub Pages, gelesen aus dem Repository
+VRML = "https://raw.githubusercontent.com/RototRobot/VRMods-List/master/index.html"
+VRML_HOME = "https://rototrobot.github.io/VRMods-List/"
+VRML_NAME = "VRMods-List"
+VRML_FILE = "vrmods.json"
+MIN_VRML = 100
 MIN_PORTS = 20              # weniger Einträge heißt: die Datei sah anders aus, alte Liste behalten
 MIN_UEVR = 50
 REMOVED_KEEP = 50           # so viele entfernte Einträge bleiben zum Nachsehen
@@ -125,6 +132,55 @@ def parse_ports(text):
                     "hs": [_s(h, 40) for h in (p.get("headsets") or []) if isinstance(h, str)][:6],
                     "chk": _date(p.get("last_checked"))})
     return out
+
+
+_VRML_ITEM = re.compile(r'<div class="game-item"\s+data-tags="([^"]*)"')
+
+
+def _span(block, cls):
+    m = re.search(r'<span class="%s">(.*?)</span>' % cls, block, re.S)
+    return _s(html.unescape(re.sub(r"<[^>]+>", " ", m.group(1)))) if m else ""
+
+
+def parse_vrmods(text):
+    """VR-Mods der VRMods-List (0.11.12) im Aufbau der Ports (`parse_ports`), mit from "vrml": je Karte Spiel, Mod und
+    Ersteller („BetterVR by …“), Link, Steuerung (motion: Bewegungssteuerung, 3dof), Komfort (1 bis 3), Perspektive.
+    Werkzeuge („tool“, etwa Injektoren) stehen für kein Spiel und fallen weg; Emulatoren nennen kein System und zählen
+    wie Source-Ports ohne erkennbares System (nur Vorschlag). None, wenn die Seite keine Karten hat."""
+    t = str(text or "")
+    starts = [(m.start(), m.group(1)) for m in _VRML_ITEM.finditer(t)]
+    if not starts:
+        return None
+    out, seen = [], set()
+    for i, (pos, tags) in enumerate(starts):
+        block = t[pos:starts[i + 1][0] if i + 1 < len(starts) else len(t)]
+        tags = {x.casefold() for x in tags.split()}
+        game, sub = _span(block, "title-main"), _span(block, "title-sub")
+        if not game or "tool" in tags or ("emulator" in tags and not tags & {"1st", "3rd"}):
+            continue
+        m = re.match(r"(?i)^(.*?)\s*\bby\s+(.+)$", sub)
+        mod, by = (m.group(1).strip(" -,"), m.group(2).strip()) if m else (sub, "")
+        link = re.search(r'<a href="([^"]+)"', block)
+        comfort = re.match(r"\s*([123])\b", _span(block, "data-comfort"))
+        slug = "vrml-" + "-".join((titles.norm(game) + " " + titles.norm(by or mod)).split())[:75]
+        if slug in seen:
+            continue
+        seen.add(slug)
+        out.append({"slug": slug, "name": mod or "VR-Mod", "games": [_s(game, 160)], "from": "vrml",
+                    "cat": "source-port" if "emulator" in tags else "mod", "plat": "pcvr",
+                    "ctl": "6dof" if tags & {"motion", "6dof"} else "3dof" if "3dof" in tags else "",
+                    "st": "", "ver": "", "vdate": "", "dl": "", "src": "", "home": _https(html.unescape(link.group(1))) if link else "",
+                    "by": [_s(by, 60)] if by and by.casefold() not in ("me", "the community") else [], "price": "", "bugs": [], "bugs_n": 0,
+                    "hs": [], "chk": "", "sys": [], "pcreq": False, "bundled": False,
+                    "comfort": int(comfort.group(1)) if comfort else 0,
+                    "persp": [p for p in ("1st", "3rd") if p in tags], "uevr": "uevr" in tags})
+    return out
+
+
+def load_ports(load):
+    """Alle Einträge im Aufbau der Ports: Flat2VR Index und ab 0.11.12 die VRMods-List. load: store.load_json."""
+    return (((load(PORTS_FILE, {}) or {}).get("ports") or [])
+            + ((load(VRML_FILE, {}) or {}).get("mods") or []))
 
 
 def _profile_dir(p):
@@ -328,7 +384,8 @@ def assign(items, ports, uevr, sys_of=None, near=None):
 
 def row_ports(ports):
     """Was die Oberfläche je Port braucht (ohne Spieleliste und Autorenlinks)."""
-    keep = ("slug", "name", "cat", "plat", "ctl", "st", "ver", "vdate", "dl", "src", "home", "by", "price", "bugs", "bugs_n", "chk", "sys")
+    keep = ("slug", "name", "cat", "plat", "ctl", "st", "ver", "vdate", "dl", "src", "home", "by", "price", "bugs", "bugs_n", "chk", "sys",
+            "from", "comfort", "persp")
     return [{k: p.get(k) for k in keep} for p in ports]
 
 

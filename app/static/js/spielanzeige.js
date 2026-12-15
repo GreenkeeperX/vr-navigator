@@ -76,7 +76,10 @@ const F2_ST = {alpha: "Alpha", beta: "Beta", stable: "stabil", abandoned: "aufge
 const F2_PLAT = {pcvr: "PCVR", standalone: "Quest ohne PC", both: "PCVR und Quest ohne PC"};
 const F2_CTL = {"6dof": "Bewegungssteuerung", "3dof": "3DOF", gamepad: "Gamepad", mixed: "Steuerung gemischt"};
 const f2Live = g => (g.f2vr || []).filter(p => p.st !== "abandoned");
-const f2Short = p => [p.name + (p.st ? ` (${F2_ST[p.st] || p.st})` : ""), F2_PLAT[p.plat]].filter(Boolean).join(", ");
+// 0.11.12: Einträge der VRMods-List (from "vrml") neben dem Flat2VR Index; Komfort 1 bis 3 laut Liste
+const F2_FROM = p => p.from === "vrml" ? "VRMods-List (CC BY 4.0)" : "Flat2VR Index";
+const F2_COMFORT = {1: "angenehm", 2: "mittel", 3: "fordernd"};
+const f2Short = p => [p.name + (p.by?.length && p.from === "vrml" ? ` von ${p.by.join(", ")}` : "") + (p.st ? ` (${F2_ST[p.st] || p.st})` : ""), F2_PLAT[p.plat], p.from === "vrml" && "laut VRMods-List"].filter(Boolean).join(", ");
 const uevrText = u => `${u.n === 1 ? "UEVR-Profil" : `${u.n} UEVR-Profile`}${[u.dof === "6dof" ? "6DOF" : u.dof === "3dof" ? "3DOF" : "", u.mc && "Bewegungssteuerung"].filter(Boolean).length ? ` (${[u.dof === "6dof" ? "6DOF" : u.dof === "3dof" ? "3DOF" : "", u.mc && "Bewegungssteuerung"].filter(Boolean).join(", ")})` : ""}`;
 // Wertung nach Rangfolge (0.8.0); eine Ersatzquelle grau und kursiv wie OpenCritic im eShopKompass
 function gSc(g){
@@ -435,12 +438,12 @@ function gBadges(g){
     : `<span class="b vrb" title="${esc(g.from_vr ? `Dein VR-Titel (${g.store}); Playnite kennt ihn nicht` : `VR laut ${g.vr_src || "Steam"}`)}">VR</span>`);
   // VR per Mod (0.8.1): PCGamingWiki „hackable“ gilt; nur Nexus-Mods mit VR im Namen oder vorpX ist ein Hinweis (gestrichelt)
   else if(g.vrmod?.length) b.push(`<span class="b vrb" title="${esc(`Laut PCGamingWiki per Mod: ${g.vrmod.join(", ")}${g.vorpx ? "; auch mit vorpX" : ""}`)}">VR per Mod</span>`);
-  else if(f2Live(g).length) b.push(`<span class="b vrb" title="${esc(`Laut Flat2VR Index: ${f2Live(g).map(f2Short).join("; ")}`)}">VR per Mod</span>`);
+  else if(f2Live(g).length) b.push(`<span class="b vrb" title="${esc(`VR-Port: ${f2Live(g).map(f2Short).join("; ")}`)}">VR per Mod</span>`);
   else if(g.vrmod_r?.ok) b.push(`<span class="b vrq gxc" title="${esc(`Laut Recherche per Mod${g.vrmod_r.mod ? ": " + g.vrmod_r.mod : ""}${g.vrmod_r.grund ? "\n" + g.vrmod_r.grund : ""}`)}">VR per Mod</span>`);
   // 0.11.5: UEVR-Profil, laut Recherche gut oder mit Abstrichen spielbar
   else if(g.uevr && (g.uevr_r?.v === "gut" || g.uevr_r?.v === "spielbar")) b.push(`<span class="b vrq gxc" title="${esc(`Laut ${uevrResText(g.uevr_r)}${g.uevr_r.grund ? "\n" + g.uevr_r.grund : ""}`)}">VR per Mod</span>`);
   else if(vrMod(g)) b.push(`<span class="b vrq" title="${esc(["Nur ein Hinweis, nicht geprüft", g.nexus?.vr?.length && `Nexus Mods: ${g.nexus.vr.map(m => m.name).join(", ")}`, g.vorpx && "PCGamingWiki: geht mit vorpX",
-    g.uevr && `UEVR Hub: ${uevrText(g.uevr)}; ein Profil heißt nicht, dass das Spiel gut läuft`, g.f2vr?.length && `Flat2VR Index: ${g.f2vr.map(f2Short).join("; ")}`].filter(Boolean).join("\n"))}">VR-Mod</span>`);
+    g.uevr && `UEVR Hub: ${uevrText(g.uevr)}; ein Profil heißt nicht, dass das Spiel gut läuft`, g.f2vr?.length && `VR-Port: ${g.f2vr.map(f2Short).join("; ")}`].filter(Boolean).join("\n"))}">VR-Mod</span>`);
   // Sim-Racing (0.8.3): in der Liste der Rennsimulationen bestätigt; nur Steam-Schlagwörter sind ein Hinweis (gestrichelt)
   b.push(wheelBadge(g.wheel));
   b.push(xpMark(g.xp));
@@ -613,10 +616,12 @@ const nxLink = (g, m) => `<a href="https://www.nexusmods.com/${encodeURIComponen
 // 0.10.28: je Port Name mit Link zum Ersteller, Stand, Plattform, Steuerung, Version; Quelle und Prüfdatum im Tooltip
 function f2Port(p){
   const url = safeUrl(p.src) ? p.src : safeUrl(p.dl) ? p.dl : safeUrl(p.home) ? p.home : "";
-  const tip = [`Laut Flat2VR Index${p.chk ? `, zuletzt geprüft am ${day(p.chk)}` : ""}`, p.by?.length && `von ${p.by.join(", ")}`, p.price && `Preis: ${p.price}`,
+  const tip = [`Laut ${F2_FROM(p)}${p.chk ? `, zuletzt geprüft am ${day(p.chk)}` : ""}`, p.by?.length && `von ${p.by.join(", ")}`,
+    p.persp?.length && `Perspektive: ${p.persp.map(x => x === "1st" ? "Ich-Perspektive" : "Third Person").join(", ")}`, p.price && `Preis: ${p.price}`,
     p.sys?.length && `Verlangt die Spieldateien von: ${p.sys.join(", ")}`, p.bugs?.length && `Bekannte Fehler: ${p.bugs.join("; ")}${p.bugs_n > p.bugs.length ? ` und ${p.bugs_n - p.bugs.length} weitere` : ""}`].filter(Boolean).join("\n");
   const facts = [p.st && `<span class="${p.st === "abandoned" ? "err" : ""}">${esc(F2_ST[p.st] || p.st)}</span>`, F2_PLAT[p.plat] && esc(F2_PLAT[p.plat]), F2_CTL[p.ctl] && esc(F2_CTL[p.ctl]),
-    p.ver && esc(p.ver === "unversioned" ? "ohne Versionsnummer" : p.ver) + (p.vdate ? ` vom ${day(p.vdate)}` : ""), p.bugs_n && `${p.bugs_n} bekannte${p.bugs_n === 1 ? "r" : ""} Fehler`].filter(Boolean);
+    p.ver && esc(p.ver === "unversioned" ? "ohne Versionsnummer" : p.ver) + (p.vdate ? ` vom ${day(p.vdate)}` : ""),
+    F2_COMFORT[p.comfort] && `Komfort ${F2_COMFORT[p.comfort]}`, p.from === "vrml" && "VRMods-List", p.bugs_n && `${p.bugs_n} bekannte${p.bugs_n === 1 ? "r" : ""} Fehler`].filter(Boolean);
   const name = url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(p.name)}</a>` : esc(p.name);
   return `<span title="${esc(tip)}">${name}${facts.length ? ` (${facts.join(", ")})` : ""}</span>`;
 }
