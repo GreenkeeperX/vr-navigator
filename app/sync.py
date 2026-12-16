@@ -2743,8 +2743,11 @@ def _assign(log, budget, rest):
             titles.add_alias(t, hit.get("name"))
             found.append(t["name"])
         wish_back = lists.undo_auto(data)
+        pc_gone = lists.pc_bought(data)              # 0.11.31: am PC gekauft, gg.deals nimmt es selbst von der Liste
         store.save_data(data)
         left = [x for x in titles.todo(data) if x["kind"] != "opinion"]      # Meinungen sind keine Zuordnung
+    if pc_gone:
+        log(f"Wunschliste: am PC gekauft, wie bei gg.deals von der Wunschliste genommen ({len(pc_gone)}): {_few(pc_gone)}")
     if wish_back:
         log(f"Wunschliste: wieder gewünscht, steht unter „Gekauft, noch auf der Wunschliste“ ({len(wish_back)}): {_few(wish_back)}")
     if unsure:

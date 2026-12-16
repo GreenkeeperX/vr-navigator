@@ -263,7 +263,10 @@ zusammenpasst, steht unter „Zu erledigen“, je Gruppe mit einer Aktion für a
   im Tool weg, „behalten“, wenn du die Fassung im anderen Laden willst. Das entscheidest immer du
   (Entscheidung 28.10.2026): Von 0.8.13 bis 0.8.16 nahm der Abgleich gekaufte Titel ohne Laden-Wunschliste
   selbst weg; ab 0.8.17 sind sie wieder gewünscht und stehen hier (Protokoll „Wunschliste: wieder gewünscht …“).
-  Bei Meta mit Crossbuy gekauft nennt der Grund „Crossbuy, gilt auch am PC“.
+  Bei Meta mit Crossbuy gekauft nennt der Grund „Crossbuy, gilt auch am PC“. Ab 0.11.31 (Entscheidung 16.12.2026)
+  gilt für Käufe am PC dasselbe wie bei gg.deals, das gekaufte Spiele selbst von der Wunschliste nimmt: Der Abgleich
+  nimmt die Quelle gg.deals weg (`lists.pc_bought`, Protokoll „Wunschliste: am PC gekauft …“); trug nur sie den Wunsch,
+  fällt er weg. Die Meta-Wunschliste ist davon unabhängig, „behalten“ bleibt.
 - **Im Tool entfernt, im Laden noch gewünscht:** der Hinweis geht, sobald der Laden ihn nicht
   mehr führt; „wieder wünschen“ holt ihn zurück.
 - **Fehlt auf einer Laden-Wunschliste** (bis 0.8.11; ab 0.8.12 nur noch als Marke an der Karte, weil das

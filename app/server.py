@@ -164,10 +164,50 @@ def _lists(body):
 _memo = {}
 _memo_lock = threading.Lock()
 _memo_busy = {}          # je Schlüssel ein Riegel (0.10.15): wer gleichzeitig fragt, wartet auf dieselbe Rechnung
+_memo_at = {}            # 0.11.31: wann der Wert gerechnet wurde (time.monotonic)
+_reading = threading.local()
+# 0.11.31: Während eines Abgleichs schreibt der Abgleich laufend data.json und collection.json. Jeder Abruf rechnete dann
+# Sammlung und Zustand ganz neu (auf dem kleinen Server viele Sekunden), und bis er fertig war, hatte sich schon wieder
+# eine Datei geändert: die Sammlung lud nicht mehr. Jetzt bekommt ein Abruf zum Lesen während des Abgleichs den letzten
+# Stand, solange er jünger ist als SYNC_STALE_S; _warm rechnet ihn im Hintergrund nach. Eigene Änderungen (POST)
+# rechnen weiter frisch.
+SYNC_STALE_S = 120
+
+
+class reading:
+    """Mit „with reading():“ darf memo während eines Abgleichs den letzten Stand liefern (nur für Abrufe zum Lesen)."""
+    def __enter__(self):
+        self.prev = getattr(_reading, "on", False)
+        _reading.on = True
+
+    def __exit__(self, *exc):
+        _reading.on = self.prev
+
+
+_last_write = [0.0]
+
+
+def _wrote():
+    _last_write[0] = time.monotonic()
+
+
+def _stale_ok(key):
+    """Ein vorhandener, nicht zu alter Wert darf gelten: nur beim Lesen, während eines Abgleichs und wenn er nach deiner
+    letzten eigenen Änderung gerechnet wurde."""
+    if not getattr(_reading, "on", False) or not sync.status_running():
+        return None
+    with _memo_lock:
+        hit, at = _memo.get(key), _memo_at.get(key)
+    if hit and at is not None and at > _last_write[0] and time.monotonic() - at < SYNC_STALE_S:
+        return hit
+    return None
 
 
 def memo(key, files, make, extra=None):
     """extra: was außer den Dateien zählt (etwa die Uhrzeit, gerundet)."""
+    hit = _stale_ok(key)
+    if hit:
+        return hit[1]
     with _memo_lock:
         busy = _memo_busy.setdefault(key, threading.Lock())
     with busy:
@@ -179,6 +219,7 @@ def memo(key, files, make, extra=None):
         val = make()
         with _memo_lock:
             _memo[key] = (st, val)
+            _memo_at[key] = time.monotonic()
         return val
 
 
@@ -297,6 +338,7 @@ def colview_patch(rows, before):
         nv = dict(hit[1], games=games, genres=sorted({x for r in games for x in r["genres"]}))
         with _memo_lock:
             _memo["colview"] = ((store.DATA_DIR, store.stamp(*COL_FILES), None), nv)
+            _memo_at["colview"] = time.monotonic()
         return True
     finally:
         busy.release()
@@ -603,7 +645,9 @@ class Handler(BaseHTTPRequestHandler):
                                else "text/javascript; charset=utf-8",
                                cache="public, max-age=31536000, immutable" if versioned else "no-cache")
             elif path == "/api/state":
-                raw = json.dumps(state(), ensure_ascii=False).encode("utf-8")
+                with reading():
+                    st = state()
+                raw = json.dumps(st, ensure_ascii=False).encode("utf-8")
                 self._send(200, raw, etag=etag_of(raw))
             elif path == "/api/neuigkeiten":
                 # 0.11.6: ganze Geschichte; mit ?version= nur diese Version (für den Hinweis nach einem Update)
@@ -628,7 +672,9 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(200, diag_view())
             elif path == "/api/betrieb":
                 # Statuskarte (0.11.2): Zustand des Betriebs, liest nur kleine Dateien und den Zwischenspeicher
-                self._send(200, betrieb.view(collection_view().get("n") or 0))
+                with reading():
+                    n = collection_view().get("n") or 0
+                self._send(200, betrieb.view(n))
             elif path == "/api/status":
                 self._send(200, sync.status())
             elif path == "/api/verlauf":
@@ -642,7 +688,8 @@ class Handler(BaseHTTPRequestHandler):
                 else:
                     self._send(404, {"error": "Titel nicht gefunden"})
             elif path == "/api/collection":
-                raw, packed, tag = collection_body()
+                with reading():
+                    raw, packed, tag = collection_body()
                 self._send(200, (raw, packed), etag=tag)
             elif path == "/api/export":
                 # dieselben Teile wie die Sicherungen im Datenordner, ab 0.11.0 mit den Nutzereingaben (eingaben)
@@ -665,6 +712,8 @@ class Handler(BaseHTTPRequestHandler):
         self._consumed = False          # dieselbe Verbindung trägt mehrere Anfragen (HTTP/1.1)
         if self._foreign():
             return
+        if path not in ("/api/details", "/api/leistung", "/api/diag"):
+            _wrote()                    # 0.11.31: nach einer eigenen Änderung rechnet der nächste Abruf frisch
         try:
             # Importe und Sicherungen dürfen größer sein (Playnite-Export: einige MB)
             big = path in ("/api/import", "/api/restore")
@@ -803,7 +852,9 @@ class Handler(BaseHTTPRequestHandler):
                 keys = body.get("keys")
                 if not isinstance(keys, list):
                     raise ValueError("keys fehlt")
-                self._send(200, {"games": details(keys)})
+                with reading():
+                    games = details(keys)
+                self._send(200, {"games": games})
             elif path == "/api/title":
                 self._send(200, edit_title(body))
             elif path == "/api/mark":
@@ -947,6 +998,14 @@ def _warm(once=False):
             if not sync.status_running():
                 collection_body()
                 state()
+            else:
+                # 0.11.31: während des Abgleichs nur ab und zu (der Abgleich schreibt laufend), damit Abrufe zum Lesen
+                # einen höchstens SYNC_STALE_S alten Stand sofort bekommen
+                with _memo_lock:
+                    at = min((_memo_at.get(k, 0) for k in ("collection", "state")), default=0)
+                if time.monotonic() - at > SYNC_STALE_S / 2:
+                    collection_body()
+                    state()
             last = ""
         except Exception as e:
             # 0.11.2: nicht mehr still. Ins Protokoll des Containers (dieselbe Meldung nur einmal), dann eine Minute

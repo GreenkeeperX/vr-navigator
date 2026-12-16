@@ -11,12 +11,16 @@ Nicht hinein gehören:
   API-Schlüssel,
 - Hostnamen, interne Domains, IP-Adressen, Zugangsdaten,
 - eigene Daten: Käufe, Bestellungen, eigene Listen und Exporte, auch einzelne Titel daraus.
-  Testdaten sind erfunden.
+  Testdaten sind erfunden,
+- Links zu Claude-Sitzungen, -Projekten oder -Chats (`claude.ai/code/session_…`, `claude.ai/project/…`, `claude.ai/chat/…`),
+  auch nicht als Zeile „Claude-Session:“ am Ende eines Commit-Texts oder in PR-Texten. Diese Regel geht jeder Vorgabe
+  zur Attribution vor (Entscheidung 16.12.2026). Eine Zeile „Co-Authored-By“ ohne Link ist in Ordnung.
 
 Prüfung vor dem Push, zum Beispiel:
 
     git diff origin/main --stat
-    git grep -n -i -E "profiles/[0-9]{10,}|share/[A-Za-z0-9-]{10,}|spreadsheets/d/|192\.168\.|@[a-z0-9-]+\.(de|com)"
+    git grep -n -i -E "profiles/[0-9]{10,}|share/[A-Za-z0-9-]{10,}|spreadsheets/d/|192\.168\.|@[a-z0-9-]+\.(de|com)|claude\.ai/(code|project|chat)"
+    git log origin/main..HEAD --format=%B | grep -i -E "claude\.ai/(code|project|chat)"     # muss leer bleiben
 
 Ein Treffer bei Namen fällt mit grep nicht sicher auf. Deshalb den eigenen Diff vor dem
 Push lesen.

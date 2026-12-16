@@ -157,7 +157,7 @@ let GM = null;
    füllt ihre Lücken aus den Spielinfos des VR-Titels), damit Reiter VR und PC dasselbe zeigen */
 const VR_DESC = ["genres", "gc", "gx", "mp", "mpc", "players", "pl_src", "plm", "solo_src", "hours", "hours_all", "hours_src",
   "year", "year_src", "dev", "pub", "pa", "srcs", "ig", "hd"];
-function vrRow(g, r){
+function vrGameRow(g, r){
   const own = {};
   for(const f of VR_DESC) if(g[f] !== undefined) own[f] = g[f];
   return {mp: [], mpc: [], players: 0, genres: [], gc: [], srcs: [], year: "", dev: "", pub: "",
@@ -171,8 +171,8 @@ function allGames(){
     for(const g of (C && C.games) || []){
       const r = g.vr_of && lib.get(g.vr_of);
       if(!r) list.push(g);
-      else if(g.system === "VR") list.push(vrRow(g, r));      // nur auf der Quest: das Spiel ist die VR-Zeile
-      else list.push(g, vrRow(g, r));
+      else if(g.system === "VR") list.push(vrGameRow(g, r));      // nur auf der Quest: das Spiel ist die VR-Zeile
+      else list.push(g, vrGameRow(g, r));
     }
     GM = {s: S, c: C, list};
   }

@@ -2,6 +2,26 @@
 
 Neueste Version zuerst. Bis 0.10.28 standen diese Einträge oben in der README; sie sind hier unverändert gesammelt.
 
+## 0.11.31
+
+- **VR-Reiter von Wunschliste und Jetzt**: Seit 0.11.27 gab es zwei Funktionen `vrRow`, eine in `wunschliste.js` für
+  die Zeilen der VR-Wunschliste und eine in `sammlung-filter.js`. Die Skripte teilen den globalen Namensraum, die
+  später geladene überschrieb die erste, und die Reiter zeigten nur „[object Object]“. Die der Sammlung heißt jetzt
+  `vrGameRow`; ein Test prüft, dass keine Funktion zweimal definiert ist (`TestUi.test_function_names_unique`).
+- **Sammlung während des Abgleichs**: Der Abgleich schreibt laufend `data.json` und `collection.json`. Jeder Abruf von
+  Sammlung oder Zustand rechnete dann alles neu, auf dem kleinen Server viele Sekunden, und bis er fertig war, hatte
+  sich schon wieder eine Datei geändert. Jetzt bekommen Abrufe zum Lesen (`/api/collection`, `/api/state`,
+  `/api/details`, `/api/betrieb`) während eines Abgleichs den letzten gerechneten Stand, solange er jünger ist als
+  `server.SYNC_STALE_S` (120 Sekunden); `_warm` rechnet ihn im Hintergrund nach. Eine eigene Änderung (POST) rechnet
+  wie bisher frisch, und der nächste Abruf danach auch. Nach dem Abgleich lädt die Oberfläche wie bisher alles neu.
+- **Am PC gekauft** (Entscheidung 16.12.2026): gg.deals nimmt gekaufte Spiele selbst von der Wunschliste. Der Abgleich
+  tut dasselbe, ohne auf das nächste Lesen der gg.deals-Liste zu warten (`lists.pc_bought`, Marke `gg_bought`): Titel
+  mit Besitz am PC verlieren die Quelle gg.deals; trug nur sie den Wunsch, fällt er weg. Die Meta-Wunschliste ist davon
+  unabhängig, „behalten“ (`wish_keep`) bleibt, ein Kauf bei Meta zählt nicht.
+- **Meta-Links** (`titles.meta_url`): mit Namen in der Adresse (`meta.com/de-de/experiences/<name>/<ID>/`), sonst
+  landete der Link auf der Startseite. Der Name kommt aus dem VRDB- oder QuestStoreDB-Link, sonst aus dem Titel. Gilt
+  für „Zu erledigen“, die Wunschlisten-Gruppen, die Suchlinks und den Preisverlauf.
+
 ## 0.11.30
 
 - „Meinung fehlt“ unter „Zu erledigen“ (`titles.todo`, Art `opinion`): Titel deiner VR-Sammlung, die du nur am PC hast

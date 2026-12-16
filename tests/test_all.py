@@ -453,6 +453,40 @@ class TestImports(unittest.TestCase):
         st = lists.stale(d, datetime(2026, 10, 22, tzinfo=timezone.utc))
         self.assertEqual([x["src"] for x in st], ["meta"])
 
+    def test_pc_bought(self):
+        """0.11.31: Am PC gekauft: gg.deals nimmt den Titel selbst von der Wunschliste, das Tool auch. Die Meta-Wunschliste
+        bleibt, trotz Besitz behalten (wish_keep) bleibt, bei Meta gekauft zählt nicht."""
+        d = empty()
+        a, _ = titles.upsert(d, "Orbit Golf", steam_appid="3000040")
+        b, _ = titles.upsert(d, "Harbor Heist", meta_id="1234567890123456", steam_appid="3000041")
+        c, _ = titles.upsert(d, "Moon Rover", meta_id="3456789012345678")
+        e, _ = titles.upsert(d, "Sofa Smash", steam_appid="3000050")
+        titles.set_wishes(d, "gg", [a, b, c, e])
+        titles.set_wishes(d, "meta", [b])
+        for k in (a, b, e):
+            d["titles"][k]["owned"] = {"pc": {"src": "steam", "label": "Steam"}}
+        d["titles"][c]["owned"] = {"meta": {"at": "2026-10-01"}}
+        d["titles"][e]["wish_keep"] = True
+        self.assertEqual(lists.pc_bought(d), ["Orbit Golf"])
+        self.assertFalse(d["titles"][a]["wish"])
+        self.assertTrue(d["titles"][b]["wish"])
+        self.assertEqual(set(d["titles"][b]["wish_src"]), {"meta"})
+        self.assertEqual(set(d["titles"][c]["wish_src"]), {"gg"})
+        self.assertEqual(set(d["titles"][e]["wish_src"]), {"gg"})
+        self.assertEqual({x["name"] for x in lists.check(d) if x["kind"] == "owned"}, {"Harbor Heist", "Moon Rover"})
+        self.assertEqual(lists.pc_bought(d), [])
+
+    def test_meta_url(self):
+        """0.11.31: Meta-Links mit Namen in der Adresse, sonst landen sie auf der Startseite des Stores."""
+        t = {"name": "Glass Tower: Die Rückkehr", "meta_id": "1234567890123456"}
+        self.assertEqual(titles.meta_url(t), "https://www.meta.com/de-de/experiences/glass-tower-die-ruckkehr/1234567890123456/")
+        t["links"] = {"qsdb": "https://queststoredb.com/game/glass-tower-2-1234567890123456/"}
+        self.assertEqual(titles.meta_url(t), "https://www.meta.com/de-de/experiences/glass-tower-2/1234567890123456/")
+        t["links"]["vrdb"] = "https://vrdb.app/game/glass-tower/1234567890123456"
+        self.assertIn("/experiences/glass-tower/1234567890123456/", titles.meta_url(t))
+        self.assertEqual(titles.meta_url({"name": "x"}), "")
+        self.assertEqual(lists.add_links(t)[0]["url"], titles.meta_url(t))
+
     def test_opinion_todo(self):
         """Meinung fehlt (0.9.2): Wünsche ohne Recherche in „Zu erledigen“, der Auftrag nennt sie mit Kennungen
         und dem Aufbau der Antwort; nach dem Einlesen der Antwort sind sie weg."""
@@ -1378,7 +1412,7 @@ class TestLibrary(unittest.TestCase):
         t = {"name": "Harbor Heist", "meta_id": "123", "steam_appid": "456", "live": {"gg": {"url": "https://gg.deals/game/harbor-heist/"}}}
         hist = {"meta": {"123": pts}, "steam": {"456": pts}, "gg": {"456": pts}}
         v = verlauf.vr(t, hist, "2026-11-02")
-        self.assertEqual([s.get("url") for s in v["series"]], ["https://www.meta.com/experiences/123/",
+        self.assertEqual([s.get("url") for s in v["series"]], ["https://www.meta.com/de-de/experiences/harbor-heist/123/",
                          "https://store.steampowered.com/app/456/", "https://gg.deals/game/harbor-heist/"])
         e = {"name": "Night Tram", "slug": "night-tram", "ph": pts, "sh": {"Laden A": pts, "Laden B": pts},
              "itad": {"shops": [{"s": "Laden A", "p": 20.0, "u": "https://example.org/a"}, {"s": "Laden B", "p": 20.0, "u": "javascript:x"}]}}
@@ -2233,6 +2267,38 @@ class TestServer(unittest.TestCase):
         self.assertIsNot(b, a)
         self.assertIn("Moon Rover", b[0].decode())
         self.assertEqual(gzip.decompress(b[1]), b[0])
+
+    def test_collection_during_sync(self):
+        """0.11.31: Während eines Abgleichs bekommt ein Abruf zum Lesen den letzten Stand, statt alles neu zu rechnen;
+        nach einer eigenen Änderung, ohne Abgleich oder nach SYNC_STALE_S wird frisch gerechnet."""
+        store.save_json(collection.FILE, {"games": {"pc:moon": {"name": "Moon Rover", "system": "PC"}}})
+        a = server.collection_body()
+        col = store.load_json(collection.FILE, collection.EMPTY)
+        col["games"]["pc:star"] = {"name": "Star Hop", "system": "PC"}
+        store.save_json(collection.FILE, col)
+        real = sync.status_running
+        sync.status_running = lambda: True
+        try:
+            with server.reading():
+                self.assertIs(server.collection_body(), a)          # Abgleich schreibt: alter Stand, sofort
+            with urllib.request.urlopen(self.base + "/api/collection") as r:
+                self.assertNotIn("Star Hop", r.read().decode())
+            server._wrote()                                         # eigene Änderung: frisch
+            with server.reading():
+                b = server.collection_body()
+            self.assertIn("Star Hop", b[0].decode())
+            for k in ("collection", "colview"):
+                server._memo_at[k] -= server.SYNC_STALE_S + 1
+            col["games"]["pc:glass"] = {"name": "Glass Tower", "system": "PC"}
+            store.save_json(collection.FILE, col)
+            with server.reading():
+                self.assertIn("Glass Tower", server.collection_body()[0].decode())   # zu alt: frisch
+        finally:
+            sync.status_running = real
+        col["games"]["pc:kite"] = {"name": "Paper Kite", "system": "PC"}
+        store.save_json(collection.FILE, col)
+        with server.reading():
+            self.assertIn("Paper Kite", server.collection_body()[0].decode())       # ohne Abgleich: frisch
 
     def test_state_memo(self):
         # 0.10.15: der große Teil des Zustands bleibt berechnet, bis sich eine Datei ändert; Abgleich frisch
@@ -5324,6 +5390,16 @@ class TestUi(unittest.TestCase):
         for p in paths:
             self.assertIn(f'"{p}"', src, f"{p} fehlt im Server")
 
+    def test_function_names_unique(self):
+        """0.11.31: Die Skripte teilen den globalen Namensraum. Eine zweite Funktion gleichen Namens
+        überschreibt still die erste (so zeigten die VR-Reiter von Wunschliste und Jetzt nur „[object Object]“)."""
+        import re
+        seen = {}
+        for f in sorted((STATIC / "js").glob("*.js")):
+            for name in re.findall(r"^(?:async\s+)?function\s+(\w+)", f.read_text(encoding="utf-8"), re.M):
+                self.assertNotIn(name, seen, f"{name} doppelt: {seen.get(name)} und {f.name}")
+                seen[name] = f.name
+
     def test_ui_097(self):
         """0.9.7: Crossbuy goldgelb in eigenen Tokens, Keyshop ohne Pink, „2+“ für Mehrspieler ohne Zahl,
         Spieler und Koop als eigene Zeilen, sortierbare Köpfe in Jetzt und Wunschliste."""
@@ -6242,7 +6318,9 @@ class TestRepo(unittest.TestCase):
     # Muster für Privates und Geheimnisse; erfundene Beispiele der Tests stehen in ALLOW
     BAD_TEXT = re.compile(r"profiles/[0-9]{10,}|share/[A-Za-z0-9-]{10,}|spreadsheets/d/|192\.168\.|\b10\.\d+\.\d+\.\d+|"
                           r"\b172\.(1[6-9]|2\d|3[01])\.\d+\.\d+|@[a-z0-9-]+\.(de|com|net|org)\b|ghp_[A-Za-z0-9]{20,}|"
-                          r"github_pat_|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY|\b[0-9A-Fa-f]{32}\b")
+                          r"github_pat_|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY|\b[0-9A-Fa-f]{32}\b|"
+                          # 0.11.31: Links zu Claude-Sitzungen, -Projekten und -Chats (Entscheidung 16.12.2026)
+                          r"claude\.ai/(?:code/session_|project/|chat/)[A-Za-z0-9]")
     ALLOW = ("profiles/765611900000000", "share/AbCdEf", "user:pw@example.com", "10.0.0.5", "0123456789abcdef0123456789abcdef",
              "share/[A-Za-z0-9-]{10,}", "share/Neu1", "@example.org", "@example.com", "spreadsheets/d/|", "github_pat_|")
 
