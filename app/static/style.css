@@ -543,11 +543,15 @@ img.broken{visibility:hidden}
    Spalte, in jedem Reiter an derselben Stelle */
 .gd{display:grid;grid-template-columns:var(--dcols,var(--gcols));gap:6px 10px;padding:4px 0 10px;font-size:13px}
 .gdf{grid-column:1/var(--gc,2);display:grid;grid-template-columns:max-content minmax(0,1fr);gap:3px 14px;align-content:start;padding-left:14px}
-/* 0.11.36: Bild eines Wunschs in den Einzelheiten, nur in den Bildansichten; ab 0.11.37 neben den Angaben (PC, .gdl) oder
-   unter der Beschreibung (VR). contain: die Breite des Bilds verschiebt die Spalten der Zeile nicht */
+/* 0.11.36: Bild eines Wunschs in den Einzelheiten, nur in den Bildansichten; ab 0.11.37 neben den Angaben (PC, .gdl),
+   ab 0.11.38 auch beim VR-Wunsch (.wrow), dessen Ladenkarten dann rechts unter der Beschreibung stehen (.vsp). contain: die Breite des Bilds verschiebt die Spalten der Zeile nicht */
 .wmedia{contain:inline-size;min-width:0}
-.vdd>.wmedia{align-self:stretch;margin-top:8px}
-.vdd>.wmedia .gm-shot{width:min(100%,340px)}
+.wrow{display:flex;gap:14px;align-items:flex-start;min-width:0}
+.wrow>.wmedia{flex:0 0 clamp(180px,42%,300px);flex-direction:column;flex-wrap:nowrap;gap:6px;margin:2px 0 0}
+.wrow>.wmedia .gm-shot{width:100%}
+.wrow>.wmedia .gm-info{flex:0 0 auto}
+.vsp .vdd>.vdp{grid-column:1/-1;margin-top:4px}
+.wcol{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:6px}
 .gdv{grid-column:1/var(--gc,2)}
 .gdm{grid-column:var(--gc,2)/-1;padding-top:2px;min-width:0}
 .gd .fl{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.04em}
@@ -606,6 +610,7 @@ details.menu .opts .chip{font-size:12px}
   .gdl>.gdf,.gdl>.gdv{padding-left:0}
   .gdl{grid-column:1;flex-direction:column;gap:8px;padding-left:4px}
   .gdl>.gmedia{flex:0 0 auto;width:100%}
+  .wrow{flex-direction:column;gap:8px}.wrow>.wmedia{flex:0 0 auto;width:100%}   /* 0.11.38: VR-Wunsch, Bild über den Angaben */
 }
 /* Titel kopieren und Liste herunterladen (0.8.7) */
 .gh-t .gcopy{margin-left:6px;text-decoration:none;font-size:13px;color:var(--muted)}

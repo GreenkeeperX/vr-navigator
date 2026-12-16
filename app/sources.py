@@ -13,10 +13,13 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.11.37"
+VERSION = "0.11.38"
 
 # Nur redaktionelle Hinweise zur Bedienung. Keine Laufzeitdaten übernehmen.
 NEUIGKEITEN = [
+    ("0.11.38", "16.12.2026", [
+        "Einzelheiten eines VR-Wunschs wie beim PC-Wunsch: links die Angaben (in Vorschau, Kacheln und Plakat mit Bild davor), rechts die Beschreibung und darunter die Preiskarten, auch in der Liste.",
+    ]),
     ("0.11.37", "16.12.2026", [
         "Das Bild in den Einzelheiten von Jetzt und Wunschliste steht beim PC-Wunsch links neben den Angaben, beim VR-Wunsch rechts unter der Beschreibung, statt viel Platz darüber zu belegen.",
     ]),

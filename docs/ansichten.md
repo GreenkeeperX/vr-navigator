@@ -242,7 +242,7 @@ Aus der README ausgelagert (0.11.3), unverändert. Kurzfassung in der [README](.
   Aufgeklappt steht darunter die Tabellenzeile mit den Einzelheiten, die Genres also unter der Spalte Genre. Hoverkarten
   zeigen die Spalten der jeweiligen Tabelle. Ohne Bild steht das Plattform-Zeichen; Switch-Spiele im Reiter Switch 2
   heißen dort „Switch“. Ab 0.11.36 zeigen die Einzelheiten in Vorschau, Kacheln und Plakat das Bild (ab 0.11.37 beim PC-Wunsch links neben
-  den Angaben, beim VR-Wunsch rechts unter der Beschreibung), mit Großansicht und Link zum Video; in der Liste ohne Bild. Der Medienbereich hat keine Überschrift mehr,
+  den Angaben; ab 0.11.38 auch beim VR-Wunsch, dessen Preiskarten dann rechts unter der Beschreibung stehen), mit Großansicht und Link zum Video; in der Liste ohne Bild. Der Medienbereich hat keine Überschrift mehr,
   Name und Zahl der Videos stehen im Tooltip.
   Ab 0.11.17 haben Spiele ohne Steam-Bild Ersatzbilder: bei Retro das Bildschirmfoto von libretro-thumbnails, dann
   Spielszenen von IGDB, die Hülle von GameTDB (Wii, GameCube, DS, 3DS) und die Hülle von IGDB. Die Beschriftung nennt die

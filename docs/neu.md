@@ -2,6 +2,13 @@
 
 Neueste Version zuerst. Bis 0.10.28 standen diese Einträge oben in der README; sie sind hier unverändert gesammelt.
 
+## 0.11.38
+
+- **Ein Aufbau für alle Einzelheiten** (Entscheidung 16.12.2026): Beim VR-Wunsch stehen die Karten der Läden (Meta, Steam
+  bzw. gg.deals, Preisverlauf) rechts unter der Beschreibung (`.vsp`), in allen Ansichten, damit es keine Ausnahme gibt.
+  Links ist damit Platz für Bild und Angaben nebeneinander (`.wrow`), wie beim PC-Wunsch und in der Sammlung; das Bild
+  kommt weiter nur in Vorschau, Kacheln und Plakat. Am Handy steht das Bild über den Angaben.
+
 ## 0.11.37
 
 - **Bild neben statt über den Angaben** (Entscheidung 16.12.2026: untereinander blieb zu viel Platz leer, vor allem
