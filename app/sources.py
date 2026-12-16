@@ -13,10 +13,18 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.11.17"
+VERSION = "0.11.18"
 
 # Nur redaktionelle Hinweise zur Bedienung. Keine Laufzeitdaten übernehmen.
 NEUIGKEITEN = [
+    ("0.11.18", "16.12.2026", [
+        "Die Ansicht der Sammlung wählst du jetzt mit vier kleinen Zeichen statt Wörtern.",
+        "In Vorschau, Kacheln und Plakat zeigt eine Karte beim Überfahren mit der Maus ein großes Bild, die Angaben der Spalten, Genres, Mein Stand und den Anfang der Beschreibung.",
+        "Kacheln und Plakat haben die Kopfzeile zum Sortieren, sie bleibt beim Scrollen oben.",
+        "Aufgeklappte Spiele mit Bild: Mein Stand und die weiteren Genres stehen wieder ab der Spalte Genre, Bild und Angaben links davon.",
+        "Zufallsspiel und „Überrasch mich“ zeigen Karten mit Bild, Angaben und Genres; das Zufallsspiel groß mit Mein Stand.",
+        "„eigenen Clip eintragen“ ist so unauffällig wie die Links daneben.",
+    ]),
     ("0.11.17", "16.12.2026", [
         "Spiele ohne Bild von Steam zeigen jetzt Bilder aus IGDB, bei Retro-Spielen Bildschirmfotos von libretro und bei Wii, GameCube, DS und 3DS die Hülle von GameTDB.",
         "Die Quelle steht am Bild. Ist das Spiel dort nur über den Namen zugeordnet, ist die Beschriftung violett.",

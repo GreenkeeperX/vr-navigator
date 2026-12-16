@@ -2,6 +2,24 @@
 
 Neueste Version zuerst. Bis 0.10.28 standen diese Einträge oben in der README; sie sind hier unverändert gesammelt.
 
+## 0.11.18
+
+Nachbesserung der Bildansichten nach dem ersten Blick (Rückmeldung 16.12.2026):
+
+- **Umschalter**: vier SVG-Zeichen statt Wörter (`G_VIEWS` mit Zeichen, `gViewIcon`), Name und Erklärung im Tooltip.
+- **Hoverkarte** (`gHoverCard`, `hcShow`, nach dem Vorbild der Hoverkarten der Pokémon-Liste im Pokédex): nach 300 ms
+  neben dem Ziel, sonst links, sonst darunter; großes Bild mit Quelle, Name mit Marken, die Angaben der gezeigten Spalten
+  (`V.hcCols`), Genres, Mein Stand, Anfang der Beschreibung. Die Beschreibung lädt sie selbst nach (`loadDetails`), ohne
+  die Liste neu zu zeichnen. Ziele tragen `data-hc`: das Bild in der Vorschau, Kachel und Plakat. Nur bei Geräten mit
+  Maus (`(hover: hover)`), ein Klick oder Scrollen blendet sie aus.
+- **Kopfzeile**: Kacheln und Plakat stehen im Kasten der Liste unter der Kopfzeile (`.gr.nph`, klebt oben).
+- **Einzelheiten mit Bild**: Bild und Angaben teilen sich die Spalten vor Genre (`.gdl`), Mein Stand und die weiteren
+  Genres stehen wieder ab der Spalte Genre wie ohne Bild. Ersetzt die drei eigenen Spalten aus 0.11.15.
+- **Zufallsspiel und Vorschläge**: Karten (`gHero`) mit Bild, Name, Angaben, Genres und Anfang der Beschreibung; das
+  Zufallsspiel groß mit Medienbereich und Mein Stand. Ein Klick klappt die Zeile mit den Einzelheiten im Vorschlag auf,
+  nicht zusätzlich in der Liste darunter (`V.pickOpen`).
+- **Clip-Link**: in der Linkzeile in Textfarbe ohne Unterstreichung wie die Links daneben.
+
 ## 0.11.17
 
 Bilder als Ersatz, wenn Steam keins hat (Entscheidung 16.12.2026: IGDB, libretro und GameTDB). Neues Modul
