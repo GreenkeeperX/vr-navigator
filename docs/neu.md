@@ -2,6 +2,20 @@
 
 Neueste Version zuerst. Bis 0.10.28 standen diese Einträge oben in der README; sie sind hier unverändert gesammelt.
 
+## 0.11.24
+
+Nachbesserungen nach Rückmeldung (16.12.2026).
+
+- **Kopfzeile in Kacheln und Plakat**: `.gt-d` reicht nicht mehr mit negativem Rand bis an die Kante; die Texte stehen
+  wie in der Liste 10 px vom Rand. Die Kopfzeile hat eine eigene Tönung (`--gth`, 12 % Markenfarbe) und eine Linie
+  darüber; die Fläche reicht über `box-shadow` bis an den Rand, wie beim aufgeklappten Spiel.
+- **Beliebte Mods**: ab dem dritten stehen sie unter „+n weitere“ zum Aufklappen (`details.vmore`) statt nur im Tooltip
+  einer nicht klickbaren „+n“. Die Klappen haben einen Pfeil (▸/▾).
+- **Ansicht-Schalter**: der Rahmen beim Überfahren liegt jetzt über dem gewählten Nachbarn (`z-index` 3 statt 1).
+- Seit 0.11.22 stehen bei VR per Mod Steuerung, Version mit Datum, Komfort und „VRMods-List“ als Quelle nur noch im
+  Tooltip über dem Port; dort standen schon Quelle mit Prüfdatum, Autoren, Perspektive, Preis, verlangte Spieldateien
+  und die Fehler im Wortlaut. Sichtbar bleiben Name, Stand, Plattform (kurz) und die Zahl der Fehler.
+
 ## 0.11.23
 
 Gemeinsamer Stand für VR-Titel und PC-Spiel (Rückfrage 16.12.2026: zwei Einträge für ein Spiel).

@@ -244,6 +244,7 @@ Bildspeicher ohne feste Grenze, Reserve 10 GB, eigene Obergrenze freiwillig, Hin
 Beim Speichern Steam zuerst: Ersatzbilder erst, wenn Steam keine hat; nicht mehr gebrauchte werden weggeräumt: 0.11.21.
 Nachbesserungen (alle aufklappen, keine doppelten VR-Titel in „Alle“, Kopfzeile in Kacheln, Hoverkarte in der Liste, Großansicht, VR per Mod kompakter): 0.11.22.
 VR-Titel und PC-Spiel teilen Mein Stand: 0.11.23.
+Kopfzeile in Kacheln abgesetzt, beliebte Mods aufklappbar, Hover-Rahmen der Ansicht-Schalter: 0.11.24.
 Später möglich: Bilder für Meta-Titel ohne Steam-Fassung, sobald eine abrufbare Quelle sie der Fassung zuordnet.
 
 ## Von den Geschwistern

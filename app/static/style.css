@@ -321,7 +321,7 @@ details.menu .cnt.no{background:var(--stop);margin-left:3px}
 .seg button:not(:first-child){margin-left:-1px}
 .seg button:last-child{border-radius:0 6px 6px 0}
 /* 0.10.3: der Rahmen beim Überfahren liegt oben, sonst verdeckt der rechte Nachbar seine rechte Kante */
-.seg button:hover,.seg button:focus-visible{position:relative;z-index:1}
+.seg button:hover,.seg button:focus-visible{position:relative;z-index:3}     /* 0.11.24: auch über dem gewählten Nachbarn (z-index 2) */
 .seg button:only-child{border-radius:6px;margin-left:0}
 .seg button.on{background:var(--accent);color:var(--bg);border-color:var(--accent)}
 .chips.act{margin:-4px 0 10px;align-items:center}
@@ -414,8 +414,9 @@ details.op .ux{color:var(--warn)}
 .gt-n{font-weight:600;font-size:14px}
 .gt-f{display:flex;flex-wrap:wrap;gap:2px 12px}
 .gt-g .gtags,.gt-g{display:flex;flex-wrap:wrap;gap:4px}
-.gt-d{grid-column:1/-1;margin:0 -10px}
-.gt-d>.gr.nph{position:static;padding-top:8px}
+/* 0.11.24: Text mit Abstand zum Rand wie in der Liste; Kopfzeile farblich abgesetzt, Fläche bis an den Rand */
+.gt-d{grid-column:1/-1;--gth:color-mix(in srgb,var(--brand) 12%,var(--card))}
+.gt-d>.gr.nph{position:static;padding:7px 0 5px;background:var(--gth);box-shadow:-10px 0 0 var(--gth),10px 0 0 var(--gth);border-top:1px solid var(--line);color:var(--ink)}
 .glist>.gtiles{margin:8px 0 10px}
 .gth-w{display:inline-flex;flex:0 0 auto}
 /* Hoverkarte (0.11.18, wie die Karten der Pokémon-Liste im Pokédex) */
@@ -662,4 +663,4 @@ kbd{font:inherit;font-size:.9em;border:1px solid var(--line);border-bottom-width
 .bgr{white-space:nowrap}.bgr input[type=number]{width:72px;margin-left:4px}
 
 /* VR per Mod (0.11.22): je Weg eine Zeile, weitere zum Aufklappen */
-.vmods{display:flex;flex-direction:column;gap:2px}.vmods .vml{display:block}.vmore summary{cursor:pointer;color:var(--muted);font-size:12px;list-style:none}.vmore summary::-webkit-details-marker{display:none}.vmore[open] summary{margin-bottom:2px}
+.vmods{display:flex;flex-direction:column;gap:2px}.vmods .vml{display:block}.vmore summary{cursor:pointer;color:var(--muted);font-size:12px;list-style:none}.vmore summary::-webkit-details-marker{display:none}.vmore[open] summary{margin-bottom:2px}.vmore summary::before{content:"▸ "}.vmore[open] summary::before{content:"▾ "}     /* 0.11.24: als aufklappbar erkennbar */

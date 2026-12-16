@@ -13,10 +13,15 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.11.23"
+VERSION = "0.11.24"
 
 # Nur redaktionelle Hinweise zur Bedienung. Keine Laufzeitdaten übernehmen.
 NEUIGKEITEN = [
+    ("0.11.24", "16.12.2026", [
+        "Kacheln und Plakat: Die Kopfzeile über dem aufgeklappten Spiel ist farblich abgesetzt, die Texte halten wie in der Liste Abstand zum Rand.",
+        "Bei den beliebten Mods klappt „+n weitere“ die übrigen jetzt auf, wie bei VR per Mod. Ein Pfeil zeigt, dass sich beides aufklappen lässt.",
+        "Der Rahmen beim Überfahren eines Ansicht-Schalters ist auch neben der gewählten Ansicht vollständig.",
+    ]),
     ("0.11.23", "16.12.2026", [
         "Ein VR-Titel und dasselbe Spiel in der Sammlung PC teilen jetzt „Mein Stand“: Backlog, angefangen, Favorit oder ignoriert gelten für beide. Gab es schon einen Stand, gilt der des PC-Spiels.",
     ]),
