@@ -1127,6 +1127,15 @@ def vr_links(rows, data, col=None):
     return out
 
 
+def steam_fetched(col):
+    """Steam-IDs, deren Steam-Details, IGDB und Spielerzahl die Abrufe der Sammlung holen (0.11.28): Spiele bei Steam
+    mit sicherer ID. Ein VR-Titel mit einer dieser IDs fragt sie nicht selbst, `share` gibt sie ihm weiter. Alle übrigen
+    VR-Titel fragt `_vr_info`, und ihr Spiel der Sammlung (`from_vr`) bekommt es über `share`."""
+    return {str(g.get("id")) for g in (col.get("games") or {}).values()
+            if (g.get("system") or "PC") == "PC" and g.get("store") == "Steam" and str(g.get("id") or "").isdigit()
+            and not g.get("store_guess")}
+
+
 def share(col, data, old_det, old_ig, old_play):
     """Abrufe je Spiel nur einmal (0.11.26, Schritt 3 des Konzepts „ein Spiel, mehrere Fassungen“): ein VR-Titel und
     ein Spiel der Sammlung PC mit derselben Steam-ID sind dasselbe Spiel. Was eine Seite frisch geholt hat, bekommt die
@@ -1136,21 +1145,27 @@ def share(col, data, old_det, old_ig, old_play):
     - IGDB (Titel und Sammlung `igdb`), frisch ab old_ig, nur Treffer im aktuellen Aufbau (igdb.V),
     - Spieler gerade jetzt vom VR-Titel (`play`, misst öfter) an die Sammlung, frisch ab old_play.
 
-    Die neuere Fassung gilt. Ändert col und data; gibt die Zahl der übernommenen Angaben zurück."""
+    Ab 0.11.28 auch für Spiele, die aus dem VR-Titel entstanden sind (`from_vr`), ohne Steam-ID oder nur auf der Quest;
+    wer welche Angabe abruft, sagt `steam_fetched`. Die neuere Fassung gilt. Ändert col und data; gibt die Zahl der
+    übernommenen Angaben zurück."""
     from . import igdb, prices
-    by = {}
+    by, made = {}, {}
     for g in (col.get("games") or {}).values():
         sid = str(g.get("id") or "")
         if (g.get("system") or "PC") == "PC" and sid.isdigit() and not g.get("store_guess") \
                 and (g.get("store") == "Steam" or g.get("src") in FROM_VR):
             by.setdefault(sid, []).append(g)
+        if g.get("src") in FROM_VR and g.get("from_vr"):
+            made[g["from_vr"]] = g          # 0.11.28: auch ohne Steam-ID, das Spiel entstand aus dem Titel
     at = lambda x: (x or {}).get("at") or ""
     det_ok = lambda x, sid: bool(x) and at(x) >= old_det and not prices.details_stale(x) and x.get("app", sid) == sid
     ig_ok = lambda x, sid: bool(x) and at(x) >= old_ig and x.get("v") == igdb.V and bool(x.get("id")) and x.get("app", sid) == sid
     n = 0
-    for t in (data.get("titles") or {}).values():
+    for tk, t in (data.get("titles") or {}).items():
         sid = str(t.get("steam_appid") or "")
-        gs = by.get(sid) if sid.isdigit() and not t.get("contains") else None
+        gs = list(by.get(sid) or []) if sid.isdigit() and not t.get("contains") else []
+        if tk in made and all(g is not made[tk] for g in gs) and (not sid.isdigit() or str(made[tk].get("id") or "") == sid):
+            gs.append(made[tk])
         if not gs:
             continue
         for ft, fc, ok in (("sdet", "steam", det_ok), ("igdb", "igdb", ig_ok)):

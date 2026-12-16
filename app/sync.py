@@ -1736,15 +1736,19 @@ def _active(log):
     cgot, cleft = {}, 0
     spare = 0 if src.stopped else _spare.pop("players", 0)        # 0.11.10: frei bei den VR-Titeln
     rest = ACTIVE_MAX - len(got) + spare
+    # 0.11.28: Spiele, deren VR-Titel _players misst, bekommen die Zahl über share
+    vr = {str(t.get("steam_appid")) for t in store.load_data()["titles"].values() if _mine(t) and str(t.get("steam_appid") or "").isdigit()}
     if rest > 0 and not src.stopped:
         # 0.10.1: zuerst Mehrspieler-Spiele (laut Steam oder Playnite), darunter die mit mehr Rezensionen; nur dort sagt
         # die Zahl, ob man Mitspieler findet
         _, cgot, cleft = _per_game(log, "Aktive Spieler PC", "play", ACTIVE_DAYS, rest, url,
-                                   lambda text, gid: {"now": prices.steam_players(text)}, get=get, src=src, order=_mp_first)
+                                   lambda text, gid: {"now": prices.steam_players(text)}, get=get, src=src, order=_mp_first,
+                                   want=lambda g: str(g.get("id")) not in vr)
         cgot = cgot or {}
     else:
         col = store.load_json(collection.FILE, collection.EMPTY)
         cleft = sum(1 for g in (col.get("games") or {}).values() if g.get("store") == "Steam" and str(g.get("id") or "").isdigit()
+                    and str(g.get("id")) not in vr
                     and ((g.get("play") or {}).get("at") or "") < old)
     left = wleft + cleft
     src.stats = {"read": len(got) + len(cgot), "left": left}
@@ -1794,10 +1798,14 @@ def _igdb(settings, log):
     games = col.get("games") or {}
     old, old_miss = _iso(now() - timedelta(days=IGDB_DAYS)), _iso(now() - timedelta(days=IGDB_MISS_DAYS))
 
+    mine = collection.steam_fetched(col)
+
     def due(g):
         r = g.get("igdb")
-        if g.get("src") in (collection.ESHOP, collection.VRONLY):
-            return False                # 0.11.27: Spiele nur auf der Quest fragt _vr_info über den VR-Titel
+        if g.get("src") == collection.ESHOP:
+            return False
+        if g.get("src") in collection.FROM_VR and str(g.get("id") or "") not in mine:
+            return False                # 0.11.28: fragt _vr_info über den VR-Titel, share gibt es weiter
         if not r or r.get("v") not in (igdb.V, igdb.V_IMG):
             return True
         if r.get("v") == igdb.V_IMG and not r.get("none"):
@@ -2251,7 +2259,10 @@ def _vr_info(settings, log):
     sid = lambda t: str(t.get("steam_appid") or "")
     # Gilt nur für die Steam-ID, zu der sie gelesen wurden (app); eine geänderte ID liest neu
     moved = lambda t, f: (t.get(f) or {}).get("app", sid(t)) != sid(t)
+    # 0.11.28: Steam-IDs, die die Sammlung abruft (Spiel bei Steam), nicht noch einmal; share gibt sie weiter
+    col_has = collection.steam_fetched(store.load_json(collection.FILE, collection.EMPTY))
     todo = sorted((at(t, "sdet"), k) for k, t in data["titles"].items() if sid(t).isdigit() and not t.get("contains")
+                  and sid(t) not in col_has
                   and (at(t, "sdet") < old_d or moved(t, "sdet") or prices.details_stale(t.get("sdet"))))
     got = {}
     for i, (_, k) in enumerate(todo[:VRINFO_MAX]):
@@ -2267,7 +2278,7 @@ def _vr_info(settings, log):
         def due(t):
             r = t.get("igdb") or {}
             return (r.get("v") != igdb.V or moved(t, "igdb") or at(t, "igdb") < (old_m if r.get("none") else old_i)) and not t.get("contains")
-        by_id = {k: sid(t) for k, t in data["titles"].items() if sid(t).isdigit() and due(t)}
+        by_id = {k: sid(t) for k, t in data["titles"].items() if sid(t).isdigit() and sid(t) not in col_has and due(t)}
         by_name = sorted((at(t, "igdb"), k) for k, t in data["titles"].items() if not sid(t).isdigit() and due(t))
         if by_id or by_name:
             isrc = _Source("IGDB", log, pause=IGDB_PAUSE)
@@ -2750,6 +2761,17 @@ def _assign(log, budget, rest):
     log(f"Zuordnung: fertig nach {_took(start)}" + (f", {len(left)} Fälle unter „Zu erledigen“" if left else ", nichts offen"))
 
 
+def _share(col):
+    """VR-Titel und Spiel der Sammlung teilen ihre Abrufe (collection.share, ab 0.11.26); speichert data.json, wenn sich
+    dort etwas ändert. Unter store.lock aufrufen; col speichert der Aufrufer. Gibt die Zahl der Angaben zurück."""
+    data = store.load_data()
+    n = collection.share(col, data, *(_iso(now() - d) for d in (
+        timedelta(days=DETAILS_DAYS), timedelta(days=IGDB_DAYS), timedelta(hours=PLAYERS_H))))
+    if n:
+        store.save_data(data)
+    return n
+
+
 def _bilder(log):
     """Bilder nach und nach lokal speichern (0.11.19, bildspeicher.py): erst das erste kleine Bild jedes Spiels, dann
     die weiteren, zuletzt die großen; je Bildserver eine eigene Quelle, damit eine Sperre nur diesen Server ruhen lässt."""
@@ -2968,11 +2990,7 @@ def run(only=None, boot=False, by_hand=False, fast=False):
                 collection.sync_gg(col, store.load_data())       # 0.9.9: kennt Playnite oder Steam ein Spiel jetzt, fällt es weg
                 collection.drop_ps(col)                           # 0.10.11: PlayStation nicht aus Playnite
                 # 0.11.26: was VR-Titel und Sammlung für dasselbe Spiel (Steam-ID) schon haben, nicht zweimal abrufen
-                data = store.load_data()
-                shared = collection.share(col, data, *(_iso(now() - d) for d in (
-                    timedelta(days=DETAILS_DAYS), timedelta(days=IGDB_DAYS), timedelta(hours=PLAYERS_H))))
-                if shared:
-                    store.save_data(data)
+                shared = _share(col)
                 store.save_json(collection.FILE, col)
             if new or gone:
                 log(f"Sammlung: VR-Titel am PC ohne Playnite-Eintrag {new} neu" + (f", {gone} entfallen" if gone else ""))
@@ -3052,6 +3070,15 @@ def run(only=None, boot=False, by_hand=False, fast=False):
             t.start()
         for t in threads:
             t.join()
+        # 0.11.28: was eine Seite eben geholt hat, gleich an die andere (VR-Titel und Spiel der Sammlung)
+        try:
+            with store.lock:
+                col = store.load_json(collection.FILE, collection.EMPTY)
+                if (after := _share(col)):
+                    store.save_json(collection.FILE, col)
+                    log(f"VR-Titel und Sammlung: {after} frisch geholte Angaben an die andere Seite weitergegeben")
+        except Exception as e:
+            log(f"VR-Titel und Sammlung: nicht abgeglichen ({type(e).__name__})")
         busy = sorted(((v, k) for k, v in took.items() if v >= 1), reverse=True)
         if busy:
             log("Stränge: " + ", ".join(f"{k} {int(v) // 60}:{int(v) % 60:02d} min" for v, k in busy))

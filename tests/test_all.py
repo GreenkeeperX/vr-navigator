@@ -1103,6 +1103,15 @@ class TestCollection(unittest.TestCase):
         d["titles"][b]["igdb"] = {"none": True, "at": new, "v": igdb.V}
         col["games"]["steam:3600002"].pop("igdb")
         self.assertEqual(collection.share(col, d, "2026-12-01", "2026-12-01", "2026-12-16"), 0)
+        # 0.11.28: wer abruft: die Sammlung für Spiele bei Steam (nicht vermutet), sonst der VR-Titel
+        col["games"]["steam:3600003"] = {"name": "Glass Tower", "store": "Steam", "id": "3600003", "store_guess": True}
+        self.assertEqual(collection.steam_fetched(col), {"3600001", "3600002"})
+        # ein Spiel nur auf der Quest (ohne Steam-ID) bekommt IGDB vom Titel, aus dem es entstand
+        e, _ = titles.upsert(d, "Moon Rover")
+        d["titles"][e]["igdb"] = dict(igdb.compact({"id": 88, "name": "Moon Rover"}, "PC"), at=new, v=igdb.V)
+        col["games"]["vr:" + e] = {"name": "Moon Rover", "system": "VR", "src": collection.VRONLY, "store": "Meta", "id": "", "from_vr": e}
+        self.assertEqual(collection.share(col, d, "2026-12-01", "2026-12-01", "2026-12-16"), 1)
+        self.assertEqual(col["games"]["vr:" + e]["igdb"]["id"], 88)
 
     def test_pc_vr_in_collection(self):
         """VR am PC (0.8.7): Marke aus Steam, VR-Titeln, VR-Prüfung im Store, Name nur als Hinweis; VR-Titel am PC
@@ -3986,7 +3995,8 @@ class TestSync(unittest.TestCase):
         self.assertEqual(sync.self_check({"qsdb": {"ok": True, "sale": 12, "pages": 2, "parsed": 2}}, {}, {}), [])
 
     def test_igdb_order(self):
-        """IGDB-Namen (0.8.9): zuerst VR-Titel am PC, dann abwechselnd Retro und die übrigen; Bekanntes zuletzt."""
+        """IGDB-Namen (0.8.9): abwechselnd Retro und die übrigen; Bekanntes zuletzt. VR-Spiele ohne Steam-ID fragt ab
+        0.11.28 der VR-Titel."""
         g = lambda n, **x: dict({"name": n, "mp": [], "players": 0, "genres": []}, **x)
         store.save_json(collection.FILE, {"games": {
             "gog:a": g("Alpha Pc", store="GOG"), "gog:b": g("Beta Pc", store="GOG"), "gog:c": g("Gamma Pc", store="GOG"),
@@ -4011,8 +4021,9 @@ class TestSync(unittest.TestCase):
             base = re.sub(r"\W+", " ", n).strip().lower()
             if not firsts or firsts[-1] != base:
                 firsts.append(base)
-        self.assertEqual([f.split()[0] for f in firsts][:7], ["comet", "alpha", "alpha", "beta", "beta", "gamma", "old"])
-        self.assertEqual(firsts[1:3], ["alpha retro", "alpha pc"])
+        # ab 0.11.28 fragt das VR-Spiel ohne Steam-ID der VR-Titel (_vr_info), die Sammlung nicht mehr
+        self.assertEqual([f.split()[0] for f in firsts][:6], ["alpha", "alpha", "beta", "beta", "gamma", "old"])
+        self.assertEqual(firsts[0:2], ["alpha retro", "alpha pc"])
 
     def test_igdb_sync(self):
         """IGDB im Abgleich (0.8.0): Steam-Spiele gebündelt über die Steam-ID, andere über den Namen, ein
@@ -4184,6 +4195,15 @@ class TestSync(unittest.TestCase):
         self.assertNotIn("active", rows["steam:3000302"])           # 404: keine Zahl, aber gefragt
         calls.clear()
         sync._active(logs.append)                                   # alles frisch: kein Abruf
+        self.assertEqual(calls, [])
+        # 0.11.28: Spiele, deren VR-Titel die Steam-Spieler messen, fragt _active nicht
+        col = store.load_json(collection.FILE, collection.EMPTY)
+        col["games"]["steam:3000303"] = {"name": "Sky Wharf", "system": "PC", "store": "Steam", "id": "3000303"}
+        store.save_json(collection.FILE, col)
+        data = store.load_data()
+        data["titles"]["sky-wharf"] = {"name": "Sky Wharf", "steam_appid": 3000303, "owned": {"pc": {"src": "steam", "label": "Steam"}}}
+        store.save_data(data)
+        sync._active(logs.append)
         self.assertEqual(calls, [])
 
     def test_active_spare(self):
@@ -4972,6 +4992,16 @@ class TestAccounts(unittest.TestCase):
         self.assertFalse(any("appdetails" in u for u, _ in calls))
         t["rally-moth"]["steam_appid"] = 3000202                    # andere Steam-ID: Infos gelten nicht mehr
         self.assertNotIn("players", library.info(t["rally-moth"]))
+        # 0.11.28: führt die Sammlung das Spiel bei Steam, ruft sie ab; der VR-Titel fragt nicht noch einmal
+        from app import collection
+        data = store.load_data()
+        data["titles"]["sky-wharf"] = {"name": "Sky Wharf", "steam_appid": 3000203}
+        store.save_data(data)
+        store.save_json(collection.FILE, {"games": {"steam:3000203": {"name": "Sky Wharf", "store": "Steam", "id": "3000203"}}})
+        calls.clear()
+        sync._vr_info(settings, logs.append)
+        self.assertFalse(any("3000203" in u or b"3000203" in (d or b"") for u, d in calls))
+        self.assertNotIn("sdet", store.load_data()["titles"]["sky-wharf"])
         self.assertEqual(library.info({"name": "Comet Chase"}).get("genres", []), [])
 
     def test_steam_play(self):

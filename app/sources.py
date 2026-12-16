@@ -13,10 +13,14 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.11.27"
+VERSION = "0.11.28"
 
 # Nur redaktionelle Hinweise zur Bedienung. Keine Laufzeitdaten übernehmen.
 NEUIGKEITEN = [
+    ("0.11.28", "16.12.2026", [
+        "Für jedes Spiel steht fest, ob der VR-Titel oder die Sammlung Steam-Details, IGDB und Spielerzahl abruft. Die andere Seite bekommt sie noch im selben Abgleich. Das spart Abrufe, auch wenn beide Seiten gleichzeitig veralten.",
+        "Spiele nur auf der Quest und VR-Spiele ohne Steam-ID bekommen Genre, Beschreibung und Jahr vom VR-Titel.",
+    ]),
     ("0.11.27", "16.12.2026", [
         "Jedes Spiel steht nur noch einmal in der Sammlung. VR-Titel nur für die Quest und Pakete sind jetzt eigene Spiele der Sammlung, statt nur in der Oberfläche nachgebaut zu werden.",
         "Spiele aus der gg.deals-Sammlung, die nur unter anderem Namen dasselbe VR-Spiel waren, erscheinen nicht mehr doppelt. Die Marke VR fällt bei Spielen weg, die nur den Namen mit einem VR-Spiel teilen, aber selbst keins sind.",
