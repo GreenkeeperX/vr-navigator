@@ -370,14 +370,13 @@ details.op .ux{color:var(--warn)}
 .gr.nph .sth .sa{font-size:9px;margin-left:2px}
 /* Medien (0.11.13, ab 0.11.14 direkt unter den Angaben): Spielszene zum Blättern mit Großansicht, Video, Spielseite */
 .gmedia{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:flex-start;margin-top:8px}
-/* 0.11.15: Einzelheiten mit Medien in drei Spalten: Bild und Video, Angaben, Mein Stand und Beschreibung */
-.gd.hasm{grid-template-columns:clamp(200px,24%,300px) minmax(0,1fr) minmax(0,1fr);grid-template-areas:"m f s" "l l l";column-gap:18px}
-.gd.hasm>.gmedia{grid-area:m;flex-direction:column;flex-wrap:nowrap;gap:6px;margin:2px 0 0;padding-left:14px}
-.gd.hasm>.gmedia .gm-shot{width:100%}
-.gd.hasm>.gmedia .gm-info{flex:0 0 auto}
-.gd.hasm>.gdf,.gd.hasm>.gdv{grid-area:f;padding-left:0}
-.gd.hasm>.gdm{grid-area:s}
-.gd.hasm>.gds{grid-area:l}
+/* 0.11.15: Bild links neben den Angaben; ab 0.11.18 teilen sich beide die Spalten vor Genre (.gdl), Mein Stand steht
+   wieder ab der Spalte Genre wie ohne Bild */
+.gdl{grid-column:1/var(--gc,2);display:flex;gap:16px;align-items:flex-start;padding-left:14px;min-width:0}
+.gdl>.gmedia{flex:0 0 clamp(180px,42%,300px);flex-direction:column;flex-wrap:nowrap;gap:6px;margin:2px 0 0;grid-column:auto}
+.gdl>.gmedia .gm-shot{width:100%}
+.gdl>.gmedia .gm-info{flex:0 0 auto}
+.gdl>.gdf,.gdl>.gdv{flex:1 1 0;min-width:0;padding-left:0}
 .gm-shot{position:relative;flex:0 0 auto;width:min(100%,260px);line-height:0;border-radius:6px;overflow:hidden;background:var(--chip)}
 .gm-big{display:block;width:100%;padding:0;border:0;background:none;cursor:zoom-in;border-radius:0}
 .gm-shot img{width:100%;height:auto;aspect-ratio:16/9;object-fit:cover}
@@ -396,7 +395,8 @@ details.op .ux{color:var(--warn)}
 .gmedia.big .gm-shot{width:min(100%,480px)}
 /* Ansichten der Sammlung (0.11.16) */
 .gview{margin-left:auto}
-.gview button{padding:3px 9px;font-size:12px}
+.gview button{padding:3px 7px;line-height:0;color:var(--muted)}
+.gview button svg{display:block}
 .gview button.on{background:color-mix(in srgb,var(--ink) 16%,var(--card));color:var(--ink)}
 .gthumb{width:64px;height:36px;object-fit:cover;border-radius:4px;margin-right:8px;flex:0 0 auto;background:var(--chip);display:inline-block}
 .gr.th{align-items:center}
@@ -412,13 +412,53 @@ details.op .ux{color:var(--warn)}
 .gt-n{font-weight:600;font-size:14px}
 .gt-f{display:flex;flex-wrap:wrap;gap:2px 12px}
 .gt-g .gtags,.gt-g{display:flex;flex-wrap:wrap;gap:4px}
-.gt-d{grid-column:1/-1}
+.gt-d{grid-column:1/-1;margin:0 -10px}
+.glist>.gtiles{margin:8px 0 10px}
+.gth-w{display:inline-flex;flex:0 0 auto}
+/* Hoverkarte (0.11.18, wie die Karten der Pokémon-Liste im Pokédex) */
+.ghc{position:absolute;z-index:30;width:380px;max-width:calc(100vw - 16px);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:0 0 10px;pointer-events:none;box-shadow:0 8px 28px rgb(0 0 0/.28);font-size:13px;overflow:hidden}
+.ghc[hidden]{display:none}
+.ghc .hc-i{position:relative;line-height:0;background:var(--chip)}
+.ghc .hc-i img{width:100%;aspect-ratio:16/9;object-fit:cover}
+.ghc .hc-i img.cv{object-fit:contain}
+.ghc .hc-n{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:8px 12px 2px}
+.ghc .hc-n b{font-size:16px}
+.ghc .hc-f{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:2px 12px;padding:4px 12px 0}
+.ghc .hc-f .fl{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.04em;align-self:center}
+.ghc .hc-g{display:flex;flex-wrap:wrap;gap:4px;padding:6px 12px 0}
+.ghc .hc-s{padding:6px 12px 0;color:var(--muted)}
+.ghc .hc-d{margin:6px 12px 0;color:var(--muted);line-height:1.45}
+/* Zufallsspiel und Vorschläge (0.11.18) als Karten mit Bild */
+.gheros{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin:6px 0 10px}
+.ghero{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--bg);min-width:0}
+.ghero.open{border-color:var(--brand)}
+.gx-i{display:flex;align-items:center;justify-content:center;aspect-ratio:16/9;padding:0;border:0;border-radius:0;background:var(--chip);cursor:pointer;line-height:0}
+.gx-i img{width:100%;height:100%;object-fit:cover}
+.gx-i img.cv{object-fit:contain}
+.gx-t{display:flex;flex-direction:column;gap:6px;padding:10px 12px 12px;min-width:0}
+.gx-h{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
+.gx-t .gmk{display:flex;flex-wrap:wrap;gap:4px}
+button.gx-n{font-size:17px;font-weight:700;text-decoration:none;color:var(--ink)}
+button.gx-n:hover{text-decoration:underline}
+.gx-f{display:flex;flex-wrap:wrap;gap:2px 14px;font-size:13px}
+.gx-g{display:flex;flex-wrap:wrap;gap:4px}
+.gx-d{margin:0;color:var(--muted);font-size:13px;line-height:1.45}
+.gheros.one{grid-template-columns:minmax(0,1fr)}
+.ghero.big{flex-direction:row;align-items:stretch}
+.ghero.big>.gmedia{flex:0 0 min(48%,520px);flex-direction:column;flex-wrap:nowrap;margin:0;padding:12px 0 12px 12px;gap:6px}
+.ghero.big>.gmedia .gm-shot{width:100%}
+.ghero.big>.gmedia .gm-info{flex:0 0 auto}
+.ghero.big .gx-t{padding:14px 16px;gap:8px}
+.ghero.big button.gx-n{font-size:22px}
 .poster .gt-b{position:relative;aspect-ratio:16/10;border:0}
 .poster .gt-i{position:absolute;inset:0;aspect-ratio:auto}
 .poster .gt-t{position:absolute;inset:auto 0 0 0;padding:24px 10px 8px;background:linear-gradient(transparent,rgb(0 0 0/.85));color:#fff}
 .poster .gt-t .hint{color:rgb(255 255 255/.75)}
 .poster .gtile.open .gt-b{outline:2px solid var(--brand)}
-@media (max-width:620px){.gtiles,.gtiles.poster{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.gt-t{padding:6px 8px 8px}.gview{margin-left:0}}
+@media (max-width:620px){.gtiles,.gtiles.poster{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.gt-t{padding:6px 8px 8px}.gview{margin-left:0}
+  .ghero.big{flex-direction:column}.ghero.big>.gmedia{flex:0 0 auto;padding:10px 10px 0}}
+.gd .gds button.link{color:inherit;text-decoration:none}     /* 0.11.18: unauffällig wie die Links daneben */
+.gd .gds button.link:hover{text-decoration:underline}
 img.broken{visibility:hidden}
 .gm-cap.gxc{color:#c3abff}   /* violett auf dem dunklen Bildetikett lesbar (Farbe des dunklen Themas) */
 .gt-i img.cv,.gm-shot img.cv,img.gthumb.cv{object-fit:contain;background:var(--chip)}   /* 0.11.17: Hüllen ganz zeigen */
@@ -536,8 +576,10 @@ details.menu .opts .chip{font-size:12px}
   .gd{grid-template-columns:minmax(0,1fr)}
   .gdf,.gdv,.gdm,.vdf,.vdp,.gdm.vdd,.vdm{grid-column:1}
   .gdm.vdd{display:flex}
-  .gdf,.gdv,.gd .gds,.vdf,.vdm,.gd.hasm>.gdf,.gd.hasm>.gdv,.gd.hasm>.gmedia{padding-left:4px}
-  .gd.hasm{grid-template-columns:minmax(0,1fr);grid-template-areas:"m" "f" "s" "l"}
+  .gdf,.gdv,.gd .gds,.vdf,.vdm{padding-left:4px}
+  .gdl>.gdf,.gdl>.gdv{padding-left:0}
+  .gdl{grid-column:1;flex-direction:column;gap:8px;padding-left:4px}
+  .gdl>.gmedia{flex:0 0 auto;width:100%}
 }
 /* Titel kopieren und Liste herunterladen (0.8.7) */
 .gh-t .gcopy{margin-left:6px;text-decoration:none;font-size:13px;color:var(--muted)}

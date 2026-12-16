@@ -490,33 +490,105 @@ async function gExport(){
   toast(`${num(rows.length)} Spiele als ${name}`);
 }
 // Ansichten der Sammlung (0.11.16, Entscheidung 16.12.2026): Liste, Liste mit Vorschaubild, Kacheln, Plakat
-const G_VIEWS = [["list", "Liste", "Liste wie bisher, ohne Bilder"], ["thumb", "Vorschau", "Liste mit kleinem Bild vorn"],
-  ["tiles", "Kacheln", "Kacheln mit Bild, Name und den wichtigsten Angaben"], ["poster", "Plakat", "Große Bilder, Name und Spieler im Bild"]];
+// 0.11.18: als kleine Zeichen statt Wörter (Entscheidung 16.12.2026: kompakter)
+const G_VIEWS = [["list", "Liste", "Liste wie bisher, ohne Bilder", '<path d="M2 3.5h12M2 8h12M2 12.5h12"/>'],
+  ["thumb", "Vorschau", "Liste mit kleinem Bild vorn", '<rect x="1.5" y="2" width="4" height="3" rx=".6"/><rect x="1.5" y="6.5" width="4" height="3" rx=".6"/><rect x="1.5" y="11" width="4" height="3" rx=".6"/><path d="M7.5 3.5H15M7.5 8H15M7.5 12.5H15"/>'],
+  ["tiles", "Kacheln", "Kacheln mit Bild, Name und den wichtigsten Angaben", '<rect x="1.5" y="1.5" width="5.5" height="5.5" rx=".8"/><rect x="9" y="1.5" width="5.5" height="5.5" rx=".8"/><rect x="1.5" y="9" width="5.5" height="5.5" rx=".8"/><rect x="9" y="9" width="5.5" height="5.5" rx=".8"/>'],
+  ["poster", "Plakat", "Große Bilder, Name und Spieler im Bild", '<rect x="1.5" y="2.5" width="13" height="11" rx="1"/><path d="M1.5 10.5h13"/>']];
+const gViewIcon = k => `<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">${(G_VIEWS.find(x => x[0] === k) || G_VIEWS[0])[3]}</svg>`;
 const gView = () => G_VIEWS.some(x => x[0] === V.gview) ? V.gview : "list";
 // Das erste Bild eines Spiels für Vorschau und Kacheln, nur bei belegter Fassung (wie gMedia)
 const firstShot = g => picsOf(g)[0] || null;
 // Bild mit Ausweichadresse (data-fb, 0.11.17); fehlt es auch dort, blendet app.js es aus. Hüllen ganz zeigen (cv)
 const picImg = (p, cls, alt) => `<img${cls || p.k === "huelle" ? ` class="${[cls, p.k === "huelle" && "cv"].filter(Boolean).join(" ")}"` : ""} src="${esc(p.t)}"${p.fb && safeUrl(p.fb) ? ` data-fb="${esc(p.fb)}"` : ""} alt="${esc(alt || "")}" loading="lazy" referrerpolicy="no-referrer">`;
 const gThumb = g => { const p = firstShot(g); return p ? picImg(p, "gthumb") : `<span class="gthumb none" aria-hidden="true"></span>`; };
-function gRow(g, cols, pick, thumb){
-  const open = (V.gAll ? !V.gShut.has(g.key) : V.gOpen === g.key) && !pick;
-  return `<div class="gr${open ? " open" : ""}${thumb ? " th" : ""}"><span class="t">${thumb ? gThumb(g) : ""}<button class="link g-n" data-act="gopen" data-s="${esc(g.key)}" aria-expanded="${open}" title="${esc(g.name)} · Einzelheiten">${esc(g.name)}</button>${gBadges(g)}</span>` +
+/* Hoverkarte (0.11.18, wie die Karten der Pokémon-Liste im Pokédex): großes Bild, Name, die Angaben der Spalten,
+   Genres, Mein Stand und der Anfang der Beschreibung. Nur mit Maus, in den Ansichten mit Bild (data-hc am Ziel) */
+function gHoverCard(g){
+  const p = firstShot(g), cols = V.hcCols || [];
+  // Beschreibung ohne neues Zeichnen der Liste nachladen, dann nur die Karte auffrischen
+  if(g.hd && g.desc === undefined && !HC_LOAD.has(g.key)){ HC_LOAD.add(g.key); loadDetails([g.key]).then(hcRefresh); }
+  const m = mine(g), st = G_ST.find(x => x[0] === m.s);
+  const facts = cols.filter(c => c.k !== "genre" && c.k !== "op").map(c => { const v = c.cell(g); return v ? `<span class="fl">${esc(c.l)}</span><span>${v}</span>` : ""; }).join("");
+  const gen = cols.find(c => c.k === "genre" || c.k === "op")?.cell(g) || "";
+  const stand = [st && `${mIcon(st[0])} ${st[1]}`, m.fav && `${mIcon("fav")} Favorit`, m.ign && `${mIcon("ign")} ignoriert`].filter(Boolean).join(" · ");
+  const desc = g.desc ? (g.desc.length > 260 ? g.desc.slice(0, 250).replace(/\s+\S*$/, "") + " …" : g.desc) : "";
+  return `${p ? `<div class="hc-i">${picImg(Object.assign({}, p, {t: p.t}), "", "")}<span class="gm-cap${p.name ? " gxc" : ""}">${picCap(p)}</span></div>` : ""}
+    <div class="hc-n"><b>${esc(g.name)}</b><span class="gbadges">${gBadges(g)}</span></div>
+    ${facts ? `<div class="hc-f">${facts}</div>` : ""}${gen ? `<div class="hc-g">${gen}</div>` : ""}
+    ${stand ? `<div class="hc-s">${stand}</div>` : ""}${desc ? `<p class="hc-d">${esc(desc)}</p>` : g.hd && g.desc === undefined ? `<p class="hc-d hint">Beschreibung lädt …</p>` : ""}`;
+}
+let hcTimer = 0;
+const HC_LOAD = new Set();
+function hcPlace(card, el){
+  const r = el.getBoundingClientRect(), w = card.offsetWidth, h = card.offsetHeight, m = 8;
+  const vw = document.documentElement.clientWidth, vh = window.innerHeight;
+  let x, y;
+  if(r.right + m + w <= vw){ x = r.right + m; y = r.top; }
+  else if(r.left - m - w >= 0){ x = r.left - m - w; y = r.top; }
+  else { x = Math.max(m, Math.min(vw - w - m, r.left)); y = r.bottom + m + h <= vh ? r.bottom + m : r.top - m - h; }
+  y = Math.max(m, Math.min(vh - h - m, y));
+  card.style.left = x + window.scrollX + "px"; card.style.top = y + window.scrollY + "px";
+}
+function hcShow(el){
+  if(!el.isConnected || !el.matches(":hover")) return;
+  const g = allGames().find(x => x.key === el.dataset.hc);
+  if(!g) return;
+  let card = $("hc");
+  if(!card){ card = document.createElement("div"); card.id = "hc"; card.className = "ghc"; document.body.appendChild(card); }
+  card.innerHTML = gHoverCard(g);
+  card.dataset.key = g.key;
+  card.hidden = false;
+  hcPlace(card, el);
+}
+const hcHide = () => { clearTimeout(hcTimer); const c = $("hc"); if(c) c.hidden = true; };
+if(window.matchMedia?.("(hover: hover)").matches){
+  document.addEventListener("mouseover", ev => {
+    const el = ev.target.closest?.("[data-hc]");
+    if(!el) return;
+    clearTimeout(hcTimer);
+    hcTimer = setTimeout(() => hcShow(el), 300);
+  });
+  document.addEventListener("mouseout", ev => { const el = ev.target.closest?.("[data-hc]"); if(el && !el.contains(ev.relatedTarget)) hcHide(); });
+  document.addEventListener("pointerdown", hcHide, true);
+  document.addEventListener("scroll", hcHide, {passive: true});
+}
+// Beschreibung nachgeladen: offene Hoverkarte auffrischen
+function hcRefresh(){ const c = $("hc"); if(c && !c.hidden){ const el = document.querySelector(`[data-hc="${CSS.escape(c.dataset.key || "")}"]:hover`); if(el) hcShow(el); } }
+function gRow(g, cols, pick, thumb, inPick){
+  // 0.11.18: ein im Vorschlag aufgeklapptes Spiel klappt nur dort auf, nicht auch in der Liste darunter
+  const open = (V.gAll ? !V.gShut.has(g.key) : V.gOpen === g.key) && !pick && (inPick || V.pickOpen !== g.key);
+  return `<div class="gr${open ? " open" : ""}${thumb ? " th" : ""}"><span class="t">${thumb ? `<span class="gth-w" data-hc="${esc(g.key)}">${gThumb(g)}</span>` : ""}<button class="link g-n" data-act="gopen" data-s="${esc(g.key)}" aria-expanded="${open}" title="${esc(g.name)} · Einzelheiten">${esc(g.name)}</button>${gBadges(g)}</span>` +
     cols.map(c => { const v = c.cell(g); return `<span class="${c.cls || ""}${c.k === "genre" || c.k === "op" ? " c-gen" : ""}${v ? "" : " nil"}" data-l="${c.l}">${v || G_NIL}</span>`; }).join("") + `</div>` + (open ? gDetail(g, gCol(cols), new Set(cols.map(c => c.k))) : "");
 }
 /* Kacheln und Plakat (0.11.16): je Spiel ein Knopf mit Bild; aufgeklappt folgt über die ganze Breite die Zeile mit
    ihren Einzelheiten wie in der Liste. Angaben: die ersten zwei Spalten außer Genre und Launcher, dann Launcher, Genre */
-function gTiles(list, cols, poster, wrap){
+function gTiles(list, cols, poster){
   const cell = c => g => { const v = c.cell(g); return v ? `<span class="tl"><span class="hint">${esc(c.l)}</span> ${v}</span>` : ""; };
   const main = cols.filter(c => !["genre", "store", "op"].includes(c.k)).slice(0, poster ? 1 : 2).map(cell);
   const st = cols.find(c => c.k === "store"), gen = cols.find(c => c.k === "genre");
   return `<div class="gtiles${poster ? " poster" : ""}">` + list.map(g => {
-    const open = V.gAll ? !V.gShut.has(g.key) : V.gOpen === g.key, u = firstShot(g);
+    const open = (V.gAll ? !V.gShut.has(g.key) : V.gOpen === g.key) && V.pickOpen !== g.key, u = firstShot(g);
     const facts = [...main.map(f => f(g)), st && st.cell(g) ? `<span class="tl">${st.cell(g)}</span>` : ""].filter(Boolean).join("");
-    return `<div class="gtile${open ? " open" : ""}"><button class="gt-b" data-act="gopen" data-s="${esc(g.key)}" aria-expanded="${open}" title="${esc(g.name)} · Einzelheiten">
+    return `<div class="gtile${open ? " open" : ""}"><button class="gt-b" data-act="gopen" data-s="${esc(g.key)}" data-hc="${esc(g.key)}" aria-expanded="${open}" aria-label="${esc(g.name)} · Einzelheiten">
       <span class="gt-i">${u ? picImg(u, "", "") : `<span class="hint">kein Bild</span>`}</span>
       <span class="gt-t"><span class="gt-n">${esc(g.name)}</span><span class="gt-f">${facts}</span>${!poster && gen ? `<span class="gt-g">${gen.cell(g)}</span>` : ""}</span></button></div>` +
-      (open ? `<div class="gt-d">${wrap(gRow(g, cols))}</div>` : "");
+      (open ? `<div class="gt-d">${gRow(g, cols)}</div>` : "");
   }).join("") + `</div>`;
+}
+/* Zufallsspiel und Vorschläge (0.11.18): Karten mit Bild, Name, Angaben, Genres und Anfang der Beschreibung; beim
+   Zufallsspiel groß mit Medienbereich (Blättern, Video). Klick auf Bild oder Name klappt die Einzelheiten darunter auf */
+function gHero(g, cols, big){
+  if(g.hd && g.desc === undefined) needDetail(g.key);
+  const p = firstShot(g);
+  const facts = cols.filter(c => !["genre", "op"].includes(c.k)).map(c => { const v = c.cell(g); return v ? `<span class="tl"><span class="hint">${esc(c.l)}</span> ${v}</span>` : ""; }).join("");
+  const gen = cols.find(c => c.k === "genre" || c.k === "op")?.cell(g) || "";
+  const d = g.desc || "", desc = d ? (d.length > (big ? 420 : 200) ? d.slice(0, big ? 400 : 190).replace(/\s+\S*$/, "") + " …" : d) : "";
+  const open = V.gOpen === g.key;
+  const img = big ? gMedia(g, true) : `<button class="gx-i" data-act="gopen" data-s="${esc(g.key)}" aria-label="${esc(g.name)} · Einzelheiten">${p ? picImg(p, "", "") : `<span class="hint">kein Bild</span>`}</button>`;
+  return `<div class="ghero${big ? " big" : ""}${open ? " open" : ""}">${img}<div class="gx-t">
+    <div class="gx-h"><button class="link g-n gx-n" data-act="gopen" data-s="${esc(g.key)}" aria-expanded="${open}">${esc(g.name)}</button><span class="gbadges">${gBadges(g)}</span></div>
+    <div class="gx-f">${facts}</div>${gen ? `<div class="gx-g">${gen}</div>` : ""}${desc ? `<p class="gx-d">${esc(desc)}</p>` : ""}${big ? `<span class="gmk">${gMarkHtml(g)}</span>` : ""}</div></div>`;
 }
 /* Einzelheiten unter der Zeile (0.9.8, Entscheidung 02.11.2026): links die Angaben bis vor die Spalte Genre, rechts ab
    der Spalte Genre die Genres, die in der Zeile keinen Platz hatten (füllt fitTags), dann Mein Stand, Beschreibung und
@@ -626,7 +698,7 @@ function gDetail(g, gc = 2, shownCols = new Set()){
   if(g.lib){
     const r = g.lib;
     const gm = gMedia(g);
-    return `<div class="gd vrd${gm ? " hasm" : ""}" style="--gc:${gc}">${gm}<div class="gdv"><div class="gbadges">${badges(Object.assign({}, r, shownCols.has("own") ? {where: ""} : {}, shownCols.has("cb") ? {crossbuy: null} : {}))}</div>${factsHtml(r)}${opinionHtml(r)}${r.note ? `<div class="note">${esc(r.note)}</div>` : ""}${moreHtml(r)}</div>${side}</div>`;
+    return `<div class="gd vrd${gm ? " hasm" : ""}" style="--gc:${gc}">${gm ? `<div class="gdl">${gm}` : ""}<div class="gdv"><div class="gbadges">${badges(Object.assign({}, r, shownCols.has("own") ? {where: ""} : {}, shownCols.has("cb") ? {crossbuy: null} : {}))}</div>${factsHtml(r)}${opinionHtml(r)}${r.note ? `<div class="note">${esc(r.note)}</div>` : ""}${moreHtml(r)}</div>${gm ? "</div>" : ""}${side}</div>`;
   }
   if(kOn(g)) return kDetail(g, side, gc);
   if(g.eshop){
@@ -695,9 +767,10 @@ function gDetail(g, gc = 2, shownCols = new Set()){
     g.wp && `<a href="https://de.wikipedia.org/wiki/${encodeURIComponent(g.wp.replace(/ /g, "_"))}" target="_blank" rel="noopener noreferrer">Wikipedia</a>`,
     g.wd && `<a href="https://www.wikidata.org/wiki/${encodeURIComponent(g.wd)}" target="_blank" rel="noopener noreferrer">Wikidata</a>`,
     g.deku_slug && `<a href="https://www.dekudeals.com/items/${encodeURIComponent(g.deku_slug)}" target="_blank" rel="noopener noreferrer">DekuDeals</a>`].filter(Boolean).join(" · ");
-  // 0.11.15 (Entscheidung 15.12.2026): mit Medien drei Spalten, Bild links, dann Angaben, dann Mein Stand
+  // 0.11.15 (Entscheidung 15.12.2026): Bild links neben den Angaben; ab 0.11.18 beide in den Spalten vor Genre, Mein Stand
+  // wieder ab der Spalte Genre wie ohne Bild
   const gm = gMedia(g);
-  return `<div class="gd${gm ? " hasm" : ""}" style="--gc:${gc}">${gm}<div class="gdf">${facts}</div>${side}<p class="hint gds">${small}</p></div>`;
+  return `<div class="gd${gm ? " hasm" : ""}" style="--gc:${gc}">${gm ? `<div class="gdl">${gm}<div class="gdf">${facts}</div></div>` : `<div class="gdf">${facts}</div>`}${side}<p class="hint gds">${small}</p></div>`;
 }
 // Sim-Racing (0.8.3, Listen ab 0.8.5): bestätigt in einer Liste der Rennspiele; nur Steam-Schlagwörter: gestrichelt; ab 0.8.20 beide umrandet, ohne „?“
 const WHEEL_SRC = {"SimHub": ["https://www.simhubdash.com/supported-games/", "SimHub unterstützt das Spiel (Liste der Rennspiele)"],

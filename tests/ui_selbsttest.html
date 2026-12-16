@@ -111,7 +111,7 @@ f.addEventListener("load", () => {
       const options = [...w.document.querySelectorAll('[data-dset="min"] option')].map(o => Number(o.value));
       if([5, 6, 7, 8, 9, 10].some(n => !options.includes(n))) res.errors.push("Spielerzahlfilter unvollständig");
       w.eval(`V.d.q = G_SHOWN.rows[0].name; render(); document.querySelector('[data-act="dmix"][data-v="one"]').click()`);
-      const picked = w.document.querySelectorAll(".gpick .gr");
+      const picked = w.document.querySelectorAll(".gpick .ghero");
       if(picked.length !== 1 || !w.eval(`dFilter(V.d).some(g => g.key === document.querySelector(".gpick .g-n")?.dataset.s)`)){
         res.errors.push("Zufallsspiel übernimmt die Filter nicht");
       }
@@ -199,6 +199,9 @@ f.addEventListener("load", () => {
           if(box && facts && (width > 760 ? box.right > facts.left + 1 || Math.abs(box.top - facts.top) > 12 : box.bottom > facts.top + 1)){
             res.errors.push(`Medien stehen bei ${width} px nicht ${width > 760 ? "links neben" : "über"} den Angaben`);
           }
+          // 0.11.18: Mein Stand beginnt mit Bild wie ohne Bild an der Spalte Genre
+          const side = m?.closest(".gd")?.querySelector(".gdm")?.getBoundingClientRect(), gh = w.document.querySelector('.gr.nph [data-k="genre"], .gr.nph .c-gen')?.getBoundingClientRect();
+          if(width > 760 && side && gh && Math.abs(side.left - gh.left) > 14) res.errors.push(`Mein Stand beginnt mit Bild nicht an der Spalte Genre (${Math.round(side.left)} statt ${Math.round(gh.left)})`);
         }
         f.style.width = "390px";
       }
@@ -240,12 +243,18 @@ f.addEventListener("load", () => {
       w.eval(`V.d = {...D0, q: "Medien"}; V.gOpen = null; render()`);
       const gviews = [...w.document.querySelectorAll(".gview button")].map(b => b.dataset.v).join(",");
       if(gviews !== "list,thumb,tiles,poster") res.errors.push("Ansichten fehlen: " + gviews);
+      if(w.document.querySelectorAll(".gview button svg").length !== 4 || w.document.querySelector(".gview").textContent.trim()) res.errors.push("Ansichten nicht als Zeichen");
+      // 0.11.18: Hoverkarte mit Bild, Name und Angaben der Spalten
+      const hc = w.eval(`(() => { const g = allGames().find(x => x.key === "steam:3000212"); const d = document.createElement("div"); d.innerHTML = gHoverCard(g); return [!!d.querySelector(".hc-i img"), d.querySelector(".hc-n b")?.textContent, !!d.querySelector(".hc-f")]; })()`);
+      if(!hc[0] || hc[1] !== "Medien nur Bild" || !hc[2]) res.errors.push("Hoverkarte unvollständig: " + JSON.stringify(hc));
       for(const width of [390, 1366]){
         f.style.width = width + "px";
         for(const v of ["thumb", "tiles", "poster"]){
           w.document.querySelector(`.gview button[data-v="${v}"]`).click();
           if(!w.document.querySelector(`.gview button[data-v="${v}"].on`)) res.errors.push(`Ansicht ${v} nicht gewählt`);
           if(v === "thumb" && !w.document.querySelector(".gr.th img.gthumb")) res.errors.push("Vorschau ohne Bild");
+          if(v !== "list" && !w.document.querySelector(v === "thumb" ? ".gr.th [data-hc]" : ".gt-b[data-hc]")) res.errors.push(`${v} ohne Hoverkarte`);
+          if(v !== "thumb" && !w.document.querySelector(".glist .gr.nph + .gtiles")) res.errors.push(`${v} ohne Kopfzeile`);
           if(v !== "thumb"){
             const tile = w.document.querySelector(`.gtiles${v === "poster" ? ".poster" : ":not(.poster)"} .gtile .gt-i img`);
             if(!tile) res.errors.push(`${v} ohne Bild`);

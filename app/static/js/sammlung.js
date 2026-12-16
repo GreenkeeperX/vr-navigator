@@ -138,14 +138,17 @@ function findView(){
   const bar = `<div class="bar"><span class="sbox"><input type="search" id="dq" placeholder="${vr ? "Name oder Notiz suchen" : "Name, Entwickler oder Genre suchen"}" aria-label="In der Sammlung suchen" value="${esc(d.q)}" data-in="dq">${d.q ? `<button class="sx" data-act="dqclear" title="Suche leeren (Esc)" aria-label="Suche leeren">×</button>` : ""}</span>
     <label class="kind">Sortieren <select data-dset="sort">${sortOpts(D_SORTS.filter(([k]) => !vr || !["gem", "known", "year"].includes(k)), d.sort, V.sorts.find, V.sorts.find && (V.sorts.find.k === "title" ? "Name" : [...cols, ...COLS, ...K_COLS].find(c => c.k === V.sorts.find.k)?.l))}</select></label>
     ${d.sort === "random" && !colSort ? `<button data-act="dshuffle">Neu mischen</button>` : ""}${foldall}
-    <span class="seg gview" role="group" aria-label="Ansicht">${G_VIEWS.map(([k, l, tip]) => `<button data-act="gview" data-v="${k}" class="${gView() === k ? "on" : ""}" aria-pressed="${gView() === k}" title="${esc(tip)}">${l}</button>`).join("")}</span>
+    <span class="seg gview" role="group" aria-label="Ansicht">${G_VIEWS.map(([k, l, tip]) => `<button data-act="gview" data-v="${k}" class="${gView() === k ? "on" : ""}" aria-pressed="${gView() === k}" aria-label="${l}" title="${esc(`${l}: ${tip}`)}">${gViewIcon(k)}</button>`).join("")}</span>
     <button class="link gdl" data-act="gdl" title="Die Liste mit den gezeigten Spalten als Datei (CSV); aufgeklappte Spiele mit ihren Einzelheiten">herunterladen</button></div>`;
   const gcols = `minmax(180px,1.5fr) ${cols.map(c => c.w).join(" ")}`;
   // Einzelheiten ab 0.9.8 im Raster der Zeile: Mein Stand unter der Spalte Genre (gCol), vorher eigenes Raster 3 zu 5
   const glist = (list, head) => `<div class="glist${head ? " box" : ""}" style="--gcols:${gcols}">${head || ""}${list}</div>`;
+  V.hcCols = cols;          // 0.11.18: Angaben der Hoverkarte wie die Spalten der Liste
+  // 0.11.18: Karten mit Bild statt Tabellenzeilen; aufgeklappt folgt die Zeile mit ihren Einzelheiten
+  const pOpen = picking ? pick.find(g => g.key === V.gOpen) : null;
+  V.pickOpen = pOpen ? pOpen.key : "";
   const pickCard = picking ? `<div class="card gpick"><h2>${single ? "Zufallsspiel" : d.mix === "wild" ? "Wilde Mischung" : "Vorschlag"}${label ? ` <span class="n">${esc(label)}</span>` : ""}</h2>
-    ${pick.length ? glist(pick.map(g => gRow(g, cols, true)).join("")) : `<p class="hint">Nichts passt zu den Filtern.</p>`}
-    ${single && pick.length ? gMedia(pick[0], true) : ""}
+    ${pick.length ? `<div class="gheros${single ? " one" : ""}">${pick.map(g => gHero(g, cols, single)).join("")}</div>${pOpen ? glist(gRow(pOpen, cols, false, false, true)) : ""}` : `<p class="hint">Nichts passt zu den Filtern.</p>`}
     <div class="actions"><button data-act="dpickoff">Schließen</button><button class="primary" data-act="dmix" data-v="${d.mix}">Noch mal</button></div></div>` : "";
   const at = S.imports.collection?.at, rat = S.imports.retro?.at;
   const nRetro = inTab.filter(g => g.retro).length, nEsh = inTab.filter(g => g.eshop).length, nPn = inTab.length - nRetro - nEsh, pcTab = !d.sys || d.sys === "PC";
@@ -164,7 +167,7 @@ function findView(){
   const es = false;     // 0.8.23: ohne die Gruppe „Spieler“ über vier Spalten
   const head = `<div class="gr nph${es ? " es" : ""}" role="row">${es ? `<span class="gh-sp" aria-hidden="true">Spieler</span>` : ""}${gTh("title", `Spiel <button class="link gcopy" data-act="gcopy" title="Alle ${num(rows.length)} Titel der Liste kopieren, einer je Zeile" aria-label="Titel kopieren">⧉</button>`, "", "gh-t")}${cols.map(c => gTh(c.k, c.l, c.tip || "", c.cls || "", c.d0 || 1)).join("")}</div>`;
   return goneCard + tabs + bar + mixes + filters + pickCard + note +
-    (gView() === "tiles" || gView() === "poster" ? (rows.length ? gTiles(rows.slice(0, d.n), cols, gView() === "poster", x => glist(x)) : `<p class="hint">Kein Treffer.</p>`)
+    (gView() === "tiles" || gView() === "poster" ? (rows.length ? glist(gTiles(rows.slice(0, d.n), cols, gView() === "poster"), head.replace('class="gr nph', 'class="gr nph gtl-h')) : `<p class="hint">Kein Treffer.</p>`)
       : glist(rows.slice(0, d.n).map(g => gRow(g, cols, false, gView() === "thumb")).join("") || `<p class="hint">Kein Treffer.</p>`, head)) +
     (rows.length > d.n ? `<div class="actions"><button id="dmore" data-act="dmore">weitere ${Math.min(D0.n, rows.length - d.n)} zeigen</button></div>` : "");
 }

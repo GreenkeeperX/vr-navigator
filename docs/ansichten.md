@@ -232,6 +232,10 @@ Aus der README ausgelagert (0.11.3), unverändert. Kurzfassung in der [README](.
   Ab 0.11.16 hat die Leiste vier Ansichten: „Liste“ wie bisher, „Vorschau“ (kleines Bild vor dem Namen), „Kacheln“
   (Bild, Name, die ersten Angaben, Launcher, Genres) und „Plakat“ (großes Bild, Name und Spieler im Bild). Ein Klick auf
   eine Kachel klappt darunter die Zeile mit ihren Einzelheiten auf; die Ansicht bleibt gespeichert. Bild nur bei belegter Fassung, sonst „kein Bild“.
+  Ab 0.11.18 sind die vier Ansichten kleine Zeichen. In Vorschau (über dem Bild), Kacheln und Plakat zeigt eine Karte
+  beim Überfahren mit der Maus großes Bild, Name, die Angaben der gezeigten Spalten, Genres, Mein Stand und den Anfang der
+  Beschreibung (wie die Karten der Pokémon-Liste im Pokédex; am Handy nicht). Kacheln und Plakat haben die Kopfzeile zum
+  Sortieren, sie bleibt beim Scrollen oben. Zufallsspiel und Vorschläge zeigen Karten mit Bild statt Tabellenzeilen.
   Ab 0.11.17 haben Spiele ohne Steam-Bild Ersatzbilder: bei Retro das Bildschirmfoto von libretro-thumbnails, dann
   Spielszenen von IGDB, die Hülle von GameTDB (Wii, GameCube, DS, 3DS) und die Hülle von IGDB. Die Beschriftung nennt die
   Quelle („Spielszene laut IGDB“, „Hülle laut GameTDB“), violett, wenn das Spiel dort nur über den Namen zugeordnet ist.
