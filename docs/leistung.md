@@ -93,3 +93,12 @@ für den ganzen Prozess um; im laufenden Server deshalb nur in einem eigenen Pro
 deine (auf Tausend aufgerundet), niedrige Priorität, kein Netz, nie während eines Abgleichs; der Zeitplan wartet, bis
 der Test fertig ist. Die Ergebnisse stehen mit Version und Zeit in `leistung.json` und in der Karte; so lassen sich
 Versionen auf dem Server zu Hause vergleichen.
+
+## Während des Abgleichs (0.11.31)
+
+Der Abgleich schreibt laufend `data.json` und `collection.json`. Bis 0.11.30 rechnete deshalb jeder Abruf von Sammlung und
+Zustand während eines Abgleichs alles neu: auf einem schnellen Rechner mit einer großen Sammlung zusammen knapp drei
+Sekunden, auf einem kleinen Server ein Vielfaches, dazu teilt sich der Prozess die Rechenzeit mit dem Abgleich.
+Meist hatte sich bis zum Ende der Rechnung schon wieder eine Datei geändert, die Sammlung lud nicht. Ab 0.11.31 liefern
+Abrufe zum Lesen während eines Abgleichs den letzten Stand (höchstens `SYNC_STALE_S` alt), `_warm` rechnet ihn alle
+`SYNC_STALE_S / 2` im Hintergrund nach. Eigene Änderungen rechnen wie bisher frisch.

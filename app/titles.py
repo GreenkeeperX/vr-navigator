@@ -563,6 +563,28 @@ def todo(data):
 
 # ------------------------------------------------------------------ Anzeige
 
+def _slug(name):
+    s = unicodedata.normalize("NFKD", str(name or "")).encode("ascii", "ignore").decode().lower()
+    return re.sub(r"[^a-z0-9]+", "-", s).strip("-")
+
+
+def meta_url(t):
+    """0.11.31: Spielseite im Meta Store mit Namen in der Adresse (meta.com/de-de/experiences/<name>/<ID>/).
+    Ohne Namen landete der Link auf der Startseite. Der Name kommt aus den Links zu VRDB oder QuestStoreDB,
+    die ihn wie der Store schreiben, sonst aus dem Titel."""
+    mid = str(t.get("meta_id") or "")
+    if not mid:
+        return ""
+    links = t.get("links") or {}
+    slug = ""
+    m = re.search(r"vrdb\.app/game/([a-z0-9-]+)/" + mid, str(links.get("vrdb") or ""), re.I)
+    m = m or re.search(r"queststoredb\.com/game/([a-z0-9-]+?)-" + mid, str(links.get("qsdb") or ""), re.I)
+    if m:
+        slug = m.group(1).lower()
+    slug = slug or _slug(t.get("name")) or "spiel"
+    return f"https://www.meta.com/de-de/experiences/{slug}/{mid}/"
+
+
 def search_links(t):
     """Links zum Nachschlagen: Shops, Datenbanken und Meinungen (Reddit, Google)."""
     name = t["name"]
@@ -570,7 +592,7 @@ def search_links(t):
     out = []
     links = t.get("links") or {}
     if t.get("meta_id"):
-        out.append(("Meta", f"https://www.meta.com/experiences/{t['meta_id']}/"))
+        out.append(("Meta", meta_url(t)))
     if links.get("qsdb"):
         out.append(("QuestStoreDB", links["qsdb"]))
     if links.get("vrdb"):

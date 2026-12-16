@@ -12,6 +12,7 @@ Ohne Netz, nichts wird gespeichert.
 """
 import statistics
 from datetime import date, timedelta
+from . import titles
 
 MONTHS = 18
 SALE_TOL = 0.03
@@ -126,7 +127,7 @@ def vr(t, hist, today=None):
            series("gg.deals (Händler und Keyshops)", (hist.get("gg") or {}).get(str(t.get("steam_appid") or "")), today, None, "gg")]
     # 0.10.6: je Laden der Link zur Seite des Spiels dort
     gg = (L.get("gg") or {}).get("url") or (t.get("links") or {}).get("gg") or ""
-    _link(out, [f"https://www.meta.com/experiences/{t['meta_id']}/" if t.get("meta_id") else "",
+    _link(out, [titles.meta_url(t),
                 f"https://store.steampowered.com/app/{t['steam_appid']}/" if t.get("steam_appid") else "",
                 gg if str(gg).startswith("https://gg.deals/") else ""])
     return _pack(t.get("name") or "", out, today)

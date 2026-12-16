@@ -13,10 +13,16 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.11.30"
+VERSION = "0.11.31"
 
 # Nur redaktionelle Hinweise zur Bedienung. Keine Laufzeitdaten übernehmen.
 NEUIGKEITEN = [
+    ("0.11.31", "16.12.2026", [
+        "Die VR-Reiter in Wunschliste und Jetzt zeigen wieder ihre Titel. Seit 0.11.27 stand dort nur „[object Object]“.",
+        "Während eines Abgleichs lädt die Sammlung sofort. Sie zeigt dann den Stand von höchstens zwei Minuten vorher, nach dem Abgleich wieder alles frisch.",
+        "Was du am PC kaufst, nimmt das Tool wie gg.deals von selbst von der Wunschliste. Die Meta-Wunschliste bleibt davon unberührt.",
+        "Meta-Links führen direkt zur Spielseite im Meta Store statt auf die Startseite.",
+    ]),
     ("0.11.30", "16.12.2026", [
         "„Meinung fehlt“ nennt am PC gekaufte Titel nur noch, wenn es eine Quest-Fassung gibt. Ohne sie ist kein Zweitkauf möglich, und eine Recherche bringt nichts.",
     ]),

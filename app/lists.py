@@ -55,7 +55,7 @@ def add_links(t, steam=True):
     Steam-Wunschliste nicht pflegst."""
     out = []
     if t.get("meta_id"):
-        out.append({"label": "Meta", "url": f"https://www.meta.com/experiences/{t['meta_id']}/"})
+        out.append({"label": "Meta", "url": titles.meta_url(t)})
     if steam and t.get("steam_appid"):
         out.append({"label": "Steam", "url": f"https://store.steampowered.com/app/{t['steam_appid']}/"})
     gg = (t.get("links") or {}).get("gg") or ""
@@ -95,6 +95,29 @@ def undo_auto(data):
             t["wish"] = True
             back.append(t["name"])
     return back
+
+
+def pc_bought(data, stamp=None):
+    """0.11.31 (Entscheidung 16.12.2026): Was du am PC kaufst, nimmt gg.deals von selbst von der Wunschliste. Das Tool
+    tut dasselbe, ohne auf das nächste Lesen der gg.deals-Liste zu warten: Titel mit Besitz am PC verlieren die Quelle
+    gg.deals; trug nur sie den Wunsch, fällt er weg. Die Meta-Wunschliste ist davon unabhängig und bleibt. Titel, die
+    du trotz Besitz behalten willst (wish_keep), bleiben. Liefert die Namen der Titel, deren Wunsch wegfiel."""
+    stamp = stamp or titles.now_iso()
+    gone = []
+    for t in data["titles"].values():
+        ws = t.get("wish_src") or {}
+        if not ((t.get("owned") or {}).get("pc") and "gg" in ws) or t.get("wish_keep"):
+            continue
+        ws = {k: v for k, v in ws.items() if k != "gg"}
+        t["gg_bought"] = stamp
+        if ws:
+            t["wish_src"] = ws
+        else:
+            t.pop("wish_src", None)
+            if t.get("wish"):
+                t["wish"] = False
+                gone.append(t["name"])
+    return gone
 
 
 def check(data, settings=None):
