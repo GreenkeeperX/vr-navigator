@@ -2,6 +2,14 @@
 
 Neueste Version zuerst. Bis 0.10.28 standen diese Einträge oben in der README; sie sind hier unverändert gesammelt.
 
+## 0.11.33
+
+- **IGDB-Bilder schneller**: Seit 0.11.17 liest der Abgleich Einträge aus dem Stand direkt vor den Bildern (`igdb.V_IMG`)
+  gebündelt über die IGDB-ID nach. Noch ältere Stände suchten das Spiel dagegen erneut über den Namen, höchstens
+  `IGDB_NAMES` (120) je Lauf, und bekamen ihre Bildkennungen erst so. Jetzt gilt für jeden zugeordneten Eintrag vor dem
+  aktuellen Stand dasselbe (`igdb.reread`): ein Abruf für bis zu 500 Spiele, die Zuordnung bleibt, die Spielzeit auch.
+  Einträge ohne Treffer suchen weiter über den Namen.
+
 ## 0.11.32
 
 - **Bilder, die nicht laden**: Ein Bild, das es bei der Quelle nicht gibt (etwa ein vermuteter Name bei

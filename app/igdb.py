@@ -16,6 +16,12 @@ API = "https://api.igdb.com/v4/"
 TWITCH = "https://id.twitch.tv/oauth2/token"
 V = 4               # 3: Mehrspieler-Angaben je Plattform; 4 (0.11.17): Bildkennungen (Hülle, Spielszenen)
 V_IMG = 3           # Stand ohne Bilder: solche Einträge liest der Abgleich gebündelt über die IGDB-ID nach
+
+
+def reread(r):
+    """Zugeordnet, aber aus einem älteren Stand (ab 0.11.33 jeder vor V, vorher nur V_IMG): über die IGDB-ID neu lesen,
+    gebündelt und ohne neue Namenssuche."""
+    return isinstance(r, dict) and bool(r.get("id")) and not r.get("none") and r.get("v") != V
 CHUNK = 400         # Kennungen je Anfrage (IGDB erlaubt bis 500 Treffer)
 FIELDS = ("fields name,first_release_date,genres.name,game_modes.name,aggregated_rating,aggregated_rating_count,"
           "total_rating,total_rating_count,summary,involved_companies.company.name,involved_companies.developer,"

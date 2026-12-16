@@ -1808,7 +1808,7 @@ def _igdb(settings, log):
             return False                # 0.11.28: fragt _vr_info über den VR-Titel, share gibt es weiter
         if not r or r.get("v") not in (igdb.V, igdb.V_IMG):
             return True
-        if r.get("v") == igdb.V_IMG and not r.get("none"):
+        if igdb.reread(r):
             return True                 # 0.11.17: Bilder fehlen noch, gebündelt über die IGDB-ID
         if r.get("none") and _own_title(g) and not r.get("own"):
             return True                 # 0.8.16: mit dem Titel aus deiner Ordner-Liste noch nicht gesucht
@@ -1843,9 +1843,9 @@ def _igdb(settings, log):
         except ValueError:
             return None
     got, unlinked = {}, []
-    # 0.11.17: schon zugeordnete Spiele aus der Zeit vor den Bildern nur über ihre IGDB-ID neu lesen, gebündelt
-    known = {k: games[k]["igdb"]["id"] for _, k in todo if (games[k].get("igdb") or {}).get("v") == igdb.V_IMG
-             and games[k]["igdb"].get("id")}
+    # 0.11.17: schon zugeordnete Spiele aus der Zeit vor den Bildern nur über ihre IGDB-ID neu lesen, gebündelt;
+    # ab 0.11.33 auch ältere Stände (bis dahin suchten sie erneut über den Namen, höchstens IGDB_NAMES je Lauf)
+    known = {k: games[k]["igdb"]["id"] for _, k in todo if igdb.reread(games[k].get("igdb") or {})}
     for part in igdb.chunks(list(known)):
         if src.stopped:
             break

@@ -13,10 +13,13 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.11.32"
+VERSION = "0.11.33"
 
 # Nur redaktionelle Hinweise zur Bedienung. Keine Laufzeitdaten übernehmen.
 NEUIGKEITEN = [
+    ("0.11.33", "16.12.2026", [
+        "Spiele, die IGDB schon vor den Bildern zugeordnet hatte, bekommen ihre Bilder im nächsten Abgleich auf einmal statt nach und nach über viele Läufe.",
+    ]),
     ("0.11.32", "16.12.2026", [
         "Spiele ohne Bild zeigen in Vorschau, Kacheln und Plakat ein Zeichen ihrer Plattform statt eines grauen Kastens.",
         "In den Einzelheiten und der Hoverkarte fällt der Bildbereich ohne Bild ganz weg; ein Trailer steht dann bei den Angaben.",

@@ -666,7 +666,9 @@ class TestCollection(unittest.TestCase):
         now = titles.now_iso()
         store.save_json(collection.FILE, {"games": {
             "name:ps2:star hop": {"name": "Star Hop", "system": "PS2", "igdb": {"id": 9, "name": "Star Hop", "hours": {"h": 5.0}, "at": now, "v": igdb.V_IMG}},
-            "name:ps2:moth": {"name": "Moth", "system": "PS2", "igdb": {"none": True, "at": now, "v": igdb.V_IMG}}}, "n": 2})
+            "name:ps2:moth": {"name": "Moth", "system": "PS2", "igdb": {"none": True, "at": now, "v": igdb.V_IMG}},
+            # 0.11.33: auch ältere Stände (hier 2) über die IGDB-ID statt über den Namen
+            "name:pc:glass tower": {"name": "Glass Tower", "system": "PC", "igdb": {"id": 12, "name": "Glass Tower", "at": now, "v": 2}}}, "n": 3})
         calls = []
 
         def fake(url, timeout=25, ua=None, headers=None, data=None):
@@ -674,8 +676,9 @@ class TestCollection(unittest.TestCase):
             calls.append((url, body))
             if "twitch" in url:
                 return json.dumps({"access_token": "tok"})
-            if url.endswith("/games") and "where id = (9)" in body:
-                return json.dumps([{"id": 9, "name": "Star Hop", "screenshots": [{"image_id": "sc1abc"}]}])
+            if url.endswith("/games") and "where id = (" in body:
+                return json.dumps([{"id": 9, "name": "Star Hop", "screenshots": [{"image_id": "sc1abc"}]},
+                                   {"id": 12, "name": "Glass Tower", "cover": {"image_id": "co12ab"}}])
             return "[]"
         sources.fetch = fake
         sync._igdb(dict(sync.SETTINGS, igdb_id="a" * 30, igdb_secret="b" * 30), lambda m: None)
@@ -684,6 +687,8 @@ class TestCollection(unittest.TestCase):
         self.assertEqual((g["name:ps2:star hop"]["igdb"]["img"], g["name:ps2:star hop"]["igdb"]["v"]), ({"s": ["sc1abc"]}, igdb.V))
         self.assertEqual(g["name:ps2:star hop"]["igdb"]["hours"], {"h": 5.0})
         self.assertEqual(g["name:ps2:moth"]["igdb"]["v"], igdb.V_IMG)
+        self.assertEqual((g["name:pc:glass tower"]["igdb"]["img"], g["name:pc:glass tower"]["igdb"]["v"]), ({"c": "co12ab"}, igdb.V))
+        self.assertFalse(igdb.reread({"none": True, "v": 2}))
 
     def test_media_movie_clip_and_versions(self):
         """0.11.13: Video der Steam-Seite (Gameplay vor Trailer, nur Dateien von Steam), eigener Clip mit Startzeit in
