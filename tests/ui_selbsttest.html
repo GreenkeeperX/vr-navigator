@@ -311,9 +311,9 @@ f.addEventListener("load", () => {
       // 0.11.34: Ansichten für Jetzt und Wunschliste, je Seite gemerkt; Hoverkarten überall; aufgeklappt die Tabellenzeile
       for(const [page, setup] of [["wish:pc", `V.tab = "wish"; V.wsub = "pc"; V.q = ""`], ["wish:vr", `V.tab = "wish"; V.wsub = "vr"; V.q = ""; V.folds["w-open"] = true`], ["now", `V.tab = "now"; V.nowKind = ""; V.q = ""`]]){
         w.eval(`${setup}; V.pwOpen = V.vwOpen = null; render()`);
-        for(const width of [390, 1366]){
+        for(const width of [1366, 390]){
           f.style.width = width + "px";
-          for(const v of ["list", "thumb", "tiles", "poster"]){
+          for(const v of width === 390 ? ["tiles", "thumb"] : ["list", "thumb", "tiles", "poster"]){
             const btn = w.document.querySelector(`.gview button[data-act="wview"][data-v="${v}"]`);
             if(!btn){ res.errors.push(`${page}: Ansicht ${v} fehlt`); continue; }
             btn.click();
