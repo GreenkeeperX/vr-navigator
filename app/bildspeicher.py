@@ -10,7 +10,8 @@ RESERVE_MB frei, dazu auf Wunsch eine eigene Obergrenze in GB (Einstellung `bild
 Dateiname: die ersten 24 Zeichen von SHA-1 der Adresse und die Endung nach dem Inhalt (JPEG, PNG, WebP). Was kein Bild
 ist oder größer als MAX_BYTES, wird nicht gespeichert. Fehlt ein Bild bei der Quelle (404), steht die Adresse in
 `bilder.json` unter „miss“ und wird erst nach MISS_TAGE wieder versucht. Bilder von Spielen, die nicht mehr in der
-Sammlung sind, löscht `aufraeumen`, aber nie mehr als die Hälfte auf einmal (Schutz bei leerer Sammlung)."""
+Sammlung sind, löscht `aufraeumen`, aber nie mehr als die Hälfte auf einmal (Schutz bei leerer Sammlung) und ab 0.11.36
+erst nach GNADE_TAGE ohne Verwendung."""
 import hashlib
 import shutil
 import os
@@ -21,10 +22,11 @@ from datetime import datetime, timedelta, timezone
 from . import store
 
 ORDNER = "bilder"
-FILE = "bilder.json"          # {"miss": {Adresse: Zeitpunkt}}
+FILE = "bilder.json"          # {"miss": {Adresse: Zeitpunkt}, ab 0.11.36 "ungenutzt": {Kennung: seit}}
 MAX_BYTES = 6 << 20
 RESERVE_MB = 10 * 1024        # 0.11.20: so viel bleibt auf dem Datenträger immer frei (statt fester 4000 MB)
 MISS_TAGE = 60
+GNADE_TAGE = 7               # 0.11.36: so lange bleibt ein nicht mehr gebrauchtes Bild, bevor aufraeumen es löscht
 # Bildserver, die gespeichert und weitergeleitet werden (Steam-CDN, IGDB, libretro-thumbnails, GameTDB)
 HOSTS = re.compile(r"(?:[a-z0-9-]+\.)*steamstatic\.com|images\.igdb\.com|thumbnails\.libretro\.com|art\.gametdb\.com")
 _NAME = re.compile(r"[0-9a-f]{24}\.(?:jpg|png|webp)")
@@ -190,25 +192,35 @@ def belegt_mb():
     return round(sum(vorhanden().values()) / (1 << 20), 1)
 
 
-def aufraeumen(rows):
+def aufraeumen(rows, now=None):
     """Bilder löschen, die keine Zeile der Sammlung mehr braucht (Spiel weg oder Ersatzbilder, seit Steam welche hat);
     je Lauf höchstens die Hälfte der gespeicherten (ab 0.11.21 gekappt statt gar nicht), nie bei leerer Sammlung.
-    Gibt die Zahl zurück."""
+    Ab 0.11.36 erst, wenn ein Bild seit GNADE_TAGE nicht mehr gebraucht wird (`bilder.json` „ungenutzt“): ein Wunsch,
+    der gerade gekauft wurde, steht erst einen Abgleich später in der Sammlung, und sein Bild soll nicht dazwischen
+    gelöscht und neu geholt werden. Gibt die Zahl zurück."""
     if not rows:
         return 0
+    now = now or datetime.now(timezone.utc)
+    stamp, cut = now.isoformat(timespec="seconds"), (now - timedelta(days=GNADE_TAGE)).isoformat(timespec="seconds")
     keep = {kennung(u) for u in wanted(rows, wait=True)}       # Ersatzbilder, die auf Steam warten, bleiben
     have = vorhanden()
-    weg = set(sorted(k for k in have if k not in keep)[:len(have) // 2])
-    if not weg:
-        return 0
+    d = store.load_json(FILE, {})
+    alt = d.get("ungenutzt") or {}
+    seit = {k: alt.get(k) or stamp for k in have if k not in keep}
+    weg = set(sorted(k for k, v in seit.items() if v <= cut)[:len(have) // 2])
     n = 0
-    for name in os.listdir(ordner()):
-        if _NAME.fullmatch(name) and name[:24] in weg:
-            try:
-                os.remove(os.path.join(ordner(), name))
-                n += 1
-            except OSError:
-                pass
+    if weg:
+        for name in os.listdir(ordner()):
+            if _NAME.fullmatch(name) and name[:24] in weg:
+                try:
+                    os.remove(os.path.join(ordner(), name))
+                    n += 1
+                    seit.pop(name[:24], None)
+                except OSError:
+                    pass
+    if seit != alt:
+        d["ungenutzt"] = seit
+        store.save_json(FILE, d)
     return n
 
 

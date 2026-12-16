@@ -13,10 +13,15 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.11.35"
+VERSION = "0.11.36"
 
 # Nur redaktionelle Hinweise zur Bedienung. Keine Laufzeitdaten übernehmen.
 NEUIGKEITEN = [
+    ("0.11.36", "16.12.2026", [
+        "Jetzt und Wunschliste zeigen in Vorschau, Kacheln und Plakat das Spielbild oben links in den Einzelheiten, mit Großansicht und Link zum Video; die Liste bleibt kompakt.",
+        "Die Einzelheiten kommen ohne die Überschrift „Medien · …“ und ohne Zeile zum Video aus; Name und Zahl der Videos stehen im Tooltip.",
+        "Kaufst du einen PC-Wunsch, übernimmt die Sammlung seine Spielinfos, statt sie neu abzurufen; Bilder bleiben nach dem Wegfallen noch eine Woche.",
+    ]),
     ("0.11.35", "16.12.2026", [
         "Im Reiter VR der Sammlung zeigen Großansicht und Mein Stand immer die VR-Fassung, auch bei Spielen, die es zusätzlich am PC gibt.",
     ]),

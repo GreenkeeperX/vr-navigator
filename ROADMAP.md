@@ -256,6 +256,7 @@ Ohne Bild ein Plattform-Zeichen statt grauer Kästen, kein Bildbereich in Einzel
 IGDB-Einträge aus älteren Ständen bekommen ihre Bilder gebündelt über die IGDB-ID statt über erneute Namenssuchen: 0.11.33.
 Ansichten Liste, Vorschau, Kacheln und Plakat auch für Jetzt und Wunschliste, je Seite gemerkt, mit Hoverkarten; Bilder der Wünsche im Bildspeicher: 0.11.34.
 Reiter VR: Großansicht und Mein Stand nehmen die VR-Zeile statt der PC-Zeile desselben Spiels (`gameOf`): 0.11.35.
+Bild in den Einzelheiten von Jetzt und Wunschliste (Bildansichten), Medienbereich ohne Überschrift, gekaufter PC-Wunsch bringt seine Spielinfos mit, Bilder eine Woche Gnadenfrist: 0.11.36.
 Bilder für die restlichen Spiele ohne Bild (Entscheidung offen): Switch- und Switch-2-Bilder aus dem eShopKompass (Konzept vom 16.12.2026), Retro über den Dateinamen bei libretro, weitere PC-Quellen.
 Später möglich: Bilder für Meta-Titel ohne Steam-Fassung, sobald eine abrufbare Quelle sie der Fassung zuordnet.
 

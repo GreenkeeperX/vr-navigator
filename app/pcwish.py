@@ -95,8 +95,27 @@ def replace(items, via, stamp=None):
             new[k] = e
         added = [e["name"] for k, e in new.items() if k not in old]
         gone = [e["name"] for k, e in old.items() if k not in new]
-        store.save_json(FILE, {"items": new, "at": stamp, "via": via})
+        store.save_json(FILE, {"items": new, "at": stamp, "via": via, "weg": keep_gone(pw.get("weg"), old, new, stamp)})
     return added, gone
+
+
+WEG_TAGE = 90               # so lange bleiben die Abrufe eines weggefallenen Wunschs für die Sammlung (wie DETAILS_DAYS)
+
+
+def keep_gone(weg, old, new, stamp):
+    """0.11.36: Was ein PC-Wunsch abgerufen hat (Steam-Details, IGDB), bleibt nach dem Wegfallen je Steam-ID eine Weile
+    stehen. Kaufst du das Spiel, nimmt die Sammlung es von hier (collection.from_wishes) statt es neu abzurufen.
+    Nur sichere Steam-IDs, keine Pakete und DLC; nach WEG_TAGE fällt der Eintrag weg."""
+    cut = (date.fromisoformat(stamp[:10]) - timedelta(days=WEG_TAGE)).isoformat()
+    out = {k: v for k, v in (weg or {}).items() if isinstance(v, dict) and (v.get("at") or "") >= cut}
+    for k, e in old.items():
+        sid = str(e.get("appid") or "")
+        if k in new or not sid.isdigit() or e.get("kind") or e.get("id_near"):
+            continue
+        got = {f: e[f] for f in ("steam", "igdb") if isinstance(e.get(f), dict)}
+        if got:
+            out[sid] = dict(got, at=stamp)
+    return out
 
 
 def steam_index(data, col):

@@ -319,6 +319,8 @@ Schlüssel `pack:<slug>`, `dlc:<slug>`): ohne Steam-Suche und ohne API-Preis, nu
 Spielinfos (ab 0.8.11, Quelle `pcinfo`, gleich nach der PC-Wunschliste) nur für Spiele mit Steam-ID, ohne Pakete
 und DLC. Ruhen Steam-Details oder Steam-Rezensionen nach einer Sperre, fragt auch `pcinfo` Steam nicht. Abgelegt je
 Spiel in `pcwish.json` unter `steam`, `rev` und `igdb`; ältere Dateien ohne diese Felder laden wie bisher.
+Ab 0.11.36 bleiben `steam` und `igdb` eines weggefallenen Wunschs je Steam-ID 90 Tage unter `weg` stehen; ein gekaufter
+Wunsch gibt sie an sein Spiel in der Sammlung weiter (`collection.from_wishes`), statt dass es neu abgerufen wird.
 `PCWISH_INFO` zählt beim beschleunigten Auffüllen mit.
 
 | Abruf | Adresse | Wie oft | Liefert |

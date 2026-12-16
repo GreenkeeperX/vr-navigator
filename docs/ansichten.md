@@ -241,7 +241,9 @@ Aus der README ausgelagert (0.11.3), unverändert. Kurzfassung in der [README](.
   (VR: Meta, PC, überm Tief; PC: Preis, überm Tief, Wo), das Plakat den günstigsten Preis und überm Tief im Bild.
   Aufgeklappt steht darunter die Tabellenzeile mit den Einzelheiten, die Genres also unter der Spalte Genre. Hoverkarten
   zeigen die Spalten der jeweiligen Tabelle. Ohne Bild steht das Plattform-Zeichen; Switch-Spiele im Reiter Switch 2
-  heißen dort „Switch“.
+  heißen dort „Switch“. Ab 0.11.36 zeigen die Einzelheiten in Vorschau, Kacheln und Plakat das Bild oben links über den
+  Angaben, mit Großansicht und Link zum Video; in der Liste ohne Bild. Der Medienbereich hat keine Überschrift mehr,
+  Name und Zahl der Videos stehen im Tooltip.
   Ab 0.11.17 haben Spiele ohne Steam-Bild Ersatzbilder: bei Retro das Bildschirmfoto von libretro-thumbnails, dann
   Spielszenen von IGDB, die Hülle von GameTDB (Wii, GameCube, DS, 3DS) und die Hülle von IGDB. Die Beschriftung nennt die
   Quelle („Spielszene laut IGDB“, „Hülle laut GameTDB“), violett, wenn das Spiel dort nur über den Namen zugeordnet ist.

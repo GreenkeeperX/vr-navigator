@@ -1235,6 +1235,41 @@ def share(col, data, old_det, old_ig, old_play):
     return n
 
 
+def from_wishes(col, pw, old_det, old_ig):
+    """0.11.36: Kaufst du einen PC-Wunsch, kommt er als Steam-Spiel in die Sammlung. Was der Wunsch schon abgerufen hat
+    (Steam-Details, IGDB; aus der PC-Wunschliste oder nach dem Wegfallen aus `weg`, pcwish.keep_gone), übernimmt das
+    Spiel, statt es noch einmal abzurufen. Nur in diese Richtung, nur frisch (wie share) und nur bei gleicher Steam-ID.
+    Ändert col; gibt die Zahl der übernommenen Angaben zurück."""
+    from . import igdb, prices
+    have = {}
+    for sid, w in (pw.get("weg") or {}).items():
+        if isinstance(w, dict):
+            have.setdefault(str(sid), []).append(w)
+    for e in (pw.get("items") or {}).values():
+        sid = str(e.get("appid") or "")
+        if sid.isdigit() and not e.get("kind") and not e.get("id_near"):
+            have.setdefault(sid, []).append(e)
+    if not have:
+        return 0
+    at = lambda x: (x or {}).get("at") or ""
+    det_ok = lambda x, sid: isinstance(x, dict) and at(x) >= old_det and not prices.details_stale(x) and x.get("app", sid) == sid
+    ig_ok = lambda x, sid: isinstance(x, dict) and at(x) >= old_ig and x.get("v") == igdb.V and bool(x.get("id")) and x.get("app", sid) == sid
+    n = 0
+    for g in (col.get("games") or {}).values():
+        sid = str(g.get("id") or "")
+        if (g.get("system") or "PC") != "PC" or g.get("store") != "Steam" or g.get("store_guess") or sid not in have:
+            continue
+        for f, ok in (("steam", det_ok), ("igdb", ig_ok)):
+            got = [w[f] for w in have[sid] if ok(w.get(f), sid)]
+            if not got:
+                continue
+            best = max(got, key=at)
+            if not ok(g.get(f), sid) or at(g.get(f)) < at(best):
+                g[f] = {k: v for k, v in best.items() if k != "app"}
+                n += 1
+    return n
+
+
 def merge_marks(marks, view):
     """Mein Stand am Spiel (0.11.25): Stand eines VR-Titels („vr:<Titel>“), der mit einem Spiel der Sammlung PC
     verbunden ist, zieht an das Spiel. Hat das Spiel (oder eine seiner Fassungen, aliases) schon einen Stand, gilt
