@@ -656,3 +656,4 @@ dialog.qs input{width:100%;box-sizing:border-box;font-size:16px;padding:8px 10px
 .qs-w{color:var(--muted);font-size:13px}
 .qs-keys{margin:8px 0 0;font-size:12px}
 kbd{font:inherit;font-size:.9em;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 4px;background:var(--chip)}
+.bgr{white-space:nowrap}.bgr input[type=number]{width:72px;margin-left:4px}

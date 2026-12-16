@@ -4,13 +4,15 @@ Die Oberfläche fragt jedes Bild über `/bild?u=<Adresse>` an. Liegt es im Daten
 dort; sonst leitet der Server an die Quelle weiter (nur an die bekannten Bildserver in HOSTS). Der Abgleich holt die
 Bilder nach und nach (sync._bilder): je Lauf höchstens sync.BILDER_MAX, mit Pausen je Server und Ruhezeit nach 403
 oder 429. Reihenfolge (`wanted`): zuerst das erste kleine Bild jedes Spiels (Vorschau, Kacheln), dann die weiteren
-kleinen, zuletzt die großen für die Großansicht. Über GRENZE_MB holt der Abgleich keine weiteren.
+kleinen, zuletzt die großen für die Großansicht. Ab 0.11.20 ohne feste Grenze: auf dem Datenträger bleiben immer
+RESERVE_MB frei, dazu auf Wunsch eine eigene Obergrenze in GB (Einstellung `bilder_gb`, 0 = keine; `platz`).
 
 Dateiname: die ersten 24 Zeichen von SHA-1 der Adresse und die Endung nach dem Inhalt (JPEG, PNG, WebP). Was kein Bild
 ist oder größer als MAX_BYTES, wird nicht gespeichert. Fehlt ein Bild bei der Quelle (404), steht die Adresse in
 `bilder.json` unter „miss“ und wird erst nach MISS_TAGE wieder versucht. Bilder von Spielen, die nicht mehr in der
 Sammlung sind, löscht `aufraeumen`, aber nie mehr als die Hälfte auf einmal (Schutz bei leerer Sammlung)."""
 import hashlib
+import shutil
 import os
 import re
 import urllib.parse
@@ -21,7 +23,7 @@ from . import store
 ORDNER = "bilder"
 FILE = "bilder.json"          # {"miss": {Adresse: Zeitpunkt}}
 MAX_BYTES = 6 << 20
-GRENZE_MB = 4000              # zusammen höchstens so viel; darüber holt der Abgleich nichts mehr
+RESERVE_MB = 10 * 1024        # 0.11.20: so viel bleibt auf dem Datenträger immer frei (statt fester 4000 MB)
 MISS_TAGE = 60
 # Bildserver, die gespeichert und weitergeleitet werden (Steam-CDN, IGDB, libretro-thumbnails, GameTDB)
 HOSTS = re.compile(r"(?:[a-z0-9-]+\.)*steamstatic\.com|images\.igdb\.com|thumbnails\.libretro\.com|art\.gametdb\.com")
@@ -163,7 +165,35 @@ def aufraeumen(rows):
     return n
 
 
-def stand():
-    """Für die Statuskarte: Zahl und Größe."""
+def frei_mb():
+    """Freier Platz auf dem Datenträger des Datenordners in MB, None wenn unbekannt."""
+    try:
+        return shutil.disk_usage(store.DATA_DIR).free // (1 << 20)
+    except OSError:
+        return None
+
+
+def platz(grenze_gb=0, used_mb=None, free_mb=None):
+    """Wie viele MB der Abgleich noch speichern darf: bis RESERVE_MB frei bleiben und, wenn gesetzt, bis zur eigenen
+    Obergrenze. Gibt (MB, Grund) zurück; Grund ist leer, solange Platz ist. Ohne Angabe zum Datenträger nur die Grenze."""
+    free = frei_mb() if free_mb is None else free_mb
+    room, why = float("inf"), ""
+    if free is not None:
+        room = free - RESERVE_MB
+        if room <= 0:
+            why = f"nur noch {free} MB frei, {RESERVE_MB // 1024} GB bleiben frei"
+    if grenze_gb:
+        used = belegt_mb() if used_mb is None else used_mb
+        left = grenze_gb * 1024 - used
+        if left < room:
+            room = left
+            if left <= 0:
+                why = f"eigene Obergrenze von {grenze_gb} GB erreicht"
+    return max(0.0, room), why
+
+
+def stand(grenze_gb=0):
+    """Für die Statuskarte: Zahl, Größe, eigene Obergrenze (0 = keine) und die Reserve auf dem Datenträger."""
     have = vorhanden()
-    return {"n": len(have), "mb": round(sum(have.values()) / (1 << 20), 1), "grenze_mb": GRENZE_MB}
+    return {"n": len(have), "mb": round(sum(have.values()) / (1 << 20), 1), "grenze_gb": int(grenze_gb or 0),
+            "reserve_mb": RESERVE_MB}

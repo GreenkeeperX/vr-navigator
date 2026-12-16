@@ -13,10 +13,16 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.11.19"
+VERSION = "0.11.20"
 
 # Nur redaktionelle Hinweise zur Bedienung. Keine Laufzeitdaten übernehmen.
 NEUIGKEITEN = [
+    ("0.11.20", "16.12.2026", [
+        "Für gespeicherte Bilder gibt es keine feste Grenze von 4000 MB mehr: Der Abgleich speichert, solange auf dem Datenträger mehr als 10 GB frei bleiben.",
+        "Eine eigene Obergrenze in GB kannst du in der Statuskarte „Betrieb“ eintragen; leer heißt keine.",
+        "Ist der Bildspeicher voll, steht ein Hinweis über den Ansichten und in „Betrieb“. Die übrigen Bilder kommen dann weiter direkt von der Quelle.",
+        "Der Abgleich speichert jetzt bis zu 1000 Bilder je Lauf statt 400, mit denselben Pausen.",
+    ]),
     ("0.11.19", "16.12.2026", [
         "Spielbilder werden jetzt nach und nach auf deinem Server gespeichert: zuerst das erste Bild jedes Spiels, dann die weiteren, zuletzt die großen für die Großansicht.",
         "Gespeicherte Bilder laden schneller und auch, wenn die Quelle sie später entfernt. Noch nicht gespeicherte kommen wie bisher direkt von der Quelle.",

@@ -51,7 +51,7 @@ für sich, außer sie hängt von einer anderen ab oder teilt mit ihr den Server)
 | Sim-Racing, Retro | Sim-Racing, Retro-Fassungen, GameTDB | api.steampowered.com, Listen der Rennsimulationen, raw.githubusercontent.com, gametdb.com |
 | DekuDeals | DekuDeals | dekudeals.com |
 | Wikidata | Wikidata, eShopKompass | wikidata.org, de.wikipedia.org, eigenes Netz |
-| Bilder (ab 0.11.19) | Spielbilder lokal speichern, höchstens `BILDER_MAX` (400) je Lauf, Pause `BILDER_PAUSE` je Bildserver, eine Quelle je Server (eine Sperre lässt nur diesen ruhen) | *.steamstatic.com, images.igdb.com, thumbnails.libretro.com, art.gametdb.com |
+| Bilder (ab 0.11.19) | Spielbilder lokal speichern, höchstens `BILDER_MAX` (1000, bis 0.11.19 400) je Lauf, nur solange `bildspeicher.platz` Platz meldet (10 GB bleiben frei, eigene Obergrenze `bilder_gb`), Pause `BILDER_PAUSE` je Bildserver, eine Quelle je Server (eine Sperre lässt nur diesen ruhen) | *.steamstatic.com, images.igdb.com, thumbnails.libretro.com, art.gametdb.com |
 
 Die Preise werden wie bisher erst nach allen Strängen eingetragen. Was am längsten dauert, ist der Steam-Store: Rezensionen,
 Details, Wertungen und die Spielinfos der Wunschlisten gehen alle an store.steampowered.com und teilen sich dessen Pause.
