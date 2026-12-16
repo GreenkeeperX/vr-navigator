@@ -1057,6 +1057,32 @@ class TestCollection(unittest.TestCase):
             collection.settle_vr(col, "steam:9", b, False)
         self.assertIn("vr_no", eingaben.FIELDS)
 
+    def test_share_fetched(self):
+        """0.11.26: VR-Titel und Spiel der Sammlung mit derselben Steam-ID teilen Steam-Details, IGDB und Spieler."""
+        from app import igdb
+        d = empty()
+        a, _ = titles.upsert(d, "Orbit Golf", steam_appid="3600001")
+        b, _ = titles.upsert(d, "Star Hop", steam_appid="3600002")
+        det = dict(prices.steam_details(json.dumps({"3600001": {"success": True, "data": {"type": "game", "name": "Orbit Golf"}}}), "3600001"), ok=True)
+        new, old = "2026-12-15T10:00:00Z", "2026-01-01T00:00:00Z"
+        d["titles"][a].update(sdet=dict(det, at=new, app="3600001"), play={"now": 42, "at": new, "days": []})
+        ig = dict(igdb.compact({"id": 77, "name": "Star Hop"}, "PC"), at=new, v=igdb.V)
+        col = {"games": {"steam:3600001": {"name": "Orbit Golf", "store": "Steam", "id": "3600001", "steam": dict(det, at=old)},
+                         "steam:3600002": {"name": "Star Hop", "store": "Steam", "id": "3600002", "igdb": ig},
+                         "gog:9": {"name": "Orbit Golf", "store": "GOG", "id": "3600001"}}}
+        n = collection.share(col, d, "2026-12-01", "2026-12-01", "2026-12-15")
+        g1, g2 = col["games"]["steam:3600001"], col["games"]["steam:3600002"]
+        self.assertEqual((g1["steam"]["at"], "app" in g1["steam"]), (new, False))
+        self.assertEqual(g1["play"], {"now": 42, "at": new})
+        self.assertEqual((d["titles"][b]["igdb"]["id"], d["titles"][b]["igdb"]["app"]), (77, "3600002"))
+        self.assertNotIn("steam", col["games"]["gog:9"])        # anderer Launcher: keine Steam-Fassung
+        self.assertEqual(n, 3)
+        self.assertEqual(collection.share(col, d, "2026-12-01", "2026-12-01", "2026-12-15"), 0)
+        # Veraltetes oder „nicht gefunden“ wird nicht weitergegeben
+        d["titles"][b]["igdb"] = {"none": True, "at": new, "v": igdb.V}
+        col["games"]["steam:3600002"].pop("igdb")
+        self.assertEqual(collection.share(col, d, "2026-12-01", "2026-12-01", "2026-12-16"), 0)
+
     def test_pc_vr_in_collection(self):
         """VR am PC (0.8.7): Marke aus Steam, VR-Titeln, VR-Prüfung im Store, Name nur als Hinweis; VR-Titel am PC
         und Meta mit Crossbuy kommen dazu, wenn Playnite sie nicht kennt."""

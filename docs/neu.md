@@ -2,6 +2,19 @@
 
 Neueste Version zuerst. Bis 0.10.28 standen diese Einträge oben in der README; sie sind hier unverändert gesammelt.
 
+## 0.11.26
+
+Unterbau, Schritt 3 des Konzepts „ein Spiel, mehrere Fassungen“: Abrufe je Spiel nur einmal.
+
+- `collection.share` gleicht vor den Strängen des Abgleichs (nach `sync_pcvr`, unter dem Schloss) VR-Titel und
+  Steam-Spiele der Sammlung PC mit derselben Steam-ID ab: Steam-Details (`sdet` am Titel, `steam` in der Sammlung),
+  IGDB (`igdb`, nur Treffer im aktuellen Aufbau) und die Spieler gerade jetzt (`play`, vom VR-Titel an die Sammlung,
+  weil `_players` öfter misst). Es gilt die neuere Fassung; was frisch ist, fragen `_details`, `_vr_info`, `_igdb` und
+  `_active` danach nicht mehr ab. Veraltetes, „nicht gefunden“ und ein anderer Launcher werden nicht weitergegeben.
+- Steam-Rezensionen teilte `_rating` schon seit 0.7 (vom Spiel der Sammlung an den VR-Titel). Bilder speichert der
+  Bildspeicher je Adresse nur einmal (0.11.19).
+- Im Protokoll: „VR-Titel und Sammlung: n Angaben … übernommen statt neu abgerufen“.
+
 ## 0.11.25
 
 Unterbau, Schritt 1 und 2 des Konzepts „ein Spiel, mehrere Fassungen“ (Entscheidung 16.12.2026: vollständig umsetzen,

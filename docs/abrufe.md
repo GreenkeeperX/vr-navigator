@@ -637,3 +637,8 @@ Konsolenfassung). Am Spiel bleibt unter `wiki` der Treffer (`q`, `via`, `t`, `de
   fallen bei jedem Abgleich weg (`collection.drop_ps`), Einträge der Retro-Liste bleiben.
   Ab 0.10.12 trägt ein Retro-Spiel `de_ign` (Tag), wenn du „DE fehlt“ unter „Zu erledigen“ ignorierst; eine neue
   Retro-Liste behält es, „wieder melden“ löscht es (`POST /api/retro/de`).
+
+## Dasselbe Spiel nur einmal abrufen (ab 0.11.26)
+
+Vor den Strängen gleicht `collection.share` VR-Titel und Steam-Spiele der Sammlung mit derselben Steam-ID ab: frische
+Steam-Details, IGDB-Treffer und die Spielerzahl gehen an die andere Seite, statt dort noch einmal abgerufen zu werden.

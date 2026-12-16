@@ -100,7 +100,7 @@ pflegen. In die Versionsnotiz kommen nur veröffentlichungsfähige Änderungen a
   und ab 0.8.9 deinen VR-Titeln am PC ohne Playnite-Eintrag (`sync_pcvr`), Steam-Konto (`sync_steam`),
   gg.deals-Sammlung (`sync_gg`),
   Merkmale (Mehrspieler, Spielerzahl, Genre-Gruppen, Wertung), Geheimtipp-Wert; ab 0.11.25 welcher VR-Titel welches Spiel ist
-  (`vr_links`, in der Antwort `vr_link`, am Spiel `vr_of`), Trennen (`settle_vr`, `vr_no`) und Mein Stand am Spiel (`merge_marks`)
+  (`vr_links`, in der Antwort `vr_link`, am Spiel `vr_of`), Trennen (`settle_vr`, `vr_no`) und Mein Stand am Spiel (`merge_marks`); ab 0.11.26 Abrufe je Steam-ID teilen (`share`)
 - `app/bilder.py`: ab 0.11.17 Bilder ohne Steam, ohne Netz: Adressen bei IGDB (`igdb_ids`, `_igdb`), libretro-thumbnails
   (`libretro`, Name der Fassung aus `lr.n`) und GameTDB (`gametdb`, Spiel-ID aus `tdb.id`), zusammen in `pics`; in der Zeile
   `pic` (erstes Bild) und `pics` (Feld der Einzelheiten); die Oberfläche nimmt `picsOf`

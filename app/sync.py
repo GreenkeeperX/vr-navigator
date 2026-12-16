@@ -2967,11 +2967,19 @@ def run(only=None, boot=False, by_hand=False, fast=False):
                 snew, sgone = collection.sync_steam(col, store.load_data())
                 collection.sync_gg(col, store.load_data())       # 0.9.9: kennt Playnite oder Steam ein Spiel jetzt, fällt es weg
                 collection.drop_ps(col)                           # 0.10.11: PlayStation nicht aus Playnite
+                # 0.11.26: was VR-Titel und Sammlung für dasselbe Spiel (Steam-ID) schon haben, nicht zweimal abrufen
+                data = store.load_data()
+                shared = collection.share(col, data, *(_iso(now() - d) for d in (
+                    timedelta(days=DETAILS_DAYS), timedelta(days=IGDB_DAYS), timedelta(hours=PLAYERS_H))))
+                if shared:
+                    store.save_data(data)
                 store.save_json(collection.FILE, col)
             if new or gone:
                 log(f"Sammlung: VR-Titel am PC ohne Playnite-Eintrag {new} neu" + (f", {gone} entfallen" if gone else ""))
             if snew or sgone:
                 log(f"Sammlung: Spiele aus dem Steam-Konto ohne Playnite-Eintrag {snew} neu" + (f", {sgone} entfallen" if sgone else ""))
+            if shared:
+                log(f"VR-Titel und Sammlung: {shared} Angaben (Steam-Details, IGDB, Spieler) vom selben Spiel übernommen statt neu abgerufen")
         except Exception as e:
             log(f"Sammlung: VR-Titel am PC nicht abgeglichen ({type(e).__name__})")
 
