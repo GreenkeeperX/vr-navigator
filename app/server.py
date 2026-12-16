@@ -305,7 +305,12 @@ def colview_patch(rows, before):
 def decided(col, keys, before):
     """Zeilen der Spiele nach einer Entscheidung (ohne Einzelheiten) für die Antwort; der Zwischenspeicher bekommt sie
     auch. Die Oberfläche tauscht nur diese Zeilen aus, statt die ganze Sammlung neu zu laden (0.11.1)."""
-    rows = collection.rows(col, store.load_data(), keys)
+    # 0.11.29: Verbindungen VR-Titel und Spiel aus der zwischengespeicherten Ansicht, wenn sie zu den Dateien passt;
+    # keine dieser Entscheidungen ändert sie (Trennen läuft über /api/vrlink und lädt die Sammlung neu)
+    with _memo_lock:
+        hit = _memo.get("colview")
+    links = hit[1].get("vr_link") or {} if hit and hit[0] == (store.DATA_DIR, before, None) else None
+    rows = collection.rows(col, store.load_data(), keys, links=links)
     if any(collection.groupable(r) for r in rows.values()):
         # ab 0.10.29 fasst view gleichnamige PC-Spiele zusammen (group_pc): solche Zeilen nicht einzeln tauschen. Ohne
         # Patch passt der Zwischenspeicher nicht mehr zu den Dateien und wird beim nächsten Abruf neu gerechnet; None

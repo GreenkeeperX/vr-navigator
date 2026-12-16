@@ -7,6 +7,7 @@ Jahr und Tag der Aufnahme. Unbekanntes bleibt leer und wird nicht geraten. Filte
 Zufall laufen in der Oberfläche über die fertige Liste. Ein neuer Import ersetzt die Liste;
 was später je Spiel abgerufen wird (Feld „rev“), bleibt erhalten.
 """
+import functools
 import math
 import re
 from urllib.parse import quote
@@ -798,6 +799,44 @@ def sync_gg(col, data):
     return new, len(gone)
 
 
+# Angaben, die ein Spiel mit VR-Titel aus dessen Spielinfos übernimmt, wenn die Sammlung keine hat (0.11.29)
+VR_FILL = (("genres", ("genres", "gc")), ("year", ("year", "year_src")), ("dev", ("dev",)), ("pub", ("pub",)),
+           ("desc", ("desc", "desc_lang", "desc_src")), ("hours", ("hours", "hours_all", "hours_src")))
+
+
+def _vr_fill(r, t):
+    """Ein Spiel mit VR-Titel zeigt überall dieselben Angaben (0.11.29): die Zeile der Sammlung gilt (Steam vor Playnite
+    vor Meta, Entscheidung 16.12.2026), Lücken füllen die Spielinfos des VR-Titels (library.info: Steam-Details und IGDB
+    des Titels, Spielerzahl und Spielfläche aus der Recherche). Die Oberfläche nimmt danach auch im Reiter VR diese
+    Zeile statt eigener Angaben."""
+    if not isinstance(t, dict):
+        return
+    from . import library
+    inf = library.info(t)
+    used = False
+    for need, fields in VR_FILL:
+        if not r.get(need) and inf.get(need):
+            for f in fields:
+                if inf.get(f) is not None:
+                    r[f] = inf[f]
+            used = True
+    plm = dict(r.get("plm") or {})
+    for mode, v in (inf.get("plm") or {}).items():
+        if mode not in plm and (v[1] == "Recherche" or not r.get("players")):
+            plm[mode] = v                   # Spielerzahl je Art nur, wo die Sammlung für diese Art nichts nennt
+    if plm != (r.get("plm") or {}):
+        r["plm"] = plm
+        r["mp"] = list(dict.fromkeys((r.get("mp") or []) + [m for m in (inf.get("mp") or []) if m in plm or m == "multi"]))
+        if not r.get("players") and inf.get("players"):
+            r["players"] = inf["players"]
+        used = True
+    if not r.get("pa") and inf.get("pa"):
+        r["pa"] = inf["pa"]
+        used = True
+    if used and "VR-Titel" not in (r.get("srcs") or []):
+        r["srcs"] = (r.get("srcs") or []) + ["VR-Titel"]
+
+
 def _vr_mark(rows, data, links):
     """VR am PC (0.8.7, ab 0.11.27 über die Verbindung): ein Spiel, das ein VR-Titel im Tool ist, trägt „VR“, ebenso
     Steam-Spiele, die Steam als VR kennt (Details oder VR-Prüfung im Store); nennt nur der Name VR, ist das ein Hinweis
@@ -1076,7 +1115,8 @@ def settle_f2vr(col, keys, nid, ok):
 
 def _row_ids(r):
     """Steam-IDs einer Zeile der Sammlung: Schlüssel und Aliase „steam:N“, dazu die belegte Steam-ID (nicht vermutet)."""
-    ids = {k[6:] for k in [r["key"], *(r.get("aliases") or [])] if k.startswith("steam:") and k[6:].isdigit()}
+    al = r.get("aliases")
+    ids = {k[6:] for k in ([r["key"], *al] if al else (r["key"],)) if k[:6] == "steam:" and k[6:].isdigit()}
     if r.get("steam_id") and not r.get("guess"):
         ids.add(str(r["steam_id"]))
     return ids
@@ -1085,10 +1125,15 @@ def _row_ids(r):
 _BRACKET = re.compile(r"\s*[(\[][^)\]]*[)\]]\s*$")
 
 
+@functools.lru_cache(maxsize=50000)
+def _names_of(name):
+    return frozenset(n for n in (titles.norm(name), titles.norm(_BRACKET.sub("", name))) if n)
+
+
 def _names(name):
     """Namen zum Vergleich: wie geschrieben und ohne Klammer am Ende („Star Hop (PCVR)“), ab 0.11.27. Anders als
     titles.base_norm bleibt ein „VR“ im Namen stehen: „X VR“ ist oft ein eigenes Spiel neben „X“."""
-    return {n for n in (titles.norm(name), titles.norm(_BRACKET.sub("", name or ""))) if n}
+    return _names_of(name or "")          # 0.11.29: je Name nur einmal rechnen
 
 
 def vr_links(rows, data, col=None):
@@ -1240,22 +1285,30 @@ def view(col, data=None):
     return _finish(rows, col, data, wmatch)
 
 
-def rows(col, data, keys):
+def rows(col, data, keys, links=None):
     """Nur die Zeilen der genannten Spiele, wie view sie baut (0.11.1): nach einer Entscheidung ändert sich nur ihre
     Zeile. {Schlüssel: Zeile}; Spiele, die es nicht gibt, fehlen. Ob eine Zeile in der Ansicht steht (doppelte Einträge
-    fallen weg), entscheidet view; eine Entscheidung ändert daran nichts."""
+    fallen weg), entscheidet view; eine Entscheidung ändert daran nichts. links (ab 0.11.29): die Verbindungen aus der
+    zwischengespeicherten Ansicht (vr_link); ohne sie rechnet rows sie nur, wenn eine Zeile ein PC-Spiel ist."""
     games = col.get("games") or {}
     keys = [k for k in dict.fromkeys(keys) if isinstance(games.get(k), dict)]
     if not keys:
         return {}
     wmatch = wheel.matcher(datastore.load_json(wheel.LIST_FILE, {}))
     f2vr, _ = f2vr_match(col)
-    links = vr_links(_light_rows(games), data, col) if data is not None else None
-    out = {}
+    if links is None and data is not None and any((games[k].get("system") or "PC") == "PC"
+                                                  and games[k].get("src") not in ("retro", ESHOP) for k in keys):
+        links = vr_links(_light_rows(games), data, col)
+    out, vr_of = {}, {}
+    for t, k in (links or {}).items():
+        vr_of.setdefault(k, t)
     for k in keys:
         r = row(k, games[k], data, wmatch, f2vr)
         if links is not None:
             _vr_mark([r], data, links)
+            if k in vr_of:
+                r["vr_of"] = vr_of[k]
+                _vr_fill(r, data["titles"].get(vr_of[k]))
         out[k] = r
     return out
 
@@ -1495,6 +1548,7 @@ def _finish(rows, col, data, wmatch):
     for r in rows:
         if r["key"] in vr_of:
             r["vr_of"] = vr_of[r["key"]]        # 0.11.25: dieses Spiel ist auch ein VR-Titel im Tool
+            _vr_fill(r, data["titles"].get(r["vr_of"]))
     rows.sort(key=lambda r: titles.norm(r["name"]))
     systems = {}
     for r in rows:

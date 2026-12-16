@@ -69,6 +69,22 @@ Antworten etwas größer. Das Verhältnis bleibt.
   verbleibenden Rechnungen laufen im Hintergrund. Neu prüfen, wenn die Sammlung deutlich wächst oder der
   Leistungstest der Statuskarte (V-5) auf dem Server Werte über einer Sekunde für eine Entscheidung zeigt.
 
+## Umbau „ein Spiel, mehrere Fassungen“ (0.11.25 bis 0.11.29)
+
+Gemessen mit einer echten Sicherung (einige Tausend Spiele), `collection.view` ohne HTTP, bestes von fünf Läufen,
+0.11.24 gegen 0.11.29 auf demselben Rechner:
+
+| | 0.11.24 | 0.11.28 | 0.11.29 |
+|---|---|---|---|
+| ganze Sammlung (`view`) | 100 % | etwa +10 % | etwa +8 % |
+| eine Zeile nach einer Entscheidung (`rows`) | etwa 1 ms | etwa 10 ms | unter 1 ms |
+
+Die Verbindung VR-Titel und Spiel (`vr_links`) wird nicht gespeichert, sondern bei jedem Rechnen der Sammlung neu
+bestimmt. Seit 0.11.29 rechnet `_names` jeden Namen nur einmal (`lru_cache`), und eine Entscheidung nimmt die
+Verbindungen aus der zwischengespeicherten Ansicht (`server.decided`), statt sie über alle Spiele neu zu bestimmen.
+Der Rest des Aufschlags ist das Füllen der Lücken aus den Spielinfos des VR-Titels (`_vr_fill`). Auf dem Server zu
+Hause zeigt „Leistung messen“ der Statuskarte den Vergleich je Version.
+
 ## Selbst messen
 
 Ab 0.11.1 misst `leistung.measure(n)` dasselbe ohne HTTP in einem temporären Datenordner. Es schaltet den Datenordner

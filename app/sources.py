@@ -13,10 +13,14 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.11.28"
+VERSION = "0.11.29"
 
 # Nur redaktionelle Hinweise zur Bedienung. Keine Laufzeitdaten übernehmen.
 NEUIGKEITEN = [
+    ("0.11.29", "16.12.2026", [
+        "Ein Spiel zeigt im Reiter VR dieselben Angaben wie unter PC: Genre, Spielerzahl, Jahr, Firmen, Spielzeit und Spielfläche kommen aus einer Rechnung. Fehlt der Sammlung etwas, füllt es der VR-Titel.",
+        "Entscheidungen in den Einzelheiten antworten wieder so schnell wie vor dem Umbau.",
+    ]),
     ("0.11.28", "16.12.2026", [
         "Für jedes Spiel steht fest, ob der VR-Titel oder die Sammlung Steam-Details, IGDB und Spielerzahl abruft. Die andere Seite bekommt sie noch im selben Abgleich. Das spart Abrufe, auch wenn beide Seiten gleichzeitig veralten.",
         "Spiele nur auf der Quest und VR-Spiele ohne Steam-ID bekommen Genre, Beschreibung und Jahr vom VR-Titel.",
