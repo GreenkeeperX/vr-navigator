@@ -103,6 +103,9 @@ pflegen. In die Versionsnotiz kommen nur veröffentlichungsfähige Änderungen a
 - `app/bilder.py`: ab 0.11.17 Bilder ohne Steam, ohne Netz: Adressen bei IGDB (`igdb_ids`, `_igdb`), libretro-thumbnails
   (`libretro`, Name der Fassung aus `lr.n`) und GameTDB (`gametdb`, Spiel-ID aus `tdb.id`), zusammen in `pics`; in der Zeile
   `pic` (erstes Bild) und `pics` (Feld der Einzelheiten); die Oberfläche nimmt `picsOf`
+- `app/bildspeicher.py`: ab 0.11.19 Bilder lokal im Ordner `bilder/` des Datenordners (`wanted` Reihenfolge, `offen`, `speichern`
+  nach Inhalt, `fehlt` für 60 Tage, `aufraeumen`, Grenze `GRENZE_MB`); abgerufen in `sync._bilder`, ausgeliefert über `GET /bild?u=`
+  (gespeichert aus dem Ordner, sonst Weiterleitung an die Quelle, nur bekannte Bildserver)
 - `app/platz.py`: ab 0.11.7 VR-Platzbedarf ohne Netz: Spielfläche aus PCGamingWiki (`from_pcgw`, Felder „play area …“) und
   aus den Steam-Details (`from_steam`: Zeile „VR Support“, Mindestfläche `area`), ab 0.11.8 aus dem Feld „komfort“ der Recherche
   (`from_text`, nur wenn Steam keine Arten nennt), zusammen in `merge`; am Spiel `pa`

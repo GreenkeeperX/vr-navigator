@@ -239,7 +239,7 @@ Vier umschaltbare Ansichten der Sammlung (Liste, Vorschau, Kacheln, Plakat), Ent
 Bilder als Ersatz, wenn Steam keins hat: IGDB, libretro-thumbnails für Retro, GameTDB-Hüllen für Wii, GameCube, DS und 3DS (Entscheidung 16.12.2026): 0.11.17.
 Später möglich: PS3-Hüllen von GameTDB, sobald der Pfad dort belegt ist.
 Nachbesserung der Bildansichten (Rückmeldung 16.12.2026): Zeichen als Umschalter, Hoverkarte, Kopfzeile in Kacheln, Mein Stand wieder ab Genre, Karten für Zufallsspiel und Vorschläge: 0.11.18.
-Als Nächstes: Bilder nach und nach lokal speichern (Wunsch 16.12.2026).
+Bilder nach und nach lokal speichern (Wunsch 16.12.2026): 0.11.19.
 Später möglich: Bilder für Meta-Titel ohne Steam-Fassung, sobald eine abrufbare Quelle sie der Fassung zuordnet.
 
 ## Von den Geschwistern

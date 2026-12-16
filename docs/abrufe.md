@@ -35,7 +35,7 @@ Grenzen je Lauf mal `FAST` (5): `REVIEWS_MAX`, `DETAILS_MAX`, `RATING_MAX`, `IGD
 bleiben wie sonst; danach gelten wieder die üblichen Grenzen. Der Zeitplan startet nie einen solchen Lauf.
 
 **Stränge** (ab 0.10.21): Erst laufen nacheinander die Konten (Steam-Konto, gg.deals-Wunschliste, Sharenite), die
-Zuordnung und der Abgleich der Sammlung mit den Konten. Danach laufen die Stränge gleichzeitig (ab 0.10.22 elf, jede Quelle
+Zuordnung und der Abgleich der Sammlung mit den Konten. Danach laufen die Stränge gleichzeitig (ab 0.10.22 elf, ab 0.11.19 zwölf, jede Quelle
 für sich, außer sie hängt von einer anderen ab oder teilt mit ihr den Server), jeder ruft seine Quellen nacheinander ab:
 
 | Strang | Quellen | Server vor allem |
@@ -51,6 +51,7 @@ für sich, außer sie hängt von einer anderen ab oder teilt mit ihr den Server)
 | Sim-Racing, Retro | Sim-Racing, Retro-Fassungen, GameTDB | api.steampowered.com, Listen der Rennsimulationen, raw.githubusercontent.com, gametdb.com |
 | DekuDeals | DekuDeals | dekudeals.com |
 | Wikidata | Wikidata, eShopKompass | wikidata.org, de.wikipedia.org, eigenes Netz |
+| Bilder (ab 0.11.19) | Spielbilder lokal speichern, höchstens `BILDER_MAX` (400) je Lauf, Pause `BILDER_PAUSE` je Bildserver, eine Quelle je Server (eine Sperre lässt nur diesen ruhen) | *.steamstatic.com, images.igdb.com, thumbnails.libretro.com, art.gametdb.com |
 
 Die Preise werden wie bisher erst nach allen Strängen eingetragen. Was am längsten dauert, ist der Steam-Store: Rezensionen,
 Details, Wertungen und die Spielinfos der Wunschlisten gehen alle an store.steampowered.com und teilen sich dessen Pause.
