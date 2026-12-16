@@ -1281,6 +1281,8 @@ def row(k, g, data, wmatch, f2vr):
             r["pic"] = alt[0]
             if len(alt) > 1:
                 r["pics"] = alt
+            if not r["guess"] and g.get("store") == "Steam" and not g.get("steam"):
+                r["pic_wait"] = True    # 0.11.21: Steam-Details noch nicht gelesen; Ersatzbilder erst danach lokal speichern
     # VR per Mod (0.8.1): PCGamingWiki „hackable“, vorpX; Nexus Mods mit Spielseite und Mods
     pc, nx = g.get("pcgw") or {}, g.get("nexus") or {}
     merge_pcgw(r, pc)

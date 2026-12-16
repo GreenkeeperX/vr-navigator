@@ -2237,6 +2237,42 @@ class TestServer(unittest.TestCase):
         self.assertEqual((st, loc), (302, cdn + "ss_2.600x338.jpg"))
         self.assertEqual(get("https://example.org/x.jpg")[0], 404)
 
+    def test_bilder_steam_zuerst(self):
+        """0.11.21: Ersatzbilder eines Steam-Spiels ohne gelesene Steam-Details werden nicht gespeichert (pic_wait),
+        schon gespeicherte bleiben bis zur Klärung; danach räumt der Abgleich sie weg, je Lauf höchstens die Hälfte."""
+        import shutil
+        from app import bildspeicher, igdb
+        shutil.rmtree(bildspeicher.ordner(), ignore_errors=True)             # ohne Bilder früherer Tests
+        ig = igdb.compact({"id": 21, "name": "Comet Wait", "screenshots": [{"image_id": "scwait1"}]}, "PC")
+        cdn = "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/3000701/"
+        col = {"games": {"steam:3000701": {"name": "Comet Wait", "store": "Steam", "id": "3000701", "system": "PC",
+                                           "igdb": dict(ig, at="2026-12-01", v=igdb.V)},
+                         "gog:wait": {"name": "Gog Wait", "store": "GOG", "id": "wait", "system": "PC",
+                                      "igdb": dict(ig, id=22, img={"s": ["scgog1"]}, at="2026-12-01", v=igdb.V)}}}
+        store.save_json(collection.FILE, col)
+        rows = {x["key"]: x for x in collection.view(store.load_json(collection.FILE, collection.EMPTY))["games"]}
+        self.assertTrue(rows["steam:3000701"]["pic_wait"])
+        self.assertIn("igdb", rows["steam:3000701"]["pic"]["t"])          # angezeigt wird es trotzdem
+        self.assertNotIn("pic_wait", rows["gog:wait"])
+        alt = rows["steam:3000701"]["pic"]["t"]
+        self.assertEqual(bildspeicher.wanted(list(rows.values()))[0], rows["gog:wait"]["pic"]["t"])
+        self.assertNotIn(alt, bildspeicher.wanted(list(rows.values())))
+        jpg = b"\xff\xd8\xff\xe0" + b"0" * 100
+        bildspeicher.speichern(alt, jpg)                                      # aus einer früheren Version gespeichert
+        self.assertEqual(bildspeicher.aufraeumen(list(rows.values())), 0)   # wartet noch auf Steam: bleibt
+        # Steam-Details sind da und haben Bilder: das Ersatzbild wird nicht mehr gebraucht
+        col["games"]["steam:3000701"]["steam"] = {"ok": True, "name": "Comet Wait", "screenshot": cdn + "ss_1.600x338.jpg", "at": "2026-12-16"}
+        for i in range(3):
+            bildspeicher.speichern(cdn + f"ss_{i + 1}.600x338.jpg", jpg)
+        store.save_json(collection.FILE, col)
+        rows = collection.view(store.load_json(collection.FILE, collection.EMPTY))["games"]
+        self.assertNotIn("pic_wait", next(r for r in rows if r["key"] == "steam:3000701"))
+        self.assertIn(cdn + "ss_1.600x338.jpg", bildspeicher.wanted(rows))
+        self.assertEqual(bildspeicher.aufraeumen(rows), 2)                 # Ersatzbild + 2 Szenen ohne Zeile, 4 gespeichert
+        self.assertEqual(bildspeicher.aufraeumen(rows), 1)
+        self.assertEqual(bildspeicher.aufraeumen([]), 0)                    # leere Sammlung: nichts löschen
+        self.assertTrue(os.path.exists(bildspeicher.datei(cdn + "ss_1.600x338.jpg")[0]))
+
     def test_bilder_platz(self):
         """0.11.20: keine feste Grenze mehr: Reserve auf dem Datenträger, eigene Obergrenze in GB freiwillig."""
         from app import bildspeicher

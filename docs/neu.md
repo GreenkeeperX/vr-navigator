@@ -2,6 +2,18 @@
 
 Neueste Version zuerst. Bis 0.10.28 standen diese Einträge oben in der README; sie sind hier unverändert gesammelt.
 
+## 0.11.21
+
+Steam zuerst beim lokalen Speichern (Rückfrage 16.12.2026: was passiert, wenn Steam-Bilder erst in späteren Läufen
+kommen?).
+
+- **Warten auf Steam**: Ein Spiel mit belegter Steam-Fassung, dessen Steam-Details noch nie gelesen wurden, bekommt in
+  der Zeile `pic_wait`. Die Oberfläche zeigt die Ersatzbilder (IGDB usw.) wie bisher, `bildspeicher.wanted` lässt sie
+  aber aus. Gespeichert wird erst, wenn klar ist, ob Steam Bilder hat: dann die von Steam, sonst die Ersatzbilder.
+- **Aufräumen**: `aufraeumen` behält Ersatzbilder, die auf Steam warten (`wanted(rows, wait=True)`). Nicht mehr
+  gebrauchte Bilder (Spiel weg oder Steam liefert jetzt Bilder) löscht es je Lauf bis zur Hälfte der gespeicherten.
+  Bis 0.11.20 löschte es gar nichts, sobald mehr als die Hälfte wegfallen sollte. Bei leerer Sammlung nichts.
+
 ## 0.11.20
 
 Bildspeicher ohne feste Grenze (Rückfrage 16.12.2026: 4000 MB reichen für eine große Sammlung nicht).
