@@ -245,6 +245,8 @@ Beim Speichern Steam zuerst: Ersatzbilder erst, wenn Steam keine hat; nicht mehr
 Nachbesserungen (alle aufklappen, keine doppelten VR-Titel in „Alle“, Kopfzeile in Kacheln, Hoverkarte in der Liste, Großansicht, VR per Mod kompakter): 0.11.22.
 VR-Titel und PC-Spiel teilen Mein Stand: 0.11.23.
 Kopfzeile in Kacheln abgesetzt, beliebte Mods aufklappbar, Hover-Rahmen der Ansicht-Schalter: 0.11.24.
+Unterbau „ein Spiel, mehrere Fassungen“ (Entscheidung 16.12.2026, vollständig): Schritt 1 Verbindung VR-Titel und Spiel auf dem Server, Schritt 2 Mein Stand am Spiel: 0.11.25.
+Als Nächstes: Schritt 3 Abrufe und Bilder nur einmal je Spiel, Schritt 4 VR-Titel als Fassungen der Sammlung, Schritt 5 Aufräumen.
 Später möglich: Bilder für Meta-Titel ohne Steam-Fassung, sobald eine abrufbare Quelle sie der Fassung zuordnet.
 
 ## Von den Geschwistern

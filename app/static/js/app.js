@@ -311,6 +311,16 @@ document.addEventListener("click", async ev => {
     }catch(e){ toast(e.message); }
     render();
   }
+  else if(a === "vrlink"){
+    // 0.11.25: VR-Titel und Spiel der Sammlung PC trennen (data-v "") oder wieder verbinden ("1"), mit Rückgängig
+    const key = el.dataset.k, title = el.dataset.t, ok = el.dataset.v === "1";
+    const set = v => api("/api/vrlink", {key, title, ok: v}).then(r => { S.marks = r.marks; C = null; render(); });
+    try{
+      await set(ok);
+      toast(ok ? "VR-Titel und Spiel wieder verbunden" : "VR-Titel und Spiel getrennt", () => set(!ok));
+    }catch(e){ toast(e.message); }
+    return;
+  }
   else if(a === "gview"){ V.gview = v; saveView(); render(); return; }
   else if(a === "clipedit"){ V.clipEdit = el.dataset.s || ""; render(); return; }
   else if(a === "shotnav"){ shotStep(el.dataset.s, Number(v) || 0); return; }

@@ -291,7 +291,9 @@ def colview_patch(rows, before):
             hit = _memo.get("colview")
         if not hit or hit[0] != (store.DATA_DIR, before, None):
             return False
-        games = [rows.get(r["key"], r) for r in hit[1]["games"]]
+        # vr_of (0.11.25) rechnet nur view über alle Zeilen; die neue Zeile behält ihn
+        games = [dict(rows[r["key"]], **({"vr_of": r["vr_of"]} if r.get("vr_of") else {})) if r["key"] in rows else r
+                 for r in hit[1]["games"]]
         nv = dict(hit[1], games=games, genres=sorted({x for r in games for x in r["genres"]}))
         with _memo_lock:
             _memo["colview"] = ((store.DATA_DIR, store.stamp(*COL_FILES), None), nv)
@@ -753,6 +755,20 @@ class Handler(BaseHTTPRequestHandler):
                     eingaben.save(col, keys)        # nur die kleine Datei
                     rows = decided(col, keys, before)
                 self._send(200, {"f2vr_near": collection.f2vr_near(col), "rows": rows})
+            elif path == "/api/vrlink":
+                # VR-Titel und Spiel der Sammlung PC trennen oder wieder verbinden (0.11.25): {"key", "title", "ok"}
+                with store.lock:
+                    col = store.load_json(collection.FILE, collection.EMPTY)
+                    keys = collection.settle_vr(col, _text(body.get("key"), 300), _text(body.get("title"), 300), body.get("ok") is True)
+                    eingaben.save(col, keys)        # nur die kleine Datei; die Verbindung rechnet view neu
+                    if body.get("ok") is not True:
+                        # Getrennt: der VR-Titel behält den gemeinsamen Stand als eigenen
+                        data = store.load_data()
+                        vk, m = "vr:" + _text(body.get("title"), 300), data["marks"].get(_text(body.get("key"), 300))
+                        if m and vk not in data["marks"]:
+                            data["marks"][vk] = dict(m)
+                            store.save_data(data)
+                self._send(200, {"ok": True, "marks": store.load_data()["marks"]})
             elif path == "/api/pcwish/id":
                 # Steam-ID eines PC-Wunschs aus „Zu erledigen“ (0.8.24): eine der angebotenen oder keine
                 with store.lock:
@@ -881,6 +897,20 @@ WARTUNG_S = 600
 WARTUNG_START_S = 120
 
 
+def marks_merge():
+    """Mein Stand verbundener VR-Titel an das Spiel der Sammlung (0.11.25, collection.merge_marks); in der Wartung,
+    also gleich nach dem Start und nach jedem Abgleich. Ändert nur data.json und nur, wenn es etwas umzuziehen gibt."""
+    view = collection_view()
+    if not view.get("vr_link"):
+        return 0
+    with store.lock:
+        data = store.load_data()
+        n = collection.merge_marks(data["marks"], view)
+        if n:
+            store.save_data(data)
+    return n
+
+
 def wartung(once=False):
     """Pflege im Hintergrund (0.11.0): tägliche Sicherung, monatlicher Wiederherstellungstest; nie während eines
     Abgleichs (der schreibt laufend). Läuft auch ohne Zeitplan (AUTO_SYNC=0). Erst WARTUNG_START_S nach dem Start, damit
@@ -890,6 +920,7 @@ def wartung(once=False):
     while True:
         try:
             if not sync.status_running():
+                marks_merge()
                 sicherung.daily()
                 if sicherung.check_due() and sicherung.files():
                     sicherung.check()
