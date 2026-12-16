@@ -26,3 +26,13 @@ Keine der Funktionen schrieb etwas oder stand in einer Antwort des Servers.
 Geprüft mit `grep -rn mod_url` über `app/`, `app/static/`, `tests/`, `docs/`, README und ROADMAP (nur Definition, die
 Testzeile und dieser Hinweis) und `git log -S "def mod_url"`. Die Testzeile prüfte nur die entfernte Funktion und fällt mit
 ihr weg. Keine Auswirkung auf Daten, Einstellungen oder Schnittstellen.
+
+## 0.11.25: eigene Verbindungsregel der Oberfläche (Konzept „ein Spiel, mehrere Fassungen“, Entscheidung 16.12.2026)
+
+| Was | Seit | Wo verwendet | Warum nicht mehr nötig | Ersatz |
+|---|---|---|---|---|
+| In `sammlung-filter.js`: Zwischenspeicher `PCK`, `nameKey(n)` und der Rumpf von `pcKeyOf(g)` (VR-Titel über Steam-ID, `from_vr` oder Namen einem PC-Spiel zuordnen) | 0.11.22 | `pcKeyOf` in `allGames` (gemeinsamer Stand, `markAs`) und `inSys` (Reiter „Alle“) | Der Server rechnet die Verbindung jetzt selbst und strenger (keine widersprechende Steam-ID), gibt sie als `vr_link` mit der Sammlung aus und beachtet dein Trennen (`vr_no`) | `collection.vr_links`; `pcKeyOf` liest nur noch `C.vr_link` |
+
+Geprüft mit `grep -rn "nameKey\|PCK"` über `app/`, `app/static/`, `tests/` (kein Treffer mehr) und dem Selbsttest der
+Oberfläche (VR-Titel einmal in „Alle“, unter VR vorhanden, Mein Stand gemeinsam), der jetzt die Verbindung vom Server
+nimmt. Keine Auswirkung auf Daten: die Regel speicherte nichts.
