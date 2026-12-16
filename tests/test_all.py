@@ -1045,6 +1045,11 @@ class TestCollection(unittest.TestCase):
         self.assertEqual(collection.merge_marks(marks, v), 2)
         self.assertEqual(marks, {"steam:3400001": {"s": "done"}, "steam:3400002": {"s": "backlog"}, "vr:" + c: {"s": "started"}})
         self.assertEqual(collection.merge_marks(marks, v), 0)
+        # ab 0.11.27: ein Paket hieß früher „pcvr:<Titel>“ und heißt jetzt „vr:<Titel>“, sein Stand zieht mit
+        pk = {"vr_link": {c: "vr:" + c}, "games": []}
+        marks = {"pcvr:" + c: {"s": "done"}}
+        self.assertEqual(collection.merge_marks(marks, pk), 1)
+        self.assertEqual(marks, {"vr:" + c: {"s": "done"}})
         # Trennen gilt dauerhaft, wieder verbinden hebt es auf
         self.assertEqual(collection.settle_vr(col, "steam:3400002", b, False), ["steam:3400002"])
         v = collection.view(col, d)
@@ -1056,6 +1061,22 @@ class TestCollection(unittest.TestCase):
         with self.assertRaises(ValueError):
             collection.settle_vr(col, "steam:9", b, False)
         self.assertIn("vr_no", eingaben.FIELDS)
+        # 0.11.27: Klammer am Ende zählt nicht („(PCVR)“), ein „VR“ im Namen schon (Variante); doppelte Einträge der
+        # gg.deals-Sammlung fallen auch über ihre Kennung weg, wenn ein VR-Titel so heißt und schon dasteht
+        g, _ = titles.upsert(d, "Star Hop (PCVR)", steam_appid="3400020")
+        h, _ = titles.upsert(d, "Moon Rover VR", steam_appid="3400021")
+        i, _ = titles.upsert(d, "Glass Tower VR", steam_appid="3400022")
+        d["titles"][i]["owned"] = {"pc": {"src": "steam", "label": "Steam"}}
+        col["games"].update({"gg:star-hop": {"name": "Star Hop", "store": "Steam", "id": "star-hop", "src": "ggcoll"},
+                             "steam:3400030": {"name": "Moon Rover", "store": "Steam", "id": "3400030"},
+                             "gg:glass-tower-vr": {"name": "Glass Tower", "store": "Steam", "id": "glass-tower-vr", "src": "ggcoll"}})
+        v = collection.view(col, d)
+        rows = {r["key"]: r for r in v["games"]}
+        self.assertEqual(v["vr_link"].get(g), "gg:star-hop")
+        self.assertNotIn(h, v["vr_link"])
+        self.assertFalse(rows["steam:3400030"].get("vr"))           # die Flachbild-Fassung trägt kein „VR“
+        self.assertNotIn("gg:glass-tower-vr", rows)                   # doppelt zu „Glass Tower VR“ aus dem VR-Titel
+        self.assertEqual(v["vr_link"].get(i), "pcvr:" + i)
 
     def test_share_fetched(self):
         """0.11.26: VR-Titel und Spiel der Sammlung mit derselben Steam-ID teilen Steam-Details, IGDB und Spieler."""
@@ -1109,14 +1130,16 @@ class TestCollection(unittest.TestCase):
         self.assertFalse(rows["Revolver Night"].get("vr"))
         self.assertEqual((rows["Comet Chase VR"]["store"], rows["Comet Chase VR"]["key"]), ("Steam", "pcvr:" + b))
         self.assertEqual(rows["Star Hop"]["store"], "Meta (Crossbuy)")
-        self.assertNotIn("Moon Rover", rows)                    # Meta ohne Crossbuy läuft nicht am PC
+        # Meta ohne Crossbuy läuft nicht am PC: ab 0.11.27 ein Spiel mit System VR (nur in „Alle“ und VR)
+        self.assertEqual((rows["Moon Rover"]["key"], rows["Moon Rover"]["system"], rows["Moon Rover"]["store"]), ("vr:" + e, "VR", "Meta"))
         # 0.8.8: Lenkrad auch bei VR-Titeln, die Playnite nicht kennt (Liste der Rennspiele über die Steam-ID)
         store.save_json(wheel.LIST_FILE, {"simhub": {"apps": ["3300002"], "names": []}})
         rows = {r["name"]: r for r in collection.view(col, d)["games"]}
         self.assertEqual(rows["Comet Chase VR"]["wheel"]["src"], ["SimHub"])
         self.assertEqual(len(collection.view(col)["games"]), 4)   # ohne Daten wie bisher
         # 0.8.9: dieselben VR-Titel als eigene Spiele der Sammlung, damit die Abrufe sie mitnehmen
-        self.assertEqual(collection.sync_pcvr(col, d), (2, 0))
+        self.assertEqual(collection.sync_pcvr(col, d), (3, 0))
+        self.assertEqual(col["games"]["vr:" + e]["src"], collection.VRONLY)
         g = col["games"]["pcvr:" + b]
         self.assertEqual((g["src"], g["store"], g["id"], g["from_vr"]), ("pcvr", "Steam", "3300002", b))
         self.assertEqual(col["games"]["pcvr:" + c]["store"], "Meta (Crossbuy)")

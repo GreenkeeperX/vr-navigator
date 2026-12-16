@@ -12,6 +12,7 @@ Grundlage: der Code vor 0.11.0 (Stand 0.10.28 mit Ruhezeiten; wer schreibt welch
 | `steam:<App-ID>` mit `src` „steamacct“ | Steam-Konto, ohne Playnite-Eintrag |
 | `gg:<Slug>` mit `src` „ggcoll“ | gg.deals-Sammlung (Lesezeichen) |
 | `pcvr:<Titel>` mit `src` „pcvr“ | VR-Titel am PC ohne Playnite-Eintrag; `from_vr` zeigt auf den Titel in `data.json` |
+| `vr:<Titel>` mit `src` „vr“, System „VR“ | ab 0.11.27: VR-Titel nur auf der Quest (Meta ohne Crossbuy) und Pakete; `from_vr` wie oben |
 | `eshop:…` mit `src` „eshop“ | Switch-Sammlung des eShopKompass |
 | `retro:<system>:<Name>` mit `src` „retro“ | Retro-Liste (ROM-Ordner) |
 

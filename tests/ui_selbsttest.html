@@ -102,13 +102,14 @@ f.addEventListener("load", () => {
         yr = dFilter(Object.assign({}, D0, {y0: 2019, y1: 2021}));
         return {all: all.length, puzzle: all.filter(g => g.genres.includes("Puzzle")).length, left: no.length, bad: no.filter(g => g.genres.includes("Puzzle")).length,
                 noYear: all.filter(g => !g.year).length, years: yr.map(g => g.year).sort(), label: dLabel(Object.assign({}, D0, {gnot: ["Puzzle"], y0: 2019, y1: 2021}))}; })()`);
-      // 0.11.23: VR-Titel mit Spiel in der Sammlung PC: in „Alle“ einmal, Mein Stand gemeinsam (ab 0.11.25 Verbindung vom Server)
-      const link = w.eval(`(() => { const pc = allGames().find(g => g.system === "PC" && /^steam:\\d+$/.test(g.key));
+      // 0.11.23: VR-Titel mit Spiel in der Sammlung PC: in „Alle“ einmal, Mein Stand gemeinsam; ab 0.11.27 hat die VR-Zeile
+      // den Schlüssel des Spiels (vr_of vom Server)
+      const link = w.eval(`(() => { const pc = allGames().find(g => g.system === "PC" && /^steam:\\d+$/.test(g.key) && !g.vr_of);
         const keep = S, keepC = C; S = Object.assign({}, S, {library: [...S.library, {key: "zz-link", name: "Anders Benannt VR", steam_appid: pc.key.slice(6), where: "pc", links: []}]});
-        C = Object.assign({}, C, {vr_link: Object.assign({}, C.vr_link, {"zz-link": pc.key})});      // 0.11.25: rechnet der Server
-        const vr = allGames().find(g => g.key === "vr:zz-link");
-        const out = [vr.markAs === pc.key, markKey(vr) === markKey(pc), !dFilter(Object.assign({}, D0, {sys: ""})).some(g => g.key === "vr:zz-link"),
-                     dFilter(Object.assign({}, D0, {sys: "VR"})).some(g => g.key === "vr:zz-link")];
+        C = Object.assign({}, C, {games: C.games.map(g => g.key === pc.key ? Object.assign({}, g, {vr_of: "zz-link"}) : g)});
+        const vr = allGames().find(g => g.lib?.key === "zz-link"), base = allGames().find(g => g.key === pc.key && !g.lib);
+        const out = [!!vr && vr.key === pc.key, !!vr && markKey(vr) === markKey(base), dFilter(Object.assign({}, D0, {sys: ""})).filter(g => g.key === pc.key).length === 1,
+                     dFilter(Object.assign({}, D0, {sys: "VR"})).some(g => g.lib?.key === "zz-link"), !dFilter(Object.assign({}, D0, {sys: "PC"})).some(g => g.lib)];
         S = keep; C = keepC; return out; })()`);
       if(link.some(x => !x)) res.errors.push("VR-Titel nicht mit dem PC-Spiel verbunden: " + JSON.stringify(link));
       w.eval(`V.tab = "find"; V.d = {...D0, sys: ""}; V.folds["d-filter"] = false; V.menu = "pf"; render()`);

@@ -27,6 +27,18 @@ Geprüft mit `grep -rn mod_url` über `app/`, `app/static/`, `tests/`, `docs/`, 
 Testzeile und dieser Hinweis) und `git log -S "def mod_url"`. Die Testzeile prüfte nur die entfernte Funktion und fällt mit
 ihr weg. Keine Auswirkung auf Daten, Einstellungen oder Schnittstellen.
 
+## 0.11.27: nachgebaute VR-Zeilen (Konzept „ein Spiel, mehrere Fassungen“, Schritt 4a, Entscheidung 16.12.2026)
+
+| Was | Seit | Wo verwendet | Warum nicht mehr nötig | Ersatz |
+|---|---|---|---|---|
+| `collection._pc_vr`, `_vr_ctx`, `_vr_tag` (VR-Marke und eigene Zeilen der VR-Titel am PC in `view`) | 0.8.9 | `_finish`, `rows` | Die Spiele aus VR-Titeln laufen jetzt durch `row` wie jedes Spiel; die Marke setzt eine Funktion für alle | `row`, `_vr_mark` |
+| In `sammlung-filter.js`: Einträge `vr:<Titel>` neben der Sammlung, `markAs`, `GM.vrOf`, `pcKeyOf` | 0.8.x / 0.11.22 | `allGames`, `markKey`, `inSys` | Die Sammlung führt jedes Spiel selbst, mit `vr_of` am Spiel; der Reiter VR entsteht daraus (`vrRow`) | `vrRow`, `markKey` mit Schlüssel `vr:<Titel>` |
+
+Geprüft mit `grep -rn "markAs\|vrOf\|pcKeyOf\|_pc_vr\|_vr_tag\|_vr_ctx"` über `app/`, `app/static/`, `tests/` (nur Kommentare
+zur Herkunft) und einem Vergleich alt gegen neu mit einer echten Sicherung: Reiter VR mit denselben Spielen,
+Einzelheiten gleich; in „Alle“ fallen nur doppelte gg.deals-Einträge weg. Mein Stand behält alte Schlüssel
+(`vr:<Titel>`, früheres `pcvr:<Titel>` eines Pakets).
+
 ## 0.11.25: eigene Verbindungsregel der Oberfläche (Konzept „ein Spiel, mehrere Fassungen“, Entscheidung 16.12.2026)
 
 | Was | Seit | Wo verwendet | Warum nicht mehr nötig | Ersatz |

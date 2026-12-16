@@ -277,7 +277,7 @@ const LIST_GROUPS = [
 function todoGo(name, key, w, sys){
   const vrWish = w === "vr" && (S.wishlist || []).some(r => r.key === key), lib = w === "vr" && !vrWish && (S.library || []).some(r => r.key === key);
   const pc = w === "pc" && (S.pcwish?.rows || []).some(r => r.key === key && !pcIsVr(r));
-  const to = vrWish ? ["vr", key, "", "Wunschliste VR"] : lib ? ["lib", "vr:" + key, "VR", "Sammlung, VR"] : pc ? ["pc", key, "", "Wunschliste PC"]
+  const to = vrWish ? ["vr", key, "", "Wunschliste VR"] : lib ? ["lib", C?.vr_link?.[key] || "vr:" + key, "VR", "Sammlung, VR"] : pc ? ["pc", key, "", "Wunschliste PC"]
     : w === "g" && key ? ["lib", key, sys || "", `Sammlung${sys ? ", " + sys : ""}`] : null;
   if(!to) return esc(name);
   return `<button class="link" data-act="todogo" data-w="${to[0]}" data-s="${esc(to[1])}" data-sys="${esc(to[2])}" data-n="${esc(name)}" title="${esc(`Einzelheiten zeigen (${to[3]})`)}">${esc(name)}</button>`;

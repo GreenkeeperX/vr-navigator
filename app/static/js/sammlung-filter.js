@@ -49,9 +49,9 @@ const G_STF = [["", "egal"], ["open", "nicht durchgespielt"], ["backlog", "Backl
   ["fav", "Favoriten"], ["ign", "ignoriert"], ["none", "ohne Stand"]];
 // Ignorieren (0.10.2): Gegenstück zu Favorit, nie mehr in Mischungen und Vorschlägen; in der Liste bleibt das Spiel
 // Switch-Spiele aus dem eShopKompass (0.7.3): Mein Stand von dort, hier nur lesend
-// 0.11.23: ein VR-Titel und sein Spiel in der Sammlung PC teilen Mein Stand. Gilt der Stand, der schon da ist (zuerst
-// der des PC-Spiels); sonst schreibt der VR-Titel unter dem Schlüssel des PC-Spiels (markAs, VR_OF in allGames)
-const markKey = g => { allGames(); const ks = [g.markAs, g.key, ...(g.aliases || []), GM.vrOf?.[g.key]].filter(Boolean); return ks.find(k => S.marks?.[k]) || ks[0]; };
+// Mein Stand je Spiel: ab 0.11.27 hat die VR-Zeile denselben Schlüssel wie ihr Spiel. Ein Stand unter dem alten
+// Schlüssel „vr:<Titel>“ gilt, bis die Wartung ihn ans Spiel gezogen hat (collection.merge_marks)
+const markKey = g => { const ks = [g.key, ...(g.aliases || []), g.lib && "vr:" + g.lib.key].filter(Boolean); return ks.find(k => S.marks?.[k]) || ks[0]; };
 const mine = g => g.eshop ? g.mine || {} : S.marks?.[markKey(g)] || {};
 const ESH = "Laut eShopKompass";
 // Namen der Mehrspieler-Arten: aus der Sammlung, sonst aus dem Stand (0.9.4, für Wunschliste und Jetzt)
@@ -149,17 +149,27 @@ function vrOwnScore(r){
   return {v: sc[k], src: k, alt};
 }
 let GM = null;
+/* Ab 0.11.27 (Konzept „ein Spiel, mehrere Fassungen“) steht jedes Spiel einmal in der Sammlung, auch die nur auf der
+   Quest (System VR). Ein Spiel mit VR-Titel (vr_of) bekommt seine Zeile im Reiter VR mit den Angaben des VR-Titels und
+   demselben Schlüssel; ein PC-Spiel steht dazu wie bisher unter PC und in „Alle“. Vorher baute die Oberfläche eigene
+   Einträge „vr:<Titel>“ aus den VR-Titeln und verband sie über pcKeyOf mit dem PC-Spiel */
+function vrRow(g, r){
+  return {mp: [], mpc: [], players: 0, genres: [], gc: [], srcs: [], year: "", dev: "", pub: "",
+    ...(r.info || {}), key: g.key, lib: r, game: g, vrv: g.system !== "VR", name: r.name, system: "VR",   // 0.9.5: Genre, Spieler aus den VR-Spielinfos
+    store: vrStore(r), guess: false, score: vrOwnScore(r)?.v ?? null, reviews: r.rating?.steam?.n ?? null,
+    added: r.added || "", rel: "", desc: "", gem: 0, url: "", launcher_links: r.steam_sure ? r.links : [], wheel: r.wheel || null, pt: r.pt ?? null, lp: r.lp || ""};
+}
 function allGames(){
-  if(!GM || GM.s !== S || GM.c !== C)
-    GM = {s: S, c: C, list: ((C && C.games) || []).concat((S.library || []).map(r => ({mp: [], mpc: [], players: 0, genres: [], gc: [], srcs: [], year: "", dev: "", pub: "",
-      ...(r.info || {}), key: "vr:" + r.key, lib: r, name: r.name, system: "VR",   // 0.9.5: Genre, Spieler aus den VR-Spielinfos
-      store: vrStore(r), guess: false, score: vrOwnScore(r)?.v ?? null, reviews: r.rating?.steam?.n ?? null,
-      added: r.added || "", rel: "", desc: "", gem: 0, url: "", launcher_links: r.steam_sure ? r.links : [], wheel: r.wheel || null, pt: r.pt ?? null, lp: r.lp || ""})))};
-    // 0.11.23: VR-Titel mit Spiel in der Sammlung PC verbinden (gemeinsamer Stand, in „Alle“ nur einmal)
-    if(!GM.vrOf){
-      GM.vrOf = {};
-      for(const g of GM.list) if(g.system === "VR"){ const pk = pcKeyOf(g); if(pk){ g.markAs = pk; GM.vrOf[pk] = g.key; } }
+  if(!GM || GM.s !== S || GM.c !== C){
+    const lib = new Map((S.library || []).map(r => [r.key, r])), list = [];
+    for(const g of (C && C.games) || []){
+      const r = g.vr_of && lib.get(g.vr_of);
+      if(!r) list.push(g);
+      else if(g.system === "VR") list.push(vrRow(g, r));      // nur auf der Quest: das Spiel ist die VR-Zeile
+      else list.push(g, vrRow(g, r));
     }
+    GM = {s: S, c: C, list};
+  }
   return GM.list;
 }
 /* Genres in fester Reihenfolge, in jeder Zeile gleich (wie im eShopKompass): zuerst das in der Sammlung
@@ -191,11 +201,8 @@ const FAMS = [["@ps", "PlayStation", n => /^PS/.test(n)], ["@nin", "Nintendo", n
   ["@more", "Weitere", n => n !== "PC" && n !== "VR"]];
 const famOf = n => (FAMS.find(f => f[2](n)) || [""])[0];
 const famName = k => (FAMS.find(f => f[0] === k) || [k, k])[1];
-const inSys = (g, sys) => !sys ? !(g.system === "VR" && pcKeyOf(g)) : sys[0] === "@" ? famOf(g.system) === sys : g.system === sys;
-/* 0.11.22: Im Reiter „Alle“ steht ein VR-Titel nicht ein zweites Mal, wenn die Sammlung PC ihn schon führt. Übrig bleiben
-   die nur bei Meta gekauften. Ab 0.11.25 entscheidet der Server, was dasselbe Spiel ist (collection.vr_links, C.vr_link) */
-// Schlüssel des Spiels in der Sammlung PC zu einem VR-Titel, sonst ""
-const pcKeyOf = g => (C && C.vr_link && g.lib && C.vr_link[g.lib.key]) || "";
+// „Alle“ zeigt jedes Spiel einmal: die VR-Zeile eines PC-Spiels (vrv) steht nur im Reiter VR (0.11.22, ab 0.11.27 so)
+const inSys = (g, sys) => !sys ? !g.vrv : sys[0] === "@" ? famOf(g.system) === sys : g.system === sys;
 // Erscheinungsjahr als Zahl (0: unbekannt). „ab“ schließt das Jahr ein, „vor“ nicht; ohne Jahr fällt ein Spiel
 // heraus, sobald einer der beiden Filter gesetzt ist (0.10.27)
 const yearOf = g => Number(g.year) || 0;

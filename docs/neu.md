@@ -2,6 +2,27 @@
 
 Neueste Version zuerst. Bis 0.10.28 standen diese Einträge oben in der README; sie sind hier unverändert gesammelt.
 
+## 0.11.27
+
+Unterbau, Schritt 4a des Konzepts „ein Spiel, mehrere Fassungen“ (Entscheidung 16.12.2026): ein Eintrag je Spiel.
+
+- **Sammlung**: Jedes Spiel, das du besitzt, steht genau einmal in `collection.json`. Neu sind Einträge `vr:<Titel>`
+  mit `src` „vr“ und System „VR“ für VR-Titel nur auf der Quest (Meta ohne Crossbuy) und für Pakete; VR-Titel am PC
+  ohne anderes Spiel bleiben `pcvr:<Titel>`. Beide entstehen in `sync_pcvr` nur, wenn kein Spiel der Sammlung den Titel
+  schon führt (`vr_links`). Der VR-Titel in `data.json` bleibt der Kauf mit Preisen und Wunsch und zeigt auf sein Spiel.
+- **Oberfläche**: Die Zeilen des Reiters VR baut `allGames` aus der Sammlung (`vrRow`) statt aus eigenen Einträgen
+  `vr:` neben der Sammlung. Ein Spiel mit VR-Titel steht in „Alle“ und PC einmal, unter VR mit den Angaben des
+  VR-Titels; Mein Stand gilt für beide (`markKey`, auch der alte Schlüssel `vr:<Titel>`).
+- **Marke VR**: `_vr_mark` setzt sie an jedes Spiel mit VR-Titel, sonst wie bisher aus Steam. Eine Klammer am Ende des
+  Namens zählt beim Verbinden nicht („Spiel (PCVR)“ ist „Spiel“). Spiele, die nur den Namen mit einem VR-Spiel teilen
+  (die flache Fassung), tragen die Marke nicht mehr.
+- **gg.deals-Sammlung**: Ein Eintrag `gg:<Slug>`, dessen Slug der Name eines VR-Titels ist, der schon als Spiel
+  der Sammlung steht, erscheint nicht mehr zusätzlich.
+- Mein Stand eines Pakets, das bis 0.11.26 `pcvr:<Titel>` hieß, zieht beim nächsten Wartungslauf an `vr:<Titel>`
+  (`merge_marks`).
+- Geprüft mit einer echten Sicherung, alt gegen neu: Reiter VR unverändert (gleiche Spiele), „Alle“ und PC ohne
+  doppelte gg.deals-Einträge, Einzelheiten gleich.
+
 ## 0.11.26
 
 Unterbau, Schritt 3 des Konzepts „ein Spiel, mehrere Fassungen“: Abrufe je Spiel nur einmal.
