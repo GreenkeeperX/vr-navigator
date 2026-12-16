@@ -143,7 +143,7 @@ document.addEventListener("click", async ev => {
   else if(a === "gall"){ V.gAll = !!v; V.gShut.clear(); V.gOpen = null; render(); }
   else if(a === "gmark"){
     // Sofort zeigen, dann speichern; ein Fehler lädt den Stand des Servers neu
-    const game = allGames().find(g => g.key === el.dataset.s);
+    const game = gameOf(el.dataset.s);
     const key = game ? markKey(game) : el.dataset.s, k = el.dataset.k, val = k === "fav" || k === "ign" ? !!v : v || null;
     const m = Object.assign({}, (S.marks = S.marks || {})[key]);
     if(val) m[k] = val; else delete m[k];

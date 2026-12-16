@@ -561,7 +561,7 @@ function hcHtml(k){
       : (S.pcwish?.rows || []).find(x => x.key === m[2]);
     return r ? wHoverCard(m[1], r) : "";
   }
-  const g = (G_SHOWN?.rows || []).find(x => x.key === k) || allGames().find(x => x.key === k);
+  const g = gameOf(k);
   return g ? gHoverCard(g) : "";
 }
 function hcShow(el){
@@ -721,7 +721,7 @@ function gVideoRows(g, row){
 }
 // Großansicht (0.11.14): eigener Dialog, Pfeiltasten und Knöpfe blättern, Esc oder Klick daneben schließt
 function shotBox(key){
-  const g = allGames().find(x => x.key === key);
+  const g = gameOf(key);
   const shots = g ? picsOf(g) : [];
   if(!shots.length) return;
   let box = $("shotbox");

@@ -305,6 +305,10 @@ f.addEventListener("load", () => {
       w.eval(`V.d = {...D0, sys: "VR"}; render()`);
       const vrHc = w.document.querySelector("[data-hc]")?.dataset.hc;
       if(!vrHc || !w.eval(`hcHtml(${JSON.stringify(vrHc || "")}).includes("hc-n")`)) res.errors.push("Reiter VR ohne Hoverkarte");
+      // 0.11.35: Hoverkarte, Großansicht und Mein Stand finden im Reiter VR die VR-Zeile, auch bei Spielen, die es am PC gibt
+      const vrWrong = w.eval(`G_SHOWN.rows.filter(g => gameOf(g.key).system !== "VR").map(g => g.name)`);
+      if(vrWrong.length) res.errors.push("Reiter VR findet die PC-Zeile: " + vrWrong.join(", "));
+      if(!w.eval(`allGames().some(g => g.vrv)`)) res.errors.push("Probe ohne PC-Spiel mit VR-Titel");
       w.eval(`V.d = {...D0}; render()`);
       // 0.11.34: Switch-Spiele im Reiter Switch 2 nennen ihr eigenes System
       if(!w.eval(`pfMark({system: "Switch 2", sw1: true}).includes("<b>Switch</b>") && pfMark({system: "Switch 2"}).includes("<b>Switch 2</b>")`)) res.errors.push("Plattform-Zeichen trennt Switch und Switch 2 nicht");

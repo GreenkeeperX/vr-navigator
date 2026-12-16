@@ -13,10 +13,13 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.11.34"
+VERSION = "0.11.35"
 
 # Nur redaktionelle Hinweise zur Bedienung. Keine Laufzeitdaten übernehmen.
 NEUIGKEITEN = [
+    ("0.11.35", "16.12.2026", [
+        "Im Reiter VR der Sammlung zeigen Großansicht und Mein Stand immer die VR-Fassung, auch bei Spielen, die es zusätzlich am PC gibt.",
+    ]),
     ("0.11.34", "16.12.2026", [
         "Jetzt und Wunschliste haben dieselben vier Ansichten wie die Sammlung: Liste, Vorschau, Kacheln und Plakat, je Seite gemerkt.",
         "Kacheln und Plakat zeigen den Preis und den Abstand zum Tief; aufgeklappt steht darunter die Zeile der Tabelle mit den Einzelheiten.",

@@ -2,6 +2,17 @@
 
 Neueste Version zuerst. Bis 0.10.28 standen diese Einträge oben in der README; sie sind hier unverändert gesammelt.
 
+## 0.11.35
+
+- **Ein Spiel über seinen Schlüssel** (`gameOf`): Seit 0.11.27 ist ein Spiel in den Daten ein Eintrag. Für den Reiter VR
+  baut die Oberfläche bei Spielen mit VR-Titel eine eigene Zeile mit demselben Schlüssel (`vrGameRow`), weil der Reiter
+  andere Spalten zeigt (Besitz bei Meta oder Steam, Crossbuy, Meta-Wertung). Hoverkarte (bis 0.11.33), Großansicht und
+  die Knöpfe von Mein Stand suchten über alle Spiele und fanden dort die PC-Zeile: andere Bilder, und Mein Stand konnte
+  unter einem anderen Schlüssel landen als angezeigt (`markKey` kennt bei der VR-Zeile auch „vr:<Titel>“). Jetzt nehmen
+  alle drei zuerst die gezeigte Zeile. Ganz zusammengelegt werden die Zeilen bewusst nicht: sonst müsste jede Spalte,
+  jeder Filter und jede Sortierung den Reiter kennen. Der Selbsttest prüft, dass im Reiter VR jede Zeile ihre VR-Zeile
+  findet.
+
 ## 0.11.34
 
 - **Ansichten für Jetzt und Wunschliste** (Konzept und Entscheidung 16.12.2026): Liste, Vorschau, Kacheln und Plakat wie in
