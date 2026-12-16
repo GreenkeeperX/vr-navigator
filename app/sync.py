@@ -31,7 +31,7 @@ import traceback
 import urllib.parse
 from datetime import datetime, timedelta, timezone
 
-from . import accounts, collection, deku, flat2vr, gametdb, igdb, itad, library, lists, mods, pcwish, prices, probes, retro, ruhe, sources, store, titles, trend, verlauf, wheel, wiki
+from . import accounts, bildspeicher, collection, deku, flat2vr, gametdb, igdb, itad, library, lists, mods, pcwish, prices, probes, retro, ruhe, sources, store, titles, trend, verlauf, wheel, wiki
 
 PAUSE = 2.0
 PAGE_AGE_H = 20
@@ -49,7 +49,7 @@ JUMP = 0.5                  # Selbstprüfung: Normalpreis ändert sich um mehr a
 NAMES = {"steamacc": "Steam-Konto", "ggwish": "gg.deals-Wunschliste", "sharenite": "Sharenite", "qsdb": "QuestStoreDB", "steam": "Steam",
          "gg": "gg.deals", "reviews": "Steam-Rezensionen", "details": "Steam-Details",
          "rating": "Steam-Wertungen", "vrdb": "VRDB", "players": "Steam-Spieler", "active": "Aktive Spieler PC", "retro": "Retro-Fassungen",
-         "gametdb": "GameTDB", "deku": "DekuDeals", "wiki": "Wikidata", "igdb": "IGDB", "pcwish": "PC-Wunschliste", "pcinfo": "PC-Wunschliste, Spielinfos", "vrinfo": "VR-Titel, Spielinfos", "pcgw": "PCGamingWiki", "nexus": "Nexus Mods", "wheel": "Sim-Racing", "flat2vr": "Flat2VR, UEVR und VRMods-List", "eshop": "eShopKompass",
+         "gametdb": "GameTDB", "deku": "DekuDeals", "wiki": "Wikidata", "igdb": "IGDB", "pcwish": "PC-Wunschliste", "pcinfo": "PC-Wunschliste, Spielinfos", "vrinfo": "VR-Titel, Spielinfos", "pcgw": "PCGamingWiki", "nexus": "Nexus Mods", "wheel": "Sim-Racing", "flat2vr": "Flat2VR, UEVR und VRMods-List", "eshop": "eShopKompass", "bilder": "Bilder",
          "itad": "IsThereAnyDeal"}
 SHOPS = {"meta": "Meta", "steam": "Steam", "gg": "gg.deals Händler"}
 QSDB_HEAD = {"Cookie": "currency=EUR"}     # Preise und Verlauf in Euro
@@ -107,6 +107,8 @@ ITAD_PAUSE = 1.0            # IsThereAnyDeal erlaubt 1000 Abrufe je 5 Minuten; e
 ITAD_HIST = 40              # Spiele je Lauf, deren Verlauf je Laden einmal rückwirkend kommt (0.9.1)
 ITAD_TITLES = 40            # PC-Wünsche ohne Steam-ID je Lauf, die IsThereAnyDeal nach dem Namen sucht (0.10.1)
 IGDB_PAUSE = 0.3            # IGDB erlaubt 4 Anfragen je Sekunde
+BILDER_MAX = 400            # 0.11.19: Bilder je Lauf, die lokal gespeichert werden (bildspeicher.py)
+BILDER_PAUSE = 0.5          # Pause je Bildserver (CDN von Steam, IGDB, libretro, GameTDB)
 DEKU_MAX = 30               # DekuDeals (0.10.14): Spiele je Lauf, je Spiel Suche und Seite
 DEKU_DAYS = 120             # ein Spiel nach so vielen Tagen neu
 DEKU_MISS_DAYS = 60         # ohne Treffer nach so vielen Tagen neu
@@ -116,7 +118,7 @@ WIKI_MISS_DAYS = 90         # ohne Treffer nach so vielen Tagen neu
 # Beschleunigt auffüllen (0.8.6): ein Lauf von Hand mit FAST-fachen Grenzen für die langen Warteschlangen.
 # Pausen und der Abbruch bei 403 und 429 bleiben; der Lauf dauert dafür entsprechend länger.
 FAST = 5
-FAST_LIMITS = ("DEKU_MAX", "WIKI_MAX", "ACTIVE_MAX", "TREND_MAX", "REVIEWS_MAX", "DETAILS_MAX", "RATING_MAX", "IGDB_NAMES", "PCGW_MAX", "NEXUS_MAX", "WHEEL_MAX", "PCWISH_INFO",
+FAST_LIMITS = ("BILDER_MAX", "DEKU_MAX", "WIKI_MAX", "ACTIVE_MAX", "TREND_MAX", "REVIEWS_MAX", "DETAILS_MAX", "RATING_MAX", "IGDB_NAMES", "PCGW_MAX", "NEXUS_MAX", "WHEEL_MAX", "PCWISH_INFO",
                "PLAYERS_MAX", "VRDB_MAX", "PCWISH_SEARCH", "ITAD_HIST", "VRINFO_MAX", "VRINFO_NAMES")
 RATING_MAX = 60             # Steam-Rezensionen je Lauf für Titel auf Wunschliste und in der Bibliothek
 
@@ -2739,6 +2741,49 @@ def _assign(log, budget, rest):
     log(f"Zuordnung: fertig nach {_took(start)}" + (f", {len(left)} Fälle unter „Zu erledigen“" if left else ", nichts offen"))
 
 
+def _bilder(log):
+    """Bilder nach und nach lokal speichern (0.11.19, bildspeicher.py): erst das erste kleine Bild jedes Spiels, dann
+    die weiteren, zuletzt die großen; je Bildserver eine eigene Quelle, damit eine Sperre nur diesen Server ruhen lässt."""
+    start = time.monotonic()
+    label = NAMES["bilder"]
+    rows = collection.view(store.load_json(collection.FILE, collection.EMPTY), store.load_data()).get("games") or []
+    gone = bildspeicher.aufraeumen(rows)
+    todo = bildspeicher.offen(rows)
+    used = bildspeicher.belegt_mb()
+    if not todo:
+        log(f"{label}: alle {bildspeicher.stand()['n']} gespeichert ({used} MB)" + (f", {gone} nicht mehr gebraucht und gelöscht" if gone else ""))
+        return {"at": titles.now_iso(), "requests": 0, "errors": 0, "ok": True, "msg": ""}
+    if used >= bildspeicher.GRENZE_MB:
+        log(f"{label}: Grenze von {bildspeicher.GRENZE_MB} MB erreicht ({used} MB), {len(todo)} Bilder bleiben bei der Quelle")
+        return {"at": titles.now_iso(), "requests": 0, "errors": 0, "ok": True, "msg": "Grenze erreicht"}
+    srcs, got, size, missing = {}, 0, 0, []
+    part = todo[:BILDER_MAX]
+    for i, u in enumerate(part):
+        host = urllib.parse.urlsplit(u).hostname or ""
+        src = srcs.setdefault(host, _Source(f"{label} ({host})", log, pause=BILDER_PAUSE))
+        if src.stopped:
+            continue
+        progress(label, i, len(part))
+        body = src.get(u, shown=u.rsplit("/", 1)[-1][:60], absent=(404, 410), raw=True)
+        if body is None:
+            continue
+        n = bildspeicher.speichern(u, body) if body else 0
+        if n:
+            got, size = got + 1, size + n
+        else:
+            missing.append(u)           # gibt es dort nicht, oder es ist kein Bild
+    bildspeicher.fehlt(missing, titles.now_iso())
+    left = len(todo) - got - len(missing)
+    log(f"{label}: {got} gespeichert ({round(size / (1 << 20), 1)} MB), zusammen {bildspeicher.stand()['n']} Bilder, "
+        f"{bildspeicher.belegt_mb()} MB" + (f"; {len(missing)} bei der Quelle nicht vorhanden" if missing else "")
+        + (f"; {left} folgen in den nächsten Läufen" if left > 0 else "") + (f"; {gone} nicht mehr gebraucht und gelöscht" if gone else "")
+        + f", {_took(start)}")
+    res = {"at": titles.now_iso(), "requests": sum(x.n for x in srcs.values()), "errors": sum(x.errors for x in srcs.values()),
+           "ok": not any(x.stopped for x in srcs.values()), "msg": ", ".join(f"{h}: {x.stopped}" for h, x in srcs.items() if x.stopped),
+           "saved": got, "left": max(0, left)}     # ohne „blocked“: es ruht nur der gesperrte Server (ruhe.py), nicht die Quelle
+    return res
+
+
 CHAIN = {}       # Quellen der einfachen Stränge: Name: fn(settings, log), gefüllt unten
 
 
@@ -2958,7 +3003,7 @@ def run(only=None, boot=False, by_hand=False, fast=False):
         lanes = [("Steam-Laden", steam_shop), ("PC-Wunschliste", pc_wish), ("QuestStoreDB", meta), ("VRDB", chain("vrdb")),
                  ("Steam-Spieler", chain("players", "active")), ("IGDB", chain("igdb")), ("PCGamingWiki, Flat2VR", chain("pcgw", "flat2vr")),
                  ("Nexus Mods", chain("nexus")), ("Sim-Racing, Retro", chain("wheel", "retro", "gametdb")),
-                 ("DekuDeals", chain("deku")), ("Wikidata", chain("wiki", "eshop"))]
+                 ("DekuDeals", chain("deku")), ("Wikidata", chain("wiki", "eshop")), ("Bilder", chain("bilder"))]
         took = {}
 
         def run_lane(label, fn):
@@ -3049,7 +3094,7 @@ def run(only=None, boot=False, by_hand=False, fast=False):
 
 CHAIN.update({k: (lambda fn: lambda settings, log: fn(log))(fn) for k, fn in dict(
     vrdb=_vrdb, players=_players, active=_active, pcgw=_pcgw, flat2vr=_flat2vr, wheel=_wheel, retro=_retro, gametdb=_gametdb, deku=_deku, wiki=_wiki,
-    eshop=_eshop).items()}, igdb=_igdb, nexus=_nexus)
+    eshop=_eshop, bilder=_bilder).items()}, igdb=_igdb, nexus=_nexus)
 
 
 def start(only=None, fast=False):

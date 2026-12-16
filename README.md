@@ -7,11 +7,11 @@ Vorbild und Unterbau ist der [eShopKompass](https://github.com/GreenkeeperX/esho
 Python ohne Zusatzpakete, Daten als JSON-Dateien, Oberfläche in reinem JavaScript, gehärteter
 Docker-Container.
 
-**Stand 0.11.18:** Wunschliste (VR mit Abgleich gegen die Wunschlisten der Läden, PC als Spiegel der
+**Stand 0.11.19:** Wunschliste (VR mit Abgleich gegen die Wunschlisten der Läden, PC als Spiegel der
 gg.deals-Wunschliste), Jetzt (was gerade nah am Tief ist), Sammlung über alle Systeme mit Retro-Liste aus dem
 ROM-Ordner, Mein Stand, Filter und Vorschläge, Konten (Steam, gg.deals, Sharenite), Live-Preise von QuestStoreDB
 (Meta), Steam und gg.deals, Messwerte (Spieler, Updates, Crossbuy, Wertungen) und daraus das Urteil „wo kaufen“; in der Sammlung Spielszenen
-zum Blättern und Gameplay-Link je Fassung, Ansichten Liste, Vorschau, Kacheln und Plakat mit Hoverkarte, Bilder ohne Steam aus IGDB, libretro und GameTDB.
+zum Blättern und Gameplay-Link je Fassung, Ansichten Liste, Vorschau, Kacheln und Plakat mit Hoverkarte, Bilder nach und nach lokal gespeichert, Bilder ohne Steam aus IGDB, libretro und GameTDB.
 Was sich je Version geändert hat: [docs/neu.md](docs/neu.md).
 
 ## Starten
@@ -101,6 +101,9 @@ jüngste in einen temporären Ordner aus, liest sie wie beim Einspielen und rech
   Sperren, letzte Sicherung, letzter Wiederherstellungstest, Daten, Speicher, freier Platz und Version. Der
   **Leistungstest** dort läuft nur auf Klick und nie während eines Abgleichs, in einem eigenen Prozess mit erfundenen
   Daten in einem temporären Ordner, ohne Netz; deine Daten bleiben unberührt (`docs/leistung.md`).
+- **Bilder** (ab 0.11.19): Der Abgleich speichert Spielbilder nach und nach im Ordner `bilder/` des Datenordners
+  (höchstens 400 je Lauf, zusammen höchstens 4000 MB), nur von den Bildservern von Steam, IGDB, libretro und GameTDB.
+  Sie gehören nicht in die Sicherung und kommen nach einem Verlust von selbst wieder.
 - `AUTO_SYNC=0` schaltet den Zeitplan ab (etwa für einen zweiten Testcontainer).
 - **Switch-Sammlung aus dem eShopKompass** (ab 0.7.3, Entscheidung 27.10.2026): Mit `ESHOP_URL`
   (etwa `http://eshop-kompass:8787`) liest jeder Abgleich einmal `ESHOP_URL/api/sammlung` des

@@ -2178,6 +2178,65 @@ class TestServer(unittest.TestCase):
         with mock.patch.dict(os.environ, {"ALLOWED_HOSTS": ""}):
             self.assertEqual(self.call("/healthz", host="unbekannt.example")[0], 421)
 
+    def test_bilder_local(self):
+        """0.11.19: Bilder lokal: Reihenfolge (erstes kleines Bild je Spiel, dann weitere, dann große), nur Bilder der
+        bekannten Server, Speichern nach Inhalt, Abgleich mit Fehlversuchen, /bild aus dem Ordner oder Weiterleitung."""
+        import http.client
+        from app import bildspeicher
+        cdn = "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/3000601/"
+        rows = [{"key": "steam:3000601", "screenshot": cdn + "ss_1.600x338.jpg",
+                 "shots": [[cdn + "ss_1.600x338.jpg", cdn + "ss_1.1920x1080.jpg"], [cdn + "ss_2.600x338.jpg", cdn + "ss_2.1920x1080.jpg"]]},
+                {"key": "gog:x", "pic": {"t": "https://images.igdb.com/igdb/image/upload/t_screenshot_med/sc1.jpg",
+                                         "f": "https://images.igdb.com/igdb/image/upload/t_1080p/sc1.jpg"}},
+                {"key": "steam:guess", "screenshot": cdn + "ss_9.jpg", "guess": True},
+                {"key": "evil", "pic": {"t": "https://example.org/x.jpg"}}]
+        w = bildspeicher.wanted(rows)
+        self.assertEqual(w, [cdn + "ss_1.600x338.jpg", "https://images.igdb.com/igdb/image/upload/t_screenshot_med/sc1.jpg",
+                             cdn + "ss_2.600x338.jpg", cdn + "ss_1.1920x1080.jpg", cdn + "ss_2.1920x1080.jpg",
+                             "https://images.igdb.com/igdb/image/upload/t_1080p/sc1.jpg"])
+        self.assertFalse(bildspeicher.erlaubt("https://user:pw@images.igdb.com/a.jpg"))
+        self.assertFalse(bildspeicher.erlaubt("http://images.igdb.com/a.jpg"))
+        self.assertTrue(bildspeicher.erlaubt("https://cdn.akamai.steamstatic.com/a.jpg"))
+        self.assertEqual(bildspeicher.speichern(w[0], b"<html>nein</html>"), 0)
+        jpg = b"\xff\xd8\xff\xe0" + b"0" * 100
+        # Abgleich: zwei Bilder je Lauf, eins fehlt bei der Quelle
+        store.save_json(collection.FILE, {"games": {
+            "steam:3000601": {"name": "Bildprobe", "store": "Steam", "id": "3000601", "system": "PC",
+                              "steam": {"ok": True, "name": "Bildprobe", "screenshot": cdn + "ss_1.600x338.jpg",
+                                        "shots": prices.pack_shots([[cdn + "ss_1.600x338.jpg", cdn + "ss_1.1920x1080.jpg"],
+                                                                    [cdn + "ss_2.600x338.jpg", cdn + "ss_2.1920x1080.jpg"]])}}}})
+        asked = []
+
+        def fake(url, timeout=25, ua=None, headers=None, data=None, raw=False, meta=None):
+            asked.append(url)
+            if "ss_2.600" in url:
+                raise sources.FetchError(url, 404)
+            return jpg
+        with mock.patch.object(sources, "fetch", fake), mock.patch.object(sync, "BILDER_MAX", 2), mock.patch.object(sync, "sleep", lambda s: None):
+            r = sync._bilder(lambda m: None)
+            self.assertEqual((r["saved"], r["ok"]), (1, True))
+            self.assertEqual(asked, [cdn + "ss_1.600x338.jpg", cdn + "ss_2.600x338.jpg"])
+            asked.clear()
+            sync._bilder(lambda m: None)            # der Fehlversuch wartet, weiter mit den großen
+            self.assertEqual(asked, [cdn + "ss_1.1920x1080.jpg", cdn + "ss_2.1920x1080.jpg"])
+        self.assertEqual(bildspeicher.stand()["n"], 3)
+        self.assertEqual(self.call("/api/betrieb")[0], 200)
+        # /bild: gespeichert aus dem Ordner, sonst Weiterleitung, fremde Server nicht
+        host, port = self.base.split("//")[1].split(":")
+
+        def get(u):
+            c = http.client.HTTPConnection(host, int(port))
+            c.request("GET", "/bild?u=" + urllib.parse.quote(u, safe=""))
+            res = c.getresponse()
+            out = (res.status, res.getheader("Content-Type"), res.getheader("Location"), res.read())
+            c.close()
+            return out
+        st, typ, loc, body = get(cdn + "ss_1.600x338.jpg")
+        self.assertEqual((st, typ, body), (200, "image/jpeg", jpg))
+        st, typ, loc, body = get(cdn + "ss_2.600x338.jpg")
+        self.assertEqual((st, loc), (302, cdn + "ss_2.600x338.jpg"))
+        self.assertEqual(get("https://example.org/x.jpg")[0], 404)
+
     def call(self, path, body=None, ctype="application/json", host=None):
         data = None if body is None else json.dumps(body).encode()
         req = urllib.request.Request(self.base + path, data=data, method="POST" if body is not None else "GET")

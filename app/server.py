@@ -14,7 +14,7 @@ import traceback
 import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from . import aufgaben, besitz, betrieb, collection, eingaben, flat2vr, imports, library, lists, muster, pcwish, retro, sicherung, sources, store, sync, titles, verlauf, wheel
+from . import aufgaben, besitz, betrieb, bildspeicher, collection, eingaben, flat2vr, imports, library, lists, muster, pcwish, retro, sicherung, sources, store, sync, titles, verlauf, wheel
 
 STATIC = os.path.join(os.path.dirname(__file__), "static")
 _scheduler = None
@@ -602,6 +602,18 @@ class Handler(BaseHTTPRequestHandler):
                 # 0.11.6: ganze Geschichte; mit ?version= nur diese Version (für den Hinweis nach einem Update)
                 want = (urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).get("version") or [""])[0]
                 self._send(200, [n for n in sources.NEUIGKEITEN if not want or n[0] == want])
+            elif path == "/bild":
+                # 0.11.19: Bild aus dem Datenordner, sonst Weiterleitung an die Quelle (nur bekannte Bildserver)
+                u = (urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).get("u") or [""])[0]
+                if not bildspeicher.erlaubt(u):
+                    self._send(404, {"error": "unbekanntes Bild"})
+                    return
+                p, typ = bildspeicher.datei(u)
+                if p:
+                    with open(p, "rb") as f:
+                        self._send(200, f.read(), typ, cache="public, max-age=31536000, immutable")
+                else:
+                    self._send(302, b"", "text/plain", extra={"Location": u}, cache="public, max-age=86400")
             elif path == "/healthz":
                 ok, why = health()
                 self._send(200 if ok else 503, {"ok": ok, "why": why, "version": sources.VERSION})

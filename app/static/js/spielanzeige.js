@@ -500,7 +500,9 @@ const gView = () => G_VIEWS.some(x => x[0] === V.gview) ? V.gview : "list";
 // Das erste Bild eines Spiels für Vorschau und Kacheln, nur bei belegter Fassung (wie gMedia)
 const firstShot = g => picsOf(g)[0] || null;
 // Bild mit Ausweichadresse (data-fb, 0.11.17); fehlt es auch dort, blendet app.js es aus. Hüllen ganz zeigen (cv)
-const picImg = (p, cls, alt) => `<img${cls || p.k === "huelle" ? ` class="${[cls, p.k === "huelle" && "cv"].filter(Boolean).join(" ")}"` : ""} src="${esc(p.t)}"${p.fb && safeUrl(p.fb) ? ` data-fb="${esc(p.fb)}"` : ""} alt="${esc(alt || "")}" loading="lazy" referrerpolicy="no-referrer">`;
+// 0.11.19: über den eigenen Server (/bild): gespeicherte Bilder kommen von dort, die übrigen leitet er an die Quelle weiter
+const bildUrl = u => "/bild?u=" + encodeURIComponent(u);
+const picImg = (p, cls, alt) => `<img${cls || p.k === "huelle" ? ` class="${[cls, p.k === "huelle" && "cv"].filter(Boolean).join(" ")}"` : ""} src="${esc(bildUrl(p.t))}"${p.fb && safeUrl(p.fb) ? ` data-fb="${esc(bildUrl(p.fb))}"` : ""} alt="${esc(alt || "")}" loading="lazy" referrerpolicy="no-referrer">`;
 const gThumb = g => { const p = firstShot(g); return p ? picImg(p, "gthumb") : `<span class="gthumb none" aria-hidden="true"></span>`; };
 /* Hoverkarte (0.11.18, wie die Karten der Pokémon-Liste im Pokédex): großes Bild, Name, die Angaben der Spalten,
    Genres, Mein Stand und der Anfang der Beschreibung. Nur mit Maus, in den Ansichten mit Bild (data-hc am Ziel) */

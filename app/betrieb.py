@@ -18,7 +18,7 @@ import threading
 import time
 from datetime import datetime, timedelta, timezone
 
-from . import ruhe, sicherung, sources, store, sync
+from . import bildspeicher, ruhe, sicherung, sources, store, sync
 
 FILE = "leistung.json"
 KEEP = 10                   # so viele Ergebnisse des Leistungstests bleiben
@@ -70,6 +70,9 @@ def data_files():
         p = os.path.join(store.DATA_DIR, n)
         if os.path.isfile(p):
             out.append({"name": n, "bytes": os.path.getsize(p)})
+        elif n == bildspeicher.ORDNER and os.path.isdir(p):
+            st = bildspeicher.stand()
+            out.append({"name": n + "/", "bytes": int(st["mb"] * (1 << 20)), "n": st["n"]})
         elif n == sicherung.DIR and os.path.isdir(p):
             out.append({"name": n + "/", "bytes": sum(x.get("bytes") or 0 for x in sicherung.files()),
                         "n": len(sicherung.files())})
@@ -140,7 +143,7 @@ def view(n_games=0, at=None):
     v = {"version": sources.VERSION, "at": _iso(at),
          "data_ok": os.path.isdir(store.DATA_DIR) and os.access(store.DATA_DIR, os.W_OK),
          "has_data": any(f["name"] in ("data.json", "collection.json") for f in files),
-         "disk": disk, "files": files, "data_bytes": sum(f["bytes"] for f in files),
+         "disk": disk, "files": files, "bilder": bildspeicher.stand(), "data_bytes": sum(f["bytes"] for f in files),
          "memory": {"rss_mb": _rss_mb(), "peak_mb": round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024, 1)},
          "backup": {"last": bst.get("last") or {}, "n": len(sicherung.files()), "check": bst.get("check") or {},
                     "restored": bst.get("restored") or {}},

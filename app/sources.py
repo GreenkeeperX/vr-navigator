@@ -13,10 +13,15 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.11.18"
+VERSION = "0.11.19"
 
 # Nur redaktionelle Hinweise zur Bedienung. Keine Laufzeitdaten übernehmen.
 NEUIGKEITEN = [
+    ("0.11.19", "16.12.2026", [
+        "Spielbilder werden jetzt nach und nach auf deinem Server gespeichert: zuerst das erste Bild jedes Spiels, dann die weiteren, zuletzt die großen für die Großansicht.",
+        "Gespeicherte Bilder laden schneller und auch, wenn die Quelle sie später entfernt. Noch nicht gespeicherte kommen wie bisher direkt von der Quelle.",
+        "Die Statuskarte „Betrieb“ zeigt, wie viele Bilder gespeichert sind und wie viel Platz sie brauchen.",
+    ]),
     ("0.11.18", "16.12.2026", [
         "Die Ansicht der Sammlung wählst du jetzt mit vier kleinen Zeichen statt Wörtern.",
         "In Vorschau, Kacheln und Plakat zeigt eine Karte beim Überfahren mit der Maus ein großes Bild, die Angaben der Spalten, Genres, Mein Stand und den Anfang der Beschreibung.",

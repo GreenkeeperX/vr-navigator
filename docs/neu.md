@@ -2,6 +2,24 @@
 
 Neueste Version zuerst. Bis 0.10.28 standen diese Einträge oben in der README; sie sind hier unverändert gesammelt.
 
+## 0.11.19
+
+Bilder lokal speichern, nach und nach (Wunsch 16.12.2026). Neues Modul `app/bildspeicher.py`, ohne Netz.
+
+- **Ablage**: Ordner `bilder/` im Datenordner, je Bild eine Datei, Name aus SHA-1 der Adresse (24 Zeichen) und der
+  Endung nach dem Inhalt (JPEG, PNG, WebP). Was kein Bild ist oder größer als 6 MB, wird nicht gespeichert.
+- **Abgleich** (`sync._bilder`, eigener Strang „Bilder“): je Lauf höchstens 400 Bilder, Pause 0,5 s je Bildserver,
+  je Server eine eigene Quelle, sodass eine Sperre (403, 429) nur diesen Server ruhen lässt. Reihenfolge: das erste
+  kleine Bild jedes Spiels, dann die weiteren kleinen und Ausweichadressen, zuletzt die großen. Steam-Bilder nur, wo die
+  Oberfläche sie zeigt. Fehlt ein Bild bei der Quelle (404, 410 oder kein Bild), wird es erst nach 60 Tagen wieder
+  versucht (`bilder.json`). Über 4000 MB holt der Abgleich nichts mehr. Bilder von Spielen, die nicht mehr in der
+  Sammlung sind, werden gelöscht, nie mehr als die Hälfte auf einmal.
+- **Auslieferung**: Die Oberfläche fragt jedes Bild über `GET /bild?u=<Adresse>` an. Gespeichert: aus dem Ordner, ein
+  Jahr im Browser gültig. Sonst: Weiterleitung (302) an die Quelle. Andere Server als die bekannten Bildserver gibt es
+  nicht (404), damit `/bild` keine offene Weiterleitung ist.
+- **Betrieb**: Die Statuskarte zeigt Zahl und Größe der Bilder; der Ordner steht in der Liste der Dateien. Bilder
+  gehören nicht in die Sicherung.
+
 ## 0.11.18
 
 Nachbesserung der Bildansichten nach dem ersten Blick (Rückmeldung 16.12.2026):
