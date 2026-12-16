@@ -504,8 +504,23 @@ const firstShot = g => picsOf(g)[0] || null;
 // Bild mit Ausweichadresse (data-fb, 0.11.17); fehlt es auch dort, blendet app.js es aus. Hüllen ganz zeigen (cv)
 // 0.11.19: über den eigenen Server (/bild): gespeicherte Bilder kommen von dort, die übrigen leitet er an die Quelle weiter
 const bildUrl = u => "/bild?u=" + encodeURIComponent(u);
-const picImg = (p, cls, alt) => `<img${cls || p.k === "huelle" ? ` class="${[cls, p.k === "huelle" && "cv"].filter(Boolean).join(" ")}"` : ""} src="${esc(bildUrl(p.t))}"${p.fb && safeUrl(p.fb) ? ` data-fb="${esc(bildUrl(p.fb))}"` : ""} alt="${esc(alt || "")}" loading="lazy" referrerpolicy="no-referrer">`;
-const gThumb = g => { const p = firstShot(g); return p ? picImg(p, "gthumb") : `<span class="gthumb none" aria-hidden="true"></span>`; };
+// 0.11.32: data-u ist die Adresse der Quelle; lädt das Bild auch über die Ausweichadresse nicht, merkt imgBad sie
+const picImg = (p, cls, alt) => `<img${cls || p.k === "huelle" ? ` class="${[cls, p.k === "huelle" && "cv"].filter(Boolean).join(" ")}"` : ""} src="${esc(bildUrl(p.t))}" data-u="${esc(p.t)}"${p.fb && safeUrl(p.fb) ? ` data-fb="${esc(bildUrl(p.fb))}"` : ""} alt="${esc(alt || "")}" loading="lazy" referrerpolicy="no-referrer">`;
+/* Plattform-Zeichen statt eines Bilds (0.11.32): selbst gezeichnet, keine Markenlogos; Farbe wie die Reiter je System.
+   Es liegt in Vorschau, Kacheln und Plakat immer hinter dem Bild und erscheint, wenn es keins gibt oder es nicht lädt */
+const PF_GLYPH = {pc: '<rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M9 20h6M12 16v4"/>',
+  vr: '<path d="M3 9.5A2.5 2.5 0 0 1 5.5 7h13A2.5 2.5 0 0 1 21 9.5v5a2.5 2.5 0 0 1-2.5 2.5h-3l-2-2.5h-3L8.5 17h-3A2.5 2.5 0 0 1 3 14.5z"/>',
+  hand: '<rect x="6" y="2.5" width="12" height="19" rx="2"/><rect x="8.5" y="5" width="7" height="6" rx=".5"/><path d="M10 14.5v3M8.5 16h3"/><circle cx="15" cy="15.5" r=".9"/>',
+  home: '<path d="M7 8h10a4 4 0 0 1 4 4.5l-.6 3.6a2 2 0 0 1-3.5.9L15 15H9l-1.9 2a2 2 0 0 1-3.5-.9L3 12.5A4 4 0 0 1 7 8z"/><path d="M8 10.5v3M6.5 12h3"/><circle cx="16" cy="12" r=".9"/>'};
+const PF_HAND = new Set(["GB", "GBC", "GBA", "DS", "3DS", "VB", "Pokémon Mini", "Switch", "Switch 2", "PSP", "PS Vita"]);
+function pfMark(g, small){
+  const s = g.system || (g.lib ? "VR" : "PC");
+  const k = s === "VR" ? "vr" : s === "PC" ? "pc" : PF_HAND.has(s) ? "hand" : "home";
+  const fam = s === "VR" ? "vr" : s === "PC" ? "pc" : /^PS/.test(s) ? "ps" : NINTENDO.has(s) ? "nin" : "";
+  const sub = !small && s === "PC" && g.store ? g.store : "";
+  return `<span class="pf${fam ? " pf-" + fam : ""}" aria-hidden="true"><svg viewBox="0 0 24 24">${PF_GLYPH[k]}</svg><b>${esc(s)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}</span>`;
+}
+const gThumb = g => { const p = firstShot(g); return `<span class="gthumb">${p ? picImg(p, "", "") : ""}${pfMark(g, true)}</span>`; };
 /* Hoverkarte (0.11.18, wie die Karten der Pokémon-Liste im Pokédex): großes Bild, Name, die Angaben der Spalten,
    Genres, Mein Stand und der Anfang der Beschreibung. Nur mit Maus, in den Ansichten mit Bild (data-hc am Ziel) */
 function gHoverCard(g){
@@ -575,7 +590,7 @@ function gTiles(list, cols, poster, head){
     const open = (V.gAll ? !V.gShut.has(g.key) : V.gOpen === g.key) && V.pickOpen !== g.key, u = firstShot(g);
     const facts = [...main.map(f => f(g)), st && st.cell(g) ? `<span class="tl">${st.cell(g)}</span>` : ""].filter(Boolean).join("");
     return `<div class="gtile${open ? " open" : ""}"><button class="gt-b" data-act="gopen" data-s="${esc(g.key)}" data-hc="${esc(g.key)}" aria-expanded="${open}" aria-label="${esc(g.name)} · Einzelheiten">
-      <span class="gt-i">${u ? picImg(u, "", "") : `<span class="hint">kein Bild</span>`}</span>
+      <span class="gt-i">${u ? picImg(u, "", "") : ""}${pfMark(g)}</span>
       <span class="gt-t"><span class="gt-n">${esc(g.name)}</span><span class="gt-f">${facts}</span>${!poster && gen ? `<span class="gt-g">${gen.cell(g)}</span>` : ""}</span></button></div>` +
       (open ? `<div class="gt-d">${head || ""}${gRow(g, cols)}</div>` : "");     // 0.11.22: Kopfzeile nur beim aufgeklappten Spiel
   }).join("") + `</div>`;
@@ -589,7 +604,7 @@ function gHero(g, cols, big){
   const gen = cols.find(c => c.k === "genre" || c.k === "op")?.cell(g) || "";
   const d = g.desc || "", desc = d ? (d.length > (big ? 420 : 200) ? d.slice(0, big ? 400 : 190).replace(/\s+\S*$/, "") + " …" : d) : "";
   const open = V.gOpen === g.key;
-  const img = big ? gMedia(g, true) : `<button class="gx-i" data-act="gopen" data-s="${esc(g.key)}" aria-label="${esc(g.name)} · Einzelheiten">${p ? picImg(p, "", "") : `<span class="hint">kein Bild</span>`}</button>`;
+  const img = big ? gMedia(g, true) : `<button class="gx-i" data-act="gopen" data-s="${esc(g.key)}" aria-label="${esc(g.name)} · Einzelheiten">${p ? picImg(p, "", "") : ""}${pfMark(g)}</button>`;
   return `<div class="ghero${big ? " big" : ""}${open ? " open" : ""}">${img}<div class="gx-t">
     <div class="gx-h"><button class="link g-n gx-n" data-act="gopen" data-s="${esc(g.key)}" aria-expanded="${open}">${esc(g.name)}</button><span class="gbadges">${gBadges(g)}</span></div>
     <div class="gx-f">${facts}</div>${gen ? `<div class="gx-g">${gen}</div>` : ""}${desc ? `<p class="gx-d">${esc(desc)}</p>` : ""}${big ? `<span class="gmk">${gMarkHtml(g)}</span>` : ""}</div></div>`;
@@ -614,9 +629,28 @@ const shotsOf = g => (Array.isArray(g.shots) && g.shots.length ? g.shots : safeU
    Namen zugeordnet), fb (Ausweichadresse) */
 function picsOf(g){
   const steamOk = g.lib ? g.lib.steam_sure : !g.guess && !g.store_doubt;
-  const st = steamOk ? shotsOf(g).map(x => ({t: x[0], f: x[1], q: "Steam", k: "szene"})) : [];
+  const st = steamOk ? shotsOf(g).filter(x => !BAD_IMG.has(x[0])).map(x => ({t: x[0], f: x[1], q: "Steam", k: "szene"})) : [];
   if(st.length || g.lib) return st;
-  return (Array.isArray(g.pics) && g.pics.length ? g.pics : g.pic ? [g.pic] : []).filter(p => p && safeUrl(p.t));
+  return (Array.isArray(g.pics) && g.pics.length ? g.pics : g.pic ? [g.pic] : []).filter(p => p && safeUrl(p.t) && !BAD_IMG.has(p.t));
+}
+/* Bilder, die nicht laden (0.11.32): auch nicht über die Ausweichadresse. Gemerkt für BAD_TAGE auf diesem Gerät, damit sie
+   beim nächsten Zeichnen gar nicht erst erscheinen (der Server lässt Bilder weg, die beim Speichern fehlten) */
+const BAD_KEY = "vn.badimg", BAD_TAGE = 2, BAD_MAX = 4000, today = () => Math.floor(Date.now() / 864e5);
+const BAD_IMG = (() => { try{ return new Map(Object.entries(JSON.parse(localStorage.getItem(BAD_KEY) || "{}")).filter(([, d]) => today() - d < BAD_TAGE)); }catch(e){ return new Map(); } })();
+let badSave = 0, badDraw = 0;
+function imgBad(im){
+  const u = im.dataset.u;
+  if(u && !BAD_IMG.has(u)){
+    BAD_IMG.set(u, today());
+    clearTimeout(badSave);
+    badSave = setTimeout(() => { try{ localStorage.setItem(BAD_KEY, JSON.stringify(Object.fromEntries([...BAD_IMG].slice(-BAD_MAX)))); }catch(e){} }, 500);
+  }
+  if(im.closest("#shotbox")) return;
+  const hc = im.closest(".hc-i");
+  if(hc){ hc.remove(); return; }                 // Hoverkarte ohne Bildkasten
+  // Einzelheiten und Zufallsspiel: neu zeichnen, mit dem nächsten Bild oder ohne Bildbereich
+  if(im.closest(".gm-shot")){ clearTimeout(badDraw); badDraw = setTimeout(() => render(), 60); return; }
+  im.remove();                                   // Vorschau, Kacheln, Plakat, Karten: das Plattform-Zeichen dahinter erscheint
 }
 const picCap = p => p.q === "Steam" ? "Steam-Spielszene" : `${p.k === "huelle" ? "Hülle" : "Spielszene"} laut ${p.q}`;
 const picTip = (p, g) => p.q === "Steam" ? "" : `Bild von ${p.q}${p.name ? ", das Spiel ist dort nur über den Namen zugeordnet" : ""}; Steam hat für dieses Spiel kein belegtes Bild`;
@@ -627,7 +661,8 @@ function clipForm(g){
     <input placeholder="Länge 0:45" value="${c?.len ? mLen(c.len) : ""}" aria-label="Länge des Clips" data-clip="len" size="7">
     <button data-act="clipsave" data-s="${esc(g.key)}">Speichern</button> <button class="link" data-act="clipedit" data-s="">abbrechen</button>${c ? ` <button class="link" data-act="clipsave" data-s="${esc(g.key)}" data-v="del">Clip entfernen</button>` : ""}</div>`;
 }
-function gMedia(g, big){
+// Teile des Medienbereichs (0.11.32 getrennt): Bild, Überschrift, Video, Spielseite, Clip-Formular
+function gMediaBits(g, big){
   const links = (g.lib ? g.lib.links || [] : g.launcher_links || []).filter(l => safeUrl(l.url) && M_STORES.has(l.label) && (l.label !== "Steam" || !g.lib || g.lib.steam_sure));
   const steam = links.find(l => l.label === "Steam"), store = steam || links.find(l => l.label === "Meta") || links[0];
   const sure = g.lib ? g.lib.steam_sure : !g.guess && !g.store_doubt;
@@ -651,10 +686,23 @@ function gMedia(g, big){
   }
   const page = store && (!video || shot) ? extLink(store.url, `Spielbilder und Trailer ${store.label === "Meta" ? "im Meta Store" : store.label === "Steam" ? "auf Steam" : "bei " + esc(store.label)}`) : "";
   const edit = V.clipEdit === g.key && clipOk(g) ? clipForm(g) : "";
-  if(!shot && !video && !page && !edit) return "";
   const head = shot && isSteam ? `<span class="gm-h" title="${esc(shotTip)}">Medien · Steam-Fassung · ${kind}</span>`
     : shot ? `<span class="gm-h" title="${esc(tip)}">Medien · Bild von ${esc(p.q)} · ${kind}</span>` : `<span class="gm-h">Medien</span>`;
-  return `<div class="gmedia${big ? " big" : ""}">${shot}<div class="gm-info">${head}${video ? `<span class="gm-v">${video}</span>` : ""}${vmeta ? `<span class="hint">${vmeta}</span>` : ""}${page ? `<span class="hint">${page}</span>` : ""}${edit}</div></div>`;
+  return {shot, head, video, vmeta, page, edit};
+}
+/* Medienbereich: in den Einzelheiten nur mit Bild (0.11.32, Entscheidung 16.12.2026: ohne Bild kein Bildbereich, Video und
+   Clip stehen dann in den Angaben, gVideoRows); im Zufallsspiel ohne Bild das Plattform-Zeichen */
+function gMedia(g, big){
+  const m = gMediaBits(g, big);
+  if(!m.shot && !big) return "";
+  const shot = m.shot || `<div class="gm-shot gm-pf">${pfMark(g)}</div>`;
+  return `<div class="gmedia${big ? " big" : ""}">${shot}<div class="gm-info">${m.shot ? m.head : ""}${m.video ? `<span class="gm-v">${m.video}</span>` : ""}${m.vmeta ? `<span class="hint">${m.vmeta}</span>` : ""}${m.page ? `<span class="hint">${m.page}</span>` : ""}${m.edit}</div></div>`;
+}
+// Ohne Bild (0.11.32): Video und eigener Clip als Angaben statt im Medienbereich
+function gVideoRows(g, row){
+  const m = gMediaBits(g);
+  if(m.shot) return "";
+  return row("Video", m.video ? `<span class="gm-v">${m.video}</span>${m.vmeta ? ` <span class="hint">${m.vmeta}</span>` : ""}` : "") + row("Eigener Clip", m.edit);
 }
 // Großansicht (0.11.14): eigener Dialog, Pfeiltasten und Knöpfe blättern, Esc oder Klick daneben schließt
 function shotBox(key){
@@ -701,8 +749,8 @@ function gDetail(g, gc = 2, shownCols = new Set()){
   const side = `<div class="gdm"><span class="gtags ggen"></span><span class="fl">Mein Stand</span>${shown}${g.desc ? `<p class="gdesc${V.gDesc === g.key ? " full" : ""}" data-act="gdesc" data-s="${esc(g.key)}" title="${dtip}${V.gDesc === g.key ? "" : ". Klick zeigt alles"}">${esc(g.desc)}</p>` : g.hd && g.desc === undefined ? `<p class="gdesc hint">Beschreibung lädt …</p>` : ""}${played}</div>`;
   if(g.lib){
     const r = g.lib;
-    const gm = gMedia(g);
-    return `<div class="gd vrd${gm ? " hasm" : ""}" style="--gc:${gc}">${gm ? `<div class="gdl">${gm}` : ""}<div class="gdv"><div class="gbadges">${badges(Object.assign({}, r, shownCols.has("own") ? {where: ""} : {}, shownCols.has("cb") ? {crossbuy: null} : {}))}</div>${factsHtml(r)}${opinionHtml(r)}${r.note ? `<div class="note">${esc(r.note)}</div>` : ""}${moreHtml(r)}</div>${gm ? "</div>" : ""}${side}</div>`;
+    const gm = gMedia(g), vid = gm ? "" : gVideoRows(g, row);
+    return `<div class="gd vrd${gm ? " hasm" : ""}" style="--gc:${gc}">${gm ? `<div class="gdl">${gm}` : ""}<div class="gdv"><div class="gbadges">${badges(Object.assign({}, r, shownCols.has("own") ? {where: ""} : {}, shownCols.has("cb") ? {crossbuy: null} : {}))}</div>${factsHtml(r)}${vid ? `<div class="facts">${vid}</div>` : ""}${opinionHtml(r)}${r.note ? `<div class="note">${esc(r.note)}</div>` : ""}${moreHtml(r)}</div>${gm ? "</div>" : ""}${side}</div>`;
   }
   if(kOn(g)) return kDetail(g, side, gc);
   if(g.eshop){
@@ -764,7 +812,7 @@ function gDetail(g, gc = 2, shownCols = new Set()){
   const tdbUrl = g.tdb_id ? `https://www.gametdb.com/${{GameCube: "Wii", Wii: "Wii", DS: "DS", "3DS": "3DS"}[g.system] || "Wii"}/${encodeURIComponent(g.tdb_id)}` : "";
   const links = (g.launcher_links || []).filter(l => safeUrl(l.url)).map(l => extLink(l.url, esc(l.label)));
   if(g.system === "PC" && !links.length) links.push(g.store ? "Keine Spielseite für diesen Launcher hinterlegt" : "Im Import fehlt eine bekannte Launcher-Angabe");
-  // 0.11.14: eigener Clip über die Linkzeile, das Formular erscheint im Medienbereich
+  // 0.11.14: eigener Clip über die Linkzeile, das Formular erscheint im Medienbereich (ohne Bild ab 0.11.32 in den Angaben)
   const clipLink = clipOk(g) ? `<button class="link" data-act="clipedit" data-s="${esc(V.clipEdit === g.key ? "" : g.key)}" title="Ein Video mit Startzeit, das vor dem Steam-Video steht">${g.clip ? "eigenen Clip ändern" : "eigenen Clip eintragen"}</button>` : "";
   // 0.11.25: dasselbe Spiel wie ein VR-Titel im Tool (gemeinsamer Stand); falsch verbunden lässt sich trennen
   const vrT = g.vr_of && (S.library || []).find(r => r.key === g.vr_of);
@@ -777,8 +825,8 @@ function gDetail(g, gc = 2, shownCols = new Set()){
     g.deku_slug && `<a href="https://www.dekudeals.com/items/${encodeURIComponent(g.deku_slug)}" target="_blank" rel="noopener noreferrer">DekuDeals</a>`].filter(Boolean).join(" · ");
   // 0.11.15 (Entscheidung 15.12.2026): Bild links neben den Angaben; ab 0.11.18 beide in den Spalten vor Genre, Mein Stand
   // wieder ab der Spalte Genre wie ohne Bild
-  const gm = gMedia(g);
-  return `<div class="gd${gm ? " hasm" : ""}" style="--gc:${gc}">${gm ? `<div class="gdl">${gm}<div class="gdf">${facts}</div></div>` : `<div class="gdf">${facts}</div>`}${side}<p class="hint gds">${small}</p></div>`;
+  const gm = gMedia(g), all = gm ? facts : facts + gVideoRows(g, row);
+  return `<div class="gd${gm ? " hasm" : ""}" style="--gc:${gc}">${gm ? `<div class="gdl">${gm}<div class="gdf">${all}</div></div>` : `<div class="gdf">${all}</div>`}${side}<p class="hint gds">${small}</p></div>`;
 }
 // Sim-Racing (0.8.3, Listen ab 0.8.5): bestätigt in einer Liste der Rennspiele; nur Steam-Schlagwörter: gestrichelt; ab 0.8.20 beide umrandet, ohne „?“
 const WHEEL_SRC = {"SimHub": ["https://www.simhubdash.com/supported-games/", "SimHub unterstützt das Spiel (Liste der Rennspiele)"],

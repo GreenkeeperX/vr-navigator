@@ -112,7 +112,7 @@ pflegen. In die Versionsnotiz kommen nur veröffentlichungsfähige Änderungen a
   (`libretro`, Name der Fassung aus `lr.n`) und GameTDB (`gametdb`, Spiel-ID aus `tdb.id`), zusammen in `pics`; in der Zeile
   `pic` (erstes Bild) und `pics` (Feld der Einzelheiten); die Oberfläche nimmt `picsOf`
 - `app/bildspeicher.py`: ab 0.11.19 Bilder lokal im Ordner `bilder/` des Datenordners (`wanted` Reihenfolge, `offen`, `speichern`
-  nach Inhalt, `fehlt` für 60 Tage, `aufraeumen`; ab 0.11.20 statt fester Grenze `platz`: Reserve `RESERVE_MB`, eigene Obergrenze `bilder_gb`; ab 0.11.21 Ersatzbilder erst nach den Steam-Details, `pic_wait`); abgerufen in `sync._bilder`, ausgeliefert über `GET /bild?u=`
+  nach Inhalt, `fehlt` für 60 Tage, `aufraeumen`; ab 0.11.20 statt fester Grenze `platz`: Reserve `RESERVE_MB`, eigene Obergrenze `bilder_gb`; ab 0.11.21 Ersatzbilder erst nach den Steam-Details, `pic_wait`); abgerufen in `sync._bilder`, ausgeliefert über `GET /bild?u=`; ab 0.11.32 lassen Sammlung und Einzelheiten Bilder weg, die bei der Quelle fehlen (`fehlend`, `ohne_fehlende`), ohne Bild zeigt die Oberfläche `pfMark`
   (gespeichert aus dem Ordner, sonst Weiterleitung an die Quelle, nur bekannte Bildserver)
 - `app/platz.py`: ab 0.11.7 VR-Platzbedarf ohne Netz: Spielfläche aus PCGamingWiki (`from_pcgw`, Felder „play area …“) und
   aus den Steam-Details (`from_steam`: Zeile „VR Support“, Mindestfläche `area`), ab 0.11.8 aus dem Feld „komfort“ der Recherche

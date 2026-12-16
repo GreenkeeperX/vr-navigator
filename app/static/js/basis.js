@@ -237,14 +237,33 @@ function banners(){
   return out.map(t => `<div class="banner">${t} ${logLink}</div>`).join("");
 }
 
+/* Neu zeichnen, ohne dass Bilder aufflackern (0.11.32): schon geladene Bilder (gleiche Quelle) wandern in die neue
+   Fassung, statt neu angelegt, geladen und gezeichnet zu werden */
+function keepImgs(el, html){
+  const old = new Map();
+  for(const im of el.querySelectorAll("img[data-u]")){
+    if(!im.complete || !im.naturalWidth) continue;
+    const k = im.dataset.u;
+    old.has(k) ? old.get(k).push(im) : old.set(k, [im]);
+  }
+  el.innerHTML = html;
+  if(!old.size) return;
+  for(const im of el.querySelectorAll("img[data-u]")){
+    const o = old.get(im.dataset.u)?.shift();
+    if(!o) continue;
+    o.className = im.className;
+    o.alt = im.alt;
+    im.replaceWith(o);
+  }
+}
 /* Zeichnet neu. Mit anchor (id einer Karte) bleibt diese Karte an ihrer Stelle im Fenster,
    damit die Seite beim Einlesen einer Datei oder einer Vorschau nicht springt. */
 function render(anchor){
   const a = anchor && $(anchor), top = a ? a.getBoundingClientRect().top : null;
   renderNav();
   saveView();
-  $("main").innerHTML = V.tab === "now" ? banners() + nowView()
-    : V.tab === "find" ? findView() : V.tab === "settings" ? settingsView() : banners() + wishView();
+  keepImgs($("main"), V.tab === "now" ? banners() + nowView()
+    : V.tab === "find" ? findView() : V.tab === "settings" ? settingsView() : banners() + wishView());
   findHash();
   showLog();
   moreOnScroll();

@@ -400,7 +400,25 @@ details.op .ux{color:var(--warn)}
 .gview button{padding:3px 7px;line-height:0;color:var(--muted)}
 .gview button svg{display:block}
 .gview button.on{background:color-mix(in srgb,var(--ink) 16%,var(--card));color:var(--ink);border-color:color-mix(in srgb,var(--ink) 40%,var(--card));position:relative;z-index:2}
-.gthumb{width:64px;height:36px;object-fit:cover;border-radius:4px;margin-right:8px;flex:0 0 auto;background:var(--chip);display:inline-block}
+.gthumb{position:relative;width:64px;height:36px;border-radius:4px;margin-right:8px;flex:0 0 auto;background:var(--chip);display:inline-block;overflow:hidden}
+.gthumb>img{display:block;width:100%;height:100%;object-fit:cover}
+/* Plattform-Zeichen ohne Bild (0.11.32): hinter dem Bild, sichtbar nur, wenn keins da ist oder es nicht lädt */
+.pf{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;width:100%;height:100%;min-height:0;color:var(--muted);background:var(--chip);font-size:13px;line-height:1.1;text-align:center;overflow:hidden}
+.pf svg{width:30%;max-width:56px;height:auto;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.pf b{font-weight:700;letter-spacing:.03em}
+.pf small{font-size:11px;opacity:.85}
+.pf-pc{color:var(--sys-pc);background:color-mix(in srgb,var(--sys-pc) 10%,var(--chip))}
+.pf-nin{color:var(--sys-nin);background:color-mix(in srgb,var(--sys-nin) 9%,var(--chip))}
+.pf-ps{color:var(--sys-ps);background:color-mix(in srgb,var(--sys-ps) 10%,var(--chip))}
+.pf-vr{color:var(--brand);background:color-mix(in srgb,var(--brand) 12%,var(--chip))}
+img+.pf{display:none}
+.gthumb .pf{flex-direction:row;gap:3px;font-size:10px}
+.gthumb .pf svg{width:15px}
+.gthumb .pf b{max-width:40px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.poster .gt-i .pf{flex-direction:row;align-items:flex-start;gap:8px;padding-top:9%;font-size:16px}
+.poster .gt-i .pf svg{width:30px}
+.poster .gt-i .pf small{display:none}     /* der Launcher steht schon unten im Bild */
+.gm-pf{aspect-ratio:16/9;line-height:1.1}
 .gr.th{align-items:center}
 .gr.th .t{align-items:center}
 .gtiles{display:grid;grid-auto-flow:row dense;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin:4px 0 12px}
@@ -465,7 +483,7 @@ button.gx-n:hover{text-decoration:underline}
 .gd .gds button.link:hover{text-decoration:underline}
 img.broken{visibility:hidden}
 .gm-cap.gxc{color:#c3abff}   /* violett auf dem dunklen Bildetikett lesbar (Farbe des dunklen Themas) */
-.gt-i img.cv,.gm-shot img.cv,img.gthumb.cv{object-fit:contain;background:var(--chip)}   /* 0.11.17: Hüllen ganz zeigen */
+.gt-i img.cv,.gm-shot img.cv,.gthumb img.cv{object-fit:contain;background:var(--chip)}   /* 0.11.17: Hüllen ganz zeigen */
 .shotbox{padding:0;border:0;background:transparent;width:fit-content;max-width:min(96vw,1400px);margin:auto;overflow:visible}  /* 0.11.22: Breite des Bilds statt der 560 px aller Dialoge, sonst rechts abgeschnitten */
 .shotbox::backdrop{background:rgb(0 0 0/.82)}
 .shotbox figure{margin:0;position:relative}

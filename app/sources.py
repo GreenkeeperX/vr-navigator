@@ -13,10 +13,16 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.11.31"
+VERSION = "0.11.32"
 
 # Nur redaktionelle Hinweise zur Bedienung. Keine Laufzeitdaten übernehmen.
 NEUIGKEITEN = [
+    ("0.11.32", "16.12.2026", [
+        "Spiele ohne Bild zeigen in Vorschau, Kacheln und Plakat ein Zeichen ihrer Plattform statt eines grauen Kastens.",
+        "In den Einzelheiten und der Hoverkarte fällt der Bildbereich ohne Bild ganz weg; ein Trailer steht dann bei den Angaben.",
+        "Bilder, die es bei der Quelle nicht gibt, erscheinen gar nicht erst: kein kurzes Aufblitzen der Blätter-Knöpfe, kein Springen beim Aufklappen.",
+        "Beim Neuzeichnen bleiben schon geladene Bilder stehen, die Vorschau flackert nicht mehr.",
+    ]),
     ("0.11.31", "16.12.2026", [
         "Die VR-Reiter in Wunschliste und Jetzt zeigen wieder ihre Titel. Seit 0.11.27 stand dort nur „[object Object]“.",
         "Während eines Abgleichs lädt die Sammlung sofort. Sie zeigt dann den Stand von höchstens zwei Minuten vorher, nach dem Abgleich wieder alles frisch.",

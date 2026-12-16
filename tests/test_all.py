@@ -2414,9 +2414,22 @@ class TestServer(unittest.TestCase):
             return out
         st, typ, loc, body = get(cdn + "ss_1.600x338.jpg")
         self.assertEqual((st, typ, body), (200, "image/jpeg", jpg))
-        st, typ, loc, body = get(cdn + "ss_2.600x338.jpg")
-        self.assertEqual((st, loc), (302, cdn + "ss_2.600x338.jpg"))
+        st, typ, loc, body = get(cdn + "ss_3.600x338.jpg")
+        self.assertEqual((st, loc), (302, cdn + "ss_3.600x338.jpg"))
         self.assertEqual(get("https://example.org/x.jpg")[0], 404)
+        # 0.11.32: fehlt bei der Quelle: /bild meldet es gleich, Sammlung und Einzelheiten zeigen das Bild nicht
+        self.assertEqual(get(cdn + "ss_2.600x338.jpg")[:3], (404, "application/json; charset=utf-8", None))
+        row = next(g for g in json.loads(self.call("/api/collection")[1])["games"] if g["key"] == "steam:3000601")
+        self.assertEqual(row["screenshot"], cdn + "ss_1.600x338.jpg")
+        det = json.loads(self.call("/api/details", {"keys": ["steam:3000601"]})[1])["games"]["steam:3000601"]
+        self.assertEqual(det["shots"], [[cdn + "ss_1.600x338.jpg", cdn + "ss_1.1920x1080.jpg"]])     # ohne die fehlende
+        self.assertEqual(bildspeicher.ohne_fehlende({"screenshot": cdn + "ss_2.600x338.jpg"}, bildspeicher.fehlend()), {})
+        p1, p2 = {"t": "https://images.igdb.com/a.jpg"}, {"t": "https://images.igdb.com/b.jpg", "fb": "https://images.igdb.com/c.jpg"}
+        self.assertEqual(bildspeicher.ohne_fehlende({"pic": p1, "pics": [p1, p2]}, {p1["t"], p2["t"]}), {"pic": p2, "pics": [p2]})
+        r0 = {"pic": p1}
+        self.assertIs(bildspeicher.ohne_fehlende(r0, {"https://images.igdb.com/z.jpg"}), r0)
+        bildspeicher.fehlt([], "2026-12-16T00:00:00+00:00", [cdn + "ss_2.600x338.jpg"])     # später doch gespeichert
+        self.assertNotIn(cdn + "ss_2.600x338.jpg", bildspeicher.fehlend())
 
     def test_bilder_steam_zuerst(self):
         """0.11.21: Ersatzbilder eines Steam-Spiels ohne gelesene Steam-Details werden nicht gespeichert (pic_wait),
