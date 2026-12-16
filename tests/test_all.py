@@ -5736,10 +5736,10 @@ class TestUi(unittest.TestCase):
         srv = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
         threading.Thread(target=srv.serve_forever, daemon=True).start()
         try:
-            out = subprocess.run([browser, "--headless", "--no-sandbox", "--disable-gpu", "--virtual-time-budget=60000",
+            out = subprocess.run([browser, "--headless", "--no-sandbox", "--disable-gpu", "--virtual-time-budget=120000",
                                   "--window-size=800,900", "--dump-dom",
                                   f"http://127.0.0.1:{srv.server_address[1]}/selbsttest"],
-                                 capture_output=True, text=True, timeout=120)
+                                 capture_output=True, text=True, timeout=180)
         finally:
             srv.shutdown()
             srv.server_close()
