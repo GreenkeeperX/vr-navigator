@@ -1040,6 +1040,22 @@ class TestCollection(unittest.TestCase):
         rows = {r["key"]: r for r in v["games"]}
         self.assertEqual((rows["steam:3400001"]["vr_of"], rows["steam:3400002"]["vr_of"]), (a, b))
         self.assertNotIn("vr_of", rows["steam:3400003"])
+        # 0.11.29: Lücken des Spiels füllen die Spielinfos des VR-Titels (Recherche), die Zeile der Sammlung gilt sonst
+        d["titles"][b]["opinion"] = {"spieler_online": 4}
+        d["titles"][b]["sdet"] = {"ok": True, "app": "", "at": "2026-12-15T10:00:00Z", "genres": ["Puzzle"], "year": "2021"}
+        col["games"]["steam:3400002"]["igdb"] = {"v": 0}
+        v = collection.view(col, d)
+        r2 = {r["key"]: r for r in v["games"]}["steam:3400002"]
+        self.assertEqual(r2["plm"].get("online"), [4, "Recherche"])
+        self.assertIn("VR-Titel", r2["srcs"])
+        # eine einzelne Zeile nach einer Entscheidung sieht genauso aus, mit den Verbindungen aus der Ansicht
+        one = collection.rows(col, d, ["steam:3400002"], links=v["vr_link"])["steam:3400002"]
+        self.assertEqual(one, r2)
+        self.assertEqual(collection.rows(col, d, ["steam:3400002"])["steam:3400002"], r2)
+        col["games"]["steam:3400002"].pop("igdb")
+        d["titles"][b].pop("opinion")
+        d["titles"][b].pop("sdet")
+        v = collection.view(col, d)
         # Mein Stand zieht ans Spiel; hat das Spiel schon einen, gilt seiner
         marks = {"vr:" + a: {"s": "done"}, "vr:" + b: {"fav": True}, "steam:3400002": {"s": "backlog"}, "vr:" + c: {"s": "started"}}
         self.assertEqual(collection.merge_marks(marks, v), 2)

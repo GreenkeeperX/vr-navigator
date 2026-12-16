@@ -2,6 +2,23 @@
 
 Neueste Version zuerst. Bis 0.10.28 standen diese Einträge oben in der README; sie sind hier unverändert gesammelt.
 
+## 0.11.29
+
+Nach dem Umbau „ein Spiel, mehrere Fassungen“: ein Rechenweg und Leistung.
+
+- **Ein Rechenweg**: Bisher rechnete der Reiter VR Genre, Spielerzahl, Jahr, Firmen, Spielzeit und Spielfläche aus den
+  Spielinfos des VR-Titels (`library.info`), die Sammlung aus ihren eigenen Quellen. Bei einem Teil der Spiele zeigten
+  VR und PC deshalb verschiedene Genres oder Spielerzahlen. Jetzt gilt die Zeile der Sammlung (Steam vor Playnite vor
+  Meta, Entscheidung 16.12.2026); `collection._vr_fill` füllt ihre Lücken aus dem VR-Titel, auch Spielerzahlen je Art
+  aus der Recherche, und nennt dann „VR-Titel“ unter den Quellen. `vrRow` in `sammlung-filter.js` nimmt diese Felder
+  aus der Zeile des Spiels. Wertung, Preise, Crossbuy und Besitz im Reiter VR bleiben die des VR-Titels.
+- **Leistung**: `_names` rechnet jeden Namen nur einmal; eine Entscheidung nimmt die Verbindungen aus der
+  zwischengespeicherten Ansicht, statt sie neu zu bestimmen (`rows(..., links)`, `server.decided`), und ohne sie nur,
+  wenn ein PC-Spiel betroffen ist. Messung in `docs/leistung.md`.
+- Geprüft und ohne Änderung: „Zu erledigen“, KI-Aufträge und der Bildspeicher nennen kein Spiel doppelt (der
+  Bildspeicher nimmt jede Adresse einmal und nur Zeilen der Sammlung). IGDB für Spiele, die nur über den Namen mit einem
+  VR-Titel verbunden sind, wird weiter von beiden Seiten gefragt; das sind wenige, ein eigener Weg lohnt nicht.
+
 ## 0.11.28
 
 Unterbau, Schritt 4b des Konzepts „ein Spiel, mehrere Fassungen“: jede Angabe je Spiel von einer Stelle.

@@ -153,9 +153,15 @@ let GM = null;
    Quest (System VR). Ein Spiel mit VR-Titel (vr_of) bekommt seine Zeile im Reiter VR mit den Angaben des VR-Titels und
    demselben Schlüssel; ein PC-Spiel steht dazu wie bisher unter PC und in „Alle“. Vorher baute die Oberfläche eigene
    Einträge „vr:<Titel>“ aus den VR-Titeln und verband sie über pcKeyOf mit dem PC-Spiel */
+/* Ab 0.11.29 ein Rechenweg: Genre, Spieler, Jahr, Firmen und Spielfläche kommen aus der Zeile der Sammlung (der Server
+   füllt ihre Lücken aus den Spielinfos des VR-Titels), damit Reiter VR und PC dasselbe zeigen */
+const VR_DESC = ["genres", "gc", "gx", "mp", "mpc", "players", "pl_src", "plm", "solo_src", "hours", "hours_all", "hours_src",
+  "year", "year_src", "dev", "pub", "pa", "srcs", "ig", "hd"];
 function vrRow(g, r){
+  const own = {};
+  for(const f of VR_DESC) if(g[f] !== undefined) own[f] = g[f];
   return {mp: [], mpc: [], players: 0, genres: [], gc: [], srcs: [], year: "", dev: "", pub: "",
-    ...(r.info || {}), key: g.key, lib: r, game: g, vrv: g.system !== "VR", name: r.name, system: "VR",   // 0.9.5: Genre, Spieler aus den VR-Spielinfos
+    ...(r.info || {}), ...own, key: g.key, lib: r, game: g, vrv: g.system !== "VR", name: r.name, system: "VR",   // 0.9.5: Genre, Spieler aus den VR-Spielinfos
     store: vrStore(r), guess: false, score: vrOwnScore(r)?.v ?? null, reviews: r.rating?.steam?.n ?? null,
     added: r.added || "", rel: "", desc: "", gem: 0, url: "", launcher_links: r.steam_sure ? r.links : [], wheel: r.wheel || null, pt: r.pt ?? null, lp: r.lp || ""};
 }
