@@ -1158,6 +1158,54 @@ def vr_links(rows, data, col=None):
     return out
 
 
+def share(col, data, old_det, old_ig, old_play):
+    """Abrufe je Spiel nur einmal (0.11.26, Schritt 3 des Konzepts „ein Spiel, mehrere Fassungen“): ein VR-Titel und
+    ein Spiel der Sammlung PC mit derselben Steam-ID sind dasselbe Spiel. Was eine Seite frisch geholt hat, bekommt die
+    andere, statt es noch einmal abzurufen:
+
+    - Steam-Details (Titel `sdet`, Sammlung `steam`), frisch ab old_det und im aktuellen Aufbau (prices.details_stale),
+    - IGDB (Titel und Sammlung `igdb`), frisch ab old_ig, nur Treffer im aktuellen Aufbau (igdb.V),
+    - Spieler gerade jetzt vom VR-Titel (`play`, misst öfter) an die Sammlung, frisch ab old_play.
+
+    Die neuere Fassung gilt. Ändert col und data; gibt die Zahl der übernommenen Angaben zurück."""
+    from . import igdb, prices
+    by = {}
+    for g in (col.get("games") or {}).values():
+        sid = str(g.get("id") or "")
+        if (g.get("system") or "PC") == "PC" and sid.isdigit() and not g.get("store_guess") \
+                and (g.get("store") == "Steam" or g.get("src") == PCVR):
+            by.setdefault(sid, []).append(g)
+    at = lambda x: (x or {}).get("at") or ""
+    det_ok = lambda x, sid: bool(x) and at(x) >= old_det and not prices.details_stale(x) and x.get("app", sid) == sid
+    ig_ok = lambda x, sid: bool(x) and at(x) >= old_ig and x.get("v") == igdb.V and bool(x.get("id")) and x.get("app", sid) == sid
+    n = 0
+    for t in (data.get("titles") or {}).values():
+        sid = str(t.get("steam_appid") or "")
+        gs = by.get(sid) if sid.isdigit() and not t.get("contains") else None
+        if not gs:
+            continue
+        for ft, fc, ok in (("sdet", "steam", det_ok), ("igdb", "igdb", ig_ok)):
+            have = [x for x in [t.get(ft)] + [g.get(fc) for g in gs] if ok(x, sid)]
+            if not have:
+                continue
+            best = max(have, key=at)
+            plain = {k: v for k, v in best.items() if k != "app"}
+            if at(t.get(ft)) < at(best) or not ok(t.get(ft), sid):
+                t[ft] = dict(plain, app=sid)
+                n += 1
+            for g in gs:
+                if at(g.get(fc)) < at(best) or not ok(g.get(fc), sid):
+                    g[fc] = dict(plain)
+                    n += 1
+        p = t.get("play") or {}
+        if at(p) >= old_play and p.get("now") is not None:
+            for g in gs:
+                if at(g.get("play")) < at(p):
+                    g["play"] = {"now": p["now"], "at": p["at"]}
+                    n += 1
+    return n
+
+
 def merge_marks(marks, view):
     """Mein Stand am Spiel (0.11.25): Stand eines VR-Titels („vr:<Titel>“), der mit einem Spiel der Sammlung PC
     verbunden ist, zieht an das Spiel. Hat das Spiel (oder eine seiner Fassungen, aliases) schon einen Stand, gilt
