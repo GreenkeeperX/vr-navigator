@@ -2,6 +2,24 @@
 
 Neueste Version zuerst. Bis 0.10.28 standen diese Einträge oben in der README; sie sind hier unverändert gesammelt.
 
+## 0.11.25
+
+Unterbau, Schritt 1 und 2 des Konzepts „ein Spiel, mehrere Fassungen“ (Entscheidung 16.12.2026: vollständig umsetzen,
+gleicher Name darf ohne widersprechende Steam-ID verbinden, Spiele nur bei Meta bleiben in „Alle“).
+
+- **Verbindung auf dem Server**: `collection.vr_links` rechnet in `view` (nach `group_pc`), welcher VR-Titel welches
+  PC-Spiel der Sammlung ist: zuerst `from_vr` (der Eintrag entstand aus dem VR-Titel), dann dieselbe Steam-ID
+  (Schlüssel und Aliase `steam:N`, belegte `steam_id`), dann derselbe Name (`titles.norm`, VR-Zusätze bleiben stehen),
+  wenn keine Seite eine andere Steam-ID trägt. Die Antwort von `/api/collection` trägt `vr_link` ({Titel: Spiel}),
+  die Zeile des Spiels `vr_of`. Die Oberfläche nimmt das statt der eigenen Regel aus 0.11.22 (`pcKeyOf` liest nur noch
+  `C.vr_link`).
+- **Trennen**: `vr_no` an einem Spiel der Sammlung in `eingaben.json` (`collection.settle_vr`, `POST /api/vrlink`),
+  in den Einzelheiten „auch VR-Titel · trennen“ bzw. „mit VR-Titel verbinden“, mit Rückgängig. Beim Trennen behält
+  der VR-Titel den gemeinsamen Stand als eigenen.
+- **Mein Stand am Spiel**: `collection.merge_marks` zieht den Stand `vr:<Titel>` an das verbundene Spiel; hat das
+  Spiel (oder eine Fassung aus `aliases`) schon einen, gilt dieser. Läuft in der Wartung (`server.marks_merge`), also
+  gut zwei Minuten nach dem Start und danach alle zehn Minuten außerhalb eines Abgleichs. Alte Stände bleiben gültig.
+
 ## 0.11.24
 
 Nachbesserungen nach Rückmeldung (16.12.2026).

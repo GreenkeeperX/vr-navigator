@@ -64,7 +64,7 @@ pflegen. In die Versionsnotiz kommen nur veröffentlichungsfähige Änderungen a
 - `app/ruhe.py`: ab 0.11.0 Ruhezeit je Server nach 403, 429 oder Prüfseite (`block`, `until`, `active`), in `ruhe.json`,
   gilt für Abgleich und Verbindungstest; Länge `RUHE_STUNDEN` (Vorgabe 24)
 - `app/eingaben.py`: ab 0.11.0 Nutzereingaben der Sammlung (`de_ign`, `own_ok`, `own_take`, `alias`, `near_no`, `r_wheel`,
-  `r_vrmod`, ab 0.11.5 `r_uevr`, ab 0.11.9 `f2vr_ok`) in `eingaben.json`; beim Lesen von `collection.json` eingesetzt (`store.LOAD_HOOKS`), Entscheidungen schreiben
+  `r_vrmod`, ab 0.11.5 `r_uevr`, ab 0.11.9 `f2vr_ok`, ab 0.11.25 `vr_no`) in `eingaben.json`; beim Lesen von `collection.json` eingesetzt (`store.LOAD_HOOKS`), Entscheidungen schreiben
   nur sie (`save`), Umzug beim ersten Lesen (`migrate`); Felder und Gründe in `docs/sammlung-felder.md`
 - `app/betrieb.py`: ab 0.11.2 Statuskarte „Betrieb“ (`view`, Gesamtstatus `overall`) und Leistungstest im eigenen
   Prozess mit temporärem Datenordner (`start_test`, Ergebnisse in `leistung.json`); `GET /api/betrieb`, `POST /api/leistung`
@@ -99,7 +99,8 @@ pflegen. In die Versionsnotiz kommen nur veröffentlichungsfähige Änderungen a
   (Zeilen der Oberfläche: `view`, ab 0.11.1 je Spiel `row` und nur einige `rows`)
   und ab 0.8.9 deinen VR-Titeln am PC ohne Playnite-Eintrag (`sync_pcvr`), Steam-Konto (`sync_steam`),
   gg.deals-Sammlung (`sync_gg`),
-  Merkmale (Mehrspieler, Spielerzahl, Genre-Gruppen, Wertung), Geheimtipp-Wert
+  Merkmale (Mehrspieler, Spielerzahl, Genre-Gruppen, Wertung), Geheimtipp-Wert; ab 0.11.25 welcher VR-Titel welches Spiel ist
+  (`vr_links`, in der Antwort `vr_link`, am Spiel `vr_of`), Trennen (`settle_vr`, `vr_no`) und Mein Stand am Spiel (`merge_marks`)
 - `app/bilder.py`: ab 0.11.17 Bilder ohne Steam, ohne Netz: Adressen bei IGDB (`igdb_ids`, `_igdb`), libretro-thumbnails
   (`libretro`, Name der Fassung aus `lr.n`) und GameTDB (`gametdb`, Spiel-ID aus `tdb.id`), zusammen in `pics`; in der Zeile
   `pic` (erstes Bild) und `pics` (Feld der Einzelheiten); die Oberfläche nimmt `picsOf`

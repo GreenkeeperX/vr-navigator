@@ -122,7 +122,7 @@ function patchC(res){
   const rows = res?.rows;
   if(res?.reload || !rows){ C = null; return; }          // Server konnte nicht nur Zeilen tauschen: ganz neu laden
   if(!C?.games) return;
-  const games = C.games.map(g => { const n = rows[g.key]; if(!n) return g; if(n.desc === undefined && g.desc !== undefined){ n.desc = g.desc; if(g.shots) n.shots = g.shots; if(g.pics) n.pics = g.pics; } return n; });
+  const games = C.games.map(g => { const n = rows[g.key]; if(!n) return g; if(g.vr_of && !n.vr_of) n.vr_of = g.vr_of; if(n.desc === undefined && g.desc !== undefined){ n.desc = g.desc; if(g.shots) n.shots = g.shots; if(g.pics) n.pics = g.pics; } return n; });
   C = Object.assign({}, C, {games, genres: [...new Set(games.flatMap(g => g.genres))].sort()});
 }
 async function loadCollection(){
@@ -192,26 +192,10 @@ const FAMS = [["@ps", "PlayStation", n => /^PS/.test(n)], ["@nin", "Nintendo", n
 const famOf = n => (FAMS.find(f => f[2](n)) || [""])[0];
 const famName = k => (FAMS.find(f => f[0] === k) || [k, k])[1];
 const inSys = (g, sys) => !sys ? !(g.system === "VR" && pcKeyOf(g)) : sys[0] === "@" ? famOf(g.system) === sys : g.system === sys;
-/* 0.11.22: Im Reiter „Alle“ steht ein VR-Titel nicht ein zweites Mal, wenn die Sammlung PC ihn schon führt (gleiche
-   Steam-ID, dein VR-Titel am PC oder gleicher Name). Übrig bleiben die nur bei Meta gekauften */
-let PCK = null;
-const nameKey = n => String(n || "").toLowerCase().replace(/[^a-z0-9]+/g, "");
+/* 0.11.22: Im Reiter „Alle“ steht ein VR-Titel nicht ein zweites Mal, wenn die Sammlung PC ihn schon führt. Übrig bleiben
+   die nur bei Meta gekauften. Ab 0.11.25 entscheidet der Server, was dasselbe Spiel ist (collection.vr_links, C.vr_link) */
 // Schlüssel des Spiels in der Sammlung PC zu einem VR-Titel, sonst ""
-function pcKeyOf(g){
-  if(!PCK || PCK.c !== C){
-    const ids = new Map(), vr = new Map(), names = new Map();
-    for(const x of (C && C.games) || []){
-      if(x.system !== "PC") continue;
-      for(const k of [x.key, ...(x.aliases || [])]) if(/^steam:\d+$/.test(k) && !ids.has(k.slice(6))) ids.set(k.slice(6), x.key);
-      if(x.steam_id && !ids.has(String(x.steam_id))) ids.set(String(x.steam_id), x.key);
-      if(x.from_vr) vr.set(x.from_vr, x.key);
-      if(!names.has(nameKey(x.name))) names.set(nameKey(x.name), x.key);
-    }
-    PCK = {c: C, ids, vr, names};
-  }
-  const r = g.lib || {}, sid = String(r.steam_appid || "");
-  return (sid && PCK.ids.get(sid)) || PCK.vr.get(r.key) || PCK.names.get(nameKey(g.name)) || "";
-}
+const pcKeyOf = g => (C && C.vr_link && g.lib && C.vr_link[g.lib.key]) || "";
 // Erscheinungsjahr als Zahl (0: unbekannt). „ab“ schließt das Jahr ein, „vor“ nicht; ohne Jahr fällt ein Spiel
 // heraus, sobald einer der beiden Filter gesetzt ist (0.10.27)
 const yearOf = g => Number(g.year) || 0;

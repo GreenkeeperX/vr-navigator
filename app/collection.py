@@ -1115,6 +1115,82 @@ def settle_f2vr(col, keys, nid, ok):
     return done
 
 
+def _row_ids(r):
+    """Steam-IDs einer Zeile der Sammlung: Schlüssel und Aliase „steam:N“, dazu die belegte Steam-ID (nicht vermutet)."""
+    ids = {k[6:] for k in [r["key"], *(r.get("aliases") or [])] if k.startswith("steam:") and k[6:].isdigit()}
+    if r.get("steam_id") and not r.get("guess"):
+        ids.add(str(r["steam_id"]))
+    return ids
+
+
+def vr_links(rows, data, col=None):
+    """Welcher VR-Titel ist welches Spiel der Sammlung PC (0.11.25, Konzept „ein Spiel, mehrere Fassungen“)?
+    {Titel-Schlüssel: Schlüssel der Zeile}. Vorher rechnete das die Oberfläche (pcKeyOf, 0.11.22).
+
+    Verbunden wird, was sicher dasselbe Spiel ist, in dieser Reihenfolge: der Eintrag entstand aus dem VR-Titel
+    (from_vr), dieselbe Steam-ID, derselbe Name (titles.norm, ohne VR-Zusätze wegzulassen), solange keine Seite eine
+    andere Steam-ID trägt. Echte Varianten (eigene Steam-ID oder anderer Name) bleiben getrennt. Was du getrennt hast
+    (vr_no an einem Spiel der Sammlung, eingaben.json), bleibt getrennt."""
+    pc = [r for r in rows if r["system"] == "PC" and not r.get("retro") and not r.get("eshop")]
+    games = (col or {}).get("games") or {}
+    no = set()
+    for r in pc:
+        for k in [r["key"], *(r.get("aliases") or [])]:
+            for t in (games.get(k) or {}).get("vr_no") or []:
+                no.add((r["key"], t))
+    by_vr, by_id, by_name, ids_of = {}, {}, {}, {}
+    for r in pc:
+        ids_of[r["key"]] = ids = _row_ids(r)
+        if r.get("from_vr"):
+            by_vr.setdefault(r["from_vr"], r["key"])
+        for i in ids:
+            by_id.setdefault(i, r["key"])
+        by_name.setdefault(titles.norm(r["name"]), []).append(r["key"])
+    out = {}
+    for tk, t in (data or {}).get("titles", {}).items():
+        sid = str(t.get("steam_appid") or "")
+        sid = sid if sid.isdigit() else ""
+        cands = [by_vr.get(tk), by_id.get(sid) if sid else None]
+        cands += [k for k in by_name.get(titles.norm(t.get("name") or ""), []) if not (sid and ids_of[k] and sid not in ids_of[k])]
+        k = next((k for k in cands if k and (k, tk) not in no), None)
+        if k:
+            out[tk] = k
+    return out
+
+
+def merge_marks(marks, view):
+    """Mein Stand am Spiel (0.11.25): Stand eines VR-Titels („vr:<Titel>“), der mit einem Spiel der Sammlung PC
+    verbunden ist, zieht an das Spiel. Hat das Spiel (oder eine seiner Fassungen, aliases) schon einen Stand, gilt
+    dieser, wie seit 0.11.23 in der Oberfläche. Ändert marks; gibt die Zahl der umgezogenen Stände zurück."""
+    rows = {r["key"]: r for r in view.get("games") or []}
+    n = 0
+    for t, k in (view.get("vr_link") or {}).items():
+        vk = "vr:" + t
+        if vk not in marks:
+            continue
+        if not any(x in marks for x in [k, *((rows.get(k) or {}).get("aliases") or [])]):
+            marks[k] = marks[vk]
+        del marks[vk]
+        n += 1
+    return n
+
+
+def settle_vr(col, key, title, ok):
+    """VR-Titel und Spiel der Sammlung trennen (ok False) oder wieder verbinden lassen (ok True) (0.11.25).
+    Steht als vr_no am Spiel in eingaben.json. Gibt die geänderten Schlüssel zurück."""
+    g = (col.get("games") or {}).get(key)
+    if not isinstance(g, dict) or not isinstance(title, str) or not title or len(title) > 300:
+        raise ValueError("kein Spiel der Sammlung")
+    no = [t for t in (g.get("vr_no") or []) if t != title]
+    if not ok:
+        no.append(title)
+    if no:
+        g["vr_no"] = no[:50]
+    else:
+        g.pop("vr_no", None)
+    return [key]
+
+
 def view(col, data=None):
     """Zeilen für die Oberfläche, kurz gehalten (bis zu einige tausend Spiele). Mit data kommen die VR-Titel am PC
     dazu (0.8.7)."""
@@ -1319,6 +1395,8 @@ def row(k, g, data, wmatch, f2vr):
     # 0.11.5: Qualität der UEVR-Profile laut Recherche (aufgaben.py, Liste uevr)
     if g.get("r_uevr"):
         r["uevr_r"] = g["r_uevr"]
+    if g.get("vr_no"):
+        r["vr_no"] = list(g["vr_no"])            # 0.11.25: von dir getrennte VR-Titel
     # 0.11.13: dein eigener Gameplay-Clip für diese Fassung (freiwillig, eingaben.json)
     if isinstance(g.get("clip"), dict) and g["clip"].get("url"):
         r["clip"] = dict(g["clip"], store=r["store"])
@@ -1360,11 +1438,18 @@ def _finish(rows, col, data, wmatch):
     if data is not None:
         rows += _pc_vr(rows, data, wmatch)
     rows = group_pc(rows)
+    links = vr_links(rows, data, col) if data is not None else {}
+    vr_of = {}
+    for t, k in links.items():
+        vr_of.setdefault(k, t)
+    for r in rows:
+        if r["key"] in vr_of:
+            r["vr_of"] = vr_of[r["key"]]        # 0.11.25: dieses Spiel ist auch ein VR-Titel im Tool
     rows.sort(key=lambda r: titles.norm(r["name"]))
     systems = {}
     for r in rows:
         systems[r["system"]] = systems.get(r["system"], 0) + 1
-    return {"at": col.get("at") or "", "n": len(rows), "games": rows, "mp_label": MP_LABEL,
+    return {"at": col.get("at") or "", "n": len(rows), "games": rows, "mp_label": MP_LABEL, "vr_link": links,
             "eshop_at": col.get("eshop_at") or "", "eshop_link": sources.eshop_link(),
             "genres": sorted({x for r in rows for x in r["genres"]}),
             "systems": [[n, systems[n]] for n in sorted(systems, key=system_order)]}

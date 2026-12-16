@@ -1019,6 +1019,44 @@ class TestCollection(unittest.TestCase):
         self.assertEqual(retro.match(g("Star Hop 4 Heimweg"), idx)["near"], "Star Hop IV - Heimweg")
         self.assertEqual(retro.extra_urls("GBA"), [])
 
+    def test_vr_links(self):
+        """0.11.25: der Server verbindet VR-Titel und Spiel der Sammlung PC (gleiche Steam-ID, aus dem VR-Titel
+        entstanden, gleicher Name ohne widersprechende Steam-ID); Varianten bleiben getrennt, Trennen bleibt."""
+        store.DATA_DIR = tempfile.mkdtemp()
+        d = empty()
+        a, _ = titles.upsert(d, "Anders Benannt", steam_appid="3400001")     # gleiche Steam-ID, anderer Name
+        b, _ = titles.upsert(d, "Lantern Keepers")                          # nur Meta, gleicher Name
+        c, _ = titles.upsert(d, "Sky Diver VR", steam_appid="3400009")      # Variante: eigene ID
+        e, _ = titles.upsert(d, "Quiet Harbor", steam_appid="3400010")      # gleicher Name, andere ID
+        f, _ = titles.upsert(d, "Comet Chase", steam_appid="3400011")
+        d["titles"][f]["owned"] = {"pc": {"src": "steam", "label": "Steam"}}
+        col = {"games": {
+            "steam:3400001": {"name": "Ganz Anders", "store": "Steam", "id": "3400001"},
+            "steam:3400002": {"name": "Lantern Keepers", "store": "Steam", "id": "3400002"},
+            "steam:3400003": {"name": "Sky Diver", "store": "Steam", "id": "3400003"},
+            "steam:3400004": {"name": "Quiet Harbor", "store": "Steam", "id": "3400004"}}}
+        v = collection.view(col, d)
+        self.assertEqual(v["vr_link"], {a: "steam:3400001", b: "steam:3400002", f: "pcvr:" + f})
+        rows = {r["key"]: r for r in v["games"]}
+        self.assertEqual((rows["steam:3400001"]["vr_of"], rows["steam:3400002"]["vr_of"]), (a, b))
+        self.assertNotIn("vr_of", rows["steam:3400003"])
+        # Mein Stand zieht ans Spiel; hat das Spiel schon einen, gilt seiner
+        marks = {"vr:" + a: {"s": "done"}, "vr:" + b: {"fav": True}, "steam:3400002": {"s": "backlog"}, "vr:" + c: {"s": "started"}}
+        self.assertEqual(collection.merge_marks(marks, v), 2)
+        self.assertEqual(marks, {"steam:3400001": {"s": "done"}, "steam:3400002": {"s": "backlog"}, "vr:" + c: {"s": "started"}})
+        self.assertEqual(collection.merge_marks(marks, v), 0)
+        # Trennen gilt dauerhaft, wieder verbinden hebt es auf
+        self.assertEqual(collection.settle_vr(col, "steam:3400002", b, False), ["steam:3400002"])
+        v = collection.view(col, d)
+        self.assertNotIn(b, v["vr_link"])
+        self.assertEqual({r["key"]: r for r in v["games"]}["steam:3400002"]["vr_no"], [b])
+        collection.settle_vr(col, "steam:3400002", b, True)
+        self.assertNotIn("vr_no", col["games"]["steam:3400002"])
+        self.assertIn(b, collection.view(col, d)["vr_link"])
+        with self.assertRaises(ValueError):
+            collection.settle_vr(col, "steam:9", b, False)
+        self.assertIn("vr_no", eingaben.FIELDS)
+
     def test_pc_vr_in_collection(self):
         """VR am PC (0.8.7): Marke aus Steam, VR-Titeln, VR-Prüfung im Store, Name nur als Hinweis; VR-Titel am PC
         und Meta mit Crossbuy kommen dazu, wenn Playnite sie nicht kennt."""
@@ -2401,6 +2439,25 @@ class TestServer(unittest.TestCase):
         self.assertEqual(len(p["f2vr_near"]), 1)
         self.assertEqual(self.call("/api/f2vr/near", {"keys": ["steam:1"], "id": "javascript:x", "ok": True})[0], 400)
         self.assertEqual(self.call("/api/f2vr/near", {"keys": ["steam:9"], "id": "p:glass-tower-vr", "ok": True})[0], 400)
+
+    def test_vrlink(self):
+        """0.11.25: VR-Titel und Spiel trennen und wieder verbinden; getrennt behält der VR-Titel den gemeinsamen Stand."""
+        store.save_json(collection.FILE, {"games": {"steam:3500001": {"name": "Orbit Golf", "store": "Steam", "id": "3500001"}}})
+        d = store.load_data()
+        k, _ = titles.upsert(d, "Orbit Golf", steam_appid="3500001")
+        d["marks"]["steam:3500001"] = {"s": "started"}
+        store.save_data(d)
+        self.assertEqual(json.loads(self.call("/api/collection")[1])["vr_link"].get(k), "steam:3500001")
+        p = json.loads(self.call("/api/vrlink", {"key": "steam:3500001", "title": k, "ok": False})[1])
+        self.assertEqual(p["marks"]["vr:" + k], {"s": "started"})
+        self.assertNotIn(k, json.loads(self.call("/api/collection")[1])["vr_link"])
+        self.assertEqual(eingaben._games()["steam:3500001"]["vr_no"], [k])
+        self.call("/api/vrlink", {"key": "steam:3500001", "title": k, "ok": True})
+        self.assertEqual(json.loads(self.call("/api/collection")[1])["vr_link"].get(k), "steam:3500001")
+        self.assertEqual(self.call("/api/vrlink", {"key": "steam:9", "title": k, "ok": False})[0], 400)
+        # Wartung: der eigene Stand des VR-Titels zieht ans Spiel, dessen Stand gilt
+        self.assertEqual(server.marks_merge(), 1)
+        self.assertNotIn("vr:" + k, store.load_data()["marks"])
 
     def test_retro_de_ignore(self):
         """0.10.12: „DE fehlt“ unter Zu erledigen ignorieren, einzeln, je System oder alle, und wieder melden."""

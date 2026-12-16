@@ -13,10 +13,15 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.11.24"
+VERSION = "0.11.25"
 
 # Nur redaktionelle Hinweise zur Bedienung. Keine Laufzeitdaten übernehmen.
 NEUIGKEITEN = [
+    ("0.11.25", "16.12.2026", [
+        "Ob ein VR-Titel und ein Spiel der Sammlung dasselbe Spiel sind, entscheidet jetzt der Server, nach denselben Regeln: gleiche Steam-ID, aus dem VR-Titel entstanden oder gleicher Name ohne andere Steam-ID. Echte Varianten bleiben getrennt.",
+        "Mein Stand eines verbundenen VR-Titels zieht ans Spiel und steht damit auch in der Sicherung nur noch einmal.",
+        "In den Einzelheiten eines PC-Spiels steht „auch VR-Titel“. Sind es doch verschiedene Spiele, trennst du sie dort mit einem Klick.",
+    ]),
     ("0.11.24", "16.12.2026", [
         "Kacheln und Plakat: Die Kopfzeile über dem aufgeklappten Spiel ist farblich abgesetzt, die Texte halten wie in der Liste Abstand zum Rand.",
         "Bei den beliebten Mods klappt „+n weitere“ die übrigen jetzt auf, wie bei VR per Mod. Ein Pfeil zeigt, dass sich beides aufklappen lässt.",

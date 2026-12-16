@@ -766,7 +766,11 @@ function gDetail(g, gc = 2, shownCols = new Set()){
   if(g.system === "PC" && !links.length) links.push(g.store ? "Keine Spielseite für diesen Launcher hinterlegt" : "Im Import fehlt eine bekannte Launcher-Angabe");
   // 0.11.14: eigener Clip über die Linkzeile, das Formular erscheint im Medienbereich
   const clipLink = clipOk(g) ? `<button class="link" data-act="clipedit" data-s="${esc(V.clipEdit === g.key ? "" : g.key)}" title="Ein Video mit Startzeit, das vor dem Steam-Video steht">${g.clip ? "eigenen Clip ändern" : "eigenen Clip eintragen"}</button>` : "";
-  const small = [langs, g.added && `hinzugefügt am ${day(g.added)}`, src, ...links, clipLink,
+  // 0.11.25: dasselbe Spiel wie ein VR-Titel im Tool (gemeinsamer Stand); falsch verbunden lässt sich trennen
+  const vrT = g.vr_of && (S.library || []).find(r => r.key === g.vr_of);
+  const vrLink = vrT ? `<span title="${esc(`Dasselbe Spiel wie der VR-Titel „${vrT.name}“ im Tool: gemeinsamer Stand, im Reiter „Alle“ nur einmal`)}">auch VR-Titel</span>${g.from_vr ? "" : ` <button class="link" data-act="vrlink" data-k="${esc(g.key)}" data-t="${esc(g.vr_of)}" data-v="" title="Ist nicht dasselbe Spiel: beide stehen wieder getrennt, jedes mit eigenem Stand">trennen</button>`}`
+    : g.vr_no?.length ? `<button class="link" data-act="vrlink" data-k="${esc(g.key)}" data-t="${esc(g.vr_no[0])}" data-v="1" title="Von dir als anderes Spiel getrennt; wieder mit dem VR-Titel verbinden">mit VR-Titel verbinden</button>` : "";
+  const small = [langs, g.added && `hinzugefügt am ${day(g.added)}`, src, vrLink, ...links, clipLink,
     tdbUrl && `<a href="${esc(tdbUrl)}" target="_blank" rel="noopener noreferrer">GameTDB</a>`,
     g.wp && `<a href="https://de.wikipedia.org/wiki/${encodeURIComponent(g.wp.replace(/ /g, "_"))}" target="_blank" rel="noopener noreferrer">Wikipedia</a>`,
     g.wd && `<a href="https://www.wikidata.org/wiki/${encodeURIComponent(g.wd)}" target="_blank" rel="noopener noreferrer">Wikidata</a>`,
