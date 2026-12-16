@@ -1796,8 +1796,8 @@ def _igdb(settings, log):
 
     def due(g):
         r = g.get("igdb")
-        if g.get("src") == collection.ESHOP:
-            return False
+        if g.get("src") in (collection.ESHOP, collection.VRONLY):
+            return False                # 0.11.27: Spiele nur auf der Quest fragt _vr_info über den VR-Titel
         if not r or r.get("v") not in (igdb.V, igdb.V_IMG):
             return True
         if r.get("v") == igdb.V_IMG and not r.get("none"):
@@ -1812,7 +1812,7 @@ def _igdb(settings, log):
 
     def turn(k):
         g = games[k]
-        grp = 0 if g.get("src") == collection.PCVR else 1 if g.get("src") == retro.SRC else 2
+        grp = 0 if g.get("src") in collection.FROM_VR else 1 if g.get("src") == retro.SRC else 2
         seen[grp] = seen.get(grp, -1) + 1
         return (0, seen[grp]) if grp == 0 else (1, seen[grp] * 2 + (grp == 2))
     todo = sorted(todo, key=lambda x: (x[0], turn(x[1])))

@@ -317,7 +317,7 @@ def replace(col, games, src="playnite"):
     systems = {g.get("system") or "PC" for g in games.values()}
     # Spiele aus der Retro-Liste, dem eShopKompass und VR-Titel am PC (0.8.9) gehören nicht zum Playnite-Export und
     # bleiben immer stehen
-    games = dict({k: g for k, g in old.items() if ((g.get("system") or "PC") not in systems or g.get("src") in ("retro", ESHOP, PCVR, STEAMACCT, GGCOLL))
+    games = dict({k: g for k, g in old.items() if ((g.get("system") or "PC") not in systems or g.get("src") in ("retro", ESHOP, PCVR, VRONLY, STEAMACCT, GGCOLL))
                   and k not in games}, **games)
     new = 0
     for k, g in games.items():
@@ -341,6 +341,8 @@ ESHOP_MAX = 5000
 PCVR = "pcvr"           # 0.8.9: deine VR-Titel am PC, die Playnite nicht kennt
 STEAMACCT = "steamacct"  # 0.9.7: Spiele aus deinem Steam-Konto, die Playnite nicht kennt
 GGCOLL = "ggcoll"        # 0.9.9: Spiele aus deiner gg.deals-Sammlung (Lesezeichen), die sonst keine Quelle kennt
+VRONLY = "vr"            # 0.11.27: VR-Titel nur auf der Quest (Meta ohne Crossbuy) und Pakete, System VR
+FROM_VR = (PCVR, VRONLY)  # Spiele, die aus einem VR-Titel entstehen
 
 
 def _pl(v):
@@ -651,39 +653,53 @@ def vr_name(name):
     return bool(_VR_NAME.search(name or ""))
 
 
-def _pcvr_wanted(col, data):
-    """Deine VR-Titel am PC, die Playnite nicht kennt (am PC gekauft oder bei Meta mit Crossbuy), als Spiele der
-    Sammlung: {„pcvr:<Titel>“: Spiel}. Wie in _pc_vr gleicht das Tool über Steam-ID und Namen ab."""
-    from . import library
-    ids, names = set(), set()
-    for g in (col.get("games") or {}).values():
-        if g.get("src") in (PCVR, "retro", ESHOP) or (g.get("system") or "PC") != "PC":
+def _light_rows(games):
+    """PC-Spiele der Sammlung als knappe Zeilen für vr_links, ohne die Spiele aus VR-Titeln (0.11.27)."""
+    out = []
+    for k, g in games.items():
+        if g.get("src") in FROM_VR + ("retro", ESHOP) or (g.get("system") or "PC") != "PC":
             continue
+        r = {"key": k, "name": g.get("name") or "", "system": "PC", "guess": bool(g.get("store_guess"))}
         if g.get("store") == "Steam" and str(g.get("id") or "").isdigit():
-            ids.add(str(g["id"]))
-        names.add(titles.base_norm(g["name"]))
-    out = {}
-    for k, t in data["titles"].items():
-        o = t.get("owned") or {}
-        if not (o.get("pc") or (o.get("meta") and library.crossbuy(t)[0])) or titles.is_bundle(t):
-            continue
-        sid = str(t.get("steam_appid") or "")
-        if (sid and sid in ids) or titles.base_norm(t["name"]) in names:
-            continue
-        label = (o.get("pc") or {}).get("label") or ("Meta (Crossbuy)" if not o.get("pc") else "PC")
-        out["pcvr:" + k] = {"name": t["name"], "system": "PC", "src": PCVR, "store": label, "id": sid if sid.isdigit() else "",
-                            "from_vr": k, "added": t.get("added") or "", "mp": [], "players": 0, "genres": [],
-                            "released": "", "dev": "", "pub": ""}
+            r["steam_id"] = str(g["id"])
+        out.append(r)
     return out
 
 
+def _pcvr_wanted(col, data):
+    """Ein Spiel je gekauftem VR-Titel, den sonst kein Spiel der Sammlung führt (ab 0.11.27 Schritt 4 des Konzepts „ein
+    Spiel, mehrere Fassungen“): {Schlüssel: Spiel}. Ob ein anderes Spiel ihn führt, entscheidet dieselbe Regel wie die
+    Verbindung (vr_links). Am PC spielbar (am PC gekauft oder Meta mit Crossbuy) heißt „pcvr:<Titel>“ mit System PC
+    (seit 0.8.9); nur auf der Quest oder ein Paket heißt „vr:<Titel>“ mit System VR und steht nur in „Alle“ und VR."""
+    from . import library
+    covered = vr_links(_light_rows(col.get("games") or {}), data, col)
+    out = {}
+    for k, t in data["titles"].items():
+        o = t.get("owned") or {}
+        if not (o.get("pc") or o.get("meta")) or k in covered:
+            continue
+        sid = str(t.get("steam_appid") or "")
+        g = {"name": t["name"], "id": sid if sid.isdigit() else "", "from_vr": k, "added": t.get("added") or "",
+             "mp": [], "players": 0, "genres": [], "released": "", "dev": "", "pub": ""}
+        pc = o.get("pc") or (o.get("meta") and library.crossbuy(t)[0])
+        if pc and not titles.is_bundle(t):
+            label = (o.get("pc") or {}).get("label") or ("Meta (Crossbuy)" if not o.get("pc") else "PC")
+            out["pcvr:" + k] = dict(g, system="PC", src=PCVR, store=label)
+        else:
+            out["vr:" + k] = dict(g, system="VR", src=VRONLY, store="Meta" if o.get("meta") else (o.get("pc") or {}).get("label") or "PC")
+    return out
+
+
+KEEP = ("rev", "steam", "mark", "igdb", "pcgw", "nexus", "stag", "tdb", "deku", "wiki", "play")
+
+
 def sync_pcvr(col, data):
-    """VR-Titel am PC ohne Playnite-Eintrag als eigene Spiele in collection.json (0.8.9), damit Steam-Details,
-    Rezensionen, IGDB, PCGamingWiki und Nexus sie wie jedes Spiel abrufen. Abgerufenes bleibt; kennt Playnite den
-    Titel inzwischen oder gilt er nicht mehr, fällt er weg. Gibt (neu, entfallen) zurück."""
+    """Spiele aus deinen VR-Titeln (_pcvr_wanted) in collection.json (0.8.9, ab 0.11.27 auch nur auf der Quest), damit
+    die Abrufe sie wie jedes Spiel nehmen. Abgerufenes bleibt; führt inzwischen ein anderes Spiel den Titel oder gilt er
+    nicht mehr, fällt der Eintrag weg. Gibt (neu, entfallen) zurück."""
     games = col.setdefault("games", {})
     want = _pcvr_wanted(col, data)
-    gone = [k for k, g in games.items() if g.get("src") == PCVR and k not in want]
+    gone = [k for k, g in games.items() if g.get("src") in FROM_VR and k not in want]
     for k in gone:
         del games[k]
     new = 0
@@ -692,10 +708,11 @@ def sync_pcvr(col, data):
         if o is None:
             new += 1
         else:
-            for f in ("rev", "steam", "mark", "igdb", "pcgw", "nexus", "stag", "tdb", "deku", "wiki"):
+            for f in KEEP:
                 if f in o:
                     g[f] = o[f]
-        games[k] = g
+        if o != g:
+            games[k] = g
     col["n"] = len(games)
     return new, len(gone)
 
@@ -711,7 +728,7 @@ def sync_steam(col, data):
         return 0, 0
     names = data.get("steam_apps") or {}
     known = {str(g.get("id")) for k, g in games.items() if g.get("src") != STEAMACCT
-             and str(g.get("id") or "").isdigit() and (g.get("store") == "Steam" or g.get("src") == PCVR)}
+             and str(g.get("id") or "").isdigit() and (g.get("store") == "Steam" or g.get("src") in FROM_VR)}
     vr = {str(t.get("steam_appid")) for t in data["titles"].values() if t.get("steam_appid")}
     gone = [k for k, g in games.items() if g.get("src") == STEAMACCT and (str(g.get("id")) not in sp or str(g.get("id")) in known)]
     for k in gone:
@@ -781,83 +798,25 @@ def sync_gg(col, data):
     return new, len(gone)
 
 
-def _vr_ctx(data):
-    """Was _vr_tag braucht, einmal je Aufbau (0.11.1): Steam-IDs und Namen deiner VR-Titel, VR-Prüfung im Store."""
-    return (data.get("steam_apps") or {},
-            {str(t["steam_appid"]): k for k, t in data["titles"].items() if str(t.get("steam_appid") or "").isdigit()},
-            {titles.base_norm(t["name"]): k for k, t in data["titles"].items()})
-
-
-def _vr_tag(r, ctx):
-    """VR am PC für eine Zeile (siehe _pc_vr). Gibt die Steam-ID zurück (auch ""), None für Zeilen, die nicht zählen."""
-    if r["system"] != "PC" or r.get("retro") or r.get("eshop"):
-        return None
-    apps, t_ids, t_names = ctx
-    sid = r["key"][6:] if r["key"].startswith("steam:") else r.get("steam_id") or ""
-    if r["guess"]:
-        sid = ""                        # 0.10.29: vermutete Steam-ID zählt nicht
-    if r.get("from_vr"):
-        r.update(vr=True, vr_src="VR-Titel im Tool")
-    elif r.get("vr"):
-        r["vr_src"] = "Steam"
-    elif sid and sid in t_ids:
-        r.update(vr=True, vr_src="VR-Titel im Tool")
-    elif sid and (apps.get(sid) or {}).get("vr"):
-        r.update(vr=True, vr_src="VR-Prüfung im Steam-Store")
-    elif titles.base_norm(r["name"]) in t_names:
-        r.update(vr=True, vr_src="VR-Titel im Tool (Name)")
-    elif vr_name(r["name"]):
-        r.update(vr=True, vr_guess=True, vr_src="nur der Name")
-    return sid
-
-
-def _pc_vr(rows, data, wmatch=None):
-    """VR am PC (0.8.7): Steam-Spiele der Sammlung, die das Tool als VR kennt (VR-Titel oder VR-Prüfung im Store),
-    tragen „VR“; nennt nur der Name VR, ist das ein Hinweis (vr_guess). Dazu kommen deine VR-Titel am PC, die
-    Playnite nicht kennt: am PC gekauft (Steam, Epic …) oder bei Meta mit Crossbuy (Entscheidung 28.10.2026)."""
-    from . import library
-    ctx = _vr_ctx(data)
-    seen_ids, seen_names = set(), set()
+def _vr_mark(rows, data, links):
+    """VR am PC (0.8.7, ab 0.11.27 über die Verbindung): ein Spiel, das ein VR-Titel im Tool ist, trägt „VR“, ebenso
+    Steam-Spiele, die Steam als VR kennt (Details oder VR-Prüfung im Store); nennt nur der Name VR, ist das ein Hinweis
+    (vr_guess). Eine Variante mit eigenem Namen und eigener Steam-ID ist kein VR-Titel im Tool."""
+    apps, linked = (data or {}).get("steam_apps") or {}, set((links or {}).values())
     for r in rows:
-        sid = _vr_tag(r, ctx)
-        if sid is None:
+        if r["system"] != "PC" or r.get("retro") or r.get("eshop"):
             continue
-        seen_ids.add(sid)
-        seen_names.add(titles.base_norm(r["name"]))
-    extra = []
-    for k, t in data["titles"].items():
-        o = t.get("owned") or {}
-        cb = library.crossbuy(t)[0]
-        if not (o.get("pc") or (o.get("meta") and cb)) or titles.is_bundle(t):
-            continue
-        sid = str(t.get("steam_appid") or "")
-        if (sid and sid in seen_ids) or titles.base_norm(t["name"]) in seen_names:
-            continue
-        store = (o.get("pc") or {}).get("label") or ("Meta (Crossbuy)" if not o.get("pc") else "PC")
-        rev = t.get("rev") or {}
-        n = rev.get("n") if isinstance(rev.get("n"), int) else None
-        r = {"key": "pcvr:" + k, "name": t["name"], "system": "PC", "store": store, "guess": False, "mp": [],
-             "players": 0, "genres": [], "score": rev.get("pct") if n is not None and n >= 50 else None,
-             "score_src": "Steam" if n is not None and n >= 50 else "", "reviews": n, "year": "", "added": t.get("added") or "",
-             "dev": "", "pub": "", "rel": "", "desc": "", "gem": 0, "gem_guess": True, "srcs": ["VR-Titel im Tool"],
-             "url": f"https://store.steampowered.com/app/{sid}/" if sid.isdigit() else "",
-             "vr": True, "vr_src": "VR-Titel im Tool", "from_vr": k}
-        r["launcher_links"] = launcher_links(r, r["url"])
-        if t.get("steam_sure") and r["url"] and store != "Steam":
-            r["launcher_links"].append({"label": "Steam", "url": r["url"]})
-        if store == "Meta (Crossbuy)" and t.get("meta_id"):
-            r["launcher_links"].extend(l for l in titles.search_links(t) if l["label"] == "Meta")
-        inf = library.info(t)
-        r["screenshot"] = inf.get("screenshot") or ""
-        for f in ("movie", "shots"):
-            if inf.get(f):
-                r[f] = inf[f]
-        # Lenkrad (0.8.8): auch die VR-Titel ohne Playnite-Eintrag, über Steam-ID und Namen
-        w = wheel.row(wmatch, sid, None, t["name"]) if wmatch else None
-        if w:
-            r["wheel"] = w
-        extra.append(r)
-    return extra
+        sid = r["key"][6:] if r["key"].startswith("steam:") else r.get("steam_id") or ""
+        if r["guess"]:
+            sid = ""                        # 0.10.29: vermutete Steam-ID zählt nicht
+        if r.get("from_vr") or r["key"] in linked:
+            r.update(vr=True, vr_src="VR-Titel im Tool")
+        elif r.get("vr"):
+            r["vr_src"] = "Steam"
+        elif sid and (apps.get(sid) or {}).get("vr"):
+            r.update(vr=True, vr_src="VR-Prüfung im Steam-Store")
+        elif vr_name(r["name"]):
+            r.update(vr=True, vr_guess=True, vr_src="nur der Name")
 
 
 def merge_retro(r, g):
@@ -1049,7 +1008,7 @@ def f2vr_items(col):
         st, ig = g.get("steam") or {}, g.get("igdb") or {}
         out.append({"key": k, "names": [g.get("name"), st.get("name"), ig.get("name")], "system": g.get("system") or "PC",
                     "year": (g.get("released") or "")[:4] or st.get("year") or ig.get("year") or "",
-                    "vr": bool(st.get("vr")) or g.get("src") == PCVR,
+                    "vr": bool(st.get("vr")) or g.get("src") in FROM_VR,
                     # 0.11.9: Laden und IGDB-Kennung (dasselbe Spiel in mehreren Launchern), deine Entscheidungen zu ähnlichen Namen
                     "store": g.get("store") or g.get("src") or "", "ig": ig.get("id") or "",
                     "ok": g.get("f2vr_ok") if isinstance(g.get("f2vr_ok"), dict) else {}})
@@ -1123,15 +1082,24 @@ def _row_ids(r):
     return ids
 
 
+_BRACKET = re.compile(r"\s*[(\[][^)\]]*[)\]]\s*$")
+
+
+def _names(name):
+    """Namen zum Vergleich: wie geschrieben und ohne Klammer am Ende („Star Hop (PCVR)“), ab 0.11.27. Anders als
+    titles.base_norm bleibt ein „VR“ im Namen stehen: „X VR“ ist oft ein eigenes Spiel neben „X“."""
+    return {n for n in (titles.norm(name), titles.norm(_BRACKET.sub("", name or ""))) if n}
+
+
 def vr_links(rows, data, col=None):
     """Welcher VR-Titel ist welches Spiel der Sammlung PC (0.11.25, Konzept „ein Spiel, mehrere Fassungen“)?
     {Titel-Schlüssel: Schlüssel der Zeile}. Vorher rechnete das die Oberfläche (pcKeyOf, 0.11.22).
 
     Verbunden wird, was sicher dasselbe Spiel ist, in dieser Reihenfolge: der Eintrag entstand aus dem VR-Titel
-    (from_vr), dieselbe Steam-ID, derselbe Name (titles.norm, ohne VR-Zusätze wegzulassen), solange keine Seite eine
-    andere Steam-ID trägt. Echte Varianten (eigene Steam-ID oder anderer Name) bleiben getrennt. Was du getrennt hast
+    (from_vr), dieselbe Steam-ID, derselbe Name (titles.norm, ohne VR-Zusätze wegzulassen; ab 0.11.27 auch ohne Klammer
+    am Ende), solange keine Seite eine andere Steam-ID trägt. Echte Varianten (eigene Steam-ID oder anderer Name) bleiben getrennt. Was du getrennt hast
     (vr_no an einem Spiel der Sammlung, eingaben.json), bleibt getrennt."""
-    pc = [r for r in rows if r["system"] == "PC" and not r.get("retro") and not r.get("eshop")]
+    pc = [r for r in rows if r["system"] in ("PC", "VR") and not r.get("retro") and not r.get("eshop")]
     games = (col or {}).get("games") or {}
     no = set()
     for r in pc:
@@ -1145,13 +1113,14 @@ def vr_links(rows, data, col=None):
             by_vr.setdefault(r["from_vr"], r["key"])
         for i in ids:
             by_id.setdefault(i, r["key"])
-        by_name.setdefault(titles.norm(r["name"]), []).append(r["key"])
+        for n in _names(r["name"]):
+            by_name.setdefault(n, []).append(r["key"])
     out = {}
     for tk, t in (data or {}).get("titles", {}).items():
         sid = str(t.get("steam_appid") or "")
         sid = sid if sid.isdigit() else ""
         cands = [by_vr.get(tk), by_id.get(sid) if sid else None]
-        cands += [k for k in by_name.get(titles.norm(t.get("name") or ""), []) if not (sid and ids_of[k] and sid not in ids_of[k])]
+        cands += [k for n in _names(t.get("name") or "") for k in by_name.get(n, []) if not (sid and ids_of[k] and sid not in ids_of[k])]
         k = next((k for k in cands if k and (k, tk) not in no), None)
         if k:
             out[tk] = k
@@ -1173,7 +1142,7 @@ def share(col, data, old_det, old_ig, old_play):
     for g in (col.get("games") or {}).values():
         sid = str(g.get("id") or "")
         if (g.get("system") or "PC") == "PC" and sid.isdigit() and not g.get("store_guess") \
-                and (g.get("store") == "Steam" or g.get("src") == PCVR):
+                and (g.get("store") == "Steam" or g.get("src") in FROM_VR):
             by.setdefault(sid, []).append(g)
     at = lambda x: (x or {}).get("at") or ""
     det_ok = lambda x, sid: bool(x) and at(x) >= old_det and not prices.details_stale(x) and x.get("app", sid) == sid
@@ -1209,17 +1178,19 @@ def share(col, data, old_det, old_ig, old_play):
 def merge_marks(marks, view):
     """Mein Stand am Spiel (0.11.25): Stand eines VR-Titels („vr:<Titel>“), der mit einem Spiel der Sammlung PC
     verbunden ist, zieht an das Spiel. Hat das Spiel (oder eine seiner Fassungen, aliases) schon einen Stand, gilt
-    dieser, wie seit 0.11.23 in der Oberfläche. Ändert marks; gibt die Zahl der umgezogenen Stände zurück."""
+    dieser, wie seit 0.11.23 in der Oberfläche. Ab 0.11.27 auch der Stand eines früheren „pcvr:<Titel>“, wenn das Spiel
+    jetzt anders heißt (Pakete). Ändert marks; gibt die Zahl der umgezogenen Stände zurück."""
     rows = {r["key"]: r for r in view.get("games") or []}
     n = 0
     for t, k in (view.get("vr_link") or {}).items():
-        vk = "vr:" + t
-        if vk not in marks:
-            continue
-        if not any(x in marks for x in [k, *((rows.get(k) or {}).get("aliases") or [])]):
-            marks[k] = marks[vk]
-        del marks[vk]
-        n += 1
+        # 0.11.27: nur auf der Quest heißt das Spiel selbst „vr:<Titel>“; ein Paket hieß bis 0.11.26 „pcvr:<Titel>“
+        for vk in ("vr:" + t, PCVR + ":" + t):
+            if vk not in marks or vk == k:
+                continue
+            if not any(x in marks for x in [k, *((rows.get(k) or {}).get("aliases") or [])]):
+                marks[k] = marks[vk]
+            del marks[vk]
+            n += 1
     return n
 
 
@@ -1240,11 +1211,17 @@ def settle_vr(col, key, title, ok):
 
 
 def view(col, data=None):
-    """Zeilen für die Oberfläche, kurz gehalten (bis zu einige tausend Spiele). Mit data kommen die VR-Titel am PC
-    dazu (0.8.7)."""
+    """Zeilen für die Oberfläche, kurz gehalten (bis zu einige tausend Spiele). Mit data gilt für die Spiele aus deinen
+    VR-Titeln schon der Stand, den der nächste Abgleich speichert (_pcvr_wanted): neue stehen gleich da, überholte
+    nicht mehr (ab 0.11.27 über row wie jedes Spiel, vorher eigene Zeilen in _pc_vr)."""
     wmatch = wheel.matcher(datastore.load_json(wheel.LIST_FILE, {}))
     f2vr, _ = f2vr_match(col)
-    rows = [row(k, g, data, wmatch, f2vr) for k, g in (col.get("games") or {}).items()]
+    games = col.get("games") or {}
+    items = list(games.items())
+    if data is not None:
+        want = _pcvr_wanted(col, data)
+        items = [(k, g) for k, g in items if g.get("src") not in FROM_VR or k in want] + [(k, g) for k, g in want.items() if k not in games]
+    rows = [row(k, g, data, wmatch, f2vr) for k, g in items]
     return _finish(rows, col, data, wmatch)
 
 
@@ -1258,12 +1235,12 @@ def rows(col, data, keys):
         return {}
     wmatch = wheel.matcher(datastore.load_json(wheel.LIST_FILE, {}))
     f2vr, _ = f2vr_match(col)
-    ctx = _vr_ctx(data) if data is not None else None
+    links = vr_links(_light_rows(games), data, col) if data is not None else None
     out = {}
     for k in keys:
         r = row(k, games[k], data, wmatch, f2vr)
-        if ctx:
-            _vr_tag(r, ctx)
+        if links is not None:
+            _vr_mark([r], data, links)
         out[k] = r
     return out
 
@@ -1357,8 +1334,9 @@ def row(k, g, data, wmatch, f2vr):
         st = {}
     r["gem"], r["gem_guess"] = gem(g)
     rev = g.get("rev") or {}
-    if g.get("src") == PCVR:
-        # VR-Titel am PC (0.8.9): Wertung von Steam über das Spiel selbst, sonst die des VR-Titels
+    if g.get("src") in FROM_VR:
+        # Spiel aus einem VR-Titel (0.8.9, ab 0.11.27 auch nur auf der Quest): Wertung von Steam über das Spiel selbst,
+        # sonst die des VR-Titels
         if not rev and data is not None:
             rev = (data["titles"].get(g.get("from_vr")) or {}).get("rev") or {}
         r.update(from_vr=g.get("from_vr"), steam_id=str(g.get("id") or ""))
@@ -1368,7 +1346,7 @@ def row(k, g, data, wmatch, f2vr):
     r["rdesc"] = rev.get("desc") or ""
     # Aktiv (0.8.23): Steam-Spieler gerade eben; VR-Titel am PC aus der Messung des VR-Titels
     play = g.get("play") or {}
-    if g.get("src") == PCVR and data is not None:
+    if g.get("src") in FROM_VR and data is not None:
         play = (data["titles"].get(g.get("from_vr")) or {}).get("play") or play
     if isinstance(play.get("now"), int):
         r["active"] = {"now": play["now"], "at": play.get("at") or ""}
@@ -1383,9 +1361,15 @@ def row(k, g, data, wmatch, f2vr):
     if g.get("src") == GGCOLL:
         r["srcs"][0] = "gg.deals-Sammlung"
         r["stores"] = g.get("stores") or []
-    if g.get("src") == PCVR:
+    if g.get("src") in FROM_VR:
         r["srcs"][0] = "VR-Titel im Tool"
         r.update(vr=True, vr_src="VR-Titel im Tool")
+        # Spielseiten des VR-Titels (bis 0.11.26 in _pc_vr): Steam, wenn die Steam-ID sicher ist, Meta bei Meta-Käufen
+        t = ((data or {}).get("titles") or {}).get(g.get("from_vr")) or {}
+        if t.get("steam_sure") and r["url"] and g.get("store") != "Steam":
+            r["launcher_links"].append({"label": "Steam", "url": r["url"]})
+        if g.get("store") in ("Meta (Crossbuy)", "Meta") and t.get("meta_id"):
+            r["launcher_links"].extend(l for l in titles.search_links(t) if l["label"] == "Meta")
     ig = g.get("igdb") or {}
     if ig.get("id"):
         merge_igdb(r, ig)
@@ -1399,7 +1383,7 @@ def row(k, g, data, wmatch, f2vr):
     if (g.get("deku") or {}).get("slug"):
         merge_deku(r, g["deku"])
     # 0.11.17: ohne belegtes Steam-Bild Bilder aus IGDB, libretro-thumbnails und GameTDB; VR-Titel ohne Steam nicht
-    if (not r.get("screenshot") or r.get("guess") or r.get("store_doubt")) and g.get("src") != PCVR:
+    if (not r.get("screenshot") or r.get("guess") or r.get("store_doubt")) and g.get("src") not in FROM_VR:
         alt = bilder.pics(g)
         if alt:
             r["pic"] = alt[0]
@@ -1455,7 +1439,7 @@ def row(k, g, data, wmatch, f2vr):
     if fx and fx.get("uevr"):
         r["uevr"] = fx["uevr"]
     # Spielzeit und zuletzt gespielt laut Steam-Konto (0.9.3)
-    sid = str(g.get("id") or "") if not r["guess"] and (g.get("store") == "Steam" or g.get("src") == PCVR) else ""
+    sid = str(g.get("id") or "") if not r["guess"] and (g.get("store") == "Steam" or g.get("src") in FROM_VR) else ""
     sp = ((data or {}).get("steam_play") or {}).get(sid) if sid else None
     if sp:
         r["pt"], r["lp"] = sp[0], sp[1]
@@ -1481,12 +1465,15 @@ def _finish(rows, col, data, wmatch):
     named = {(r["system"], titles.norm(r["name"])) for r in rows if r["store"]}
     rows = [r for r in rows if r["store"] or not r["key"].startswith("name:") or (r["system"], titles.norm(r["name"])) not in named]
     # gg.deals-Sammlung (0.9.9): nur, was keine andere Quelle unter demselben Namen führt
+    # ab 0.11.27 bei VR-Titeln auch über die gg.deals-Kennung („glass-tower-vr“ ist „Glass Tower VR“, das schon dasteht)
     pcn = {titles.norm(r["name"]) for r in rows if r["system"] == "PC" and not r["key"].startswith("gg:")}
-    rows = [r for r in rows if not r["key"].startswith("gg:") or titles.norm(r["name"]) not in pcn]
-    if data is not None:
-        rows += _pc_vr(rows, data, wmatch)
+    vrn = {titles.norm(t["name"]) for t in (data or {}).get("titles", {}).values()} & pcn
+    rows = [r for r in rows if not r["key"].startswith("gg:")
+            or not (titles.norm(r["name"]) in pcn or titles.norm(r["key"][3:].replace("-", " ")) in vrn)]
     rows = group_pc(rows)
     links = vr_links(rows, data, col) if data is not None else {}
+    if data is not None:
+        _vr_mark(rows, data, links)
     vr_of = {}
     for t, k in links.items():
         vr_of.setdefault(k, t)

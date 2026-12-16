@@ -29,7 +29,8 @@ function findView(){
   const d = V.d;
   // Reiter je System, „Alle“ vorn, VR nach PC. Gibt es das gewählte System nicht (etwa PC, der Standard,
   // ohne PC-Spiele), gilt „Alle“, ohne Playnite und Retro-Liste VR
-  const sys = (C.systems || []).slice(), nVr = (S.library || []).length;
+  // 0.11.27: Spiele nur auf der Quest zählt der Server als System VR; der Reiter VR zählt alle VR-Zeilen
+  const sys = (C.systems || []).filter(([n]) => n !== "VR"), nVr = allGames().filter(g => g.system === "VR").length;
   if(nVr) sys.splice(sys.findIndex(([n]) => n === "PC") + 1, 0, ["VR", nVr]);
   // Familien mit mehr als einem System bekommen einen eigenen Reiter (Reihenfolge wie FAMS, darin wie die Systeme)
   const fams = {};

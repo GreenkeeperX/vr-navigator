@@ -473,7 +473,9 @@ Launcher: am PC der Launcher, bei Konsolen unter „Alle“ das System.
 ## Sammlung, ab 0.8.7
 
 - Marke „VR“ in PC-Zeilen türkis (`.vrb`), Tooltip nennt die Quelle (`vr_src`); nur aus dem Namen violett (`.gxc`).
-  Zeilen `pcvr:` sind VR-Titel des Tools am PC, die Playnite nicht kennt; ihre Einzelheiten sagen das.
+  Zeilen `pcvr:` sind VR-Titel des Tools am PC, die Playnite nicht kennt; ihre Einzelheiten sagen das. Ab 0.11.27
+  kommen auch die Zeilen des Reiters VR aus der Sammlung (`allGames`, `vrRow`): ein Spiel mit VR-Titel (`vr_of`) steht in
+  „Alle“ und PC einmal und unter VR mit den Angaben des VR-Titels; nur auf der Quest steht es nur unter VR und in „Alle“.
 - Einzelheiten: Mein Stand immer gleich nach der Spalte „Spiel“, bei 3fr / 5fr (`--dcols` fest, ab 0.8.10; vorher
   1,5fr / 1fr, das stand zu weit rechts), gleich in jedem Reiter, wie in der Switch-Ansicht bis 0.8.6.
 - Werkzeugzeile: „herunterladen“ (Link, `gdl`) als CSV; Spaltenkopf „Spiel“ mit ⧉ (`.gcopy`) für alle Titel.
