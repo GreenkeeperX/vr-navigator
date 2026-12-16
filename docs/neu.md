@@ -2,6 +2,29 @@
 
 Neueste Version zuerst. Bis 0.10.28 standen diese Einträge oben in der README; sie sind hier unverändert gesammelt.
 
+## 0.11.32
+
+- **Bilder, die nicht laden**: Ein Bild, das es bei der Quelle nicht gibt (etwa ein vermuteter Name bei
+  libretro-thumbnails oder eine entfernte Spielszene), zeigte erst einen Kasten in voller Größe mit den Blätter-Knöpfen
+  und klappte dann zusammen; in der Vorschau wurde der graue Kasten unsichtbar. Jetzt an drei Stellen:
+  - Der Bildspeicher merkt sich beim Speichern, was bei der Quelle fehlt (`bilder.json`, „miss“, wie bisher). Sammlung
+    und Einzelheiten lassen diese Bilder weg (`bildspeicher.fehlend`, `ohne_fehlende`), `/bild` meldet sie gleich mit 404
+    statt weiterzuleiten. Wird ein solches Bild später doch gespeichert, gilt es wieder (`fehlt` mit `da`).
+  - Lädt ein Bild im Browser auch über die Ausweichadresse nicht, merkt sich die Oberfläche das zwei Tage auf diesem
+    Gerät (`imgBad`, `BAD_IMG` in `vn.badimg`) und zeigt es beim nächsten Zeichnen nicht mehr.
+  - Was gerade fehlschlägt, räumt seinen Platz: Vorschau, Kacheln, Plakat und Karten zeigen das Plattform-Zeichen, die
+    Hoverkarte verliert den Bildkasten, Einzelheiten und Zufallsspiel zeichnen mit dem nächsten Bild oder ohne Bild neu.
+- **Plattform-Zeichen** (`pfMark`, Entscheidung 16.12.2026): selbst gezeichnet, keine Markenlogos. Ein Symbol je Art
+  (PC, VR, Handheld, Konsole), darunter das System, beim PC der Launcher; Farbe wie die Reiter je System. Es liegt immer
+  hinter dem Bild und erscheint nur, wenn keins da ist.
+- **Ohne Bild kein Bildbereich** (Entscheidung 16.12.2026): Die Einzelheiten zeigen den Medienbereich nur mit Bild. Ein
+  Trailer oder dein Clip steht dann als Angabe „Video“, das Formular für den Clip als „Eigener Clip“ (`gVideoRows`). Der
+  Link „Spielbilder und Trailer auf …“ fällt dann weg, die Spielseite steht schon in der Linkzeile. Das Zufallsspiel
+  zeigt ohne Bild das Plattform-Zeichen.
+- **Kein Flackern beim Neuzeichnen** (`keepImgs` in `basis.js`): Bisher legte jedes Zeichnen alle Bilder neu an; bis der
+  Browser sie wieder zeichnete, blitzten leere Kästen auf. Jetzt wandern schon geladene Bilder (gleiche Quelle) in die
+  neue Fassung.
+
 ## 0.11.31
 
 - **VR-Reiter von Wunschliste und Jetzt**: Seit 0.11.27 gab es zwei Funktionen `vrRow`, eine in `wunschliste.js` für

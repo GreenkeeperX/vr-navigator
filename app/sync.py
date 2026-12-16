@@ -2792,7 +2792,7 @@ def _bilder(log):
     if why:
         log(f"{label}: {why} ({used} MB gespeichert), {len(todo)} Bilder bleiben bei der Quelle")
         return {"at": titles.now_iso(), "requests": 0, "errors": 0, "ok": True, "msg": why, "full": True, "left": len(todo)}
-    srcs, got, size, missing, full = {}, 0, 0, [], False
+    srcs, got, size, missing, full, saved = {}, 0, 0, [], False, []
     part = todo[:BILDER_MAX]
     for i, u in enumerate(part):
         if size >= room * (1 << 20):    # Platz für diesen Lauf aufgebraucht (Reserve oder eigene Obergrenze)
@@ -2809,9 +2809,10 @@ def _bilder(log):
         n = bildspeicher.speichern(u, body) if body else 0
         if n:
             got, size = got + 1, size + n
+            saved.append(u)
         else:
             missing.append(u)           # gibt es dort nicht, oder es ist kein Bild
-    bildspeicher.fehlt(missing, titles.now_iso())
+    bildspeicher.fehlt(missing, titles.now_iso(), saved)
     left = len(todo) - got - len(missing)
     why = (bildspeicher.platz(grenze)[1] or "Platz aufgebraucht") if full else ""
     log(f"{label}: {got} gespeichert ({round(size / (1 << 20), 1)} MB), zusammen {bildspeicher.stand()['n']} Bilder, "

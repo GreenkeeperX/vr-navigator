@@ -135,16 +135,55 @@ def offen(rows, now=None):
     return [u for u in wanted(rows) if kennung(u) not in have and (miss.get(u) or "") < cut]
 
 
-def fehlt(urls, stamp):
-    """Bei der Quelle nicht vorhanden (404 oder kein Bild): erst nach MISS_TAGE wieder versuchen."""
-    if not urls:
-        return
+def fehlt(urls, stamp, da=()):
+    """Bei der Quelle nicht vorhanden (404 oder kein Bild): erst nach MISS_TAGE wieder versuchen. da: inzwischen
+    gespeicherte Adressen, die nicht mehr als fehlend gelten (ab 0.11.32)."""
     d = store.load_json(FILE, {})
     miss = d.get("miss") or {}
+    back = [u for u in da if u in miss]
+    if not urls and not back:
+        return
     for u in urls:
         miss[u] = stamp
+    for u in back:
+        del miss[u]
     d["miss"] = miss
     store.save_json(FILE, d)
+
+
+def fehlend():
+    """Adressen, die es bei der Quelle nicht gibt (ab 0.11.32): die Oberfläche zeigt dafür keinen Bildkasten."""
+    return frozenset((store.load_json(FILE, {}).get("miss") or {}).keys())
+
+
+def ohne_fehlende(r, miss):
+    """Zeile der Sammlung ohne Bilder, die bei der Quelle fehlen (ab 0.11.32): screenshot, shots, pic, pics. Gibt die
+    Zeile selbst zurück, wenn nichts fehlt, sonst eine Kopie."""
+    if not miss:
+        return r
+    out = None
+
+    def put(k, v):
+        nonlocal out
+        out = out if out is not None else dict(r)
+        if v:
+            out[k] = v
+        else:
+            out.pop(k, None)
+    shots = r.get("shots")
+    if isinstance(shots, list) and any(s and s[0] in miss for s in shots):
+        shots = [s for s in shots if s and s[0] not in miss]
+        put("shots", shots)
+    if r.get("screenshot") in miss:
+        put("screenshot", shots[0][0] if isinstance(shots, list) and shots else "")
+    gone = lambda p: not isinstance(p, dict) or p.get("t") in miss and (not p.get("fb") or p["fb"] in miss)
+    pics = r.get("pics")
+    if isinstance(pics, list) and any(gone(p) for p in pics):
+        pics = [p for p in pics if not gone(p)]
+        put("pics", pics)
+    if r.get("pic") and gone(r["pic"]):
+        put("pic", pics[0] if isinstance(pics, list) and pics else None)
+    return out if out is not None else r
 
 
 def belegt_mb():

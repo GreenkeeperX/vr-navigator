@@ -18,6 +18,8 @@ f.addEventListener("load", () => {
   const run = async () => {
     try{
       const byId = id => w.document.getElementById(id);
+      // Ohne Netz laden die Bilder der Proben nicht; imgBad (0.11.32) würde sie wegräumen. Geprüft wird es unten gezielt
+      w.eval("window._imgBad = imgBad; imgBad = () => {}");
       const version = w.eval("S.version"), note = byId("versionNote"), dialog = byId("versionDialog");
       if(!note.hidden || w.localStorage.getItem("vn.version") !== version) throw new Error("Erstbesuch zeigt einen Update-Hinweis");
       w.localStorage.setItem("vn.version", "0.0.0");
@@ -236,7 +238,10 @@ f.addEventListener("load", () => {
       w.eval(`V.clipEdit = ""; V.gOpen = null; render()`);
       if(!clip.img || !clip.video.includes("Gameplay ansehen · 0:40") || !clip.meta.includes("YouTube · ab 1:35")) res.errors.push("Bild mit Clip falsch: " + JSON.stringify(clip));
       if(!img.img || img.video || !img.page.includes("Spielbilder und Trailer auf Steam")) res.errors.push("Nur Bild falsch: " + JSON.stringify(img));
-      if(page.img || page.video || page.page !== "Spielbilder und Trailer auf Steam") res.errors.push("Nur Laden falsch: " + JSON.stringify(page));
+      // 0.11.32: ohne Bild kein Medienbereich; ein Video steht dann bei den Angaben
+      if(page.img || page.video || page.page) res.errors.push("Ohne Bild trotzdem ein Medienbereich: " + JSON.stringify(page));
+      const vidRow = w.eval(`gVideoRows({key: "x", name: "x", launcher_links: [{label: "Steam", url: "https://store.steampowered.com/app/1/"}], movie: {url: "https://store.steampowered.com/app/1/", gp: 1}}, (l, v) => v ? l + ": " + v : "")`);
+      if(!vidRow.startsWith("Video: ") || !vidRow.includes("Gameplay ansehen")) res.errors.push("Video ohne Bild fehlt bei den Angaben: " + vidRow);
       // 0.11.17: Ersatzbild von IGDB, über den Namen zugeordnet violett, nach dem Aufklappen drei Bilder
       w.eval(`V.gOpen = "gog:medien-ersatz"; render()`);
       for(let i = 0; i < 30 && !w.document.querySelector(".gr.open + .gd .gm-nav"); i++) await new Promise(r => setTimeout(r, 100));
@@ -257,12 +262,26 @@ f.addEventListener("load", () => {
       // 0.11.18: Hoverkarte mit Bild, Name und Angaben der Spalten
       const hc = w.eval(`(() => { const g = allGames().find(x => x.key === "steam:3000212"); const d = document.createElement("div"); d.innerHTML = gHoverCard(g); return [!!d.querySelector(".hc-i img"), d.querySelector(".hc-n b")?.textContent, !!d.querySelector(".hc-f")]; })()`);
       if(!hc[0] || hc[1] !== "Medien nur Bild" || !hc[2]) res.errors.push("Hoverkarte unvollständig: " + JSON.stringify(hc));
+      // 0.11.32: ohne Bild kein grauer Kasten in der Hoverkarte
+      if(w.eval(`(() => { const d = document.createElement("div"); d.innerHTML = gHoverCard(allGames().find(x => x.key === "steam:3000213")); return !!d.querySelector(".hc-i"); })()`)) res.errors.push("Hoverkarte ohne Bild mit Bildkasten");
+      // 0.11.32: neu zeichnen behält schon geladene Bilder (kein Aufflackern)
+      const kept = await w.eval(`(async () => { const el = document.createElement("div"); document.body.appendChild(el);
+        const h = '<img data-u="probe" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==" alt="">';
+        el.innerHTML = h; const a = el.querySelector("img"); await a.decode(); keepImgs(el, "<p>neu</p>" + h); const same = el.querySelector("img") === a && !!el.querySelector("p"); el.remove(); return same; })()`);
+      if(!kept) res.errors.push("Neu zeichnen legt geladene Bilder neu an");
       for(const width of [390, 1366]){
         f.style.width = width + "px";
         for(const v of ["thumb", "tiles", "poster"]){
           w.document.querySelector(`.gview button[data-v="${v}"]`).click();
           if(!w.document.querySelector(`.gview button[data-v="${v}"].on`)) res.errors.push(`Ansicht ${v} nicht gewählt`);
-          if(v === "thumb" && !w.document.querySelector(".gr.th img.gthumb")) res.errors.push("Vorschau ohne Bild");
+          if(v === "thumb" && !w.document.querySelector(".gr.th .gthumb img")) res.errors.push("Vorschau ohne Bild");
+          // 0.11.32: hinter jedem Bild das Plattform-Zeichen; lädt das Bild nicht, verschwindet es und das Zeichen erscheint
+          if(v !== "list"){
+            const im = w.document.querySelector(v === "thumb" ? ".gr.th .gthumb img" : ".gt-i img"), box = im?.parentElement;
+            if(!box?.querySelector(".pf") || w.getComputedStyle(box.querySelector(".pf")).display !== "none") res.errors.push(`${v}: Plattform-Zeichen fehlt oder steht vor dem Bild`);
+            if(im){ w._imgBad(im); w.eval("BAD_IMG.clear()"); }
+            if(box && (box.querySelector("img") || w.getComputedStyle(box.querySelector(".pf")).display === "none")) res.errors.push(`${v}: Bild lädt nicht, aber kein Plattform-Zeichen`);
+          }
           if(v !== "list" && !w.document.querySelector(v === "thumb" ? ".gr.th [data-hc]" : ".gt-b[data-hc]")) res.errors.push(`${v} ohne Hoverkarte`);
           if(v !== "thumb" && w.document.querySelector(".glist > .gr.nph")) res.errors.push(`${v} mit Kopfzeile über den Kacheln`);
           if(v !== "thumb"){

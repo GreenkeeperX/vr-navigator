@@ -296,7 +296,8 @@ def slim(r):
 
 
 def slim_view(v):
-    return dict(v, games=[slim(r) for r in v["games"]], detail=list(DETAIL_FIELDS))
+    miss = bildspeicher.fehlend()       # 0.11.32: Bilder, die bei der Quelle fehlen, gar nicht erst zeigen
+    return dict(v, games=[slim(bildspeicher.ohne_fehlende(r, miss)) for r in v["games"]], detail=list(DETAIL_FIELDS))
 
 
 def etag_of(raw):
@@ -308,14 +309,15 @@ def collection_body():
     def make():
         raw = json.dumps(slim_view(collection_view()), ensure_ascii=False).encode("utf-8")
         return raw, gzip.compress(raw, compresslevel=5), etag_of(raw)
-    return memo("collection", COL_FILES, make)
+    return memo("collection", COL_FILES + (bildspeicher.FILE,), make)
 
 
 def details(keys):
     """Felder der Einzelheiten je Spiel (0.11.1) aus der zwischengespeicherten Sammlung: {Schlüssel: {Feld: Wert}}."""
     want = {str(k) for k in keys[:5000] if isinstance(k, str)}
+    miss = bildspeicher.fehlend()
     return {r["key"]: {f: r.get(f) or "" for f in DETAIL_FIELDS if f == "desc" or r.get(f)}
-            for r in collection_view().get("games") or [] if r["key"] in want}
+            for r in (bildspeicher.ohne_fehlende(x, miss) for x in collection_view().get("games") or [] if x["key"] in want)}
 
 
 def colview_patch(rows, before):
@@ -663,6 +665,9 @@ class Handler(BaseHTTPRequestHandler):
                 if p:
                     with open(p, "rb") as f:
                         self._send(200, f.read(), typ, cache="public, max-age=31536000, immutable")
+                elif u in memo("bildmiss", (bildspeicher.FILE,), bildspeicher.fehlend):
+                    # 0.11.32: fehlt bei der Quelle (beim Speichern gemerkt); gleich melden statt weiterleiten
+                    self._send(404, {"error": "Bild fehlt bei der Quelle"}, cache="public, max-age=3600")
                 else:
                     self._send(302, b"", "text/plain", extra={"Location": u}, cache="public, max-age=86400")
             elif path == "/healthz":

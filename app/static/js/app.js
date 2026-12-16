@@ -81,12 +81,14 @@ async function act(path, body, errEl){
 }
 const undoTo = res => res?.undo ? () => act("/api/title/restore", {titles: res.undo}).then(r => r && toast("Zurückgenommen")) : null;
 
-// Bilder fremder Quellen (0.11.17): erst die Ausweichadresse, dann ausblenden; „kein Bild“ in Kacheln
+// Bilder fremder Quellen (0.11.17): erst die Ausweichadresse, dann ausblenden; ab 0.11.32 merkt imgBad das Bild und
+// räumt seinen Platz (Plattform-Zeichen, kein leerer Kasten)
 document.addEventListener("error", ev => {
   const im = ev.target;
   if(!(im instanceof HTMLImageElement)) return;
   if(im.dataset.fb){ const u = im.dataset.fb; delete im.dataset.fb; im.src = u; return; }
   im.classList.add("broken");
+  if(im.dataset.u) imgBad(im);
 }, true);
 document.addEventListener("click", async ev => {
   const el = ev.target.closest("[data-act]");

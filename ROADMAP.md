@@ -252,6 +252,8 @@ Schritt 4b fest, wer abruft (Sammlung bei Steam-Spielen, sonst der VR-Titel), We
 Ein Rechenweg für die Angaben von VR-Titel und Spiel, Leistung nach dem Umbau gemessen und verbessert: 0.11.29.
 „Meinung fehlt“ nur, wo ein Zweitkauf möglich ist (Entscheidung 16.12.2026): 0.11.30.
 VR-Reiter von Wunschliste und Jetzt wieder heil, Sammlung während des Abgleichs sofort, am PC gekauft fällt von der Wunschliste, Meta-Links zur Spielseite: 0.11.31.
+Ohne Bild ein Plattform-Zeichen statt grauer Kästen, kein Bildbereich in Einzelheiten und Hoverkarte, fehlende Bilder erscheinen nicht, kein Flackern beim Neuzeichnen: 0.11.32.
+Als Nächstes (Konzept vom 16.12.2026, Freigabe offen): Ansichten Liste, Vorschau, Kacheln und Plakat auch für Jetzt (0.11.33) und Wunschliste (0.11.34), mit Hoverkarten; aufgeklappte Genres bleiben unter der Spalte Genre.
 Später möglich: Bilder für Meta-Titel ohne Steam-Fassung, sobald eine abrufbare Quelle sie der Fassung zuordnet.
 
 ## Von den Geschwistern
