@@ -5233,7 +5233,8 @@ class TestUi(unittest.TestCase):
         """0.10.28: Ports laut Flat2VR Index als „VR per Mod“, UEVR-Profile als Hinweis, beide in den Einzelheiten."""
         js = ui_js()
         for name in ("g.f2vr?.length || (g.uevr && g.uevr_r?.v !== \"schlecht\")", "const f2Live = g =>", "function f2Port(p)", "function uevrHtml(u)",
-                     "...(g.f2vr || []).map(f2Port), g.uevr && uevrHtml(g.uevr)", '["flat2vr", "Flat2VR Index, UEVR Hub und VRMods-List', 'const F2_FROM = p =>',
+                     "const ports = (g.f2vr || []).map(f2Port)", "g.uevr && uevrHtml(g.uevr)", '<details class="vmore"><summary>+${hidden.length} weitere',
+                     "const VM_SHOW = 2", '["flat2vr", "Flat2VR Index, UEVR Hub und VRMods-List', 'const F2_FROM = p =>',
                      "ein Profil heißt nicht, dass das Spiel gut läuft", 'safeUrl(p.src) ? p.src'):
             self.assertIn(name, js)
         # ein aufgegebener Port allein gibt keine gefüllte Marke

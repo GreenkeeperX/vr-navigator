@@ -13,6 +13,8 @@
   --wo-meta:#0866ff; --wo-steam:#1b3a5c; --wo-key:#8a6500; --wo-ms:#107c10; --wo-humble:#6b6b6b; --wo-fan:#b45f00; --wo-gmg:#0b7a4b; --cb:#7a5a00; --cb-bg:#f7ecc4;
   /* Sammlung (wie im eShopKompass): offene Zeile, Genre-Blasen und Wertung als Farbton */
   --open:#f8f6f0; --hov:color-mix(in srgb,var(--ink) 6%,var(--card)); --gg-s:52%; --gg-bl:90%; --gg-ts:40%; --gg-tl:28%; --sc-s:70%; --sc-l:34%;
+  /* Hoverkarte (0.11.22, wie im Pokédex leicht getönt) */
+  --hcbg:color-mix(in srgb,var(--brand) 7%,var(--card));
 }
 /* Ansicht: data-theme am html-Element (hell/dunkel), ohne Angabe wie das Gerät */
 @media (prefers-color-scheme: dark){:root:not([data-theme=light]){
@@ -22,7 +24,7 @@
   --go:#5fd0a5; --go-bg:#183328; --stop:#ff8a80; --stop-bg:#3b1c19; --warn:#c3abff; --warn-bg:#2b2342; --pink:#f48fc4;
   --sys-nin:#ff3d48; --sys-ps:#6aa8ff; --sys-pc:#8fd61a;
   --wo-meta:#1a8cff; --wo-steam:#4a78b0; --wo-key:#f7b500; --wo-ms:#5dc21e; --wo-humble:#b5b5b5; --wo-fan:#ff9a1f; --wo-gmg:#3ddc97; --cb:#e8c45a; --cb-bg:#33290f;
-  --open:var(--bg); --hov:color-mix(in srgb,var(--bg) 70%,var(--card)); --gg-s:28%; --gg-bl:21%; --gg-ts:45%; --gg-tl:80%; --sc-s:60%; --sc-l:66%;
+  --open:var(--bg); --hov:color-mix(in srgb,var(--bg) 70%,var(--card)); --gg-s:28%; --gg-bl:21%; --gg-ts:45%; --gg-tl:80%; --sc-s:60%; --sc-l:66%; --hcbg:#253033;
 }}
 :root[data-theme=dark]{color-scheme:dark;
   --bg:#121617; --card:#1a2022; --ink:#cdd5d4; --ink-hi:#e5ebea; --muted:#94a3a1; --line:#2c3537;
@@ -31,7 +33,7 @@
   --go:#5fd0a5; --go-bg:#183328; --stop:#ff8a80; --stop-bg:#3b1c19; --warn:#c3abff; --warn-bg:#2b2342; --pink:#f48fc4;
   --sys-nin:#ff3d48; --sys-ps:#6aa8ff; --sys-pc:#8fd61a;
   --wo-meta:#1a8cff; --wo-steam:#4a78b0; --wo-key:#f7b500; --wo-ms:#5dc21e; --wo-humble:#b5b5b5; --wo-fan:#ff9a1f; --wo-gmg:#3ddc97; --cb:#e8c45a; --cb-bg:#33290f;
-  --open:var(--bg); --hov:color-mix(in srgb,var(--bg) 70%,var(--card)); --gg-s:28%; --gg-bl:21%; --gg-ts:45%; --gg-tl:80%; --sc-s:60%; --sc-l:66%;
+  --open:var(--bg); --hov:color-mix(in srgb,var(--bg) 70%,var(--card)); --gg-s:28%; --gg-bl:21%; --gg-ts:45%; --gg-tl:80%; --sc-s:60%; --sc-l:66%; --hcbg:#253033;
 }
 :root[data-theme=light]{color-scheme:light}
 *{box-sizing:border-box}
@@ -397,7 +399,7 @@ details.op .ux{color:var(--warn)}
 .gview{margin-left:auto}
 .gview button{padding:3px 7px;line-height:0;color:var(--muted)}
 .gview button svg{display:block}
-.gview button.on{background:color-mix(in srgb,var(--ink) 16%,var(--card));color:var(--ink)}
+.gview button.on{background:color-mix(in srgb,var(--ink) 16%,var(--card));color:var(--ink);border-color:color-mix(in srgb,var(--ink) 40%,var(--card));position:relative;z-index:2}
 .gthumb{width:64px;height:36px;object-fit:cover;border-radius:4px;margin-right:8px;flex:0 0 auto;background:var(--chip);display:inline-block}
 .gr.th{align-items:center}
 .gr.th .t{align-items:center}
@@ -413,10 +415,11 @@ details.op .ux{color:var(--warn)}
 .gt-f{display:flex;flex-wrap:wrap;gap:2px 12px}
 .gt-g .gtags,.gt-g{display:flex;flex-wrap:wrap;gap:4px}
 .gt-d{grid-column:1/-1;margin:0 -10px}
+.gt-d>.gr.nph{position:static;padding-top:8px}
 .glist>.gtiles{margin:8px 0 10px}
 .gth-w{display:inline-flex;flex:0 0 auto}
 /* Hoverkarte (0.11.18, wie die Karten der Pokémon-Liste im Pokédex) */
-.ghc{position:absolute;z-index:30;width:380px;max-width:calc(100vw - 16px);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:0 0 10px;pointer-events:none;box-shadow:0 8px 28px rgb(0 0 0/.28);font-size:13px;overflow:hidden}
+.ghc{position:absolute;z-index:30;width:380px;max-width:calc(100vw - 16px);background:var(--hcbg);border:1px solid color-mix(in srgb,var(--brand) 55%,var(--line));border-radius:12px;padding:0 0 10px;pointer-events:none;box-shadow:0 8px 28px rgb(0 0 0/.28);font-size:13px;overflow:hidden}
 .ghc[hidden]{display:none}
 .ghc .hc-i{position:relative;line-height:0;background:var(--chip)}
 .ghc .hc-i img{width:100%;aspect-ratio:16/9;object-fit:cover}
@@ -427,7 +430,7 @@ details.op .ux{color:var(--warn)}
 .ghc .hc-f .fl{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.04em;align-self:center}
 .ghc .hc-g{display:flex;flex-wrap:wrap;gap:4px;padding:6px 12px 0}
 .ghc .hc-s{padding:6px 12px 0;color:var(--muted)}
-.ghc .hc-d{margin:6px 12px 0;color:var(--muted);line-height:1.45}
+.ghc .hc-d{margin:6px 12px 0;color:var(--muted);line-height:1.45;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:6;line-clamp:6;overflow:hidden}
 /* Zufallsspiel und Vorschläge (0.11.18) als Karten mit Bild */
 .gheros{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin:6px 0 10px}
 .ghero{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--bg);min-width:0}
@@ -462,7 +465,7 @@ button.gx-n:hover{text-decoration:underline}
 img.broken{visibility:hidden}
 .gm-cap.gxc{color:#c3abff}   /* violett auf dem dunklen Bildetikett lesbar (Farbe des dunklen Themas) */
 .gt-i img.cv,.gm-shot img.cv,img.gthumb.cv{object-fit:contain;background:var(--chip)}   /* 0.11.17: Hüllen ganz zeigen */
-.shotbox{padding:0;border:0;background:transparent;max-width:min(96vw,1400px);overflow:visible}
+.shotbox{padding:0;border:0;background:transparent;width:fit-content;max-width:min(96vw,1400px);margin:auto;overflow:visible}  /* 0.11.22: Breite des Bilds statt der 560 px aller Dialoge, sonst rechts abgeschnitten */
 .shotbox::backdrop{background:rgb(0 0 0/.82)}
 .shotbox figure{margin:0;position:relative}
 .shotbox img{display:block;max-width:min(96vw,1400px);max-height:84vh;width:auto;height:auto;border-radius:6px}
@@ -657,3 +660,6 @@ dialog.qs input{width:100%;box-sizing:border-box;font-size:16px;padding:8px 10px
 .qs-keys{margin:8px 0 0;font-size:12px}
 kbd{font:inherit;font-size:.9em;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 4px;background:var(--chip)}
 .bgr{white-space:nowrap}.bgr input[type=number]{width:72px;margin-left:4px}
+
+/* VR per Mod (0.11.22): je Weg eine Zeile, weitere zum Aufklappen */
+.vmods{display:flex;flex-direction:column;gap:2px}.vmods .vml{display:block}.vmore summary{cursor:pointer;color:var(--muted);font-size:12px;list-style:none}.vmore summary::-webkit-details-marker{display:none}.vmore[open] summary{margin-bottom:2px}
