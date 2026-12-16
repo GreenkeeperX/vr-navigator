@@ -2,7 +2,7 @@
 
 ## Auftrag (ab 0.9.2)
 
-Unter Einstellungen, „Zu erledigen“, stehen in „Meinung fehlt“ die VR-Wünsche ohne Recherche, ab 0.10.25 danach die Titel deiner VR-Sammlung, von denen du nur eine Fassung hast (im Auftrag mit „gekauft“).
+Unter Einstellungen, „Zu erledigen“, stehen in „Meinung fehlt“ die VR-Wünsche ohne Recherche, ab 0.10.25 danach die Titel deiner VR-Sammlung, von denen du nur eine Fassung hast (im Auftrag mit „gekauft“). Ab 0.11.30 nur, wenn die andere Fassung denkbar ist: Am PC gekaufte Titel ohne bekannte Meta-ID (keine Quest-Fassung im Meta Store gefunden) warten nicht mehr auf eine Meinung, weil ein Zweitkauf dort nicht möglich ist.
 „Auftrag kopieren“ legt einen Text in die Zwischenablage: was zu recherchieren ist (Meta oder Steam,
 Mehrspieler, Pflege, Crossbuy), die Titel mit Meta-ID und Steam-App-ID und der Aufbau der Antwort
 unten; höchstens 25 Titel je Auftrag, die zuletzt gewünschten zuerst, damit ein Lauf gründlich bleibt. Nach dem

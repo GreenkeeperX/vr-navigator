@@ -2,6 +2,14 @@
 
 Neueste Version zuerst. Bis 0.10.28 standen diese Einträge oben in der README; sie sind hier unverändert gesammelt.
 
+## 0.11.30
+
+- „Meinung fehlt“ unter „Zu erledigen“ (`titles.todo`, Art `opinion`): Titel deiner VR-Sammlung, die du nur am PC hast
+  und zu denen keine Meta-ID bekannt ist, zählen nicht mehr (Entscheidung 16.12.2026). Die Meinung dient dort der Frage,
+  ob sich die andere Fassung zusätzlich lohnt; ohne Quest-Fassung im Meta Store gibt es keine. Taucht später eine
+  Meta-ID auf, kommt der Titel wieder in die Liste. Nur bei Meta gekaufte Titel bleiben, weil die Recherche auch klärt,
+  ob es eine Steam-Fassung gibt. Wünsche bleiben wie bisher.
+
 ## 0.11.29
 
 Nach dem Umbau „ein Spiel, mehrere Fassungen“: ein Rechenweg und Leistung.

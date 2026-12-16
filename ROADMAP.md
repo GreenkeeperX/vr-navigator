@@ -250,6 +250,7 @@ Schritt 3 Abrufe nur einmal je Spiel (Steam-Details, IGDB, Spieler): 0.11.26.
 Schritt 4a ein Eintrag je Spiel (VR nur auf der Quest und Pakete als eigene Spiele, keine nachgebauten Zeilen in der Oberfläche): 0.11.27.
 Schritt 4b fest, wer abruft (Sammlung bei Steam-Spielen, sonst der VR-Titel), Weitergabe auch ohne Steam-ID und nach dem Abgleich: 0.11.28.
 Ein Rechenweg für die Angaben von VR-Titel und Spiel, Leistung nach dem Umbau gemessen und verbessert: 0.11.29.
+„Meinung fehlt“ nur, wo ein Zweitkauf möglich ist (Entscheidung 16.12.2026): 0.11.30.
 Später möglich: Bilder für Meta-Titel ohne Steam-Fassung, sobald eine abrufbare Quelle sie der Fassung zuordnet.
 
 ## Von den Geschwistern
