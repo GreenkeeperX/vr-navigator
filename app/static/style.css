@@ -543,7 +543,7 @@ img.broken{visibility:hidden}
    Spalte, in jedem Reiter an derselben Stelle */
 .gd{display:grid;grid-template-columns:var(--dcols,var(--gcols));gap:6px 10px;padding:4px 0 10px;font-size:13px}
 .gdf{grid-column:1/var(--gc,2);display:grid;grid-template-columns:max-content minmax(0,1fr);gap:3px 14px;align-content:start;padding-left:14px}
-/* 0.11.36: Bild eines Wunschs in den Einzelheiten, nur in den Bildansichten; ab 0.11.37 neben den Angaben (PC, .gdl),
+/* 0.11.36: Bild eines Wunschs in den Einzelheiten, ab 0.11.39 in allen Ansichten; ab 0.11.37 neben den Angaben (PC, .gdl),
    ab 0.11.38 auch beim VR-Wunsch (.wrow), dessen Ladenkarten dann rechts unter der Beschreibung stehen (.vsp). contain: die Breite des Bilds verschiebt die Spalten der Zeile nicht */
 .wmedia{contain:inline-size;min-width:0}
 .wrow{display:flex;gap:14px;align-items:flex-start;min-width:0}
