@@ -344,6 +344,12 @@ f.addEventListener("load", () => {
       w.document.documentElement.style.overflowY = "scroll";      // gleiche Breite, ob das Bild die Seite verlängert oder nicht
       const genX = () => w.document.querySelector(".gr.open .c-gen")?.getBoundingClientRect().left;
       const xList = genX();
+      // 0.11.38: VR-Wunsch mit den Karten der Läden rechts unter der Beschreibung, in allen Ansichten
+      w.eval(`V.wsub = "vr"; V.wview = "list"; V.vwOpen = S.wishlist[0].key; render()`);
+      if(!w.document.querySelector(".gr.open + .gd .vdd > .vdp")) res.errors.push("Liste: Ladenkarten des VR-Wunschs nicht unter der Beschreibung");
+      w.eval(`V.wview = "tiles"; render()`);
+      if(!w.document.querySelector(".gr.open + .gd .vdd > .vdp")) res.errors.push("Kacheln: Ladenkarten des VR-Wunschs nicht unter der Beschreibung");
+      w.eval(`V.wsub = "pc"; V.wview = "list"; V.vwOpen = null; render()`);
       // 0.11.36: Bild in den Einzelheiten nur in den Bildansichten, oben links über den Angaben; Großansicht geht
       if(w.document.querySelector(".gr.open + .gd .wmedia")) res.errors.push("Liste: Bild in den Einzelheiten");
       w.eval(`V.wview = "tiles"; render()`);
