@@ -2768,11 +2768,12 @@ def _share(col):
     """VR-Titel und Spiel der Sammlung teilen ihre Abrufe (collection.share, ab 0.11.26); speichert data.json, wenn sich
     dort etwas ändert. Unter store.lock aufrufen; col speichert der Aufrufer. Gibt die Zahl der Angaben zurück."""
     data = store.load_data()
-    n = collection.share(col, data, *(_iso(now() - d) for d in (
-        timedelta(days=DETAILS_DAYS), timedelta(days=IGDB_DAYS), timedelta(hours=PLAYERS_H))))
+    old = [_iso(now() - d) for d in (timedelta(days=DETAILS_DAYS), timedelta(days=IGDB_DAYS), timedelta(hours=PLAYERS_H))]
+    n = collection.share(col, data, *old)
     if n:
         store.save_data(data)
-    return n
+    # 0.11.36: ein gekaufter PC-Wunsch bringt seine Abrufe mit
+    return n + collection.from_wishes(col, store.load_json(pcwish.FILE, pcwish.EMPTY), old[0], old[1])
 
 
 def _wunsch_bilder(data):
@@ -3018,7 +3019,7 @@ def run(only=None, boot=False, by_hand=False, fast=False):
             if snew or sgone:
                 log(f"Sammlung: Spiele aus dem Steam-Konto ohne Playnite-Eintrag {snew} neu" + (f", {sgone} entfallen" if sgone else ""))
             if shared:
-                log(f"VR-Titel und Sammlung: {shared} Angaben (Steam-Details, IGDB, Spieler) vom selben Spiel übernommen statt neu abgerufen")
+                log(f"VR-Titel, PC-Wünsche und Sammlung: {shared} Angaben (Steam-Details, IGDB, Spieler) vom selben Spiel übernommen statt neu abgerufen")
         except Exception as e:
             log(f"Sammlung: VR-Titel am PC nicht abgeglichen ({type(e).__name__})")
 
@@ -3097,7 +3098,7 @@ def run(only=None, boot=False, by_hand=False, fast=False):
                 col = store.load_json(collection.FILE, collection.EMPTY)
                 if (after := _share(col)):
                     store.save_json(collection.FILE, col)
-                    log(f"VR-Titel und Sammlung: {after} frisch geholte Angaben an die andere Seite weitergegeben")
+                    log(f"VR-Titel, PC-Wünsche und Sammlung: {after} frisch geholte Angaben weitergegeben")
         except Exception as e:
             log(f"VR-Titel und Sammlung: nicht abgeglichen ({type(e).__name__})")
         busy = sorted(((v, k) for k, v in took.items() if v >= 1), reverse=True)

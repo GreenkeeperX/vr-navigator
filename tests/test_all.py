@@ -1168,6 +1168,36 @@ class TestCollection(unittest.TestCase):
         self.assertEqual(collection.share(col, d, "2026-12-01", "2026-12-01", "2026-12-16"), 1)
         self.assertEqual(col["games"]["vr:" + e]["igdb"]["id"], 88)
 
+    def test_pc_wish_bought(self):
+        """0.11.36: ein gekaufter PC-Wunsch bringt Steam-Details und IGDB in die Sammlung mit, auch nachdem er von der
+        PC-Wunschliste fiel (pcwish.keep_gone, `weg`); nichts wird dafür neu abgerufen."""
+        from app import igdb, pcwish
+        store.DATA_DIR = tempfile.mkdtemp()
+        new, old = "2026-12-15T10:00:00Z", "2026-01-01T00:00:00Z"
+        det = dict(prices.steam_details(json.dumps({"3700001": {"success": True, "data": {"type": "game", "name": "Lantern Bay"}}}), "3700001"), ok=True, at=new)
+        ig = dict(igdb.compact({"id": 91, "name": "Lantern Bay"}, "PC"), at=new, v=igdb.V)
+        store.save_json(pcwish.FILE, {"items": {
+            "lantern-bay": {"name": "Lantern Bay", "appid": "3700001", "steam": det, "igdb": ig},
+            "dust-pack": {"name": "Dust Pack", "appid": "3700002", "kind": "pack", "steam": det},
+            "near-one": {"name": "Near One", "appid": "3700003", "id_near": True, "steam": det}}, "at": old, "via": "Datei"})
+        pcwish.replace([], "Server", "2026-12-16T08:00:00Z")
+        pw = store.load_json(pcwish.FILE, pcwish.EMPTY)
+        self.assertEqual(sorted(pw["weg"]), ["3700001"])                 # keine Pakete, keine unsichere Steam-ID
+        self.assertEqual(pw["weg"]["3700001"]["igdb"]["id"], 91)
+        col = {"games": {"steam:3700001": {"name": "Lantern Bay", "store": "Steam", "id": "3700001", "steam": dict(det, at=old)},
+                         "gog:x": {"name": "Lantern Bay", "store": "GOG", "id": "3700001"}}}
+        self.assertEqual(collection.from_wishes(col, pw, "2026-12-01", "2026-12-01"), 2)
+        g = col["games"]["steam:3700001"]
+        self.assertEqual((g["steam"]["at"], g["igdb"]["id"]), (new, 91))
+        self.assertNotIn("steam", col["games"]["gog:x"])
+        self.assertEqual(collection.from_wishes(col, pw, "2026-12-01", "2026-12-01"), 0)
+        # nach WEG_TAGE fällt der Eintrag weg; ein noch gewünschtes Spiel teilt direkt aus der Liste
+        later = (datetime(2026, 12, 16) + timedelta(days=pcwish.WEG_TAGE + 1)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        pcwish.replace([], "Server", later)
+        self.assertEqual(store.load_json(pcwish.FILE, pcwish.EMPTY)["weg"], {})
+        col["games"]["steam:3700001"].pop("igdb")
+        self.assertEqual(collection.from_wishes(col, {"items": {"a": {"appid": "3700001", "igdb": ig}}}, "2026-12-01", "2026-12-01"), 1)
+
     def test_pc_vr_in_collection(self):
         """VR am PC (0.8.7): Marke aus Steam, VR-Titeln, VR-Prüfung im Store, Name nur als Hinweis; VR-Titel am PC
         und Meta mit Crossbuy kommen dazu, wenn Playnite sie nicht kennt."""
@@ -2480,8 +2510,12 @@ class TestServer(unittest.TestCase):
         rows = collection.view(store.load_json(collection.FILE, collection.EMPTY))["games"]
         self.assertNotIn("pic_wait", next(r for r in rows if r["key"] == "steam:3000701"))
         self.assertIn(cdn + "ss_1.600x338.jpg", bildspeicher.wanted(rows))
-        self.assertEqual(bildspeicher.aufraeumen(rows), 2)                 # Ersatzbild + 2 Szenen ohne Zeile, 4 gespeichert
-        self.assertEqual(bildspeicher.aufraeumen(rows), 1)
+        self.assertEqual(bildspeicher.aufraeumen(rows), 0)                 # 0.11.36: erst nach GNADE_TAGE ohne Verwendung
+        later = datetime.now(timezone.utc) + timedelta(days=bildspeicher.GNADE_TAGE + 1)
+        self.assertEqual(bildspeicher.aufraeumen(rows, later), 2)          # Ersatzbild + 2 Szenen ohne Zeile, 4 gespeichert
+        self.assertEqual(len(store.load_json(bildspeicher.FILE, {})["ungenutzt"]), 1)
+        self.assertEqual(bildspeicher.aufraeumen(rows, later), 1)
+        self.assertEqual(store.load_json(bildspeicher.FILE, {})["ungenutzt"], {})
         self.assertEqual(bildspeicher.aufraeumen([]), 0)                    # leere Sammlung: nichts löschen
         self.assertTrue(os.path.exists(bildspeicher.datei(cdn + "ss_1.600x338.jpg")[0]))
 

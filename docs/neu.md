@@ -2,6 +2,32 @@
 
 Neueste Version zuerst. Bis 0.10.28 standen diese Einträge oben in der README; sie sind hier unverändert gesammelt.
 
+## 0.11.36
+
+- **Bild in den Einzelheiten von Jetzt und Wunschliste** (Entscheidung 16.12.2026, Variante A der Vorschau): in Vorschau,
+  Kacheln und Plakat steht das Steam-Bild oben links über den Angaben (`wMedia` in `wunschliste.js`), darunter
+  „Gameplay ansehen“ oder „Trailer ansehen“, wenn die Steam-Seite ein Video hat. In der Liste bleiben die Einzelheiten
+  ohne Bild, weil dort jede Zeile möglichst wenig Höhe braucht. Es gelten dieselben Regeln wie für Kacheln und
+  Hoverkarte (`wishPics`): VR-Wunsch nur bei belegter Steam-Fassung, PC-Wunsch nur mit sicherer Steam-ID. Blättern und
+  Großansicht laufen über den Schlüssel mit Vorsatz („vw:“, „pw:“, `wishOf`), wie die Hoverkarte. Das Bild nimmt nur
+  die Breite der Angaben (`contain: inline-size`), die Spalten der Zeile bleiben, wo sie sind.
+- **Medienbereich ohne Überschrift und ohne Videozeile** (Entscheidung 16.12.2026, gilt überall): „Medien · Steam-Fassung
+  · PC-Spiel“ und die Zeile „Steam „Name des Videos“ · n Videos auf der Steam-Seite“ entfallen. Woher das Bild stammt,
+  steht weiter im Tooltip des Bilds und in der Beschriftung im Bild; Name und Zahl der Videos im Tooltip des Links
+  (`mvTip`). Ein eigener Clip nennt Quelle und Startzeit weiter darunter.
+- **Gekaufter PC-Wunsch** (`collection.from_wishes`): Kaufst du ein Spiel von der PC-Wunschliste, kommt es als
+  Steam-Spiel in die Sammlung. Bisher rief der Abgleich dann Steam-Details und IGDB noch einmal ab, obwohl der Wunsch
+  sie schon hatte. Jetzt übernimmt das Spiel sie bei gleicher Steam-ID, aus der PC-Wunschliste oder, wenn der Wunsch
+  schon weggefallen ist, aus `weg` in `pcwish.json`: dort bleiben Steam-Details und IGDB eines weggefallenen Wunschs je
+  Steam-ID `WEG_TAGE` (90) Tage stehen (`pcwish.keep_gone`), ohne Pakete, DLC und unsichere Steam-IDs. Nur frische
+  Angaben im aktuellen Aufbau, wie bei VR-Titel und Sammlung (`share`). Läuft in `sync._share`. Ältere `pcwish.json`
+  ohne `weg` laden wie bisher.
+- **Bilder eine Woche Gnadenfrist**: `bildspeicher.aufraeumen` löscht ein Bild erst, wenn es seit `GNADE_TAGE` (7) keine
+  Zeile mehr braucht (`bilder.json`, „ungenutzt“). Ein gerade gekaufter Wunsch steht oft erst einen Abgleich später in der
+  Sammlung; sein Bild wird dazwischen nicht gelöscht und neu geholt. Die Grenze von höchstens der Hälfte je Lauf bleibt.
+- Ein zeitliches Aufräumen der Wünsche selbst braucht es nicht: Ein PC-Wunsch, der von der gg.deals-Liste fällt, fällt
+  samt Preisverlauf aus `pcwish.json`; VR-Titel, die weder gewünscht noch gekauft sind, ruft der Abgleich nicht mehr ab.
+
 ## 0.11.35
 
 - **Ein Spiel über seinen Schlüssel** (`gameOf`): Seit 0.11.27 ist ein Spiel in den Daten ein Eintrag. Für den Reiter VR

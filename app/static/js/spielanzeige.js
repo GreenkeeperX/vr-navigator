@@ -555,12 +555,9 @@ function hcPlace(card, el){
    Das zuerst aus den gezeigten Zeilen: im Reiter VR hat die VR-Zeile denselben Schlüssel wie das PC-Spiel, allGames
    fände sonst das PC-Spiel, dessen Zeile die Spalten des Reiters VR nicht kennt (bis 0.11.33 blieb die Karte dort leer) */
 function hcHtml(k){
-  const m = /^(vw|pw):(.*)$/s.exec(k);
-  if(m){
-    const r = m[1] === "vw" ? (S.wishlist || []).find(x => x.key === m[2]) || (S.now || []).find(x => x.key === m[2])
-      : (S.pcwish?.rows || []).find(x => x.key === m[2]);
-    return r ? wHoverCard(m[1], r) : "";
-  }
+  const w = wishOf(k);
+  if(w) return wHoverCard(w.k, w.r);
+  if(/^(vw|pw):/.test(k)) return "";
   const g = gameOf(k);
   return g ? gHoverCard(g) : "";
 }
@@ -667,6 +664,8 @@ function imgBad(im){
   if(im.closest(".gm-shot")){ clearTimeout(badDraw); badDraw = setTimeout(() => render(), 60); return; }
   im.remove();                                   // Vorschau, Kacheln, Plakat, Karten: das Plattform-Zeichen dahinter erscheint
 }
+// Video der Steam-Seite: Name und Zahl im Tooltip statt als Zeile (0.11.36)
+const mvTip = mv => [`Video von der Steam-Seite${mv.name ? `: „${mv.name}“` : ""}`, mv.n > 1 && `${mv.n} Videos dort`].filter(Boolean).join(", ");
 const picCap = p => p.q === "Steam" ? "Steam-Spielszene" : `${p.k === "huelle" ? "Hülle" : "Spielszene"} laut ${p.q}`;
 const picTip = (p, g) => p.q === "Steam" ? "" : `Bild von ${p.q}${p.name ? ", das Spiel ist dort nur über den Namen zugeordnet" : ""}; Steam hat für dieses Spiel kein belegtes Bild`;
 const clipOk = g => !g.lib && !g.from_vr && !g.eshop && !g.retro && !!C?.games?.some(x => x.key === g.key);
@@ -681,7 +680,6 @@ function gMediaBits(g, big){
   const links = (g.lib ? g.lib.links || [] : g.launcher_links || []).filter(l => safeUrl(l.url) && M_STORES.has(l.label) && (l.label !== "Steam" || !g.lib || g.lib.steam_sure));
   const steam = links.find(l => l.label === "Steam"), store = steam || links.find(l => l.label === "Meta") || links[0];
   const sure = g.lib ? g.lib.steam_sure : !g.guess && !g.store_doubt;
-  const kind = g.lib ? "VR-Spiel" : g.vr ? "PC-Spiel mit VR" : "PC-Spiel";
   const others = (g.stores || []).filter(x => x !== "Steam");
   const shotTip = `Bild von der Steam-Seite, gilt für die Steam-Fassung${others.length ? ` (nicht für ${others.join(", ")})` : ""}. Steam sagt nicht, ob die Szene in VR aufgenommen ist`;
   if(big && g.hd && g.desc === undefined) needDetail(g.key);       // Zufallsspiel: weitere Bilder holen
@@ -696,14 +694,12 @@ function gMediaBits(g, big){
     video = extLink(c.url, `▷ Gameplay ansehen${c.len ? ` · ${mLen(c.len)}` : ""}`);
     vmeta = [esc(c.src), c.start && `ab ${mLen(c.start)}`, `dein Clip${c.store && others.length ? `, ${esc(c.store)}-Fassung` : ""}`].filter(Boolean).join(" · ");
   } else if(mv){
-    video = extLink(safeUrl(mv.url) ? mv.url : steam.url, `▷ ${mv.gp ? "Gameplay" : "Trailer"} ansehen`);
-    vmeta = [`Steam${mv.name ? ` „${esc(mv.name)}“` : ""}`, mv.n > 1 && `${mv.n} Videos auf der Steam-Seite`].filter(Boolean).join(" · ");
+    // 0.11.36 (Entscheidung 16.12.2026): Name des Videos und Zahl nur noch im Tooltip
+    video = extLink(safeUrl(mv.url) ? mv.url : steam.url, `▷ ${mv.gp ? "Gameplay" : "Trailer"} ansehen`, mvTip(mv));
   }
   const page = store && (!video || shot) ? extLink(store.url, `Spielbilder und Trailer ${store.label === "Meta" ? "im Meta Store" : store.label === "Steam" ? "auf Steam" : "bei " + esc(store.label)}`) : "";
   const edit = V.clipEdit === g.key && clipOk(g) ? clipForm(g) : "";
-  const head = shot && isSteam ? `<span class="gm-h" title="${esc(shotTip)}">Medien · Steam-Fassung · ${kind}</span>`
-    : shot ? `<span class="gm-h" title="${esc(tip)}">Medien · Bild von ${esc(p.q)} · ${kind}</span>` : `<span class="gm-h">Medien</span>`;
-  return {shot, head, video, vmeta, page, edit};
+  return {shot, video, vmeta, page, edit};
 }
 /* Medienbereich: in den Einzelheiten nur mit Bild (0.11.32, Entscheidung 16.12.2026: ohne Bild kein Bildbereich, Video und
    Clip stehen dann in den Angaben, gVideoRows); im Zufallsspiel ohne Bild das Plattform-Zeichen */
@@ -711,7 +707,7 @@ function gMedia(g, big){
   const m = gMediaBits(g, big);
   if(!m.shot && !big) return "";
   const shot = m.shot || `<div class="gm-shot gm-pf">${pfMark(g)}</div>`;
-  return `<div class="gmedia${big ? " big" : ""}">${shot}<div class="gm-info">${m.shot ? m.head : ""}${m.video ? `<span class="gm-v">${m.video}</span>` : ""}${m.vmeta ? `<span class="hint">${m.vmeta}</span>` : ""}${m.page ? `<span class="hint">${m.page}</span>` : ""}${m.edit}</div></div>`;
+  return `<div class="gmedia${big ? " big" : ""}">${shot}<div class="gm-info">${m.video ? `<span class="gm-v">${m.video}</span>` : ""}${m.vmeta ? `<span class="hint">${m.vmeta}</span>` : ""}${m.page ? `<span class="hint">${m.page}</span>` : ""}${m.edit}</div></div>`;
 }
 // Ohne Bild (0.11.32): Video und eigener Clip als Angaben statt im Medienbereich
 function gVideoRows(g, row){
@@ -721,8 +717,9 @@ function gVideoRows(g, row){
 }
 // Großansicht (0.11.14): eigener Dialog, Pfeiltasten und Knöpfe blättern, Esc oder Klick daneben schließt
 function shotBox(key){
-  const g = gameOf(key);
-  const shots = g ? picsOf(g) : [];
+  // 0.11.36: auch Wünsche (Schlüssel mit Vorsatz „vw:“ oder „pw:“)
+  const w = wishOf(key), g = w ? {name: w.r.name} : gameOf(key);
+  const shots = w ? wishPics(w.k, w.r) : g ? picsOf(g) : [];
   if(!shots.length) return;
   let box = $("shotbox");
   if(!box){

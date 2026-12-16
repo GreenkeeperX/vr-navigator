@@ -388,7 +388,6 @@ details.op .ux{color:var(--warn)}
 .gm-nav.prev{left:6px}
 .gm-nav.next{right:6px}
 .gm-info{display:flex;flex-direction:column;gap:5px;align-items:flex-start;min-width:0;flex:1 1 200px;font-size:13px}
-.gm-h{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;font-weight:600}
 .gm-v a{display:inline-block;padding:4px 10px;border:1px solid var(--brand);border-radius:6px;color:var(--brand);font-weight:600;text-decoration:none}
 .gm-v a:hover{background:color-mix(in srgb,var(--brand) 14%,transparent)}
 .gclip input{margin:2px 4px 2px 0;max-width:100%}
@@ -544,6 +543,10 @@ img.broken{visibility:hidden}
    Spalte, in jedem Reiter an derselben Stelle */
 .gd{display:grid;grid-template-columns:var(--dcols,var(--gcols));gap:6px 10px;padding:4px 0 10px;font-size:13px}
 .gdf{grid-column:1/var(--gc,2);display:grid;grid-template-columns:max-content minmax(0,1fr);gap:3px 14px;align-content:start;padding-left:14px}
+/* 0.11.36: Bild eines Wunschs oben links über den Angaben (Variante A), nur in den Bildansichten */
+.wmedia{grid-column:1/-1;contain:inline-size;display:flex;flex-direction:column;gap:5px;align-items:flex-start;margin:2px 0 6px}
+.wmedia .gm-shot{width:min(100%,330px)}
+.wm-v{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;font-size:13px}
 .gdv{grid-column:1/var(--gc,2)}
 .gdm{grid-column:var(--gc,2)/-1;padding-top:2px;min-width:0}
 .gd .fl{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.04em}
