@@ -49,7 +49,9 @@ const G_STF = [["", "egal"], ["open", "nicht durchgespielt"], ["backlog", "Backl
   ["fav", "Favoriten"], ["ign", "ignoriert"], ["none", "ohne Stand"]];
 // Ignorieren (0.10.2): Gegenstück zu Favorit, nie mehr in Mischungen und Vorschlägen; in der Liste bleibt das Spiel
 // Switch-Spiele aus dem eShopKompass (0.7.3): Mein Stand von dort, hier nur lesend
-const markKey = g => [g.key, ...(g.aliases || [])].find(k => S.marks?.[k]) || g.key;
+// 0.11.23: ein VR-Titel und sein Spiel in der Sammlung PC teilen Mein Stand. Gilt der Stand, der schon da ist (zuerst
+// der des PC-Spiels); sonst schreibt der VR-Titel unter dem Schlüssel des PC-Spiels (markAs, VR_OF in allGames)
+const markKey = g => { allGames(); const ks = [g.markAs, g.key, ...(g.aliases || []), GM.vrOf?.[g.key]].filter(Boolean); return ks.find(k => S.marks?.[k]) || ks[0]; };
 const mine = g => g.eshop ? g.mine || {} : S.marks?.[markKey(g)] || {};
 const ESH = "Laut eShopKompass";
 // Namen der Mehrspieler-Arten: aus der Sammlung, sonst aus dem Stand (0.9.4, für Wunschliste und Jetzt)
@@ -153,6 +155,11 @@ function allGames(){
       ...(r.info || {}), key: "vr:" + r.key, lib: r, name: r.name, system: "VR",   // 0.9.5: Genre, Spieler aus den VR-Spielinfos
       store: vrStore(r), guess: false, score: vrOwnScore(r)?.v ?? null, reviews: r.rating?.steam?.n ?? null,
       added: r.added || "", rel: "", desc: "", gem: 0, url: "", launcher_links: r.steam_sure ? r.links : [], wheel: r.wheel || null, pt: r.pt ?? null, lp: r.lp || ""})))};
+    // 0.11.23: VR-Titel mit Spiel in der Sammlung PC verbinden (gemeinsamer Stand, in „Alle“ nur einmal)
+    if(!GM.vrOf){
+      GM.vrOf = {};
+      for(const g of GM.list) if(g.system === "VR"){ const pk = pcKeyOf(g); if(pk){ g.markAs = pk; GM.vrOf[pk] = g.key; } }
+    }
   return GM.list;
 }
 /* Genres in fester Reihenfolge, in jeder Zeile gleich (wie im eShopKompass): zuerst das in der Sammlung
@@ -184,25 +191,26 @@ const FAMS = [["@ps", "PlayStation", n => /^PS/.test(n)], ["@nin", "Nintendo", n
   ["@more", "Weitere", n => n !== "PC" && n !== "VR"]];
 const famOf = n => (FAMS.find(f => f[2](n)) || [""])[0];
 const famName = k => (FAMS.find(f => f[0] === k) || [k, k])[1];
-const inSys = (g, sys) => !sys ? !(g.system === "VR" && inPc(g)) : sys[0] === "@" ? famOf(g.system) === sys : g.system === sys;
+const inSys = (g, sys) => !sys ? !(g.system === "VR" && pcKeyOf(g)) : sys[0] === "@" ? famOf(g.system) === sys : g.system === sys;
 /* 0.11.22: Im Reiter „Alle“ steht ein VR-Titel nicht ein zweites Mal, wenn die Sammlung PC ihn schon führt (gleiche
    Steam-ID, dein VR-Titel am PC oder gleicher Name). Übrig bleiben die nur bei Meta gekauften */
 let PCK = null;
 const nameKey = n => String(n || "").toLowerCase().replace(/[^a-z0-9]+/g, "");
-function inPc(g){
+// Schlüssel des Spiels in der Sammlung PC zu einem VR-Titel, sonst ""
+function pcKeyOf(g){
   if(!PCK || PCK.c !== C){
-    const ids = new Set(), vr = new Set(), names = new Set();
+    const ids = new Map(), vr = new Map(), names = new Map();
     for(const x of (C && C.games) || []){
       if(x.system !== "PC") continue;
-      for(const k of [x.key, ...(x.aliases || [])]) if(/^steam:\d+$/.test(k)) ids.add(k.slice(6));
-      if(x.steam_id) ids.add(String(x.steam_id));
-      if(x.from_vr) vr.add(x.from_vr);
-      names.add(nameKey(x.name));
+      for(const k of [x.key, ...(x.aliases || [])]) if(/^steam:\d+$/.test(k) && !ids.has(k.slice(6))) ids.set(k.slice(6), x.key);
+      if(x.steam_id && !ids.has(String(x.steam_id))) ids.set(String(x.steam_id), x.key);
+      if(x.from_vr) vr.set(x.from_vr, x.key);
+      if(!names.has(nameKey(x.name))) names.set(nameKey(x.name), x.key);
     }
     PCK = {c: C, ids, vr, names};
   }
   const r = g.lib || {}, sid = String(r.steam_appid || "");
-  return (sid && PCK.ids.has(sid)) || PCK.vr.has(r.key) || PCK.names.has(nameKey(g.name));
+  return (sid && PCK.ids.get(sid)) || PCK.vr.get(r.key) || PCK.names.get(nameKey(g.name)) || "";
 }
 // Erscheinungsjahr als Zahl (0: unbekannt). „ab“ schließt das Jahr ein, „vor“ nicht; ohne Jahr fällt ein Spiel
 // heraus, sobald einer der beiden Filter gesetzt ist (0.10.27)

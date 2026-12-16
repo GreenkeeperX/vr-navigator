@@ -243,6 +243,7 @@ Bilder nach und nach lokal speichern (Wunsch 16.12.2026): 0.11.19.
 Bildspeicher ohne feste Grenze, Reserve 10 GB, eigene Obergrenze freiwillig, Hinweis wenn voll: 0.11.20.
 Beim Speichern Steam zuerst: Ersatzbilder erst, wenn Steam keine hat; nicht mehr gebrauchte werden weggeräumt: 0.11.21.
 Nachbesserungen (alle aufklappen, keine doppelten VR-Titel in „Alle“, Kopfzeile in Kacheln, Hoverkarte in der Liste, Großansicht, VR per Mod kompakter): 0.11.22.
+VR-Titel und PC-Spiel teilen Mein Stand: 0.11.23.
 Später möglich: Bilder für Meta-Titel ohne Steam-Fassung, sobald eine abrufbare Quelle sie der Fassung zuordnet.
 
 ## Von den Geschwistern

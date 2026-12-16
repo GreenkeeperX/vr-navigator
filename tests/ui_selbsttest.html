@@ -102,6 +102,14 @@ f.addEventListener("load", () => {
         yr = dFilter(Object.assign({}, D0, {y0: 2019, y1: 2021}));
         return {all: all.length, puzzle: all.filter(g => g.genres.includes("Puzzle")).length, left: no.length, bad: no.filter(g => g.genres.includes("Puzzle")).length,
                 noYear: all.filter(g => !g.year).length, years: yr.map(g => g.year).sort(), label: dLabel(Object.assign({}, D0, {gnot: ["Puzzle"], y0: 2019, y1: 2021}))}; })()`);
+      // 0.11.23: VR-Titel mit Spiel in der Sammlung PC: in „Alle“ einmal, Mein Stand gemeinsam
+      const link = w.eval(`(() => { const pc = allGames().find(g => g.system === "PC" && /^steam:\\d+$/.test(g.key));
+        const keep = S; S = Object.assign({}, S, {library: [...S.library, {key: "zz-link", name: "Anders Benannt VR", steam_appid: pc.key.slice(6), where: "pc", links: []}]});
+        const vr = allGames().find(g => g.key === "vr:zz-link");
+        const out = [vr.markAs === pc.key, markKey(vr) === markKey(pc), !dFilter(Object.assign({}, D0, {sys: ""})).some(g => g.key === "vr:zz-link"),
+                     dFilter(Object.assign({}, D0, {sys: "VR"})).some(g => g.key === "vr:zz-link")];
+        S = keep; return out; })()`);
+      if(link.some(x => !x)) res.errors.push("VR-Titel nicht mit dem PC-Spiel verbunden: " + JSON.stringify(link));
       w.eval(`V.tab = "find"; V.d = {...D0, sys: ""}; V.folds["d-filter"] = false; V.menu = "pf"; render()`);
       w.document.querySelector('[data-act="dplatform"][data-v="nonin"]').click();
       const platforms = w.eval(`G_SHOWN.rows.map(platformOf)`);

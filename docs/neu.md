@@ -2,6 +2,17 @@
 
 Neueste Version zuerst. Bis 0.10.28 standen diese Einträge oben in der README; sie sind hier unverändert gesammelt.
 
+## 0.11.23
+
+Gemeinsamer Stand für VR-Titel und PC-Spiel (Rückfrage 16.12.2026: zwei Einträge für ein Spiel).
+
+- `pcKeyOf` (vorher `inPc`) findet zu einem VR-Titel das Spiel der Sammlung PC: gleiche Steam-ID, dein VR-Titel am PC
+  (`from_vr`) oder gleicher Name. `allGames` setzt am VR-Titel `markAs` auf diesen Schlüssel und merkt die Gegenrichtung
+  in `GM.vrOf`.
+- `markKey` nimmt den Stand, der schon da ist (zuerst `markAs`, dann der eigene Schlüssel, Aliase und der verbundene
+  VR-Titel); ohne Stand schreibt der VR-Titel unter dem Schlüssel des PC-Spiels. Gespeichert wird wie bisher in
+  `data.json` unter `marks`, alte Stände bleiben gültig.
+
 ## 0.11.22
 
 Nachbesserungen nach Rückmeldung (16.12.2026).
