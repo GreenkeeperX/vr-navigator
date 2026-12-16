@@ -550,8 +550,7 @@ function vrDetail(r, from, to, gg = 9){
   const vl = `<button class="link vlb" data-act="verlauf" data-vr="${esc(r.key)}" title="Kurve je Laden, Tief, Angebote der letzten 18 Monate">Preisverlauf</button>`;
   const g = vrG(r), dtip = g.desc_src === "IGDB" ? "Beschreibung laut IGDB, nur auf Englisch" : "Kurzbeschreibung laut Steam";
   const desc = g.desc ? `<p class="gdesc${V.gDesc === r.key ? " full" : ""}" data-act="gdesc" data-s="${esc(r.key)}" title="${dtip}${V.gDesc === r.key ? "" : ". Klick zeigt alles"}">${esc(g.desc)}</p>` : "";
-  // 0.11.38 (Entscheidung 16.12.2026): die Karten der Läden stehen rechts unter der Beschreibung, links Bild (nur in den
-  // Bildansichten) und Angaben wie beim PC-Wunsch und in der Sammlung; in allen Ansichten gleich. from ist seitdem ungenutzt
+  // 0.11.38 (Entscheidung 16.12.2026): die Karten der Läden stehen rechts unter der Beschreibung, links Bild und Angaben wie beim PC-Wunsch und in der Sammlung; in allen Ansichten gleich. from ist seitdem ungenutzt
   const shops = `<div class="vdp item">${shopsHtml(r) || sheetHtml(r)}<div class="vlr">${vl}</div></div>`;
   return `<div class="gd vwd vsp" style="--gc:${to};--gc2:${to};--gg:${gg - to + 1}"><div class="vdf">${(m => { const inner = `<div class="gmarks"></div>${marks ? `<div class="hd">${marks}</div>` : ""}${buyHtml(r)}${factsHtml(r)}${opinionHtml(r)}${r.note ? `<div class="note">${esc(r.note)}</div>` : ""}`;
     return m ? `<div class="wrow">${m}<div class="wcol">${inner}</div></div>` : inner; })(wMedia("vw", r))}</div>
@@ -677,13 +676,12 @@ function wishPics(k, r){
     : r.screenshot && r.appid && !r.id_near ? [[r.screenshot, ""]] : [];
   return sh.filter(x => safeUrl(x[0]) && !BAD_IMG.has(x[0])).map(x => ({t: x[0], f: x[1] || "", q: "Steam", k: "szene"}));
 }
-/* Bild in den Einzelheiten (0.11.36, Entscheidung 16.12.2026): nur in den Bildansichten (Vorschau, Kacheln, Plakat); in
-   der Liste bleiben die Einzelheiten kompakt. Ab 0.11.37 (Entscheidung 16.12.2026, zu viel leerer Platz untereinander)
+/* Bild in den Einzelheiten (0.11.36, Entscheidung 16.12.2026): bis 0.11.38 nur in den Bildansichten, ab 0.11.39 auch in
+   der Liste (Entscheidung 16.12.2026, keine Ausnahme). Ab 0.11.37 (Entscheidung 16.12.2026, zu viel leerer Platz untereinander)
    beim PC-Wunsch links neben den Angaben wie in der Sammlung (.gdl), beim VR-Wunsch rechts unter der Beschreibung; ab 0.11.38
    auch beim VR-Wunsch links neben den Angaben (.wrow), die Karten der Läden rechts unter der Beschreibung. Darunter das Video der
    Steam-Seite. Blättern und Großansicht über den Schlüssel mit Vorsatz („vw:“, „pw:“), siehe wishOf */
 function wMedia(k, r){
-  if(wView() === "list") return "";
   const sh = wishPics(k, r), n = sh.length;
   if(!n) return "";
   const key = `${k}:${r.key}`, ix = ((V.shotIx?.[key] || 0) % n + n) % n, p = sh[ix];

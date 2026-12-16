@@ -351,7 +351,7 @@ f.addEventListener("load", () => {
       if(!w.document.querySelector(".gr.open + .gd .vdd > .vdp")) res.errors.push("Kacheln: Ladenkarten des VR-Wunschs nicht unter der Beschreibung");
       w.eval(`V.wsub = "pc"; V.wview = "list"; V.vwOpen = null; render()`);
       // 0.11.36: Bild in den Einzelheiten nur in den Bildansichten, oben links über den Angaben; Großansicht geht
-      if(w.document.querySelector(".gr.open + .gd .wmedia")) res.errors.push("Liste: Bild in den Einzelheiten");
+      if(!w.document.querySelector(".gr.open + .gd .wmedia")) res.errors.push("Liste: kein Bild in den Einzelheiten (ab 0.11.39)");
       w.eval(`V.wview = "tiles"; render()`);
       const xTile = genX();
       // 0.11.37: beim PC-Wunsch links neben den Angaben

@@ -2,6 +2,12 @@
 
 Neueste Version zuerst. Bis 0.10.28 standen diese Einträge oben in der README; sie sind hier unverändert gesammelt.
 
+## 0.11.39
+
+- **Bild auch in der Liste** (Entscheidung 16.12.2026): Die Einzelheiten von Jetzt und Wunschliste zeigen das Bild in allen
+  vier Ansichten, wie die Sammlung. Damit gibt es keine Ausnahme mehr: links Bild und Angaben, rechts Beschreibung und
+  beim VR-Wunsch darunter die Preiskarten.
+
 ## 0.11.38
 
 - **Ein Aufbau für alle Einzelheiten** (Entscheidung 16.12.2026): Beim VR-Wunsch stehen die Karten der Läden (Meta, Steam
