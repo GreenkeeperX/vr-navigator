@@ -643,3 +643,14 @@ Konsolenfassung). Am Spiel bleibt unter `wiki` der Treffer (`q`, `via`, `t`, `de
 
 Vor den Strängen gleicht `collection.share` VR-Titel und Steam-Spiele der Sammlung mit derselben Steam-ID ab: frische
 Steam-Details, IGDB-Treffer und die Spielerzahl gehen an die andere Seite, statt dort noch einmal abgerufen zu werden.
+
+Ab 0.11.28 steht vorher fest, wer abruft, damit nicht beide im selben Lauf fragen, wenn beide gleichzeitig veralten:
+
+| Angabe | Spiel bei Steam in der Sammlung (`collection.steam_fetched`) | sonst |
+|---|---|---|
+| Steam-Details, IGDB | `_details`, `_igdb` der Sammlung; `_vr_info` lässt den VR-Titel aus | `_vr_info` am VR-Titel; `_igdb` lässt Spiele aus VR-Titeln (`pcvr:`, `vr:`) aus |
+| Spieler gerade jetzt | `_players` am VR-Titel (misst öfter); `_active` lässt das Spiel aus | `_active` |
+
+`share` läuft vor und nach den Strängen und gibt dabei auch an Spiele weiter, die aus dem VR-Titel entstanden sind
+(`from_vr`), ohne Steam-ID oder nur auf der Quest. Im Protokoll nach den Strängen: „VR-Titel und Sammlung: n frisch
+geholte Angaben an die andere Seite weitergegeben“.

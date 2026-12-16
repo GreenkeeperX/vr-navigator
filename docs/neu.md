@@ -2,6 +2,22 @@
 
 Neueste Version zuerst. Bis 0.10.28 standen diese Einträge oben in der README; sie sind hier unverändert gesammelt.
 
+## 0.11.28
+
+Unterbau, Schritt 4b des Konzepts „ein Spiel, mehrere Fassungen“: jede Angabe je Spiel von einer Stelle.
+
+- **Wer abruft**: Führt die Sammlung das Spiel bei Steam (sichere ID, `collection.steam_fetched`), holen `_details` und
+  `_igdb` der Sammlung Steam-Details und IGDB; `_vr_info` lässt den VR-Titel dann aus. Alle übrigen VR-Titel fragt
+  `_vr_info`, und `_igdb` lässt die Spiele aus VR-Titeln (`pcvr:`, `vr:`) aus. Die Spielerzahl misst `_players` am
+  VR-Titel; `_active` lässt diese Steam-Spiele aus.
+- **Weitergabe**: `collection.share` läuft jetzt vor und nach den Strängen (`sync._share`), damit die andere Seite
+  die Angaben noch im selben Abgleich bekommt, und nimmt auch Spiele, die aus dem VR-Titel entstanden sind (`from_vr`),
+  ohne Steam-ID oder nur auf der Quest. Die bekommen so Genre, Beschreibung und Jahr aus IGDB.
+- Mit einer echten Sicherung geprüft: Ansicht unverändert; ein guter Teil der VR-Titel mit Steam-ID fragt Steam-Details
+  und IGDB nicht mehr selbst, und die meisten Steam-Spiele mit VR-Titel messen keine eigene Spielerzahl mehr.
+- Was die Zusammenlegung nicht entfernt, mit Grund: `library.info` rechnet die Angaben eines VR-Titels weiter selbst,
+  weil Wunschliste und Jetzt auch Titel zeigen, die du nicht besitzt und die kein Spiel der Sammlung sind.
+
 ## 0.11.27
 
 Unterbau, Schritt 4a des Konzepts „ein Spiel, mehrere Fassungen“ (Entscheidung 16.12.2026): ein Eintrag je Spiel.

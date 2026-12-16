@@ -248,7 +248,7 @@ Kopfzeile in Kacheln abgesetzt, beliebte Mods aufklappbar, Hover-Rahmen der Ansi
 Unterbau „ein Spiel, mehrere Fassungen“ (Entscheidung 16.12.2026, vollständig): Schritt 1 Verbindung VR-Titel und Spiel auf dem Server, Schritt 2 Mein Stand am Spiel: 0.11.25.
 Schritt 3 Abrufe nur einmal je Spiel (Steam-Details, IGDB, Spieler): 0.11.26.
 Schritt 4a ein Eintrag je Spiel (VR nur auf der Quest und Pakete als eigene Spiele, keine nachgebauten Zeilen in der Oberfläche): 0.11.27.
-Als Nächstes: Schritt 4b Abrufe über die Verbindung statt nur über die Steam-ID, Aufräumen: 0.11.28.
+Schritt 4b fest, wer abruft (Sammlung bei Steam-Spielen, sonst der VR-Titel), Weitergabe auch ohne Steam-ID und nach dem Abgleich: 0.11.28.
 Später möglich: Bilder für Meta-Titel ohne Steam-Fassung, sobald eine abrufbare Quelle sie der Fassung zuordnet.
 
 ## Von den Geschwistern
