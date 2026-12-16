@@ -346,8 +346,10 @@ function pcDetail(r, gc = 5, gg = 8){
   const dtip = r.desc_src === "IGDB" ? "Beschreibung laut IGDB, nur auf Englisch" : "Kurzbeschreibung laut Steam";
   const side = `<div class="gdm vdd" style="--gc2:${gc};--gg:${gg - gc + 1}"><span class="gmarks"></span><span class="gtags ggen"></span>${r.desc ? `<p class="gdesc${V.gDesc === r.key ? " full" : ""}" data-act="gdesc" data-s="${esc(r.key)}" title="${dtip}${V.gDesc === r.key ? "" : ". Klick zeigt alles"}">${esc(r.desc)}</p>` : `<span class="hint">${r.kind ? "Pakete und DLC bekommen keine Spielinfos." : r.appid ? "Noch keine Spielinfos; der Abgleich holt sie." : "Ohne Steam-ID gibt es keine Spielinfos."}</span>`}</div>`;
   const links = [r.url && `<a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">bei gg.deals</a>`, r.appid && `<a href="https://store.steampowered.com/app/${esc(r.appid)}/" target="_blank" rel="noopener noreferrer">bei Steam</a>`].filter(Boolean);
-  const small = [r.since && `auf der Liste seit ${day(r.since)}`, r.srcs?.length && `Spielinfos von ${srcList(r)}`, r.price_at && `Preis von ${when(r.price_at)}`, ...links].filter(Boolean).join(" · ");
-  return `<div class="gd" style="--gc:${gc}">${(m => m ? `<div class="gdl">${m}<div class="gdf">${facts}</div></div>` : `<div class="gdf">${facts}</div>`)(wMedia("pw", r))}${side}<p class="hint gds">${small}</p></div>`;
+  // 0.11.40 (Entscheidung 16.12.2026): woher die Spielinfos stammen, steht im Tooltip der Zeile statt in ihr
+  const small = [r.since && `auf der Liste seit ${day(r.since)}`, r.price_at && `Preis von ${when(r.price_at)}`, ...links].filter(Boolean).join(" · ");
+  const smallTip = r.srcs?.length ? `Spielinfos von ${srcList(r)}` : "";
+  return `<div class="gd" style="--gc:${gc}">${(m => m ? `<div class="gdl">${m}<div class="gdf">${facts}</div></div>` : `<div class="gdf">${facts}</div>`)(wMedia("pw", r))}${side}<p class="hint gds"${smallTip ? ` title="${esc(smallTip)}"` : ""}>${small}</p></div>`;
 }
 function vrWishView(){
   const sorts = [["name", "Name"], ["best", "Nah am Tief"], ["sale", "Rabatt"], ["rating", "Wertung"], ["added", "Neu"]];

@@ -2,6 +2,11 @@
 
 Neueste Version zuerst. Bis 0.10.28 standen diese Einträge oben in der README; sie sind hier unverändert gesammelt.
 
+## 0.11.40
+
+- **Kürzere Fußzeile beim PC-Wunsch** (Entscheidung 16.12.2026): „Spielinfos von Steam und IGDB“ steht im Tooltip der
+  Zeile unter den Einzelheiten statt in ihr; dort bleiben „auf der Liste seit“, „Preis von“ und die Links.
+
 ## 0.11.39
 
 - **Bild auch in der Liste** (Entscheidung 16.12.2026): Die Einzelheiten von Jetzt und Wunschliste zeigen das Bild in allen
