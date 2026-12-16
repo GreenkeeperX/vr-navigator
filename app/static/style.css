@@ -244,7 +244,7 @@ label.kind{display:flex;gap:6px;align-items:center;max-width:100%}label.kind sel
 .gd.vwd{padding:6px 0 10px}
 /* 0.10.3: VR-Einzelheiten im Raster der Tabelle: Angaben links, Karten ab der Spalte Meta, Beschreibung rechts */
 .vdf{grid-column:1/var(--gc);min-width:0;padding-left:14px;display:flex;flex-direction:column;gap:6px}
-.vdf>*{flex-basis:auto}
+.gd .vdf>*{flex-basis:auto}   /* 0.11.37: stärker als .facts{flex-basis:100%}, sonst dehnen sich die Angaben, wenn rechts ein Bild steht */
 .vdp{grid-column:var(--gc)/var(--gc2);min-width:0;border:0;background:transparent;padding:0;display:flex;flex-direction:column;gap:4px}
 .gdm.vdd{grid-column:var(--gc2)/-1;display:grid;grid-template-columns:subgrid;row-gap:5px;align-content:start}
 .vdd>*{grid-column:1/-1;min-width:0}
@@ -543,10 +543,11 @@ img.broken{visibility:hidden}
    Spalte, in jedem Reiter an derselben Stelle */
 .gd{display:grid;grid-template-columns:var(--dcols,var(--gcols));gap:6px 10px;padding:4px 0 10px;font-size:13px}
 .gdf{grid-column:1/var(--gc,2);display:grid;grid-template-columns:max-content minmax(0,1fr);gap:3px 14px;align-content:start;padding-left:14px}
-/* 0.11.36: Bild eines Wunschs oben links über den Angaben (Variante A), nur in den Bildansichten */
-.wmedia{grid-column:1/-1;contain:inline-size;display:flex;flex-direction:column;gap:5px;align-items:flex-start;margin:2px 0 6px}
-.wmedia .gm-shot{width:min(100%,330px)}
-.wm-v{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;font-size:13px}
+/* 0.11.36: Bild eines Wunschs in den Einzelheiten, nur in den Bildansichten; ab 0.11.37 neben den Angaben (PC, .gdl) oder
+   unter der Beschreibung (VR). contain: die Breite des Bilds verschiebt die Spalten der Zeile nicht */
+.wmedia{contain:inline-size;min-width:0}
+.vdd>.wmedia{align-self:stretch;margin-top:8px}
+.vdd>.wmedia .gm-shot{width:min(100%,340px)}
 .gdv{grid-column:1/var(--gc,2)}
 .gdm{grid-column:var(--gc,2)/-1;padding-top:2px;min-width:0}
 .gd .fl{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.04em}

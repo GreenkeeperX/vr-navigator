@@ -2,6 +2,15 @@
 
 Neueste Version zuerst. Bis 0.10.28 standen diese Einträge oben in der README; sie sind hier unverändert gesammelt.
 
+## 0.11.37
+
+- **Bild neben statt über den Angaben** (Entscheidung 16.12.2026: untereinander blieb zu viel Platz leer, vor allem
+  außerhalb von VR): beim PC-Wunsch steht das Bild links neben den Angaben wie in der Sammlung (`.gdl`), beim VR-Wunsch
+  rechts unter der Beschreibung, wo neben Angaben und Karten der Läden Platz frei war. Gilt auch für „Jetzt, Alle“.
+- Behoben: `.facts{flex-basis:100%}` schlug `.vdf>*{flex-basis:auto}` (gleiche Spezifität, später in der Datei). Wurde die
+  Zeile der Einzelheiten eines VR-Wunschs höher als die Angaben, zogen sich die Angaben auseinander. Jetzt
+  `.gd .vdf>*`.
+
 ## 0.11.36
 
 - **Bild in den Einzelheiten von Jetzt und Wunschliste** (Entscheidung 16.12.2026, Variante A der Vorschau): in Vorschau,

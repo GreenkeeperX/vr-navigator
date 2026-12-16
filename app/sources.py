@@ -13,10 +13,13 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.11.36"
+VERSION = "0.11.37"
 
 # Nur redaktionelle Hinweise zur Bedienung. Keine Laufzeitdaten übernehmen.
 NEUIGKEITEN = [
+    ("0.11.37", "16.12.2026", [
+        "Das Bild in den Einzelheiten von Jetzt und Wunschliste steht beim PC-Wunsch links neben den Angaben, beim VR-Wunsch rechts unter der Beschreibung, statt viel Platz darüber zu belegen.",
+    ]),
     ("0.11.36", "16.12.2026", [
         "Jetzt und Wunschliste zeigen in Vorschau, Kacheln und Plakat das Spielbild oben links in den Einzelheiten, mit Großansicht und Link zum Video; die Liste bleibt kompakt.",
         "Die Einzelheiten kommen ohne die Überschrift „Medien · …“ und ohne Zeile zum Video aus; Name und Zahl der Videos stehen im Tooltip.",
