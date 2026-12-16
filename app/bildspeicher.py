@@ -98,9 +98,11 @@ def speichern(url, body):
     return len(body)
 
 
-def wanted(rows):
+def wanted(rows, wait=False):
     """Adressen in der Reihenfolge, in der sie geholt werden. rows: Zeilen der Sammlung (collection.view, mit shots
-    und pics). Steam-Bilder nur, wo die Oberfläche sie zeigt (Steam-Fassung belegt), sonst die Ersatzbilder."""
+    und pics). Steam-Bilder nur, wo die Oberfläche sie zeigt (Steam-Fassung belegt), sonst die Ersatzbilder. Ab 0.11.21
+    ohne die Ersatzbilder von Steam-Spielen, deren Steam-Details noch fehlen (pic_wait); wait=True nimmt sie mit
+    (beim Aufräumen: schon gespeicherte bleiben, bis klar ist, ob Steam Bilder hat)."""
     first, small, big, seen = [], [], [], set()
 
     def add(lst, u):
@@ -111,6 +113,8 @@ def wanted(rows):
         if r.get("screenshot") and not r.get("guess") and not r.get("store_doubt"):
             shots = r.get("shots") or [[r["screenshot"], ""]]
             pics = [{"t": s[0], "f": s[1] if len(s) > 1 else ""} for s in shots if s]
+        elif r.get("pic_wait") and not wait:
+            continue        # 0.11.21: erst klären, ob Steam Bilder hat; bis dahin kommen die Ersatzbilder von der Quelle
         else:
             pics = r.get("pics") or ([r["pic"]] if r.get("pic") else [])
         for i, p in enumerate(pics):
@@ -148,11 +152,15 @@ def belegt_mb():
 
 
 def aufraeumen(rows):
-    """Bilder löschen, die keine Zeile der Sammlung mehr braucht; nie mehr als die Hälfte. Gibt die Zahl zurück."""
-    keep = {kennung(u) for u in wanted(rows)}
+    """Bilder löschen, die keine Zeile der Sammlung mehr braucht (Spiel weg oder Ersatzbilder, seit Steam welche hat);
+    je Lauf höchstens die Hälfte der gespeicherten (ab 0.11.21 gekappt statt gar nicht), nie bei leerer Sammlung.
+    Gibt die Zahl zurück."""
+    if not rows:
+        return 0
+    keep = {kennung(u) for u in wanted(rows, wait=True)}       # Ersatzbilder, die auf Steam warten, bleiben
     have = vorhanden()
-    weg = [k for k in have if k not in keep]
-    if not weg or not keep or len(weg) * 2 > len(have):
+    weg = set(sorted(k for k in have if k not in keep)[:len(have) // 2])
+    if not weg:
         return 0
     n = 0
     for name in os.listdir(ordner()):

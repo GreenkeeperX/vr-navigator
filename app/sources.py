@@ -13,10 +13,14 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.11.20"
+VERSION = "0.11.21"
 
 # Nur redaktionelle Hinweise zur Bedienung. Keine Laufzeitdaten übernehmen.
 NEUIGKEITEN = [
+    ("0.11.21", "16.12.2026", [
+        "Bei Steam-Spielen, deren Steam-Daten noch nicht gelesen sind, speichert der Abgleich keine Ersatzbilder mehr. Er wartet, ob Steam Bilder hat; bis dahin kommen sie direkt von der Quelle.",
+        "Ersatzbilder, die nicht mehr gebraucht werden, weil Steam jetzt Bilder liefert, räumt der Abgleich nach und nach weg.",
+    ]),
     ("0.11.20", "16.12.2026", [
         "Für gespeicherte Bilder gibt es keine feste Grenze von 4000 MB mehr: Der Abgleich speichert, solange auf dem Datenträger mehr als 10 GB frei bleiben.",
         "Eine eigene Obergrenze in GB kannst du in der Statuskarte „Betrieb“ eintragen; leer heißt keine.",
