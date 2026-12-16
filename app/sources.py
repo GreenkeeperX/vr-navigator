@@ -13,10 +13,13 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.11.39"
+VERSION = "0.11.40"
 
 # Nur redaktionelle Hinweise zur Bedienung. Keine Laufzeitdaten übernehmen.
 NEUIGKEITEN = [
+    ("0.11.40", "16.12.2026", [
+        "Einzelheiten eines PC-Wunschs: „Spielinfos von …“ steht im Tooltip der Zeile ganz unten statt in ihr.",
+    ]),
     ("0.11.39", "16.12.2026", [
         "Das Bild in den Einzelheiten von Jetzt und Wunschliste erscheint auch in der Liste, nicht nur in Vorschau, Kacheln und Plakat.",
     ]),
