@@ -348,7 +348,9 @@ f.addEventListener("load", () => {
       if(w.document.querySelector(".gr.open + .gd .wmedia")) res.errors.push("Liste: Bild in den Einzelheiten");
       w.eval(`V.wview = "tiles"; render()`);
       const xTile = genX();
-      const wm = w.document.querySelector(".gr.open + .gd .gdf > .wmedia:first-child .gm-big");
+      // 0.11.37: beim PC-Wunsch links neben den Angaben
+      const wm = w.document.querySelector(".gr.open + .gd .gdl > .wmedia:first-child")?.nextElementSibling?.classList.contains("gdf")
+        ? w.document.querySelector(".gr.open + .gd .gdl > .wmedia .gm-big") : null;
       if(!wm?.querySelector("img")) res.errors.push("Kacheln: kein Bild in den Einzelheiten des PC-Wunschs");
       else {
         wm.click();

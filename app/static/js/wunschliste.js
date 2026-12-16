@@ -347,7 +347,7 @@ function pcDetail(r, gc = 5, gg = 8){
   const side = `<div class="gdm vdd" style="--gc2:${gc};--gg:${gg - gc + 1}"><span class="gmarks"></span><span class="gtags ggen"></span>${r.desc ? `<p class="gdesc${V.gDesc === r.key ? " full" : ""}" data-act="gdesc" data-s="${esc(r.key)}" title="${dtip}${V.gDesc === r.key ? "" : ". Klick zeigt alles"}">${esc(r.desc)}</p>` : `<span class="hint">${r.kind ? "Pakete und DLC bekommen keine Spielinfos." : r.appid ? "Noch keine Spielinfos; der Abgleich holt sie." : "Ohne Steam-ID gibt es keine Spielinfos."}</span>`}</div>`;
   const links = [r.url && `<a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">bei gg.deals</a>`, r.appid && `<a href="https://store.steampowered.com/app/${esc(r.appid)}/" target="_blank" rel="noopener noreferrer">bei Steam</a>`].filter(Boolean);
   const small = [r.since && `auf der Liste seit ${day(r.since)}`, r.srcs?.length && `Spielinfos von ${srcList(r)}`, r.price_at && `Preis von ${when(r.price_at)}`, ...links].filter(Boolean).join(" · ");
-  return `<div class="gd" style="--gc:${gc}"><div class="gdf">${wMedia("pw", r)}${facts}</div>${side}<p class="hint gds">${small}</p></div>`;
+  return `<div class="gd" style="--gc:${gc}">${(m => m ? `<div class="gdl">${m}<div class="gdf">${facts}</div></div>` : `<div class="gdf">${facts}</div>`)(wMedia("pw", r))}${side}<p class="hint gds">${small}</p></div>`;
 }
 function vrWishView(){
   const sorts = [["name", "Name"], ["best", "Nah am Tief"], ["sale", "Rabatt"], ["rating", "Wertung"], ["added", "Neu"]];
@@ -550,9 +550,9 @@ function vrDetail(r, from, to, gg = 9){
   const vl = `<button class="link vlb" data-act="verlauf" data-vr="${esc(r.key)}" title="Kurve je Laden, Tief, Angebote der letzten 18 Monate">Preisverlauf</button>`;
   const g = vrG(r), dtip = g.desc_src === "IGDB" ? "Beschreibung laut IGDB, nur auf Englisch" : "Kurzbeschreibung laut Steam";
   const desc = g.desc ? `<p class="gdesc${V.gDesc === r.key ? " full" : ""}" data-act="gdesc" data-s="${esc(r.key)}" title="${dtip}${V.gDesc === r.key ? "" : ". Klick zeigt alles"}">${esc(g.desc)}</p>` : "";
-  return `<div class="gd vwd" style="--gc:${from};--gc2:${to};--gg:${gg - to + 1}"><div class="vdf">${wMedia("vw", r)}<div class="gmarks"></div>${marks ? `<div class="hd">${marks}</div>` : ""}${buyHtml(r)}${factsHtml(r)}${opinionHtml(r)}${r.note ? `<div class="note">${esc(r.note)}</div>` : ""}</div>
+  return `<div class="gd vwd" style="--gc:${from};--gc2:${to};--gg:${gg - to + 1}"><div class="vdf"><div class="gmarks"></div>${marks ? `<div class="hd">${marks}</div>` : ""}${buyHtml(r)}${factsHtml(r)}${opinionHtml(r)}${r.note ? `<div class="note">${esc(r.note)}</div>` : ""}</div>
     <div class="vdp item">${shopsHtml(r) || sheetHtml(r)}<div class="vlr">${vl}</div></div>
-    <div class="gdm vdd"><span class="gtags ggen"></span>${desc}</div>
+    <div class="gdm vdd"><span class="gtags ggen"></span>${desc}${wMedia("vw", r)}</div>
     <div class="vdm item">${moreHtml(r, `<button class="link" data-act="unwish" data-k="${esc(r.key)}" title="Von der Wunschliste nehmen; der Titel bleibt im Tool">nicht mehr wünschen</button>`)}</div></div>`;
 }
 
@@ -674,8 +674,9 @@ function wishPics(k, r){
     : r.screenshot && r.appid && !r.id_near ? [[r.screenshot, ""]] : [];
   return sh.filter(x => safeUrl(x[0]) && !BAD_IMG.has(x[0])).map(x => ({t: x[0], f: x[1] || "", q: "Steam", k: "szene"}));
 }
-/* Bild in den Einzelheiten (0.11.36, Entscheidung 16.12.2026, Variante A): oben links über den Angaben, nur in den
-   Bildansichten (Vorschau, Kacheln, Plakat); in der Liste bleiben die Einzelheiten kompakt. Darunter das Video der
+/* Bild in den Einzelheiten (0.11.36, Entscheidung 16.12.2026): nur in den Bildansichten (Vorschau, Kacheln, Plakat); in
+   der Liste bleiben die Einzelheiten kompakt. Ab 0.11.37 (Entscheidung 16.12.2026, zu viel leerer Platz untereinander)
+   beim PC-Wunsch links neben den Angaben wie in der Sammlung (.gdl), beim VR-Wunsch rechts unter der Beschreibung. Darunter das Video der
    Steam-Seite. Blättern und Großansicht über den Schlüssel mit Vorsatz („vw:“, „pw:“), siehe wishOf */
 function wMedia(k, r){
   if(wView() === "list") return "";
@@ -687,8 +688,8 @@ function wMedia(k, r){
   const steam = k === "vw" ? linkOf(r, "Steam") : r.appid ? `https://store.steampowered.com/app/${encodeURIComponent(r.appid)}/` : "";
   const mv = k === "vw" ? r.info?.movie : r.movie, murl = mv && (safeUrl(mv.url) ? mv.url : steam);
   const video = murl ? `<span class="gm-v">${extLink(murl, `▷ ${mv.gp ? "Gameplay" : "Trailer"} ansehen`, mvTip(mv))}</span>` : "";
-  return `<div class="wmedia"><div class="gm-shot"><button class="gm-big" data-act="shotbig" data-s="${esc(key)}" aria-label="Großansicht" title="${esc(tip)}. Klick: Großansicht">${picImg(p, "", `${r.name}, Bild ${ix + 1}`)}</button>
-    <span class="gm-cap">${picCap(p)}${n > 1 ? ` ${ix + 1}/${n}` : ""}</span>${n > 1 ? nav(-1, "Vorheriges Bild") + nav(1, "Nächstes Bild") : ""}</div>${video ? `<div class="wm-v">${video}</div>` : ""}</div>`;
+  return `<div class="gmedia wmedia"><div class="gm-shot"><button class="gm-big" data-act="shotbig" data-s="${esc(key)}" aria-label="Großansicht" title="${esc(tip)}. Klick: Großansicht">${picImg(p, "", `${r.name}, Bild ${ix + 1}`)}</button>
+    <span class="gm-cap">${picCap(p)}${n > 1 ? ` ${ix + 1}/${n}` : ""}</span>${n > 1 ? nav(-1, "Vorheriges Bild") + nav(1, "Nächstes Bild") : ""}</div>${video ? `<div class="gm-info">${video}</div>` : ""}</div>`;
 }
 // Wunsch zu einem Schlüssel mit Vorsatz (Hoverkarte, Großansicht): VR aus Wunschliste oder Jetzt, PC aus der PC-Wunschliste
 function wishOf(key){
