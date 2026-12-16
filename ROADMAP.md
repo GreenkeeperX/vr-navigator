@@ -254,8 +254,8 @@ Ein Rechenweg für die Angaben von VR-Titel und Spiel, Leistung nach dem Umbau g
 VR-Reiter von Wunschliste und Jetzt wieder heil, Sammlung während des Abgleichs sofort, am PC gekauft fällt von der Wunschliste, Meta-Links zur Spielseite: 0.11.31.
 Ohne Bild ein Plattform-Zeichen statt grauer Kästen, kein Bildbereich in Einzelheiten und Hoverkarte, fehlende Bilder erscheinen nicht, kein Flackern beim Neuzeichnen: 0.11.32.
 IGDB-Einträge aus älteren Ständen bekommen ihre Bilder gebündelt über die IGDB-ID statt über erneute Namenssuchen: 0.11.33.
-Als Nächstes (Konzept vom 16.12.2026, Freigabe offen): Ansichten Liste, Vorschau, Kacheln und Plakat auch für Jetzt und Wunschliste, mit Hoverkarten; aufgeklappte Genres bleiben unter der Spalte Genre.
-Bilder für die restlichen Spiele ohne Bild (Entscheidung offen): Switch-2-Bilder aus dem eShopKompass, Retro über den Dateinamen bei libretro, weitere PC-Quellen.
+Ansichten Liste, Vorschau, Kacheln und Plakat auch für Jetzt und Wunschliste, je Seite gemerkt, mit Hoverkarten; Bilder der Wünsche im Bildspeicher: 0.11.34.
+Bilder für die restlichen Spiele ohne Bild (Entscheidung offen): Switch- und Switch-2-Bilder aus dem eShopKompass (Konzept vom 16.12.2026), Retro über den Dateinamen bei libretro, weitere PC-Quellen.
 Später möglich: Bilder für Meta-Titel ohne Steam-Fassung, sobald eine abrufbare Quelle sie der Fassung zuordnet.
 
 ## Von den Geschwistern

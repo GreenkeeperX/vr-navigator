@@ -149,7 +149,7 @@ function listBar(o){
     <div class="pop">${fs.map(([k, l]) => `<label><input type="checkbox" data-lf="${k}"${V.lf[k] ? " checked" : ""}> ${l}</label>`).join("")}</div></details>` : "";
   const chips = on.length ? `<div class="chips act">${on.map(([k, l]) => `<button data-act="lf" data-v="${k}" title="Filter entfernen">${l} ×</button>`).join("")}</div>` : "";
   return `<div class="bar"><span class="sbox"><input type="search" id="q" placeholder="Titel oder Notiz suchen" aria-label="Titel oder Notiz suchen" value="${esc(V.q)}" data-in="q">${V.q ? `<button class="sx" data-act="qclear" title="Suche leeren (Esc)" aria-label="Suche leeren">×</button>` : ""}</span>
-    <span class="tools">${sel}${menu}<button data-act="legend" class="${V.legend ? "on" : ""}" aria-label="Legende" title="Was Farben und Zeichen bedeuten">?</button>${o.extra || ""}</span></div>${chips}${V.legend ? legendHtml() : ""}`;
+    <span class="tools">${sel}${menu}<button data-act="legend" class="${V.legend ? "on" : ""}" aria-label="Legende" title="Was Farben und Zeichen bedeuten">?</button>${o.extra || ""}${wViewSeg()}</span></div>${chips}${V.legend ? legendHtml() : ""}`;
 }
 // Was der eigene Verlauf aller Spiele zeigt (0.10.0): Rabatt je Alter, Monate mit vielen Angeboten, übliche Dauer;
 // in der Legende und im Preisverlauf. Alles aus S.muster, nichts davon steht fest im Code
@@ -210,7 +210,7 @@ function pcWishView(pw){
     <p class="hint">Mehrere gewählt: alle müssen passen.</p>
     ${mpIn.map(k => `<label><input type="checkbox" data-pmp="${esc(k)}"${V.pcMp.includes(k) ? " checked" : ""}> ${esc(MPL()[k])} <span class="n">${all.filter(r => (r.mp || []).includes(k)).length}</span></label>`).join("")}</div></details>` : "";
   const sel = sortSel("pc", PC_SORTS, V.pcSort);
-  const bar = `<div class="bar"><span class="sbox"><input type="search" id="q" placeholder="Titel suchen" aria-label="Titel suchen" value="${esc(V.q)}" data-in="q">${V.q ? `<button class="sx" data-act="qclear" title="Suche leeren (Esc)" aria-label="Suche leeren">×</button>` : ""}</span><span class="tools">${mpMenu}${sel}</span></div>`;
+  const bar = `<div class="bar"><span class="sbox"><input type="search" id="q" placeholder="Titel suchen" aria-label="Titel suchen" value="${esc(V.q)}" data-in="q">${V.q ? `<button class="sx" data-act="qclear" title="Suche leeren (Esc)" aria-label="Suche leeren">×</button>` : ""}</span><span class="tools">${mpMenu}${sel}${wViewSeg()}</span></div>`;
   const src = {Server: "über den Teilen-Link", Lesezeichen: "per Lesezeichen", Datei: "aus einer Datei"}[pw.via] || "";
   const games = all.filter(r => !r.kind).length, info = all.filter(r => r.srcs?.length).length;
   const note = `<details class="gnote" ${foldAttr("pcnote", true)}><summary>${rows.length === all.length ? `${num(all.length)} Einträge ohne VR` : `${num(rows.length)} von ${num(all.length)} Einträgen`}</summary>
@@ -243,7 +243,7 @@ function pcTable(rows, t = "pcw"){
   // 0.10.15: wie in der Sammlung erst PC_PAGE Zeilen, weitere beim Herunterscrollen (500 Zeilen zu zeichnen und die
   // Marken einzupassen dauerte spürbar); eine offene Zeile weiter unten zählt mit
   const at = rows.findIndex(r => r.key === V.pwOpen), lim = Math.max(V.pcN || PC_PAGE, at + 1);
-  return `<div class="glist box pcw" style="--gcols:${PC_COLS}">${head}${rows.slice(0, lim).map(pcRow).join("")}</div>` +
+  return wBody(rows.slice(0, lim).map(r => ({k: "pw", r, row: pcRow})), PC_COLS, "pcw", head) +
     (rows.length > lim ? `<div class="actions"><button id="dmore" data-act="pcmore">weitere ${Math.min(PC_PAGE, rows.length - lim)} zeigen</button></div>` : "");
 }
 const PC_PAGE = 100;
@@ -315,7 +315,7 @@ function pcRow(r){
   const hours = !r.hours ? "" : `<span title="${esc(`Laut IGDB${r.hours_all ? `; komplett ${hrs(r.hours_all)}` : ""}`)}">${hrs(r.hours)}</span>`;
   const price = pcPriceHtml(r), low = pcLowHtml(r);
   const g = Object.assign({mp: [], genres: []}, r);
-  return `<div class="gr${open ? " open" : ""}"><span class="t"><button class="link g-n" data-act="pwopen" data-s="${esc(r.key)}" aria-expanded="${open}" title="${esc(r.name)} · Einzelheiten">${esc(r.name)}</button>${r.kind ? `<span class="b" title="${esc(PC_KIND[r.kind]?.[1] || "")}">${esc(PC_KIND[r.kind]?.[0] || r.kind)}</span>` : ""}${r.vr ? `<span class="b vrq" title="Nur ein Hinweis: der Name nennt VR">VR</span>` : ""}${r.owned ? `<span class="b warn" title="Steht in deiner Sammlung; bei gg.deals von der Wunschliste nehmen?">schon in der Sammlung</span>` : ""}${r.id_near ? `<span class="b warn" title="${esc(`Steam-ID nur nach der Grundform des Namens${typeof r.id_near === "string" ? `: ${r.id_near}` : ""}; bestätigen unter Einstellungen, Zu erledigen`)}">Steam-ID ungeprüft</span>` : ""}${dropMark(r.drop)}${usualMark(r.usual)}${careMark(r.care)}${xpMark(r.xp)}</span>` +
+  return `<div class="gr${open ? " open" : ""}${W_TH ? " th" : ""}"><span class="t">${wName("pw", r, open)}${r.kind ? `<span class="b" title="${esc(PC_KIND[r.kind]?.[1] || "")}">${esc(PC_KIND[r.kind]?.[0] || r.kind)}</span>` : ""}${r.vr ? `<span class="b vrq" title="Nur ein Hinweis: der Name nennt VR">VR</span>` : ""}${r.owned ? `<span class="b warn" title="Steht in deiner Sammlung; bei gg.deals von der Wunschliste nehmen?">schon in der Sammlung</span>` : ""}${r.id_near ? `<span class="b warn" title="${esc(`Steam-ID nur nach der Grundform des Namens${typeof r.id_near === "string" ? `: ${r.id_near}` : ""}; bestätigen unter Einstellungen, Zu erledigen`)}">Steam-ID ungeprüft</span>` : ""}${dropMark(r.drop)}${usualMark(r.usual)}${careMark(r.care)}${xpMark(r.xp)}</span>` +
     cell("max. Spieler", gMaxPl(g), "r") + `<span class="r" data-l="Preis">${price}</span>` + cell("überm Tief", low, "r") + cell("Wo", pcWo(r)) +
     cell("Wertung", gSc(r) + (r.score_src === "Steam" ? trendMark(r.trend) : ""), "r") + cell("Rezensionen", gRev(g), "r") +
     `<span class="c-gen${r.genres?.length ? "" : " nil"}" data-l="Genre">${r.genres?.length ? gGenres(r, false) : G_NIL}</span>` +
@@ -572,7 +572,7 @@ function vrTable(rows, t = "vrw"){
   rows = sortRows(t, rows, VR_KEYS);
   const th = (k, l, tip, cls, d0) => gTh(k, l, tip, cls, d0, t);
   const head = `<div class="gr nph" role="row">${th("title", "Spiel", "")}${th("pl", "max. Spieler", T_PL, "r", -1)}${th("meta", "Meta", "Preis jetzt im Meta Store", "r")}${th("steam", "PC", "Günstigster Preis bei Steam, Händlern oder Keyshops", "r")}${th("low", "überm Tief", T_LOW, "r")}${th("wo", "Wo", T_WO)}${th("sc", "Wertung", "Die bessere Wertung von Meta und Steam; Pfeil: Trend der letzten 30 Tage bei Steam", "r", -1)}${th("rev", "Rezensionen", "Zahl der Steam-Rezensionen; Meta-Bewertungen im Tooltip", "r", -1)}${th("genre", "Genre", "Von Steam und IGDB; violett: nur eine Quelle")}${th("play", "Aktiv", "Steam-Spieler gerade eben", "r", -1)}${th("upd", "Update", "Letztes Steam-Update laut Entwickler", "r")}</div>`;
-  return `<div class="glist box vwl" style="--gcols:${VR_COLS}">${head}${rows.map(vrRow).join("")}</div>`;
+  return wBody(rows.map(r => ({k: "vw", r, row: vrRow})), VR_COLS, "vwl", head);
 }
 // Spielinfos eines VR-Titels (0.9.4) als Zeile der Sammlung, für max. Spieler und Genre
 const vrG = r => Object.assign({mp: [], mpc: [], genres: [], gc: [], players: 0, srcs: []}, r.info, {key: r.key, name: r.name});
@@ -614,7 +614,7 @@ function vrCells(r){
 const cellOf = (l, v, cls) => `<span class="${cls || ""}${v ? "" : " nil"}" data-l="${l}">${v || G_NIL}</span>`;
 function vrRow(r){
   const open = V.vwOpen === r.key, cell = cellOf, {gap, score, pl, up, rev} = vrCells(r);
-  return `<div class="gr${open ? " open" : ""}"><span class="t"><button class="link g-n" data-act="vwopen" data-s="${esc(r.key)}" aria-expanded="${open}" title="${esc(r.name)} · Einzelheiten">${esc(r.name)}</button>${badges(r, true)}</span>` +
+  return `<div class="gr${open ? " open" : ""}${W_TH ? " th" : ""}"><span class="t">${wName("vw", r, open)}${badges(r, true)}</span>` +
     cell("max. Spieler", gMaxPl(vrG(r)), "r") + cell("Meta", vrPrice(r, "meta"), "r") + cell("PC", vrPrice(r, "steam"), "r") + cell("überm Tief", gap, "r") + cell("Wo", buyBadge(r)) +
     cell("Wertung", score, "r") + cell("Rezensionen", rev, "r") + vrGenre(r, open) + cell("Aktiv", pl, "r") + cell("Update", up, "r") + `</div>` +
     (open ? vrDetail(r, 3, 7) : "");
@@ -637,22 +637,110 @@ function allTable(vr, pc, sort){
   items.sort((a, b) => key(a) - key(b) || a.r.name.localeCompare(b.r.name));
   const th = (k, l, tip, cls, d0) => gTh(k, l, tip, cls, d0, "all");
   const head = `<div class="gr nph" role="row">${th("title", "Spiel", "")}${th("pl", "max. Spieler", T_PL, "r", -1)}${th("price", "Preis", "Günstigster Preis jetzt", "r")}${th("low", "überm Tief", T_LOW, "r")}${th("art", "Art", "VR- oder PC-Wunsch")}${th("wo", "Wo", T_WO)}${th("sc", "Wertung", "", "r", -1)}${th("rev", "Rezensionen", "", "r", -1)}${th("genre", "Genre", "Von Steam und IGDB; violett: nur eine Quelle")}${th("play", "Aktiv", "Steam-Spieler gerade eben", "r", -1)}</div>`;
-  return `<div class="glist box vwl" style="--gcols:${ALL_COLS}">${head}${sortRows("all", items, ALL_KEYS).map(x => x.vr ? allVrRow(x.r) : allPcRow(x.r)).join("")}</div>`;
+  return wBody(sortRows("all", items, ALL_KEYS).map(x => x.vr ? {k: "vw", r: x.r, row: allVrRow} : {k: "pw", r: x.r, row: allPcRow}), ALL_COLS, "vwl", head);
 }
 const _saleOf = r => Math.max(r.live?.meta?.discount || 0, r.live?.steam?.discount || 0);
 function allVrRow(r){
   const open = V.vwOpen === r.key, {now, gap, score, pl, rev} = vrCells(r);
-  return `<div class="gr${open ? " open" : ""}"><span class="t"><button class="link g-n" data-act="vwopen" data-s="${esc(r.key)}" aria-expanded="${open}" title="${esc(r.name)} · Einzelheiten">${esc(r.name)}</button>${badges(r, true)}</span>` +
+  return `<div class="gr${open ? " open" : ""}${W_TH ? " th" : ""}"><span class="t">${wName("vw", r, open)}${badges(r, true)}</span>` +
     cellOf("max. Spieler", gMaxPl(vrG(r)), "r") + cellOf("Preis", now ? vrPrice(r, now[1]) : "", "r") +
     cellOf("überm Tief", gap, "r") + cellOf("Art", `<span class="b vrb" title="VR-Wunsch, Meta oder Steam">VR</span>`) + cellOf("Wo", buyBadge(r)) + cellOf("Wertung", score, "r") + cellOf("Rezensionen", rev, "r") + vrGenre(r, open) + cellOf("Aktiv", pl, "r") + `</div>` +
     (open ? vrDetail(r, 3, 7) : "");
 }
 function allPcRow(r){
   const open = V.pwOpen === r.key, g = Object.assign({mp: [], genres: []}, r);
-  return `<div class="gr${open ? " open" : ""}"><span class="t"><button class="link g-n" data-act="pwopen" data-s="${esc(r.key)}" aria-expanded="${open}" title="${esc(r.name)} · Einzelheiten">${esc(r.name)}</button>${dropMark(r.drop)}${usualMark(r.usual)}${careMark(r.care)}${xpMark(r.xp)}</span>` +
+  return `<div class="gr${open ? " open" : ""}${W_TH ? " th" : ""}"><span class="t">${wName("pw", r, open)}${dropMark(r.drop)}${usualMark(r.usual)}${careMark(r.care)}${xpMark(r.xp)}</span>` +
     cellOf("max. Spieler", gMaxPl(g), "r") + `<span class="r" data-l="Preis">${pcPriceHtml(r)}</span>` + cellOf("überm Tief", pcLowHtml(r), "r") +
     cellOf("Art", `<span class="b pcb" title="PC-Wunsch von gg.deals">PC</span>`) + cellOf("Wo", pcWo(r)) +
     cellOf("Wertung", gSc(r) + (r.score_src === "Steam" ? trendMark(r.trend) : ""), "r") + cellOf("Rezensionen", gRev(g), "r") +
     `<span class="c-gen${r.genres?.length ? "" : " nil"}" data-l="Genre">${r.genres?.length ? gGenres(g, false) : G_NIL}</span>` + cellOf("Aktiv", gActive(g), "r") + `</div>` +
     (open ? pcDetail(r, 6, 9) : "");
+}
+
+/* ---------------------------------------------------------------- Ansichten für Jetzt und Wunschliste (0.11.34)
+   Konzept vom 16.12.2026: dieselben vier Ansichten wie in der Sammlung (G_VIEWS), je Seite eigens gemerkt (V.nview,
+   V.wview). Aufgeklappt bleibt ein Spiel in jeder Ansicht seine Tabellenzeile mit den Einzelheiten darunter, die Genres
+   stehen also unter der Spalte Genre wie in der Liste. Hoverkarten in allen Ansichten über data-hc mit „vw:“ (VR-Wunsch)
+   oder „pw:“ (PC-Wunsch) vor dem Schlüssel; die Sammlung nimmt ihre Schlüssel ohne Vorsatz */
+const W_VIEWKEY = {now: "nview", wish: "wview"};
+const wPage = () => V.tab === "now" ? "now" : "wish";
+const wView = () => { const v = V[W_VIEWKEY[wPage()]]; return G_VIEWS.some(x => x[0] === v) ? v : "list"; };
+const wViewSeg = () => `<span class="seg gview" role="group" aria-label="Ansicht">${G_VIEWS.map(([k, l, tip]) => `<button data-act="wview" data-v="${k}" class="${wView() === k ? "on" : ""}" aria-pressed="${wView() === k}" aria-label="${l}" title="${esc(`${l}: ${tip.replace("Spieler", "Preis")}`)}">${gViewIcon(k)}</button>`).join("")}</span>`;
+let W_TH = false;           // Vorschau: kleines Bild vor dem Namen, gesetzt von der Tabelle während sie zeichnet
+// Bilder eines Wunschs: die Steam-Spielszene, beim VR-Wunsch nur bei belegter Steam-Fassung, beim PC-Wunsch nur mit
+// sicherer Steam-ID; sonst keins (dann das Plattform-Zeichen)
+function wishPics(k, r){
+  const sh = k === "vw" ? (r.steam_sure && !r.steam_doubt ? (r.info?.shots?.length ? r.info.shots : r.info?.screenshot ? [[r.info.screenshot, ""]] : []) : [])
+    : r.screenshot && r.appid && !r.id_near ? [[r.screenshot, ""]] : [];
+  return sh.filter(x => safeUrl(x[0]) && !BAD_IMG.has(x[0])).map(x => ({t: x[0], f: x[1] || "", q: "Steam", k: "szene"}));
+}
+const wishG = k => ({system: k === "vw" ? "VR" : "PC"});
+const wHc = (k, r) => `data-hc="${k}:${esc(r.key)}"`;
+const wTh = (k, r) => { if(!W_TH) return ""; const p = wishPics(k, r)[0];
+  return `<span class="gth-w" ${wHc(k, r)}><span class="gthumb">${p ? picImg(p, "", "") : ""}${pfMark(wishG(k), true)}</span></span>`; };
+// Name in der Zeile: klappt auf; zugeklappt mit Hoverkarte statt Tooltip (wie in der Sammlung)
+const wName = (k, r, open) => `${wTh(k, r)}<button class="link g-n" data-act="${k}open" data-s="${esc(r.key)}" aria-expanded="${open}"${open ? ` title="${esc(r.name)} · Einzelheiten"` : " " + wHc(k, r)}>${esc(r.name)}</button>`;
+const wOpen = (k, r) => (k === "vw" ? V.vwOpen : V.pwOpen) === r.key;
+// Marken mit Preisverlauf sind Knöpfe; in einer Kachel (selbst ein Knopf) stehen sie als schlichte Marke
+const wNoBtn = h => (h || "").replace(/<button class="wo([^"]*)"[^>]*?title="([^"]*)"[^>]*>(.*?)<\/button>/g, '<span class="wo$1" title="$2">$3</span>');
+const wTl = (l, v) => v ? `<span class="tl">${l ? `<span class="hint">${l}</span> ` : ""}${v}</span>` : "";
+function wTileFacts(k, r, poster, art){
+  const mark = art ? (k === "vw" ? `<span class="b vrb">VR</span>` : `<span class="b pcb">PC</span>`) : "";
+  if(k === "pw"){
+    const price = r.best != null ? `${r.cut ? `<span class="b deal">−${r.cut} %</span> ` : ""}<b>${eur(r.best)}</b>` : "";
+    return wTl(poster ? "" : "Preis", price) + wTl("", pcLowHtml(r)) + (poster ? "" : wTl("", wNoBtn(pcWo(r)))) + (mark ? wTl("", mark) : "");
+  }
+  const {gap} = vrCells(r), now = vrBestOffer(r);
+  const deal = v => v?.discount ? `<span class="b deal">−${v.discount} %</span> ` : "";
+  if(poster || art){
+    const shop = now && (now[1] === "meta" ? "Meta" : vrPcOffer(r)?.label || "Steam");
+    return wTl(poster ? "" : "Preis", now ? `${deal(r.live[now[1]])}<b>${eur(now[0])}</b> <small>${esc(shop)}</small>` : "") + wTl("", gap) + (poster ? "" : wTl("", wNoBtn(buyBadge(r)))) + (mark ? wTl("", mark) : "");
+  }
+  const m = r.live?.meta, pc = vrPcOffer(r), st = r.live?.steam;
+  return wTl("Meta", m ? `${deal(m)}${eur(m.price)}` : "") + wTl("PC", pc ? `${eur(pc.price)} <small>${pc.label}</small>` : st ? `${deal(st)}${eur(st.price)}` : "") + wTl("", gap);
+}
+// Kacheln und Plakat: je Wunsch ein Knopf mit Bild, Name, Preisen und Genres; aufgeklappt über die ganze Breite die
+// Kopfzeile der Tabelle und die Zeile mit ihren Einzelheiten (wie gTiles in der Sammlung)
+function wTiles(items, cols, cls, head, poster, art){
+  const h = head.replace('class="gr nph', 'class="gr nph gtl-h');
+  return `<div class="glist box ${cls} gtl" style="--gcols:${cols}"><div class="gtiles${poster ? " poster" : ""}">` + items.map(({k, r, row}) => {
+    const open = wOpen(k, r), p = wishPics(k, r)[0], g = k === "vw" ? vrG(r) : Object.assign({mp: [], genres: []}, r);
+    return `<div class="gtile${open ? " open" : ""}"><button class="gt-b" data-act="${k}open" data-s="${esc(r.key)}" ${wHc(k, r)} aria-expanded="${open}" aria-label="${esc(r.name)} · Einzelheiten">
+      <span class="gt-i">${p ? picImg(p, "", "") : ""}${pfMark(wishG(k))}</span>
+      <span class="gt-t"><span class="gt-n">${esc(r.name)}</span><span class="gt-f">${wTileFacts(k, r, poster, art)}</span>${!poster && g.genres?.length ? `<span class="gt-g">${gGenres(g, true)}</span>` : ""}</span></button></div>` +
+      (open ? `<div class="gt-d">${h}${row(r)}</div>` : "");
+  }).join("") + `</div></div>`;
+}
+// Tabelle in der gewählten Ansicht: Liste und Vorschau als Zeilen, Kacheln und Plakat als Kacheln
+function wBody(items, cols, cls, head){
+  const v = wView();
+  if(v === "tiles" || v === "poster") return wTiles(items, cols, cls, head, v === "poster", items.some(x => x.k === "vw") && items.some(x => x.k === "pw"));
+  W_TH = v === "thumb";
+  try{ return `<div class="glist box ${cls}" style="--gcols:${cols}">${head}${items.map(x => x.row(x.r)).join("")}</div>`; }
+  finally{ W_TH = false; }
+}
+/* Hoverkarte eines Wunschs: Bild, Name mit Marken, die Angaben der Spalten seiner Tabelle, Genres, Anfang der
+   Beschreibung (steckt schon im Zustand) */
+function wHoverCard(k, r){
+  const p = wishPics(k, r)[0], f = (l, v) => v ? `<span class="fl">${l}</span><span>${v}</span>` : "";
+  let facts, g, desc, marks;
+  if(k === "vw"){
+    g = vrG(r);
+    const {gap, score, pl, up, rev} = vrCells(r);
+    facts = f("max. Spieler", gMaxPl(g)) + f("Meta", vrPrice(r, "meta")) + f("PC", vrPrice(r, "steam")) + f("überm Tief", gap) + f("Wo", buyBadge(r)) +
+      f("Wertung", score) + f("Rezensionen", rev) + f("Aktiv", pl) + f("Update", up);
+    desc = r.info?.desc || "";
+    marks = badges(r, true);
+  } else {
+    g = Object.assign({mp: [], genres: []}, r);
+    const hours = r.hours ? hrs(r.hours) : "";
+    facts = f("max. Spieler", gMaxPl(g)) + f("Preis", pcPriceHtml(r)) + f("überm Tief", pcLowHtml(r)) + f("Wo", pcWo(r)) +
+      f("Wertung", gSc(r)) + f("Rezensionen", gRev(g)) + f("Spielzeit", hours) + f("Aktiv", gActive(g)) + f("Jahr", gYear(g));
+    desc = r.desc || "";
+    marks = [r.kind && `<span class="b">${esc(PC_KIND[r.kind]?.[0] || r.kind)}</span>`, dropMark(r.drop), usualMark(r.usual), careMark(r.care), xpMark(r.xp)].filter(Boolean).join("");
+  }
+  return `${p ? `<div class="hc-i">${picImg(p, "", "")}<span class="gm-cap">${picCap(p)}</span></div>` : ""}
+    <div class="hc-n"><b>${esc(r.name)}</b><span class="gbadges">${marks}</span></div>
+    ${facts ? `<div class="hc-f">${facts}</div>` : ""}${g.genres?.length ? `<div class="hc-g">${gGenres(g, true)}</div>` : ""}
+    ${desc ? `<p class="hc-d">${esc(desc.slice(0, 900))}</p>` : ""}`;
 }

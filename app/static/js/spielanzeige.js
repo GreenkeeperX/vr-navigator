@@ -518,7 +518,9 @@ function pfMark(g, small){
   const k = s === "VR" ? "vr" : s === "PC" ? "pc" : PF_HAND.has(s) ? "hand" : "home";
   const fam = s === "VR" ? "vr" : s === "PC" ? "pc" : /^PS/.test(s) ? "ps" : NINTENDO.has(s) ? "nin" : "";
   const sub = !small && s === "PC" && g.store ? g.store : "";
-  return `<span class="pf${fam ? " pf-" + fam : ""}" aria-hidden="true"><svg viewBox="0 0 24 24">${PF_GLYPH[k]}</svg><b>${esc(s)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}</span>`;
+  // 0.11.34: Switch-Spiele stehen im Reiter Switch 2 (sw1), das Zeichen nennt ihr eigenes System
+  const label = g.sw1 ? "Switch" : s;
+  return `<span class="pf${fam ? " pf-" + fam : ""}" aria-hidden="true"><svg viewBox="0 0 24 24">${PF_GLYPH[k]}</svg><b>${esc(label)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}</span>`;
 }
 const gThumb = g => { const p = firstShot(g); return `<span class="gthumb">${p ? picImg(p, "", "") : ""}${pfMark(g, true)}</span>`; };
 /* Hoverkarte (0.11.18, wie die Karten der Pokémon-Liste im Pokédex): großes Bild, Name, die Angaben der Spalten,
@@ -549,14 +551,27 @@ function hcPlace(card, el){
   y = Math.max(m, Math.min(vh - h - m, y));
   card.style.left = x + window.scrollX + "px"; card.style.top = y + window.scrollY + "px";
 }
+/* Inhalt der Hoverkarte zu data-hc (0.11.34): „vw:“ VR-Wunsch, „pw:“ PC-Wunsch (wHoverCard), sonst ein Spiel der Sammlung.
+   Das zuerst aus den gezeigten Zeilen: im Reiter VR hat die VR-Zeile denselben Schlüssel wie das PC-Spiel, allGames
+   fände sonst das PC-Spiel, dessen Zeile die Spalten des Reiters VR nicht kennt (bis 0.11.33 blieb die Karte dort leer) */
+function hcHtml(k){
+  const m = /^(vw|pw):(.*)$/s.exec(k);
+  if(m){
+    const r = m[1] === "vw" ? (S.wishlist || []).find(x => x.key === m[2]) || (S.now || []).find(x => x.key === m[2])
+      : (S.pcwish?.rows || []).find(x => x.key === m[2]);
+    return r ? wHoverCard(m[1], r) : "";
+  }
+  const g = (G_SHOWN?.rows || []).find(x => x.key === k) || allGames().find(x => x.key === k);
+  return g ? gHoverCard(g) : "";
+}
 function hcShow(el){
   if(!el.isConnected || !el.matches(":hover")) return;
-  const g = allGames().find(x => x.key === el.dataset.hc);
-  if(!g) return;
+  const html = hcHtml(el.dataset.hc);
+  if(!html) return;
   let card = $("hc");
   if(!card){ card = document.createElement("div"); card.id = "hc"; card.className = "ghc"; document.body.appendChild(card); }
-  card.innerHTML = gHoverCard(g);
-  card.dataset.key = g.key;
+  card.innerHTML = html;
+  card.dataset.key = el.dataset.hc;
   card.hidden = false;
   hcPlace(card, el);
 }

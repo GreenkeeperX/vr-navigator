@@ -13,10 +13,17 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.11.33"
+VERSION = "0.11.34"
 
 # Nur redaktionelle Hinweise zur Bedienung. Keine Laufzeitdaten übernehmen.
 NEUIGKEITEN = [
+    ("0.11.34", "16.12.2026", [
+        "Jetzt und Wunschliste haben dieselben vier Ansichten wie die Sammlung: Liste, Vorschau, Kacheln und Plakat, je Seite gemerkt.",
+        "Kacheln und Plakat zeigen den Preis und den Abstand zum Tief; aufgeklappt steht darunter die Zeile der Tabelle mit den Einzelheiten.",
+        "Hoverkarten gibt es jetzt auch in Jetzt und Wunschliste und wieder im Reiter VR der Sammlung.",
+        "Switch-Spiele zeigen ohne Bild „Switch“, Switch-2-Spiele „Switch 2“.",
+        "Die Bilder deiner Wünsche werden wie die der Sammlung lokal gespeichert.",
+    ]),
     ("0.11.33", "16.12.2026", [
         "Spiele, die IGDB schon vor den Bildern zugeordnet hatte, bekommen ihre Bilder im nächsten Abgleich auf einmal statt nach und nach über viele Läufe.",
     ]),

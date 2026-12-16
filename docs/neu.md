@@ -2,6 +2,30 @@
 
 Neueste Version zuerst. Bis 0.10.28 standen diese Einträge oben in der README; sie sind hier unverändert gesammelt.
 
+## 0.11.34
+
+- **Ansichten für Jetzt und Wunschliste** (Konzept und Entscheidung 16.12.2026): Liste, Vorschau, Kacheln und Plakat wie in
+  der Sammlung (`G_VIEWS`), der Umschalter steht rechts in der Leiste. Die Wahl gilt je Seite (`V.nview` für Jetzt,
+  `V.wview` für die Wunschliste, in `vn.view`), nicht für die Sammlung. Gebaut in `wunschliste.js` (`wBody`, `wTiles`):
+  die drei Tabellen (VR, PC, „Jetzt, Alle“) liefern ihre Zeilen, Kacheln und Plakat zeichnen daraus Knöpfe mit Bild,
+  Name, Preisen und Genres. Aufgeklappt folgt über die ganze Breite die Kopfzeile, die Tabellenzeile und ihre
+  Einzelheiten, die übrigen Genres stehen also unter der Spalte Genre wie in der Liste (Test im Selbsttest).
+  - Kachel: VR-Wunsch Meta, PC und überm Tief; PC-Wunsch Preis, überm Tief und Wo; „Jetzt, Alle“ dazu VR oder PC.
+    Plakat: der günstigste Preis und überm Tief im Bild, Aufpreis hellrot, am Tief hellgrün.
+  - Bild: die Steam-Spielszene, beim VR-Wunsch nur mit belegter Steam-Fassung, beim PC-Wunsch nur mit sicherer
+    Steam-ID (`wishPics`); sonst das Plattform-Zeichen. Reine Meta-Titel bleiben ohne Bild (Entscheidung 15.12.2026).
+  - Marken mit Preisverlauf stehen in Kacheln als schlichte Marke, weil die Kachel selbst ein Knopf ist.
+- **Hoverkarten überall**: `data-hc` mit „vw:“ (VR-Wunsch) oder „pw:“ (PC-Wunsch) vor dem Schlüssel; `hcHtml` wählt die
+  Karte. Die Karte eines Wunschs zeigt die Spalten seiner Tabelle, Genres und den Anfang der Beschreibung
+  (`wHoverCard`). In der Liste erscheint sie am Namen, in den übrigen Ansichten auch am Bild.
+- **Reiter VR der Sammlung**: Die Hoverkarte blieb dort seit 0.11.27 leer. Sie suchte das Spiel über alle Spiele und
+  fand das PC-Spiel mit demselben Schlüssel, dessen Zeile die Spalten des Reiters VR nicht kennt. Jetzt sucht sie zuerst
+  in den gezeigten Zeilen.
+- **Switch und Switch 2**: Die Reiter fassen beide zusammen (bewusst); das Plattform-Zeichen nennt jetzt das eigene System
+  (`sw1`).
+- **Bildspeicher**: holt nach den Bildern der Sammlung auch die der Wünsche (`sync._wunsch_bilder`), nach denselben Regeln
+  wie die Oberfläche; Aufräumen behält sie.
+
 ## 0.11.33
 
 - **IGDB-Bilder schneller**: Seit 0.11.17 liest der Abgleich Einträge aus dem Stand direkt vor den Bildern (`igdb.V_IMG`)

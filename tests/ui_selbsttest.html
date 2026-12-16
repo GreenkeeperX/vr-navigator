@@ -301,6 +301,51 @@ f.addEventListener("load", () => {
       w.document.querySelector('.gview button[data-v="list"]').click();
       if(w.document.querySelector(".gtiles, .gr.th")) res.errors.push("Liste zeigt noch Bilder");
       w.eval(`V.d = {...D0}; render()`);
+      // 0.11.34: Hoverkarte im Reiter VR nimmt die VR-Zeile (bis 0.11.33 fand sie das PC-Spiel mit demselben Schlüssel)
+      w.eval(`V.d = {...D0, sys: "VR"}; render()`);
+      const vrHc = w.document.querySelector("[data-hc]")?.dataset.hc;
+      if(!vrHc || !w.eval(`hcHtml(${JSON.stringify(vrHc || "")}).includes("hc-n")`)) res.errors.push("Reiter VR ohne Hoverkarte");
+      w.eval(`V.d = {...D0}; render()`);
+      // 0.11.34: Switch-Spiele im Reiter Switch 2 nennen ihr eigenes System
+      if(!w.eval(`pfMark({system: "Switch 2", sw1: true}).includes("<b>Switch</b>") && pfMark({system: "Switch 2"}).includes("<b>Switch 2</b>")`)) res.errors.push("Plattform-Zeichen trennt Switch und Switch 2 nicht");
+      // 0.11.34: Ansichten für Jetzt und Wunschliste, je Seite gemerkt; Hoverkarten überall; aufgeklappt die Tabellenzeile
+      for(const [page, setup] of [["wish:pc", `V.tab = "wish"; V.wsub = "pc"; V.q = ""`], ["wish:vr", `V.tab = "wish"; V.wsub = "vr"; V.q = ""; V.folds["w-open"] = true`], ["now", `V.tab = "now"; V.nowKind = ""; V.q = ""`]]){
+        w.eval(`${setup}; V.pwOpen = V.vwOpen = null; render()`);
+        for(const width of [390, 1366]){
+          f.style.width = width + "px";
+          for(const v of ["list", "thumb", "tiles", "poster"]){
+            const btn = w.document.querySelector(`.gview button[data-act="wview"][data-v="${v}"]`);
+            if(!btn){ res.errors.push(`${page}: Ansicht ${v} fehlt`); continue; }
+            btn.click();
+            const hcEl = w.document.querySelector("[data-hc]");
+            if(!hcEl) res.errors.push(`${page} ${v}: ohne Hoverkarte`);
+            else if(!w.eval(`hcHtml(${JSON.stringify(hcEl.dataset.hc)}).includes("hc-f")`)) res.errors.push(`${page} ${v}: Hoverkarte leer`);
+            if(v === "thumb" && !w.document.querySelector(".gr.th .gthumb .pf")) res.errors.push(`${page}: Vorschau ohne Bild oder Zeichen`);
+            if(v === "tiles" || v === "poster"){
+              if(!w.document.querySelector(`.gtiles${v === "poster" ? ".poster" : ""} .gt-b .gt-i .pf`)) res.errors.push(`${page} ${v}: ohne Kacheln`);
+              if(w.document.querySelector(".gt-b button, .gt-b a")) res.errors.push(`${page} ${v}: Knopf oder Link in der Kachel`);
+              w.document.querySelector(".gt-b").click();
+              if(!w.document.querySelector(".gt-d > .gr.nph.gtl-h + .gr.open + .gd")) res.errors.push(`${page} ${v}: Klick klappt nicht mit Kopfzeile und Einzelheiten auf`);
+              w.eval(`V.pwOpen = V.vwOpen = null; render()`);
+            }
+            const doc = w.document.documentElement;
+            if(doc.scrollWidth > doc.clientWidth) res.errors.push(`${page} ${v} passt nicht bei ${width} px`);
+          }
+        }
+      }
+      if(!w.eval(`wishPics("pw", S.pcwish.rows.find(r => r.name === "Harbor Heist")).length === 1`)) res.errors.push("PC-Wunsch ohne Steam-Bild");
+      // Genres des aufgeklappten Spiels stehen in Kacheln an derselben Stelle wie in der Liste
+      f.style.width = "1366px";
+      w.eval(`V.tab = "wish"; V.wsub = "pc"; V.wview = "list"; V.pwOpen = S.pcwish.rows.find(r => r.name === "Harbor Heist").key; render()`);
+      const genX = () => w.document.querySelector(".gr.open .c-gen")?.getBoundingClientRect().left;
+      const xList = genX();
+      w.eval(`V.wview = "tiles"; render()`);
+      const xTile = genX();
+      if(xList == null || xTile == null || Math.abs(xList - xTile) > 1) res.errors.push(`Genres aufgeklappt nicht an derselben Stelle: Liste ${xList}, Kacheln ${xTile}`);
+      const vs = JSON.parse(w.localStorage.getItem("vn.view") || "{}");
+      if(vs.wview !== "list" && vs.wview !== "tiles" || !("nview" in vs)) res.errors.push("Ansicht von Jetzt und Wunschliste wird nicht gemerkt");
+      w.eval(`V.wview = V.nview = "list"; V.pwOpen = null; saveView(); render()`);
+      f.style.width = "390px";
       // 0.11.4: Schnellsuche mit Strg+K und „/“, nicht beim Tippen in einem Feld; Enter führt zu den Einzelheiten
       const qs = w.document.getElementById("qs"), qsIn = w.document.getElementById("qsIn");
       const key = (el, k, ctrl) => el.dispatchEvent(new w.KeyboardEvent("keydown", {key: k, ctrlKey: !!ctrl, bubbles: true, cancelable: true}));

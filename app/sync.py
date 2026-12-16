@@ -2775,12 +2775,29 @@ def _share(col):
     return n
 
 
+def _wunsch_bilder(data):
+    """Bilder der Wünsche (0.11.34, Ansichten für Jetzt und Wunschliste) als Zeilen für bildspeicher.wanted, nach denen der
+    Sammlung: die Steam-Spielszene, beim VR-Wunsch nur bei belegter Steam-Fassung, beim PC-Wunsch nur mit sicherer
+    Steam-ID (wie wishPics in der Oberfläche)."""
+    out = []
+    for r in library.view(data).get("wishlist") or []:
+        i = r.get("info") or {}
+        if r.get("steam_sure") and not r.get("steam_doubt") and i.get("screenshot"):
+            out.append({"screenshot": i["screenshot"], "shots": i.get("shots")})
+    for r in pcwish.view(data).get("rows") or []:
+        if r.get("screenshot") and r.get("appid") and not r.get("id_near"):
+            out.append({"screenshot": r["screenshot"]})
+    return out
+
+
 def _bilder(log):
     """Bilder nach und nach lokal speichern (0.11.19, bildspeicher.py): erst das erste kleine Bild jedes Spiels, dann
     die weiteren, zuletzt die großen; je Bildserver eine eigene Quelle, damit eine Sperre nur diesen Server ruhen lässt."""
     start = time.monotonic()
     label = NAMES["bilder"]
-    rows = collection.view(store.load_json(collection.FILE, collection.EMPTY), store.load_data()).get("games") or []
+    data = store.load_data()
+    rows = collection.view(store.load_json(collection.FILE, collection.EMPTY), data).get("games") or []
+    rows = rows + _wunsch_bilder(data) if rows else rows      # leere Sammlung: aufraeumen bleibt aus
     gone = bildspeicher.aufraeumen(rows)
     todo = bildspeicher.offen(rows)
     used = bildspeicher.belegt_mb()
