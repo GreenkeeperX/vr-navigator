@@ -178,6 +178,10 @@ function allGames(){
   }
   return GM.list;
 }
+/* Ein Spiel über seinen Schlüssel (0.11.35): in der Sammlung zuerst die gezeigte Zeile. Im Reiter VR hat die Zeile eines
+   Spiels mit VR-Titel denselben Schlüssel wie das PC-Spiel, zeigt aber die Angaben des VR-Titels (vrGameRow); über alle
+   Spiele gesucht käme das PC-Spiel. Hoverkarte, Großansicht und Mein Stand nehmen deshalb immer gameOf */
+const gameOf = k => (V.tab === "find" && G_SHOWN?.rows.find(x => x.key === k)) || allGames().find(x => x.key === k);
 /* Genres in fester Reihenfolge, in jeder Zeile gleich (wie im eShopKompass): zuerst das in der Sammlung
    seltenere, weil es das Spiel genauer beschreibt; bei gleicher Häufigkeit das Alphabet; „Sonstiges“ ans Ende */
 let GN = null;

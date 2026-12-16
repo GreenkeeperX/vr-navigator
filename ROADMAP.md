@@ -255,6 +255,7 @@ VR-Reiter von Wunschliste und Jetzt wieder heil, Sammlung während des Abgleichs
 Ohne Bild ein Plattform-Zeichen statt grauer Kästen, kein Bildbereich in Einzelheiten und Hoverkarte, fehlende Bilder erscheinen nicht, kein Flackern beim Neuzeichnen: 0.11.32.
 IGDB-Einträge aus älteren Ständen bekommen ihre Bilder gebündelt über die IGDB-ID statt über erneute Namenssuchen: 0.11.33.
 Ansichten Liste, Vorschau, Kacheln und Plakat auch für Jetzt und Wunschliste, je Seite gemerkt, mit Hoverkarten; Bilder der Wünsche im Bildspeicher: 0.11.34.
+Reiter VR: Großansicht und Mein Stand nehmen die VR-Zeile statt der PC-Zeile desselben Spiels (`gameOf`): 0.11.35.
 Bilder für die restlichen Spiele ohne Bild (Entscheidung offen): Switch- und Switch-2-Bilder aus dem eShopKompass (Konzept vom 16.12.2026), Retro über den Dateinamen bei libretro, weitere PC-Quellen.
 Später möglich: Bilder für Meta-Titel ohne Steam-Fassung, sobald eine abrufbare Quelle sie der Fassung zuordnet.
 
