@@ -237,6 +237,11 @@ Aus der README ausgelagert (0.11.3), unverändert. Kurzfassung in der [README](.
   Beschreibung (wie die Karten der Pokémon-Liste im Pokédex; am Handy nicht); ab 0.11.22 auch in der Liste und in der
   Vorschau über dem Namen. Kacheln und Plakat haben ab 0.11.22 keine Kopfzeile über den Bildern; das aufgeklappte Spiel
   bekommt eine eigene. Zufallsspiel und Vorschläge zeigen Karten mit Bild statt Tabellenzeilen.
+  Ab 0.11.34 haben Jetzt und Wunschliste dieselben vier Ansichten, je Seite eigens gemerkt. Kacheln zeigen die Preise
+  (VR: Meta, PC, überm Tief; PC: Preis, überm Tief, Wo), das Plakat den günstigsten Preis und überm Tief im Bild.
+  Aufgeklappt steht darunter die Tabellenzeile mit den Einzelheiten, die Genres also unter der Spalte Genre. Hoverkarten
+  zeigen die Spalten der jeweiligen Tabelle. Ohne Bild steht das Plattform-Zeichen; Switch-Spiele im Reiter Switch 2
+  heißen dort „Switch“.
   Ab 0.11.17 haben Spiele ohne Steam-Bild Ersatzbilder: bei Retro das Bildschirmfoto von libretro-thumbnails, dann
   Spielszenen von IGDB, die Hülle von GameTDB (Wii, GameCube, DS, 3DS) und die Hülle von IGDB. Die Beschriftung nennt die
   Quelle („Spielszene laut IGDB“, „Hülle laut GameTDB“), violett, wenn das Spiel dort nur über den Namen zugeordnet ist.

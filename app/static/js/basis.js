@@ -37,8 +37,10 @@ try{
   V.sorts = v.sorts && typeof v.sorts === "object" ? v.sorts : {};
   if(v.wsub === "pc" || v.wsub === "vr") V.wsub = v.wsub;
   if(typeof v.gview === "string") V.gview = v.gview;          // 0.11.16: Ansicht der Sammlung
+  if(typeof v.nview === "string") V.nview = v.nview;          // 0.11.34: Ansicht von Jetzt und der Wunschliste, je Seite
+  if(typeof v.wview === "string") V.wview = v.wview;
 }catch(e){}
-function saveView(){ try{ localStorage.setItem("vn.view", JSON.stringify({tab: V.tab, wsub: V.wsub, folds: V.folds, sorts: V.sorts, gview: V.gview || "list"})); }catch(e){} }
+function saveView(){ try{ localStorage.setItem("vn.view", JSON.stringify({tab: V.tab, wsub: V.wsub, folds: V.folds, sorts: V.sorts, gview: V.gview || "list", nview: V.nview || "list", wview: V.wview || "list"})); }catch(e){} }
 
 /* ---------------------------------------------------------------- Zeiten, Hinweise, Kopieren */
 function ago(iso){

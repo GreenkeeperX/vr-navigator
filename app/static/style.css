@@ -682,3 +682,8 @@ kbd{font:inherit;font-size:.9em;border:1px solid var(--line);border-bottom-width
 
 /* VR per Mod (0.11.22): je Weg eine Zeile, weitere zum Aufklappen */
 .vmods{display:flex;flex-direction:column;gap:2px}.vmods .vml{display:block}.vmore summary{cursor:pointer;color:var(--muted);font-size:12px;list-style:none}.vmore summary::-webkit-details-marker{display:none}.vmore[open] summary{margin-bottom:2px}.vmore summary::before{content:"▸ "}.vmore[open] summary::before{content:"▾ "}     /* 0.11.24: als aufklappbar erkennbar */
+/* 0.11.34: Preise im Plakat (Jetzt, Wunschliste) auf dem dunklen Verlauf lesbar: Aufpreis hellrot, am Tief hellgrün */
+.poster .gt-t .over{color:#ffb0b0}
+.poster .gt-t .g-buy{color:#8fe3a6}
+.poster .gt-t .g-buy.gxc,.poster .gt-t .gxc{color:#c3abff}
+.poster .gt-t small{color:rgb(255 255 255/.8)}

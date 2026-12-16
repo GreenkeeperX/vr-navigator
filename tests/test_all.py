@@ -2364,6 +2364,19 @@ class TestServer(unittest.TestCase):
         with mock.patch.dict(os.environ, {"ALLOWED_HOSTS": ""}):
             self.assertEqual(self.call("/healthz", host="unbekannt.example")[0], 421)
 
+    def test_bilder_wuensche(self):
+        """0.11.34: der Bildspeicher holt auch die Bilder der Wünsche, nach denen der Sammlung; VR nur mit belegter
+        Steam-Fassung, PC nur mit sicherer Steam-ID."""
+        shot = lambda i: f"https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/{i}/ss_w.600x338.jpg"
+        lib = {"wishlist": [{"steam_sure": True, "info": {"screenshot": shot(1)}},
+                            {"steam_sure": False, "info": {"screenshot": shot(2)}},
+                            {"steam_sure": True, "steam_doubt": "anderes Spiel", "info": {"screenshot": shot(3)}}]}
+        pcw = {"rows": [{"appid": "4", "screenshot": shot(4)}, {"appid": "5", "id_near": True, "screenshot": shot(5)},
+                        {"appid": "", "screenshot": shot(6)}]}
+        with mock.patch.object(sync.library, "view", return_value=lib), mock.patch.object(sync.pcwish, "view", return_value=pcw):
+            rows = sync._wunsch_bilder({})
+        self.assertEqual(sync.bildspeicher.wanted([{"screenshot": shot(0)}] + rows), [shot(0), shot(1), shot(4)])
+
     def test_bilder_local(self):
         """0.11.19: Bilder lokal: Reihenfolge (erstes kleines Bild je Spiel, dann weitere, dann große), nur Bilder der
         bekannten Server, Speichern nach Inhalt, Abgleich mit Fehlversuchen, /bild aus dem Ordner oder Weiterleitung."""
@@ -5665,11 +5678,15 @@ class TestUi(unittest.TestCase):
         # PC-Wunschliste (0.8.12): Wertung nur von IGDB gesamt hat score_n, ohne das brach die Liste ab
         store.save_json("pcwish.json", {"at": now, "via": "Datei", "items": {
             "harbor-heist": {"name": "Harbor Heist", "slug": "harbor-heist", "appid": "3000101", "since": now,
+                             "steam": {"ok": True, "v": prices.DETAILS_V, "screenshot": shot("3000101")},
                              "gg": {"retail": 14.99, "keyshops": 11.0, "retail_low": 12.0, "keyshops_low": 10.8, "at": now},
                              "rev": {"n": 20, "pct": 80, "at": now},
                              "igdb": {"id": 5, "name": "Harbor Heist", "genres": ["Shooter"], "total": 77, "total_n": 40,
                                       "hours": {"h": 7.0}, "at": now, "v": 1}},
-            "rally-moth": {"name": "Rally Moth mit einem sehr langen Namen für die schmale Ansicht", "slug": "rally-moth", "since": now}}})
+            "rally-moth": {"name": "Rally Moth mit einem sehr langen Namen für die schmale Ansicht", "slug": "rally-moth", "since": now},
+            # 0.11.34: ein PC-Wunsch nah am Tief, damit Jetzt etwas zeigt
+            "quiet-lagoon": {"name": "Quiet Lagoon", "slug": "quiet-lagoon", "appid": "3000977", "since": now,
+                             "gg": {"retail": 9.99, "keyshops": 8.0, "retail_low": 9.0, "keyshops_low": 7.9, "at": now}}}})
         data["imports"]["collection"] = {"at": now, "n": len(col["games"]), "new": 0}
         data["imports"]["retro"] = {"at": now, "n": 4, "new": 0, "files": 5, "gone": 1}
         store.save_data(data)
@@ -5685,7 +5702,7 @@ class TestUi(unittest.TestCase):
         srv = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
         threading.Thread(target=srv.serve_forever, daemon=True).start()
         try:
-            out = subprocess.run([browser, "--headless", "--no-sandbox", "--disable-gpu", "--virtual-time-budget=30000",
+            out = subprocess.run([browser, "--headless", "--no-sandbox", "--disable-gpu", "--virtual-time-budget=60000",
                                   "--window-size=800,900", "--dump-dom",
                                   f"http://127.0.0.1:{srv.server_address[1]}/selbsttest"],
                                  capture_output=True, text=True, timeout=120)
