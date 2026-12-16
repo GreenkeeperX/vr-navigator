@@ -254,12 +254,13 @@ f.addEventListener("load", () => {
           if(!w.document.querySelector(`.gview button[data-v="${v}"].on`)) res.errors.push(`Ansicht ${v} nicht gewählt`);
           if(v === "thumb" && !w.document.querySelector(".gr.th img.gthumb")) res.errors.push("Vorschau ohne Bild");
           if(v !== "list" && !w.document.querySelector(v === "thumb" ? ".gr.th [data-hc]" : ".gt-b[data-hc]")) res.errors.push(`${v} ohne Hoverkarte`);
-          if(v !== "thumb" && !w.document.querySelector(".glist .gr.nph + .gtiles")) res.errors.push(`${v} ohne Kopfzeile`);
+          if(v !== "thumb" && w.document.querySelector(".glist > .gr.nph")) res.errors.push(`${v} mit Kopfzeile über den Kacheln`);
           if(v !== "thumb"){
             const tile = w.document.querySelector(`.gtiles${v === "poster" ? ".poster" : ":not(.poster)"} .gtile .gt-i img`);
             if(!tile) res.errors.push(`${v} ohne Bild`);
             tile?.closest(".gt-b").click();
             if(!w.document.querySelector(".gt-d .gr.open + .gd")) res.errors.push(`${v}: Klick klappt nicht auf`);
+            if(!w.document.querySelector(".gt-d > .gr.nph.gtl-h + .gr.open")) res.errors.push(`${v}: aufgeklappt ohne Kopfzeile`);
             w.eval(`V.gOpen = null; render()`);
           }
           const doc = w.document.documentElement;

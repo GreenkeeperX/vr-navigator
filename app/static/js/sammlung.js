@@ -37,7 +37,7 @@ function findView(){
   const famKeys = Object.keys(fams).filter(f => fams[f].length > 1);
   if(d.sys === "Switch"){ d.sys = "Switch 2"; d.sw = "s1"; }      // Lesezeichen von vor 0.7.5
   if(d.sys && !sys.some(([n]) => n === d.sys) && !famKeys.includes(d.sys)) d.sys = sys.length === 1 ? sys[0][0] : "";
-  const nAll = allGames().length, multi = sys.length > 1;
+  const nAll = allGames().filter(g => inSys(g, "")).length, multi = sys.length > 1;    // 0.11.22: ohne doppelte VR-Titel
   if(!d.sys && !multi && sys.length) d.sys = sys[0][0];
   const curFam = d.sys && (d.sys[0] === "@" ? d.sys : famKeys.includes(famOf(d.sys)) ? famOf(d.sys) : "");
   // Herausgleiten nur beim Öffnen der Familie, nicht bei jedem neuen Zeichnen
@@ -132,9 +132,8 @@ function findView(){
       ${inTab.some(g => g.added) && !vr ? `<label><input type="checkbox" data-dset="old"${d.old ? " checked" : ""}> über zwei Jahre in der Sammlung</label>` : ""}${swMenu}</div>
     ${label ? `<div class="chips act">${d.how.map(h => `<button data-act="dhowoff" data-v="${esc(h)}" title="Filter entfernen">${esc((K_HOW.find(x => x[0] === h) || [h, h])[1])} ×</button>`).join("")}${d.mp.map(m => `<button data-act="dmpoff" data-v="${esc(m)}" title="Filter entfernen">${esc(C.mp_label[m] || m)} ×</button>`).join("")}${d.g.map(g => `<button data-act="dgoff" data-v="${esc(g)}" title="Filter entfernen">${esc(g)} ×</button>`).join("")}${d.gnot.map(g => `<button class="no" data-act="dgnotoff" data-v="${esc(g)}" title="Genre wieder zeigen">ohne ${esc(g)} ×</button>`).join("")}${["y0", "y1"].filter(k => d[k]).map(k => `<button data-act="dyoff" data-v="${k}" title="Filter entfernen">${k === "y0" ? "ab" : "vor"} ${d[k]} ×</button>`).join("")}<button class="link" data-act="dreset">alle Filter zurücksetzen</button></div>` : ""}`;
   const colSort = !!V.sorts.find;
-  const canAll = rows.length <= G_ALL;
-  if(V.gAll && !canAll){ V.gAll = false; V.gShut.clear(); }
-  const foldall = `<span class="foldall" title="${canAll ? rows.length === 1 ? "Das eine Spiel der Liste aufklappen" : `Alle ${num(rows.length)} Spiele der Liste aufklappen` : `Alle aufklappen geht bei höchstens ${G_ALL} Spielen, hier sind es ${num(rows.length)}. Wähl ein System, filtere oder suche`}"><button class="link" data-act="gall" data-v="1"${canAll ? "" : " disabled"}>alle aufklappen</button> · <button class="link" data-act="gall" data-v=""${V.gAll || V.gOpen ? "" : " disabled"}>alle zuklappen</button></span>`;
+  const shown = Math.min(rows.length, d.n);
+  const foldall = `<span class="foldall" title="${shown === 1 ? "Das eine Spiel der Liste aufklappen" : `Alle ${num(shown)} angezeigten Spiele aufklappen${rows.length > shown ? "; „weitere zeigen“ klappt die nächsten mit auf" : ""}`}"><button class="link" data-act="gall" data-v="1"${rows.length ? "" : " disabled"}>alle aufklappen</button> · <button class="link" data-act="gall" data-v=""${V.gAll || V.gOpen ? "" : " disabled"}>alle zuklappen</button></span>`;
   const bar = `<div class="bar"><span class="sbox"><input type="search" id="dq" placeholder="${vr ? "Name oder Notiz suchen" : "Name, Entwickler oder Genre suchen"}" aria-label="In der Sammlung suchen" value="${esc(d.q)}" data-in="dq">${d.q ? `<button class="sx" data-act="dqclear" title="Suche leeren (Esc)" aria-label="Suche leeren">×</button>` : ""}</span>
     <label class="kind">Sortieren <select data-dset="sort">${sortOpts(D_SORTS.filter(([k]) => !vr || !["gem", "known", "year"].includes(k)), d.sort, V.sorts.find, V.sorts.find && (V.sorts.find.k === "title" ? "Name" : [...cols, ...COLS, ...K_COLS].find(c => c.k === V.sorts.find.k)?.l))}</select></label>
     ${d.sort === "random" && !colSort ? `<button data-act="dshuffle">Neu mischen</button>` : ""}${foldall}
@@ -167,7 +166,7 @@ function findView(){
   const es = false;     // 0.8.23: ohne die Gruppe „Spieler“ über vier Spalten
   const head = `<div class="gr nph${es ? " es" : ""}" role="row">${es ? `<span class="gh-sp" aria-hidden="true">Spieler</span>` : ""}${gTh("title", `Spiel <button class="link gcopy" data-act="gcopy" title="Alle ${num(rows.length)} Titel der Liste kopieren, einer je Zeile" aria-label="Titel kopieren">⧉</button>`, "", "gh-t")}${cols.map(c => gTh(c.k, c.l, c.tip || "", c.cls || "", c.d0 || 1)).join("")}</div>`;
   return goneCard + tabs + bar + mixes + filters + pickCard + note +
-    (gView() === "tiles" || gView() === "poster" ? (rows.length ? glist(gTiles(rows.slice(0, d.n), cols, gView() === "poster"), head.replace('class="gr nph', 'class="gr nph gtl-h')) : `<p class="hint">Kein Treffer.</p>`)
+    (gView() === "tiles" || gView() === "poster" ? (rows.length ? `<div class="glist box gtl" style="--gcols:${gcols}">${gTiles(rows.slice(0, d.n), cols, gView() === "poster", head.replace('class="gr nph', 'class="gr nph gtl-h'))}</div>` : `<p class="hint">Kein Treffer.</p>`)
       : glist(rows.slice(0, d.n).map(g => gRow(g, cols, false, gView() === "thumb")).join("") || `<p class="hint">Kein Treffer.</p>`, head)) +
     (rows.length > d.n ? `<div class="actions"><button id="dmore" data-act="dmore">weitere ${Math.min(D0.n, rows.length - d.n)} zeigen</button></div>` : "");
 }

@@ -2,6 +2,28 @@
 
 Neueste Version zuerst. Bis 0.10.28 standen diese Einträge oben in der README; sie sind hier unverändert gesammelt.
 
+## 0.11.22
+
+Nachbesserungen nach Rückmeldung (16.12.2026).
+
+- **alle aufklappen**: bis 0.11.21 nur bei höchstens 150 Spielen der Liste (`G_ALL`), bei großen Sammlungen also fast
+  immer grau. Jetzt klappt es die angezeigten Spiele auf (je 100), „weitere zeigen“ öffnet die nächsten mit.
+- **Reiter „Alle“ ohne doppelte VR-Titel**: Der Reiter zeigt neben der Sammlung auch die VR-Titel (seit dem Reiter VR in
+  der Sammlung). Ein VR-Titel, den die Sammlung PC schon führt (gleiche Steam-ID, dein VR-Titel am PC oder gleicher
+  Name), steht dort nicht mehr ein zweites Mal (`inPc`). Die übrigen, meist nur bei Meta gekauft, zeigen als Launcher
+  ihren Laden statt „VR“.
+- **Kacheln und Plakat**: keine Kopfzeile über den Kacheln; das aufgeklappte Spiel bekommt eine eigene, die nicht
+  mitläuft. In Liste und Vorschau läuft die Kopfzeile weiter mit.
+- **Hoverkarte**: auch in der Liste (über dem Namen) und in der Vorschau über Bild und Namen, nicht bei aufgeklapptem
+  Spiel; Hintergrund leicht in der Markenfarbe getönt (`--hcbg`, wie im Pokédex). Die Beschreibung wird nach sechs
+  Zeilen gekürzt statt nach 250 Zeichen.
+- **Großansicht**: Der Dialog nahm die Breite aller Dialoge (560 px) und schnitt breite Bilder rechts ab; jetzt so
+  breit wie das Bild und mittig.
+- **Ansicht-Schalter**: Der gewählte Knopf liegt über seinen Nachbarn, der Rahmen ist vollständig.
+- **VR per Mod**: je Weg eine Zeile, kurz Stand, Plattform und Zahl der Fehler; Steuerung, Version, Komfort und Quelle
+  im Tooltip. Ab drei Ports stehen zwei da, der Rest unter „+n weitere“. Bei Mods (Nexus) zwei beliebte, die übrigen
+  im Tooltip.
+
 ## 0.11.21
 
 Steam zuerst beim lokalen Speichern (Rückfrage 16.12.2026: was passiert, wenn Steam-Bilder erst in späteren Läufen

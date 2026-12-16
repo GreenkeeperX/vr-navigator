@@ -74,6 +74,7 @@ const uevrResText = x => `Recherche: UEVR ${UEVR_Q[x.v] || x.v}${UEVR_CTL[x.ctl]
 // Flat-to-VR (0.10.28): Ports laut Flat2VR Index (ein aufgegebener allein zählt nur als Hinweis), UEVR-Profile laut UEVR Hub (Hinweis)
 const F2_ST = {alpha: "Alpha", beta: "Beta", stable: "stabil", abandoned: "aufgegeben"};
 const F2_PLAT = {pcvr: "PCVR", standalone: "Quest ohne PC", both: "PCVR und Quest ohne PC"};
+const F2_PLAT_K = {standalone: "Quest", both: "PCVR + Quest"};      // 0.11.22: kurz in den Einzelheiten
 const F2_CTL = {"6dof": "Bewegungssteuerung", "3dof": "3DOF", gamepad: "Gamepad", mixed: "Steuerung gemischt"};
 const f2Live = g => (g.f2vr || []).filter(p => p.st !== "abandoned");
 // 0.11.12: Einträge der VRMods-List (from "vrml") neben dem Flat2VR Index; Komfort 1 bis 3 laut Liste
@@ -195,6 +196,7 @@ function vrScoreCell(g){
 }
 // Launcher bei PC-Spielen (laut Playnite; nur vermutet: violett), sonst das System, solange der Reiter es nicht schon sagt
 function gSrc(g){
+  if(g.system === "VR") return V.d.sys ? "" : esc(g.store || "VR");      // 0.11.22: in „Alle“ der Laden (meist Meta) statt „VR“
   if(g.system !== "PC") return V.d.sys && V.d.sys[0] !== "@" ? "" : esc(g.system);
   const stores = gameStores(g);
   const tip = g.store_doubt ? "Die numerische ID gehört bei Steam zu einem anderen Spiel. Der Launcher ist im Import nicht angegeben."
@@ -242,7 +244,7 @@ const COLS = [
   {k: "lang", l: "Sprache", w: "58px", tip: "Laut Dateiname; violett: nur aus der Region geschätzt", cell: langBadge, sort: g => g.langs?.includes("De") ? 0 : g.langs?.length ? 1 : null},
   {k: "genre", l: "Genre", w: "minmax(0,1fr)", both: true, tip: "Laut Playnite, bei PC-Spielen mit Steam abgeglichen", cell: gGenres, sort: g => g.genres[0] || null},
   {k: "year", l: "Jahr", w: "44px", cls: "r", d0: -1, cell: gYear, sort: g => g.year || null},
-  {k: "store", l: "Launcher", w: "92px", tip: "PC: Launcher laut Playnite (violett: nur vermutet); Konsolen: das System", cell: gSrc, sort: g => g.system !== "PC" ? g.system : g.store || null},
+  {k: "store", l: "Launcher", w: "92px", tip: "PC: Launcher laut Playnite (violett: nur vermutet); Konsolen: das System", cell: gSrc, sort: g => g.system === "VR" ? g.store || "VR" : g.system !== "PC" ? g.system : g.store || null},
 ];
 /* 0.9.4 (Entscheidung 28.10.2026): max. Spieler als zweite Spalte nach dem Spiel, in allen Tabellen.
    Reihenfolge (0.8.23, Entscheidung 28.10.2026): Wertung, Rezensionen, Genre, Spielzeit, max. Spieler, Aktiv, dann Sprache,
@@ -514,7 +516,7 @@ function gHoverCard(g){
   const facts = cols.filter(c => c.k !== "genre" && c.k !== "op").map(c => { const v = c.cell(g); return v ? `<span class="fl">${esc(c.l)}</span><span>${v}</span>` : ""; }).join("");
   const gen = cols.find(c => c.k === "genre" || c.k === "op")?.cell(g) || "";
   const stand = [st && `${mIcon(st[0])} ${st[1]}`, m.fav && `${mIcon("fav")} Favorit`, m.ign && `${mIcon("ign")} ignoriert`].filter(Boolean).join(" · ");
-  const desc = g.desc ? (g.desc.length > 260 ? g.desc.slice(0, 250).replace(/\s+\S*$/, "") + " …" : g.desc) : "";
+  const desc = g.desc ? g.desc.slice(0, 900) : "";      // 0.11.22: gekürzt wird nach Zeilen (CSS), nicht nach Zeichen
   return `${p ? `<div class="hc-i">${picImg(Object.assign({}, p, {t: p.t}), "", "")}<span class="gm-cap${p.name ? " gxc" : ""}">${picCap(p)}</span></div>` : ""}
     <div class="hc-n"><b>${esc(g.name)}</b><span class="gbadges">${gBadges(g)}</span></div>
     ${facts ? `<div class="hc-f">${facts}</div>` : ""}${gen ? `<div class="hc-g">${gen}</div>` : ""}
@@ -560,12 +562,12 @@ function hcRefresh(){ const c = $("hc"); if(c && !c.hidden){ const el = document
 function gRow(g, cols, pick, thumb, inPick){
   // 0.11.18: ein im Vorschlag aufgeklapptes Spiel klappt nur dort auf, nicht auch in der Liste darunter
   const open = (V.gAll ? !V.gShut.has(g.key) : V.gOpen === g.key) && !pick && (inPick || V.pickOpen !== g.key);
-  return `<div class="gr${open ? " open" : ""}${thumb ? " th" : ""}"><span class="t">${thumb ? `<span class="gth-w" data-hc="${esc(g.key)}">${gThumb(g)}</span>` : ""}<button class="link g-n" data-act="gopen" data-s="${esc(g.key)}" aria-expanded="${open}" title="${esc(g.name)} · Einzelheiten">${esc(g.name)}</button>${gBadges(g)}</span>` +
+  return `<div class="gr${open ? " open" : ""}${thumb ? " th" : ""}"><span class="t">${thumb ? `<span class="gth-w" data-hc="${esc(g.key)}">${gThumb(g)}</span>` : ""}<button class="link g-n" data-act="gopen" data-s="${esc(g.key)}" aria-expanded="${open}"${open || pick ? ` title="${esc(g.name)} · Einzelheiten"` : ` data-hc="${esc(g.key)}"`}>${esc(g.name)}</button>${gBadges(g)}</span>` +
     cols.map(c => { const v = c.cell(g); return `<span class="${c.cls || ""}${c.k === "genre" || c.k === "op" ? " c-gen" : ""}${v ? "" : " nil"}" data-l="${c.l}">${v || G_NIL}</span>`; }).join("") + `</div>` + (open ? gDetail(g, gCol(cols), new Set(cols.map(c => c.k))) : "");
 }
 /* Kacheln und Plakat (0.11.16): je Spiel ein Knopf mit Bild; aufgeklappt folgt über die ganze Breite die Zeile mit
    ihren Einzelheiten wie in der Liste. Angaben: die ersten zwei Spalten außer Genre und Launcher, dann Launcher, Genre */
-function gTiles(list, cols, poster){
+function gTiles(list, cols, poster, head){
   const cell = c => g => { const v = c.cell(g); return v ? `<span class="tl"><span class="hint">${esc(c.l)}</span> ${v}</span>` : ""; };
   const main = cols.filter(c => !["genre", "store", "op"].includes(c.k)).slice(0, poster ? 1 : 2).map(cell);
   const st = cols.find(c => c.k === "store"), gen = cols.find(c => c.k === "genre");
@@ -575,7 +577,7 @@ function gTiles(list, cols, poster){
     return `<div class="gtile${open ? " open" : ""}"><button class="gt-b" data-act="gopen" data-s="${esc(g.key)}" data-hc="${esc(g.key)}" aria-expanded="${open}" aria-label="${esc(g.name)} · Einzelheiten">
       <span class="gt-i">${u ? picImg(u, "", "") : `<span class="hint">kein Bild</span>`}</span>
       <span class="gt-t"><span class="gt-n">${esc(g.name)}</span><span class="gt-f">${facts}</span>${!poster && gen ? `<span class="gt-g">${gen.cell(g)}</span>` : ""}</span></button></div>` +
-      (open ? `<div class="gt-d">${gRow(g, cols)}</div>` : "");
+      (open ? `<div class="gt-d">${head || ""}${gRow(g, cols)}</div>` : "");     // 0.11.22: Kopfzeile nur beim aufgeklappten Spiel
   }).join("") + `</div>`;
 }
 /* Zufallsspiel und Vorschläge (0.11.18): Karten mit Bild, Name, Angaben, Genres und Anfang der Beschreibung; beim
@@ -803,27 +805,36 @@ function f2Port(p){
   const tip = [`Laut ${F2_FROM(p)}${p.chk ? `, zuletzt geprüft am ${day(p.chk)}` : ""}`, p.by?.length && `von ${p.by.join(", ")}`,
     p.persp?.length && `Perspektive: ${p.persp.map(x => x === "1st" ? "Ich-Perspektive" : "Third Person").join(", ")}`, p.price && `Preis: ${p.price}`,
     p.sys?.length && `Verlangt die Spieldateien von: ${p.sys.join(", ")}`, p.bugs?.length && `Bekannte Fehler: ${p.bugs.join("; ")}${p.bugs_n > p.bugs.length ? ` und ${p.bugs_n - p.bugs.length} weitere` : ""}`].filter(Boolean).join("\n");
-  const facts = [p.st && `<span class="${p.st === "abandoned" ? "err" : ""}">${esc(F2_ST[p.st] || p.st)}</span>`, F2_PLAT[p.plat] && esc(F2_PLAT[p.plat]), F2_CTL[p.ctl] && esc(F2_CTL[p.ctl]),
-    p.ver && esc(p.ver === "unversioned" ? "ohne Versionsnummer" : p.ver) + (p.vdate ? ` vom ${day(p.vdate)}` : ""),
-    F2_COMFORT[p.comfort] && `Komfort ${F2_COMFORT[p.comfort]}`, p.from === "vrml" && "VRMods-List", p.bugs_n && `${p.bugs_n} bekannte${p.bugs_n === 1 ? "r" : ""} Fehler`].filter(Boolean);
+  // 0.11.22: kurz, nur Stand, Plattform und Fehler; Steuerung, Version, Komfort und Quelle im Tooltip
+  const more = [F2_CTL[p.ctl] && `Steuerung: ${F2_CTL[p.ctl]}`, p.ver && `Version: ${p.ver === "unversioned" ? "ohne Versionsnummer" : p.ver}${p.vdate ? ` vom ${day(p.vdate)}` : ""}`,
+    F2_COMFORT[p.comfort] && `Komfort: ${F2_COMFORT[p.comfort]}`].filter(Boolean);
+  const facts = [p.st && `<span class="${p.st === "abandoned" ? "err" : ""}">${esc(F2_ST[p.st] || p.st)}</span>`, F2_PLAT[p.plat] && esc(F2_PLAT_K[p.plat] || F2_PLAT[p.plat]),
+    p.bugs_n && `${p.bugs_n} Fehler`].filter(Boolean);
   const name = url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(p.name)}</a>` : esc(p.name);
-  return `<span title="${esc(tip)}">${name}${facts.length ? ` (${facts.join(", ")})` : ""}</span>`;
+  return `<span class="vml" title="${esc([tip, ...more].join("\n"))}">${name}${facts.length ? ` <span class="hint">${facts.join(" · ")}</span>` : ""}</span>`;
 }
 function uevrHtml(u){
   const tip = `Laut UEVR Hub${u.date ? `, jüngstes Profil vom ${day(u.date)}` : ""}${u.by?.length ? `, von ${u.by.join(", ")}` : ""}. Ein Profil heißt nur, dass es eines gibt, nicht dass das Spiel gut läuft`;
   return `<span class="gxc" title="${esc(tip)}">${esc(uevrText(u))}</span>${safeUrl(u.dir) ? ` <a href="${esc(u.dir)}" target="_blank" rel="noopener noreferrer">Profil</a>` : ""} <a href="https://uevr-profiles.github.io/" target="_blank" rel="noopener noreferrer">UEVR Hub</a>`;
 }
+// 0.11.22: je Weg eine Zeile; ab drei Ports stehen die ersten zwei da, der Rest unter „+n weitere“
+const VM_SHOW = 2;
 function vrModHtml(g){
-  const p = [...(g.f2vr || []).map(f2Port), g.uevr && uevrHtml(g.uevr), g.vrmod?.length && `<span title="Laut PCGamingWiki: „hackable“">${esc(g.vrmod.join(", "))}</span>`, g.vorpx && "vorpX",
+  const ports = (g.f2vr || []).map(f2Port);
+  const rest = [g.uevr && uevrHtml(g.uevr), g.vrmod?.length && `<span title="Laut PCGamingWiki: „hackable“">${esc(g.vrmod.join(", "))}</span>`, g.vorpx && "vorpX",
     g.nexus?.vr?.length && `<span class="gxc" title="Mods mit VR im Namen, nicht geprüft">${g.nexus.vr.map(m => nxLink(g, m)).join(", ")}</span>`,
     g.vrmod_r && resHtml(g.vrmod_r.ok ? `Recherche: ${g.vrmod_r.mod || "VR-Mod"}` : "Recherche: kein VR-Mod", g.vrmod_r),
     g.uevr && g.uevr_r && resHtml(uevrResText(g.uevr_r), g.uevr_r)].filter(Boolean);
-  return p.join(" · ");
+  if(!ports.length && !rest.length) return "";
+  const cut = ports.length > VM_SHOW + 1 ? VM_SHOW : ports.length;
+  const hidden = ports.slice(cut);
+  return `<span class="vmods">${ports.slice(0, cut).join("")}${hidden.length ? `<details class="vmore"><summary>+${hidden.length} weitere</summary>${hidden.join("")}</details>` : ""}${rest.length ? `<span class="vml">${rest.join(" · ")}</span>` : ""}</span>`;
 }
 function nexusHtml(g){
   const n = g.nexus;
   if(!n?.dom) return "";
-  return `<a href="https://www.nexusmods.com/games/${encodeURIComponent(n.dom)}" target="_blank" rel="noopener noreferrer">${num(n.n)} Mods</a>${n.top?.length ? `, beliebt: ${n.top.map(m => nxLink(g, m)).join(", ")}` : ""}`;
+  const top = n.top || [];      // 0.11.22: zwei beliebte, die übrigen im Tooltip
+  return `<a href="https://www.nexusmods.com/games/${encodeURIComponent(n.dom)}" target="_blank" rel="noopener noreferrer">${num(n.n)} Mods</a>${top.length ? `, beliebt: ${top.slice(0, 2).map(m => nxLink(g, m)).join(", ")}${top.length > 2 ? ` <span class="hint" title="${esc(top.slice(2).map(m => m.name).join(", "))}">+${top.length - 2}</span>` : ""}` : ""}`;
 }
 /* Genres in der Zeile einzeilig (0.6.1): so viele Blasen, wie mit „+n“ dahinter in die Spalte passen;
    alle stehen in den Einzelheiten */

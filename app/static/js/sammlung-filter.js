@@ -13,13 +13,12 @@ V.d = Object.assign({}, D0);
 if(LIB_IN) V.d.sys = "VR";
 V.gOpen = null;
 // Alle aufklappen (0.7.2, wie im eShopKompass): jedes Spiel offen außer den einzeln zugeklappten; nicht gemerkt.
-// Nur bei höchstens G_ALL Spielen in der Liste (Reiter, Filter oder Suche), sonst grau (0.7.4: 150 statt 100,
-// damit etwa ein ganzes System wie 3DS aufgeht)
+// Ab 0.11.22 immer möglich: aufgeklappt werden die angezeigten Spiele (je 100, „weitere zeigen“ öffnet die nächsten
+// mit); bis 0.11.21 nur bei höchstens 150 Spielen der Liste, sonst grau (bei großen Sammlungen fast immer)
 V.gAll = false;
 V.gShut = new Set();
 // Kurzbeschreibung: vier Zeilen, ein Klick zeigt alles (wie im eShopKompass)
 V.gDesc = null;
-const G_ALL = 150;
 const D_SORTS = [["score", "Wertung"], ["gem", "Geheimtipp"], ["known", "Bekanntheit"], ["added", "Neu in der Sammlung"], ["played", "Zuletzt gespielt"], ["year", "Erscheinungsjahr"], ["name", "Name"], ["random", "Zufall"]];
 // Mischungen: ein Klick setzt Filter und Sortierung (alles andere zurück); pick: zeigt drei Vorschläge.
 // vr: auch im Reiter VR sinnvoll
@@ -185,7 +184,26 @@ const FAMS = [["@ps", "PlayStation", n => /^PS/.test(n)], ["@nin", "Nintendo", n
   ["@more", "Weitere", n => n !== "PC" && n !== "VR"]];
 const famOf = n => (FAMS.find(f => f[2](n)) || [""])[0];
 const famName = k => (FAMS.find(f => f[0] === k) || [k, k])[1];
-const inSys = (g, sys) => !sys || (sys[0] === "@" ? famOf(g.system) === sys : g.system === sys);
+const inSys = (g, sys) => !sys ? !(g.system === "VR" && inPc(g)) : sys[0] === "@" ? famOf(g.system) === sys : g.system === sys;
+/* 0.11.22: Im Reiter „Alle“ steht ein VR-Titel nicht ein zweites Mal, wenn die Sammlung PC ihn schon führt (gleiche
+   Steam-ID, dein VR-Titel am PC oder gleicher Name). Übrig bleiben die nur bei Meta gekauften */
+let PCK = null;
+const nameKey = n => String(n || "").toLowerCase().replace(/[^a-z0-9]+/g, "");
+function inPc(g){
+  if(!PCK || PCK.c !== C){
+    const ids = new Set(), vr = new Set(), names = new Set();
+    for(const x of (C && C.games) || []){
+      if(x.system !== "PC") continue;
+      for(const k of [x.key, ...(x.aliases || [])]) if(/^steam:\d+$/.test(k)) ids.add(k.slice(6));
+      if(x.steam_id) ids.add(String(x.steam_id));
+      if(x.from_vr) vr.add(x.from_vr);
+      names.add(nameKey(x.name));
+    }
+    PCK = {c: C, ids, vr, names};
+  }
+  const r = g.lib || {}, sid = String(r.steam_appid || "");
+  return (sid && PCK.ids.has(sid)) || PCK.vr.has(r.key) || PCK.names.has(nameKey(g.name));
+}
 // Erscheinungsjahr als Zahl (0: unbekannt). „ab“ schließt das Jahr ein, „vor“ nicht; ohne Jahr fällt ein Spiel
 // heraus, sobald einer der beiden Filter gesetzt ist (0.10.27)
 const yearOf = g => Number(g.year) || 0;

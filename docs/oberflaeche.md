@@ -133,8 +133,8 @@ Stand, wie im eShopKompass höchstens 68 Zeichen breit und vier Zeilen hoch, ein
 („Steam 97 % · Metacritic 96“, Farbton wie die Spalte; Steams Worte wie „Sehr positiv“ und die Zahl
 der Rezensionen im Tooltip; 0.7.2). „alle aufklappen · alle zuklappen“ (`.foldall`) steht hinter
 Sortieren (`V.gAll`, einzeln zugeklappte in `V.gShut`, nicht gemerkt, Wechsel des Reiters setzt
-zurück); „alle aufklappen“ geht bei höchstens 150 Spielen der Liste (`G_ALL`), sonst grau mit
-Tooltip, der die Zahl nennt (0.7.4). Unter 760 px stehen die Werte je Zeile mit kleinem
+zurück); „alle aufklappen“ klappt die angezeigten Spiele auf (je 100, „weitere zeigen“ öffnet die
+nächsten mit; ab 0.11.22, vorher nur bei höchstens 150 Spielen der Liste). Unter 760 px stehen die Werte je Zeile mit kleinem
 Namen davor untereinander, leere Werte fallen weg.
 
 Die Einzelheiten (`.gd`) nutzen dasselbe Raster wie die Zeile: Angaben in der Spalte des Namens,

@@ -13,10 +13,18 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.11.21"
+VERSION = "0.11.22"
 
 # Nur redaktionelle Hinweise zur Bedienung. Keine Laufzeitdaten übernehmen.
 NEUIGKEITEN = [
+    ("0.11.22", "16.12.2026", [
+        "„alle aufklappen“ in der Sammlung geht wieder bei jeder Größe: Es klappt die angezeigten Spiele auf, „weitere zeigen“ öffnet die nächsten gleich mit.",
+        "Im Reiter „Alle“ stehen VR-Titel, die die Sammlung PC schon führt, nicht mehr doppelt. Übrig bleiben die nur bei Meta gekauften, mit „Meta“ als Launcher statt „VR“.",
+        "Kacheln und Plakat: keine Kopfzeile mehr über den Bildern, dafür eine über dem aufgeklappten Spiel.",
+        "Hoverkarte jetzt auch in der Liste und in der Vorschau über dem Namen, leicht getönt wie im Pokédex. Die Beschreibung füllt ihre Zeilen ganz aus.",
+        "Die Großansicht eines Bilds steht mittig und wird nicht mehr rechts abgeschnitten. Der gewählte Ansicht-Schalter hat einen vollständigen Rahmen.",
+        "VR per Mod kompakter: je Weg eine Zeile mit Stand, Plattform und Fehlern; Steuerung, Version und Quelle im Tooltip; ab drei Ports der Rest unter „+n weitere“. Bei Mods zwei beliebte, die übrigen im Tooltip.",
+    ]),
     ("0.11.21", "16.12.2026", [
         "Bei Steam-Spielen, deren Steam-Daten noch nicht gelesen sind, speichert der Abgleich keine Ersatzbilder mehr. Er wartet, ob Steam Bilder hat; bis dahin kommen sie direkt von der Quelle.",
         "Ersatzbilder, die nicht mehr gebraucht werden, weil Steam jetzt Bilder liefert, räumt der Abgleich nach und nach weg.",
