@@ -13,10 +13,13 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.11.22"
+VERSION = "0.11.23"
 
 # Nur redaktionelle Hinweise zur Bedienung. Keine Laufzeitdaten übernehmen.
 NEUIGKEITEN = [
+    ("0.11.23", "16.12.2026", [
+        "Ein VR-Titel und dasselbe Spiel in der Sammlung PC teilen jetzt „Mein Stand“: Backlog, angefangen, Favorit oder ignoriert gelten für beide. Gab es schon einen Stand, gilt der des PC-Spiels.",
+    ]),
     ("0.11.22", "16.12.2026", [
         "„alle aufklappen“ in der Sammlung geht wieder bei jeder Größe: Es klappt die angezeigten Spiele auf, „weitere zeigen“ öffnet die nächsten gleich mit.",
         "Im Reiter „Alle“ stehen VR-Titel, die die Sammlung PC schon führt, nicht mehr doppelt. Übrig bleiben die nur bei Meta gekauften, mit „Meta“ als Launcher statt „VR“.",
