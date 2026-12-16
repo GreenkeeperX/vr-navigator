@@ -13,10 +13,13 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.11.29"
+VERSION = "0.11.30"
 
 # Nur redaktionelle Hinweise zur Bedienung. Keine Laufzeitdaten übernehmen.
 NEUIGKEITEN = [
+    ("0.11.30", "16.12.2026", [
+        "„Meinung fehlt“ nennt am PC gekaufte Titel nur noch, wenn es eine Quest-Fassung gibt. Ohne sie ist kein Zweitkauf möglich, und eine Recherche bringt nichts.",
+    ]),
     ("0.11.29", "16.12.2026", [
         "Ein Spiel zeigt im Reiter VR dieselben Angaben wie unter PC: Genre, Spielerzahl, Jahr, Firmen, Spielzeit und Spielfläche kommen aus einer Rechnung. Fehlt der Sammlung etwas, füllt es der VR-Titel.",
         "Entscheidungen in den Einzelheiten antworten wieder so schnell wie vor dem Umbau.",

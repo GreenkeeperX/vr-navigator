@@ -551,6 +551,8 @@ def todo(data):
         # 0.10.25: auch deine VR-Sammlung, solange du nur eine Fassung hast (lohnt die andere zusätzlich?)
         own = t.get("owned") or {}
         lib = not t.get("wish") and bool(own.get("meta")) != bool(own.get("pc"))
+        if lib and own.get("pc") and not t.get("meta_id"):
+            lib = False         # 0.11.30: am PC gekauft, keine Quest-Fassung bekannt: kein Zweitkauf möglich
         if (t.get("wish") or lib) and not t.get("contains") and (not t.get("opinion") or opinion_old(t["opinion"])):
             out.append({"key": k, "name": t["name"], "kind": "opinion", "meta_id": t.get("meta_id") or "",
                         "steam_appid": t.get("steam_appid") or "", "old": bool(t.get("opinion")),

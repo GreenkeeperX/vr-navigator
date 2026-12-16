@@ -2087,14 +2087,17 @@ class TestAufgaben(unittest.TestCase):
         d = empty()
         w, _ = titles.upsert(d, "Glass Tide", "5555555555555555", "")
         d["titles"][w]["wish"] = True
-        o, _ = titles.upsert(d, "Cloud Harbor", "", "3000042")
+        o, _ = titles.upsert(d, "Cloud Harbor", "7777777777777777", "3000042")
         d["titles"][o]["owned"] = {"pc": {"src": "steam", "label": "Steam"}}
+        flat, _ = titles.upsert(d, "Paper Kite", "", "3000044")             # 0.11.30: keine Quest-Fassung bekannt
+        d["titles"][flat]["owned"] = {"pc": {"src": "steam", "label": "Steam"}}
         both, _ = titles.upsert(d, "Moon Diver", "6666666666666666", "3000043")
         d["titles"][both]["owned"] = {"pc": {"src": "steam", "label": "Steam"}, "meta": {"src": "meta"}}
         task = imports.opinion_task(d)
         self.assertLess(task.index("Glass Tide"), task.index("Cloud Harbor"))
         self.assertIn('"gekauft": "Steam"', task)
         self.assertNotIn("Moon Diver", task)
+        self.assertNotIn("Paper Kite", task)
         self.assertIn("zweitkauf", task)
         o2 = imports.parse_opinions({"app": imports.OPINION_MARK, "titles": [
             {"name": "Cloud Harbor", "steam_appid": "3000042", "zweitkauf": True, "zweitkauf_grund": "Quest-Fassung mit mehr Inhalt"},
