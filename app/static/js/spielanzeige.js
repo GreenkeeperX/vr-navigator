@@ -833,8 +833,8 @@ function vrModHtml(g){
 function nexusHtml(g){
   const n = g.nexus;
   if(!n?.dom) return "";
-  const top = n.top || [];      // 0.11.22: zwei beliebte, die übrigen im Tooltip
-  return `<a href="https://www.nexusmods.com/games/${encodeURIComponent(n.dom)}" target="_blank" rel="noopener noreferrer">${num(n.n)} Mods</a>${top.length ? `, beliebt: ${top.slice(0, 2).map(m => nxLink(g, m)).join(", ")}${top.length > 2 ? ` <span class="hint" title="${esc(top.slice(2).map(m => m.name).join(", "))}">+${top.length - 2}</span>` : ""}` : ""}`;
+  const top = n.top || [];      // 0.11.22: zwei beliebte; ab 0.11.24 die übrigen zum Aufklappen wie bei den Ports
+  return `<a href="https://www.nexusmods.com/games/${encodeURIComponent(n.dom)}" target="_blank" rel="noopener noreferrer">${num(n.n)} Mods</a>${top.length ? `, beliebt: ${top.slice(0, 2).map(m => nxLink(g, m)).join(", ")}${top.length > 2 ? `<details class="vmore"><summary>+${top.length - 2} weitere</summary>${top.slice(2).map(m => nxLink(g, m)).join(", ")}</details>` : ""}` : ""}`;
 }
 /* Genres in der Zeile einzeilig (0.6.1): so viele Blasen, wie mit „+n“ dahinter in die Spalte passen;
    alle stehen in den Einzelheiten */
