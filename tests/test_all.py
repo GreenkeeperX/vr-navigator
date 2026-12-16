@@ -2237,6 +2237,49 @@ class TestServer(unittest.TestCase):
         self.assertEqual((st, loc), (302, cdn + "ss_2.600x338.jpg"))
         self.assertEqual(get("https://example.org/x.jpg")[0], 404)
 
+    def test_bilder_platz(self):
+        """0.11.20: keine feste Grenze mehr: Reserve auf dem Datenträger, eigene Obergrenze in GB freiwillig."""
+        from app import bildspeicher
+        R = bildspeicher.RESERVE_MB
+        self.assertEqual(bildspeicher.platz(0, 0, free_mb=R + 500), (500.0, ""))
+        self.assertEqual(bildspeicher.platz(0, 0, free_mb=R - 1)[0], 0.0)
+        self.assertIn("frei", bildspeicher.platz(0, 0, free_mb=R - 1)[1])
+        self.assertEqual(bildspeicher.platz(2, 1500, free_mb=R + 10 ** 6), (548.0, ""))
+        self.assertIn("Obergrenze", bildspeicher.platz(2, 2048, free_mb=R + 10 ** 6)[1])
+        with mock.patch.object(bildspeicher, "frei_mb", lambda: None):       # Datenträger unbekannt: nur die eigene Grenze
+            self.assertEqual(bildspeicher.platz(0, 0), (float("inf"), ""))
+        self.assertEqual(self.call("/api/settings", {"bilder_gb": "viel"})[0], 400)
+        self.assertEqual(self.call("/api/settings", {"bilder_gb": 30})[0], 200)
+        self.assertEqual(sync.load_settings()["bilder_gb"], 30)
+        self.assertEqual(json.loads(self.call("/api/betrieb")[1])["bilder"]["grenze_gb"], 30)
+        self.assertEqual(self.call("/api/settings", {"bilder_gb": ""})[0], 200)
+        self.assertEqual(sync.load_settings()["bilder_gb"], 0)
+        # Abgleich: ist kein Platz, wird nichts angefragt; reicht er für ein Bild, hört der Lauf danach auf
+        cdn = "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/3000602/"
+        store.save_json(collection.FILE, {"games": {"steam:3000602": {"name": "Platzprobe", "store": "Steam", "id": "3000602", "system": "PC",
+            "steam": {"ok": True, "name": "Platzprobe", "screenshot": cdn + "ss_1.600x338.jpg",
+                      "shots": prices.pack_shots([[cdn + "ss_1.600x338.jpg", cdn + "ss_1.1920x1080.jpg"],
+                                                  [cdn + "ss_2.600x338.jpg", cdn + "ss_2.1920x1080.jpg"]])}}}})
+        asked, logs = [], []
+
+        def fake(url, timeout=25, ua=None, headers=None, data=None, raw=False, meta=None):
+            asked.append(url)
+            return b"\xff\xd8\xff\xe0" + b"0" * 100
+        with mock.patch.object(sources, "fetch", fake), mock.patch.object(sync, "sleep", lambda s: None):
+            with mock.patch.object(bildspeicher, "frei_mb", lambda: R - 5):
+                r = sync._bilder(logs.append)
+            self.assertEqual((asked, r["requests"]), ([], 0))
+            self.assertIn("bleiben bei der Quelle", logs[-1])
+            with mock.patch.object(bildspeicher, "frei_mb", lambda: R + 0.00001):
+                r = sync._bilder(logs.append)
+            self.assertEqual((asked, r["saved"]), ([cdn + "ss_1.600x338.jpg"], 1))
+            self.assertIn("kein Platz mehr", logs[-1])
+            self.assertTrue(r["full"])
+        # Hinweis in der Statuskarte, sobald der Bildspeicher voll ist
+        v = {"data_ok": True, "has_data": False, "resting": [], "disk": {}}
+        self.assertIn("Bildspeicher voll, 3 Bilder warten", betrieb.overall(v, {"sources": {"bilder": r}})[2])
+        self.assertEqual(betrieb.overall(v, {"sources": {"bilder": {"ok": True, "saved": 3}}})[2], [])
+
     def call(self, path, body=None, ctype="application/json", host=None):
         data = None if body is None else json.dumps(body).encode()
         req = urllib.request.Request(self.base + path, data=data, method="POST" if body is not None else "GET")

@@ -126,6 +126,9 @@ def overall(v, sy, at=None):
                    if isinstance(r, dict) and r.get("ok") is False and not r.get("manual") and r.get("msg") != "ruht")
     if probs:
         hint.append("Problem bei " + ", ".join(probs))
+    bl = src.get("bilder") if isinstance(src.get("bilder"), dict) else {}
+    if bl.get("full"):          # 0.11.20: Bildspeicher an der eigenen Obergrenze oder an der Reserve
+        hint.append("Bildspeicher voll, " + f"{int(bl.get('left') or 0):,}".replace(",", ".") + " Bilder warten")
     level = "problem" if bad else "hinweis" if hint else "ok"
     return level, bad, hint
 
@@ -143,7 +146,7 @@ def view(n_games=0, at=None):
     v = {"version": sources.VERSION, "at": _iso(at),
          "data_ok": os.path.isdir(store.DATA_DIR) and os.access(store.DATA_DIR, os.W_OK),
          "has_data": any(f["name"] in ("data.json", "collection.json") for f in files),
-         "disk": disk, "files": files, "bilder": bildspeicher.stand(), "data_bytes": sum(f["bytes"] for f in files),
+         "disk": disk, "files": files, "bilder": bildspeicher.stand(sync.load_settings().get("bilder_gb")), "data_bytes": sum(f["bytes"] for f in files),
          "memory": {"rss_mb": _rss_mb(), "peak_mb": round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024, 1)},
          "backup": {"last": bst.get("last") or {}, "n": len(sicherung.files()), "check": bst.get("check") or {},
                     "restored": bst.get("restored") or {}},

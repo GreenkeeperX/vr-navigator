@@ -240,6 +240,7 @@ Bilder als Ersatz, wenn Steam keins hat: IGDB, libretro-thumbnails für Retro, G
 Später möglich: PS3-Hüllen von GameTDB, sobald der Pfad dort belegt ist.
 Nachbesserung der Bildansichten (Rückmeldung 16.12.2026): Zeichen als Umschalter, Hoverkarte, Kopfzeile in Kacheln, Mein Stand wieder ab Genre, Karten für Zufallsspiel und Vorschläge: 0.11.18.
 Bilder nach und nach lokal speichern (Wunsch 16.12.2026): 0.11.19.
+Bildspeicher ohne feste Grenze, Reserve 10 GB, eigene Obergrenze freiwillig, Hinweis wenn voll: 0.11.20.
 Später möglich: Bilder für Meta-Titel ohne Steam-Fassung, sobald eine abrufbare Quelle sie der Fassung zuordnet.
 
 ## Von den Geschwistern

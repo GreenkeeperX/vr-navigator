@@ -2,6 +2,24 @@
 
 Neueste Version zuerst. Bis 0.10.28 standen diese Einträge oben in der README; sie sind hier unverändert gesammelt.
 
+## 0.11.20
+
+Bildspeicher ohne feste Grenze (Rückfrage 16.12.2026: 4000 MB reichen für eine große Sammlung nicht).
+
+- **Reserve statt Grenze**: `bildspeicher.platz` rechnet, wie viel noch gespeichert werden darf: bis auf dem
+  Datenträger des Datenordners `RESERVE_MB` (10 GB) frei bleiben. Ist der freie Platz nicht lesbar, gilt nur die
+  eigene Obergrenze.
+- **Eigene Obergrenze** (freiwillig): Einstellung `bilder_gb` (ganze Zahl in GB, 0 oder leer = keine), einzutragen in
+  der Statuskarte „Betrieb“ in der Zeile „Bilder“.
+- **Abgleich**: je Lauf bis zu 1000 Bilder (`BILDER_MAX`, vorher 400), Pausen unverändert. Ist kein Platz mehr, fragt
+  der Lauf nichts an; geht der Platz während des Laufs aus, hört er auf. Das Ergebnis der Quelle trägt dann `full`,
+  den Grund und die Zahl der wartenden Bilder.
+- **Hinweis**: Ist der Bildspeicher voll, steht über Jetzt und Wunschliste ein Hinweis mit Link zu den Einstellungen,
+  und die Statuskarte „Betrieb“ meldet „Bildspeicher voll, N Bilder warten“. Die übrigen Bilder kommen weiter direkt
+  von der Quelle.
+- Schätzung zum Bedarf: kleine Bilder etwa 40–80 KB, große Steam-Szenen (1920×1080) etwa 300–500 KB; bei einigen
+  tausend Spielen mit Steam-Szenen also einige GB für die kleinen und ein Vielfaches für die großen.
+
 ## 0.11.19
 
 Bilder lokal speichern, nach und nach (Wunsch 16.12.2026). Neues Modul `app/bildspeicher.py`, ohne Netz.

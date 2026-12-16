@@ -391,6 +391,10 @@ document.addEventListener("change", async ev => {
     if(f === "g" && t.checked) V.d.gnot = V.d.gnot.filter(y => y !== x);      // gewählt und ausgeschlossen zugleich geht nicht
     V.d.mix = ""; V.d.n = D0.n; V.menu = f; render(); return;
   }
+  if(dt.bgr){         // 0.11.20: eigene Obergrenze für gespeicherte Bilder, leer = keine
+    if(await act("/api/settings", {bilder_gb: t.value === "" ? 0 : Number(t.value)}, $("bgr-err"))){ toast(t.value === "" ? "Keine eigene Obergrenze für Bilder" : `Bilder höchstens ${t.value} GB`); loadBetrieb(true); }
+    return;
+  }
   if(dt.sched){
     const f = t.form, body = {auto: f.auto.checked, hours: Number(f.hours.value)};
     if(await act("/api/settings", body, $("s-err"))) toast("Zeitplan gespeichert");

@@ -107,7 +107,7 @@ ITAD_PAUSE = 1.0            # IsThereAnyDeal erlaubt 1000 Abrufe je 5 Minuten; e
 ITAD_HIST = 40              # Spiele je Lauf, deren Verlauf je Laden einmal rückwirkend kommt (0.9.1)
 ITAD_TITLES = 40            # PC-Wünsche ohne Steam-ID je Lauf, die IsThereAnyDeal nach dem Namen sucht (0.10.1)
 IGDB_PAUSE = 0.3            # IGDB erlaubt 4 Anfragen je Sekunde
-BILDER_MAX = 400            # 0.11.19: Bilder je Lauf, die lokal gespeichert werden (bildspeicher.py)
+BILDER_MAX = 1000           # 0.11.19 (400), ab 0.11.20 1000: Bilder je Lauf, die lokal gespeichert werden (bildspeicher.py)
 BILDER_PAUSE = 0.5          # Pause je Bildserver (CDN von Steam, IGDB, libretro, GameTDB)
 DEKU_MAX = 30               # DekuDeals (0.10.14): Spiele je Lauf, je Spiel Suche und Seite
 DEKU_DAYS = 120             # ein Spiel nach so vielen Tagen neu
@@ -123,7 +123,7 @@ FAST_LIMITS = ("BILDER_MAX", "DEKU_MAX", "WIKI_MAX", "ACTIVE_MAX", "TREND_MAX", 
 RATING_MAX = 60             # Steam-Rezensionen je Lauf für Titel auf Wunschliste und in der Bibliothek
 
 SETTINGS = {"gg_key": "", "auto": True, "hours": 6, "steam_key": "", "steam_id": "", "steam_wish": True, "gg_wish": "", "sharenite": "",
-            "igdb_id": "", "igdb_secret": "", "nexus_key": "", "itad_key": ""}
+            "igdb_id": "", "igdb_secret": "", "nexus_key": "", "itad_key": "", "bilder_gb": 0}
 # Geheimnisse (0.11.0 an einer Stelle): bleiben auf dem Server, nie im Protokoll, im Verbindungstest oder im Browser.
 # SECRET_FLAGS sagt der Oberfläche nur, ob sie eingetragen sind: Name der Marke: Schlüssel, die alle gesetzt sein müssen
 SECRETS = ("gg_key", "steam_key", "gg_wish", "igdb_id", "igdb_secret", "nexus_key", "itad_key")
@@ -220,6 +220,15 @@ def _save_settings(body):
         s["itad_key"] = v
     if "auto" in body:
         s["auto"] = bool(body["auto"])
+    if "bilder_gb" in body:     # 0.11.20: eigene Obergrenze für gespeicherte Bilder, 0 oder leer = keine
+        v = body["bilder_gb"]
+        try:
+            v = 0 if v in (None, "") else int(v)
+        except (TypeError, ValueError):
+            v = -1
+        if not 0 <= v <= 100000:
+            raise ValueError("Obergrenze für Bilder: eine ganze Zahl in GB, leer für keine")
+        s["bilder_gb"] = v
     if "hours" in body:
         try:
             s["hours"] = min(48, max(2, int(body["hours"])))
@@ -2750,15 +2759,20 @@ def _bilder(log):
     gone = bildspeicher.aufraeumen(rows)
     todo = bildspeicher.offen(rows)
     used = bildspeicher.belegt_mb()
+    grenze = int(load_settings().get("bilder_gb") or 0)
     if not todo:
         log(f"{label}: alle {bildspeicher.stand()['n']} gespeichert ({used} MB)" + (f", {gone} nicht mehr gebraucht und gelöscht" if gone else ""))
         return {"at": titles.now_iso(), "requests": 0, "errors": 0, "ok": True, "msg": ""}
-    if used >= bildspeicher.GRENZE_MB:
-        log(f"{label}: Grenze von {bildspeicher.GRENZE_MB} MB erreicht ({used} MB), {len(todo)} Bilder bleiben bei der Quelle")
-        return {"at": titles.now_iso(), "requests": 0, "errors": 0, "ok": True, "msg": "Grenze erreicht"}
-    srcs, got, size, missing = {}, 0, 0, []
+    room, why = bildspeicher.platz(grenze, used)
+    if why:
+        log(f"{label}: {why} ({used} MB gespeichert), {len(todo)} Bilder bleiben bei der Quelle")
+        return {"at": titles.now_iso(), "requests": 0, "errors": 0, "ok": True, "msg": why, "full": True, "left": len(todo)}
+    srcs, got, size, missing, full = {}, 0, 0, [], False
     part = todo[:BILDER_MAX]
     for i, u in enumerate(part):
+        if size >= room * (1 << 20):    # Platz für diesen Lauf aufgebraucht (Reserve oder eigene Obergrenze)
+            full = True
+            break
         host = urllib.parse.urlsplit(u).hostname or ""
         src = srcs.setdefault(host, _Source(f"{label} ({host})", log, pause=BILDER_PAUSE))
         if src.stopped:
@@ -2774,13 +2788,17 @@ def _bilder(log):
             missing.append(u)           # gibt es dort nicht, oder es ist kein Bild
     bildspeicher.fehlt(missing, titles.now_iso())
     left = len(todo) - got - len(missing)
+    why = (bildspeicher.platz(grenze)[1] or "Platz aufgebraucht") if full else ""
     log(f"{label}: {got} gespeichert ({round(size / (1 << 20), 1)} MB), zusammen {bildspeicher.stand()['n']} Bilder, "
         f"{bildspeicher.belegt_mb()} MB" + (f"; {len(missing)} bei der Quelle nicht vorhanden" if missing else "")
-        + (f"; {left} folgen in den nächsten Läufen" if left > 0 else "") + (f"; {gone} nicht mehr gebraucht und gelöscht" if gone else "")
+        + (f"; {left} folgen in den nächsten Läufen" if left > 0 and not full else "")
+        + (f"; kein Platz mehr ({why}), {left} bleiben bei der Quelle" if full else "") + (f"; {gone} nicht mehr gebraucht und gelöscht" if gone else "")
         + f", {_took(start)}")
     res = {"at": titles.now_iso(), "requests": sum(x.n for x in srcs.values()), "errors": sum(x.errors for x in srcs.values()),
            "ok": not any(x.stopped for x in srcs.values()), "msg": ", ".join(f"{h}: {x.stopped}" for h, x in srcs.items() if x.stopped),
-           "saved": got, "left": max(0, left)}     # ohne „blocked“: es ruht nur der gesperrte Server (ruhe.py), nicht die Quelle
+           "saved": got, "left": max(0, left)}
+    if full:            # 0.11.20: Hinweis über den Ansichten und in der Statuskarte „Betrieb“
+        res.update(full=True, msg=", ".join(x for x in (res["msg"], why) if x))     # ohne „blocked“: es ruht nur der gesperrte Server (ruhe.py), nicht die Quelle
     return res
 
 
