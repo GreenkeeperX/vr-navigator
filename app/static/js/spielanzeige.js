@@ -572,6 +572,7 @@ function hcShow(el){
   let card = $("hc");
   if(!card){ card = document.createElement("div"); card.id = "hc"; card.className = "ghc"; document.body.appendChild(card); }
   card.innerHTML = html;
+  imgPrep(card);
   card.dataset.key = el.dataset.hc;
   card.hidden = false;
   hcPlace(card, el);
@@ -646,7 +647,7 @@ const shotsOf = g => (Array.isArray(g.shots) && g.shots.length ? g.shots : safeU
 const PICS_MAX = 6;     // 0.11.47 (Entscheidung 17.12.2026): Titelbild und 5 Szenen je Spiel, wie bildspeicher.JE_SPIEL
 function picsOf(g){
   const steamOk = g.lib ? g.lib.steam_sure : !g.guess && !g.store_doubt;
-  const st = steamOk ? shotsOf(g).filter(x => !BAD_IMG.has(x[0])).map(x => ({t: x[0], f: x[1], q: "Steam", k: "szene"})) : [];
+  const st = steamOk ? withHead(shotsOf(g)).filter(x => !BAD_IMG.has(x[0])).map(x => ({t: x[0], f: x[1], q: "Steam", k: x[2] || "szene"})) : [];
   if(st.length || g.lib) return st.slice(0, PICS_MAX);
   // 0.11.42: ohne geladene Einzelheiten das erste Bild und die Ersatzbilder (palt), falls es nicht lädt
   return (Array.isArray(g.pics) && g.pics.length ? g.pics : g.pic ? [g.pic, ...(Array.isArray(g.palt) ? g.palt : [])] : []).filter(p => p && safeUrl(p.t) && !BAD_IMG.has(p.t)).slice(0, PICS_MAX);
@@ -674,7 +675,7 @@ function imgBad(im){
 }
 // Video der Steam-Seite: Name und Zahl im Tooltip statt als Zeile (0.11.36)
 const mvTip = mv => [`Video von der Steam-Seite${mv.name ? `: „${mv.name}“` : ""}`, mv.n > 1 && `${mv.n} Videos dort`].filter(Boolean).join(", ");
-const picCap = p => p.q === "Steam" ? "Steam-Spielszene" : `${p.k === "huelle" ? "Hülle" : p.k === "titel" ? "Titelbild" : "Spielszene"} laut ${p.q}`;
+const picCap = p => p.q === "Steam" ? (p.k === "titel" ? "Titelbild von Steam" : "Steam-Spielszene") : `${p.k === "huelle" ? "Hülle" : p.k === "titel" ? "Titelbild" : "Spielszene"} laut ${p.q}`;
 const picTip = (p, g) => p.q === "Steam" ? "" : `Bild von ${p.q}${p.name ? ", das Spiel ist dort nur über den Namen zugeordnet" : ""}; Steam hat für dieses Spiel kein belegtes Bild`;
 const clipOk = g => !g.lib && !g.from_vr && !g.eshop && !g.retro && !!C?.games?.some(x => x.key === g.key);
 function clipForm(g){

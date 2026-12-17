@@ -13,10 +13,16 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.11.47"
+VERSION = "0.11.48"
 
 # Nur redaktionelle Hinweise zur Bedienung. Keine Laufzeitdaten übernehmen.
 NEUIGKEITEN = [
+    ("0.11.48", "17.12.2026", [
+        "Doppelte Einträge der Sammlung werden zusammengefasst: „&“ und „and“, zwei Steam-Kennungen desselben Spiels und Fassungen wie „GOTY“, „Enhanced Edition“, sofern IGDB sie als Fassung führt. Remakes bleiben eigene Spiele.",
+        "Titelbild von Steam ist jetzt das Kopfbild der Spielseite, nicht mehr die erste Spielszene.",
+        "Bilder erscheinen erst, wenn ihr Format feststeht, und springen nicht mehr, auch nicht beim Wechsel der Reiter oder in der Hoverkarte.",
+        "Speicherplatz zählt immer nur einmal zugleich, auch wenn die Einstellungen während des Abgleichs neu zeichnen.",
+    ]),
     ("0.11.47", "17.12.2026", [
         "Neu unter „Konten und Schlüssel“: SteamGridDB. Mit Schlüssel bekommen Spiele ganz ohne Bild ein Titelbild, nur bei genau gleichem Namen (violett).",
         "Je Spiel höchstens sechs Bilder: Titelbild und fünf Szenen. Das spart Platz; ältere Bilder darüber räumt der Bildspeicher weg.",

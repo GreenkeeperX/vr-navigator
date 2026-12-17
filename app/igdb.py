@@ -14,7 +14,7 @@ from .probes import IGDB_PLATFORMS, search_name
 
 API = "https://api.igdb.com/v4/"
 TWITCH = "https://id.twitch.tv/oauth2/token"
-V = 4               # 3: Mehrspieler-Angaben je Plattform; 4 (0.11.17): Bildkennungen (Hülle, Spielszenen)
+V = 5               # 3: Mehrspieler-Angaben je Plattform; 4 (0.11.17): Bildkennungen (Hülle, Spielszenen); 5 (0.11.48): version_parent
 V_IMG = 3           # Stand ohne Bilder: solche Einträge liest der Abgleich gebündelt über die IGDB-ID nach
 
 
@@ -28,7 +28,7 @@ FIELDS = ("fields name,first_release_date,genres.name,game_modes.name,aggregated
           "involved_companies.publisher,multiplayer_modes.onlinemax,multiplayer_modes.offlinemax,"
           "multiplayer_modes.onlinecoop,multiplayer_modes.offlinecoop,multiplayer_modes.onlinecoopmax,"
           "multiplayer_modes.offlinecoopmax,multiplayer_modes.splitscreen,"
-          "multiplayer_modes.lancoop,multiplayer_modes.platform,alternative_names.name,cover.image_id,screenshots.image_id;")
+          "multiplayer_modes.lancoop,multiplayer_modes.platform,alternative_names.name,cover.image_id,screenshots.image_id,version_parent;")
 CRIT_MIN = 3        # Kritiken, ab denen die Kritiker-Wertung zählt
 TOTAL_MIN = 10      # Bewertungen, ab denen die Gesamtwertung zählt
 
@@ -149,6 +149,10 @@ def compact(g, system=None):
            "desc": " ".join(str(g.get("summary") or "").split())[:900],
            "dev": next((c["company"].get("name") for c in comp if c.get("developer")), "") or "",
            "pub": next((c["company"].get("name") for c in comp if c.get("publisher")), "") or ""}
+    # 0.11.48: Fassung eines anderen IGDB-Spiels („Enhanced Edition“ von …); fasst doppelte Einträge der Sammlung zusammen
+    vp = g.get("version_parent")
+    if isinstance(vp, int) and vp > 0:
+        out["vp"] = vp
     img = bilder.igdb_ids(g)        # 0.11.17: Bilder als Ersatz, wenn Steam keins hat
     if img:
         out["img"] = img

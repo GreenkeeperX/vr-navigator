@@ -676,7 +676,7 @@ let W_TH = false;           // Vorschau: kleines Bild vor dem Namen, gesetzt von
 function wishPics(k, r){
   const sh = k === "vw" ? (r.steam_sure && !r.steam_doubt ? (r.info?.shots?.length ? r.info.shots : r.info?.screenshot ? [[r.info.screenshot, ""]] : []) : [])
     : r.screenshot && r.appid && !r.id_near ? [[r.screenshot, ""]] : [];
-  return sh.filter(x => safeUrl(x[0]) && !BAD_IMG.has(x[0])).slice(0, PICS_MAX).map(x => ({t: x[0], f: x[1] || "", q: "Steam", k: "szene"}));
+  return withHead(sh).filter(x => safeUrl(x[0]) && !BAD_IMG.has(x[0])).slice(0, PICS_MAX).map(x => ({t: x[0], f: x[1] || "", q: "Steam", k: x[2] || "szene"}));
 }
 /* Bild in den Einzelheiten (0.11.36, Entscheidung 16.12.2026): bis 0.11.38 nur in den Bildansichten, ab 0.11.39 auch in
    der Liste (Entscheidung 16.12.2026, keine Ausnahme). Ab 0.11.37 (Entscheidung 16.12.2026, zu viel leerer Platz untereinander)

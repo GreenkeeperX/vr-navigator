@@ -90,7 +90,10 @@ def speicher(rows_fn, force=False):
     """Speicherplatz des Datenordners wie im Pokédex (0.11.47): {gesamt, frei, platte, teile: [{titel, name, bytes,
     dateien, teile?}]}, groß zuerst; Bilder nach Quelle und Art, Sicherungen je Datei, kleine Dateien zusammen. rows_fn
     gibt die Zeilen für bildspeicher.belegung. Gezählt höchstens alle SPEICHER_S Sekunden und nie zweimal zugleich."""
+    angefragt = time.monotonic()
     with _sp_lock:
+        if _sp["data"] and _sp["dir"] == store.DATA_DIR and _sp["at"] >= angefragt:
+            return _sp["data"]           # 0.11.48: während des Wartens fertig gezählt, nicht gleich noch einmal
         if not force and _sp["data"] and _sp["dir"] == store.DATA_DIR and time.monotonic() - _sp["at"] < SPEICHER_S:
             return _sp["data"]
         teile, klein = [], []

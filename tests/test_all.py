@@ -734,6 +734,33 @@ class TestCollection(unittest.TestCase):
         self.assertEqual(bilder.parse_gog("kaputt"), {})
         self.assertEqual(bilder.parse_gog(json.dumps({"images": {"background": "//images.gog-statics.com/b.jpg"}})), {"bg": "https://images.gog-statics.com/b.jpg"})
 
+    def test_duplicates_and_steam_head(self):
+        """0.11.48: doppelte Einträge eines Spiels (& gegen and, Fassungszusatz, zwei Steam-IDs) werden eine Zeile, ein
+        Remake mit eigener IGDB-ID nicht; Titelbild von Steam ist header.jpg."""
+        from app import igdb, prices
+        self.assertEqual(titles.same("Moon Rover & Friends: Complete"), titles.same("Moon Rover and Friends"))
+        self.assertEqual(titles.same("Moon Rover GOTY Edition"), "moon rover")
+        self.assertNotEqual(titles.same("Moon Rover Remastered"), "moon rover")
+        row = lambda key, name, store, **kw: dict({"key": key, "name": name, "store": store, "guess": False, "system": "PC"}, **kw)
+        groups = lambda rows: sorted(sorted(r["key"] for r in g) for g in collection._same_game(rows))
+        # Fassung laut IGDB und dieselbe IGDB-ID: zusammen; Remake (eigene ID, keine Fassung): getrennt
+        self.assertEqual(groups([row("a", "Moon Rover", "Steam", ig_id=1, year=2017), row("b", "Moon Rover Enhanced Edition", "Steam", ig_id=2, ig_vp=1, year=2025),
+                                 row("c", "Moon Rover", "Epic", ig_id=1, year=2022)]), [["a", "b", "c"]])
+        self.assertEqual(groups([row("a", "Moon Rover", "Steam", ig_id=1, year=2002), row("b", "Moon Rover Definitive Edition", "Steam", ig_id=3, year=2020)]), [["a"], ["b"]])
+        # ohne IGDB: gleiches Jahr genügt auch im selben Laden, ein anderes Jahr trennt
+        self.assertEqual(groups([row("a", "Moon Rover GOTY", "Steam", year=2010), row("b", "Moon Rover Game of the Year Edition", "Steam", ig_id=4, year=2010)]), [["a", "b"]])
+        self.assertEqual(groups([row("a", "Moon Rover", "Steam", year=2010), row("b", "Moon Rover", "Steam", year=2014)]), [["a"], ["b"]])
+        # gruppiert: eine Zeile, die mit belegtem Laden führt
+        out = collection.group_pc([row("x:1", "Moon Rover", "Steam", guess=True, ig_id=1), row("x:2", "Moon Rover Enhanced Edition", "Steam", ig_id=2, ig_vp=1)])
+        self.assertEqual([r["key"] for r in out], ["x:2"])
+        self.assertEqual(igdb.compact({"id": 2, "name": "Moon Rover Enhanced Edition", "version_parent": 1})["vp"], 1)
+        self.assertIn("version_parent", igdb.FIELDS)
+        base = "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/123/"
+        self.assertEqual(prices.steam_head(base + "ss_ab.600x338.jpg"), base + "header.jpg")
+        self.assertEqual(prices.steam_head("https://images.igdb.com/x.jpg"), "")
+        self.assertEqual(bildspeicher.wanted([{"screenshot": base + "ss_ab.600x338.jpg", "shots": [[base + "ss_ab.600x338.jpg", ""]]}])[:2],
+                         [base + "header.jpg", base + "ss_ab.600x338.jpg"])
+
     def test_sgdb_cap_and_storage(self):
         """0.11.47: SteamGridDB nur für Spiele ganz ohne Bild und nur bei genau gleichem Namen (Bilder violett), höchstens
         sechs Bilder je Spiel, Speicherplatz der Bilder nach Quelle und Art."""
@@ -2511,7 +2538,9 @@ class TestServer(unittest.TestCase):
                         {"appid": "", "screenshot": shot(6)}]}
         with mock.patch.object(sync.library, "view", return_value=lib), mock.patch.object(sync.pcwish, "view", return_value=pcw):
             rows = sync._wunsch_bilder({})
-        self.assertEqual(sync.bildspeicher.wanted([{"screenshot": shot(0)}] + rows), [shot(0), shot(1), shot(4)])
+        head = lambda i: shot(i).replace("ss_w.600x338.jpg", "header.jpg")     # 0.11.48: Titelbild von Steam vorn
+        self.assertEqual(sync.bildspeicher.wanted([{"screenshot": shot(0)}] + rows),
+                         [head(0), head(1), head(4), shot(0), shot(1), shot(4)])
 
     def test_bilder_local(self):
         """0.11.19: Bilder lokal: Reihenfolge (erstes kleines Bild je Spiel, dann weitere, dann große), nur Bilder der
@@ -2526,8 +2555,9 @@ class TestServer(unittest.TestCase):
                 {"key": "steam:guess", "screenshot": cdn + "ss_9.jpg", "guess": True},
                 {"key": "evil", "pic": {"t": "https://example.org/x.jpg"}}]
         w = bildspeicher.wanted(rows)
-        self.assertEqual(w, [cdn + "ss_1.600x338.jpg", "https://images.igdb.com/igdb/image/upload/t_screenshot_med/sc1.jpg",
-                             cdn + "ss_2.600x338.jpg", cdn + "ss_1.1920x1080.jpg", cdn + "ss_2.1920x1080.jpg",
+        # 0.11.48: vorn das Titelbild von Steam (header.jpg), dann die Szenen
+        self.assertEqual(w, [cdn + "header.jpg", "https://images.igdb.com/igdb/image/upload/t_screenshot_med/sc1.jpg",
+                             cdn + "ss_1.600x338.jpg", cdn + "ss_2.600x338.jpg", cdn + "ss_1.1920x1080.jpg", cdn + "ss_2.1920x1080.jpg",
                              "https://images.igdb.com/igdb/image/upload/t_1080p/sc1.jpg"])
         self.assertFalse(bildspeicher.erlaubt("https://user:pw@images.igdb.com/a.jpg"))
         self.assertFalse(bildspeicher.erlaubt("http://images.igdb.com/a.jpg"))
@@ -2547,14 +2577,14 @@ class TestServer(unittest.TestCase):
             if "ss_2.600" in url:
                 raise sources.FetchError(url, 404)
             return jpg
-        with mock.patch.object(sources, "fetch", fake), mock.patch.object(sync, "BILDER_MAX", 2), mock.patch.object(sync, "sleep", lambda s: None):
+        with mock.patch.object(sources, "fetch", fake), mock.patch.object(sync, "BILDER_MAX", 3), mock.patch.object(sync, "sleep", lambda s: None):
             r = sync._bilder(lambda m: None)
-            self.assertEqual((r["saved"], r["ok"]), (1, True))
-            self.assertEqual(asked, [cdn + "ss_1.600x338.jpg", cdn + "ss_2.600x338.jpg"])
+            self.assertEqual((r["saved"], r["ok"]), (2, True))
+            self.assertEqual(asked, [cdn + "header.jpg", cdn + "ss_1.600x338.jpg", cdn + "ss_2.600x338.jpg"])
             asked.clear()
             sync._bilder(lambda m: None)            # der Fehlversuch wartet, weiter mit den großen
             self.assertEqual(asked, [cdn + "ss_1.1920x1080.jpg", cdn + "ss_2.1920x1080.jpg"])
-        self.assertEqual(bildspeicher.stand()["n"], 3)
+        self.assertEqual(bildspeicher.stand()["n"], 4)
         self.assertEqual(self.call("/api/betrieb")[0], 200)
         # /bild: gespeichert aus dem Ordner, sonst Weiterleitung, fremde Server nicht
         host, port = self.base.split("//")[1].split(":")
@@ -2660,12 +2690,12 @@ class TestServer(unittest.TestCase):
             self.assertIn("bleiben bei der Quelle", logs[-1])
             with mock.patch.object(bildspeicher, "frei_mb", lambda: R + 0.00001):
                 r = sync._bilder(logs.append)
-            self.assertEqual((asked, r["saved"]), ([cdn + "ss_1.600x338.jpg"], 1))
+            self.assertEqual((asked, r["saved"]), ([cdn + "header.jpg"], 1))
             self.assertIn("kein Platz mehr", logs[-1])
             self.assertTrue(r["full"])
         # Hinweis in der Statuskarte, sobald der Bildspeicher voll ist
         v = {"data_ok": True, "has_data": False, "resting": [], "disk": {}}
-        self.assertIn("Bildspeicher voll, 3 Bilder warten", betrieb.overall(v, {"sources": {"bilder": r}})[2])
+        self.assertIn("Bildspeicher voll, 4 Bilder warten", betrieb.overall(v, {"sources": {"bilder": r}})[2])
         self.assertEqual(betrieb.overall(v, {"sources": {"bilder": {"ok": True, "saved": 3}}})[2], [])
 
     def call(self, path, body=None, ctype="application/json", host=None):

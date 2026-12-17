@@ -27,6 +27,26 @@ def norm(title):
     return " ".join(re.sub(r"[^\w]+", " ", t).split())
 
 
+# 0.11.48: Zusätze, die nur eine Fassung desselben Spiels benennen (nach norm, am Ende). Nicht „remastered“ oder „remake“:
+# das sind meist eigene Spiele mit eigenem Jahr
+_FASSUNG = re.compile(r"(?:\s+(?:game of the year|goty|definitive|enhanced|complete|gold|hd|directors cut|director s cut|"
+                      r"special|deluxe|ultimate|anniversary)(?:\s+edition)?|\s+edition)+$")
+
+
+def amp(title):
+    """Wie norm, „&“ gleich „and“ (0.11.48): „Heroes of Might & Magic“ ist „Heroes of Might and Magic“."""
+    return norm(str(title or "").replace("&", " and "))
+
+
+def same(title):
+    """Schlüssel, unter dem die Sammlung doppelte Einträge eines Spiels zusammenfasst (0.11.48, Entscheidung 17.12.2026):
+    wie norm, „&“ gleich „and“ und ohne Fassungszusatz am Ende („Little Nightmares Enhanced Edition“ ist „Little
+    Nightmares“). Ob zwei Einträge wirklich dasselbe Spiel sind, prüft der Aufrufer zusätzlich (Jahr, IGDB-ID)."""
+    n = amp(title)
+    c = _FASSUNG.sub("", n).strip()
+    return c if len(c) >= 3 else n
+
+
 def base_norm(title):
     """Wie norm, aber ohne Anhänge, die nur Fassungen unterscheiden: eine Klammer am Ende
     („Moon Rover (Bundle)“) und VR-Zusätze („Moon Rover VR“ ist „Moon Rover“)."""
