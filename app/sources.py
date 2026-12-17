@@ -13,10 +13,15 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.11.43"
+VERSION = "0.11.44"
 
 # Nur redaktionelle Hinweise zur Bedienung. Keine Laufzeitdaten übernehmen.
 NEUIGKEITEN = [
+    ("0.11.44", "17.12.2026", [
+        "Video-Links wieder mit „▷“ wie vorher.",
+        "Switch-Spiele zeigen das schärfere Titelbild des eShops, sobald der eShopKompass 1.7.47 läuft.",
+        "PS4- und PS5-Spiele aus dem ROM-Ordner bekommen Bilder von IGDB.",
+    ]),
     ("0.11.43", "17.12.2026", [
         "Switch- und Switch-2-Spiele ohne Bild zeigen das Konsolen-Zeichen des eShopKompass statt des Handheld-Zeichens.",
         "Video-Links wie „Trailer suchen“ und „Gameplay ansehen“ haben ein rotes Abspiel-Dreieck.",

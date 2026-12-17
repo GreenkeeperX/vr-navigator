@@ -696,14 +696,14 @@ function gMediaBits(g, big){
   const c = g.clip && safeUrl(g.clip.url) ? g.clip : null, mv = sure && steam && g.movie ? g.movie : null;
   let video = "", vmeta = "";
   if(c){
-    video = extLink(c.url, `${PLAY}Gameplay ansehen${c.len ? ` · ${mLen(c.len)}` : ""}`);
+    video = extLink(c.url, `▷ Gameplay ansehen${c.len ? ` · ${mLen(c.len)}` : ""}`);
     vmeta = [esc(c.src), c.start && `ab ${mLen(c.start)}`, `dein Clip${c.store && others.length ? `, ${esc(c.store)}-Fassung` : ""}`].filter(Boolean).join(" · ");
   } else if(mv){
     // 0.11.36 (Entscheidung 16.12.2026): Name des Videos und Zahl nur noch im Tooltip
-    video = extLink(safeUrl(mv.url) ? mv.url : steam.url, `${PLAY}${mv.gp ? "Gameplay" : "Trailer"} ansehen`, mvTip(mv));
+    video = extLink(safeUrl(mv.url) ? mv.url : steam.url, `▷ ${mv.gp ? "Gameplay" : "Trailer"} ansehen`, mvTip(mv));
   } else if(g.eshop){
     // 0.11.42 wie im eShopKompass 1.7.44: keine Quelle nennt Trailer von Switch-Spielen, daher nur eine Suche
-    video = extLink(`https://www.youtube.com/results?search_query=${encodeURIComponent(g.name + " Nintendo Switch Trailer")}`, PLAY + "Trailer suchen", "Sucht den Trailer auf YouTube. Keine der Quellen nennt Videos");
+    video = extLink(`https://www.youtube.com/results?search_query=${encodeURIComponent(g.name + " Nintendo Switch Trailer")}`, "▷ Trailer suchen", "Sucht den Trailer auf YouTube. Keine der Quellen nennt Videos");
   }
   const page = store && (!video || shot) ? extLink(store.url, `Spielbilder und Trailer ${store.label === "Meta" ? "im Meta Store" : store.label === "Steam" ? "auf Steam" : "bei " + esc(store.label)}`) : "";
   const edit = V.clipEdit === g.key && clipOk(g) ? clipForm(g) : "";
