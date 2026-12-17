@@ -666,7 +666,7 @@ function imgBad(im){
 }
 // Video der Steam-Seite: Name und Zahl im Tooltip statt als Zeile (0.11.36)
 const mvTip = mv => [`Video von der Steam-Seite${mv.name ? `: „${mv.name}“` : ""}`, mv.n > 1 && `${mv.n} Videos dort`].filter(Boolean).join(", ");
-const picCap = p => p.q === "Steam" ? "Steam-Spielszene" : `${p.k === "huelle" ? "Hülle" : "Spielszene"} laut ${p.q}`;
+const picCap = p => p.q === "Steam" ? "Steam-Spielszene" : `${p.k === "huelle" ? "Hülle" : p.k === "titel" ? "Titelbild" : "Spielszene"} laut ${p.q}`;
 const picTip = (p, g) => p.q === "Steam" ? "" : `Bild von ${p.q}${p.name ? ", das Spiel ist dort nur über den Namen zugeordnet" : ""}; Steam hat für dieses Spiel kein belegtes Bild`;
 const clipOk = g => !g.lib && !g.from_vr && !g.eshop && !g.retro && !!C?.games?.some(x => x.key === g.key);
 function clipForm(g){

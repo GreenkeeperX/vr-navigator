@@ -2,6 +2,14 @@
 
 Neueste Version zuerst. Bis 0.10.28 standen diese Einträge oben in der README; sie sind hier unverändert gesammelt.
 
+## 0.11.41
+
+- **Switch-Bilder aus dem eShopKompass** (Konzept 16.12.2026): `/api/sammlung` des eShopKompass gibt ab 1.7.38 `img`
+  {wide, square} mit, die Bilder der Nintendo-Europa-Suche. `collection.from_eshop` übernimmt nur https-Adressen von
+  Nintendos Bildservern (`bilder.nintendo`), `bilder.pics` stellt das 2:1-Bild als „Titelbild laut Nintendo“ an den
+  Anfang. Der Bildspeicher speichert und leitet auch an `fs-prod-cdn.nintendo-europe.com`, `www.nintendo.com`,
+  `assets.nintendo.com` und `img-eshop.cdn.nintendo.net` weiter. Ohne Bild bleibt das Plattform-Zeichen.
+
 ## 0.11.40
 
 - **Kürzere Fußzeile beim PC-Wunsch** (Entscheidung 16.12.2026): „Spielinfos von Steam und IGDB“ steht im Tooltip der

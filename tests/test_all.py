@@ -21,7 +21,7 @@ from unittest import mock
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 os.environ["DATA_DIR"] = tempfile.mkdtemp()
 
-from app import accounts, aufgaben, betrieb, collection, eingaben, imports, leistung, library, lists, prices, retro, ruhe, server, sicherung, sources, store, sync, titles, wheel  # noqa: E402
+from app import accounts, aufgaben, betrieb, bildspeicher, collection, eingaben, imports, leistung, library, lists, prices, retro, ruhe, server, sicherung, sources, store, sync, titles, wheel  # noqa: E402
 
 STATIC = Path(__file__).resolve().parents[1] / "app" / "static"
 
@@ -3808,7 +3808,9 @@ class TestSync(unittest.TestCase):
                  "kv": {"players": {"offline": {"v": [1, 4], "ok": False, "alt": [1, 2]}}, "mcu": 7.9, "hltb": {"main": 6.5},
                         "url": "https://example.org/", "pack": {"title": "Moon Bundle", "filled": ["mc"]}}},
                 {"slug": "pixel-garden-nintendo-switch-2-edition", "title": "Pixel Garden", "system": "Switch 2", "oc": 77,
-                 "desc_lang": "en", "desc": "A garden."},
+                 "desc_lang": "en", "desc": "A garden.",
+                 "img": {"wide": "https://fs-prod-cdn.nintendo-europe.com/media/images/2x1_pg.jpg",
+                         "square": "https://example.org/sq.jpg"}},
                 {"title": "ohne Slug"}, "kaputt"]}
             sources.fetch = net = FakeNet({"/api/sammlung": json.dumps(ans)})
             sync.run(only={"eshop"})
@@ -3824,6 +3826,12 @@ class TestSync(unittest.TestCase):
             self.assertEqual(m["mp"], ["multi", "couch", "online"])
             p = rows["eshop:pixel-garden-nintendo-switch-2-edition"]
             self.assertEqual((p["system"], p["score"], p["score_src"], p["desc_lang"]), ("Switch 2", 77, "OpenCritic", "en"))
+            # 0.11.41: Titelbild von Nintendo aus dem eShopKompass, nur Nintendos Bildserver
+            self.assertEqual((p["pic"]["t"], p["pic"]["q"], p["pic"]["k"]),
+                             ("https://fs-prod-cdn.nintendo-europe.com/media/images/2x1_pg.jpg", "Nintendo", "titel"))
+            self.assertNotIn("square", col["games"]["eshop:pixel-garden-nintendo-switch-2-edition"]["img"])
+            self.assertNotIn("pic", m)
+            self.assertTrue(bildspeicher.erlaubt(p["pic"]["t"]))
             # 0.7.5: Switch und Switch 2 in einem Reiter, sw1 merkt das Switch-1-Spiel
             self.assertEqual((dict(v["systems"]).get("Switch 2"), "Switch" in dict(v["systems"])), (2, False))
             self.assertEqual((m["system"], m.get("sw1"), p.get("sw1")), ("Switch 2", True, None))

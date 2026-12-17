@@ -398,6 +398,11 @@ def from_eshop(items):
             "added": txt("bought", 10),
             "kv": {k: _plain_json(v) for k, v in (e.get("kv") if isinstance(e.get("kv"), dict) else {}).items() if k in ESHOP_KV},
             "ext_mine": {k: v for k, v in mine.items() if k in ("s", "fav", "ign") and isinstance(v, (str, bool))}}
+        # 0.11.41: Bilder der Nintendo-Europa-Suche, die der eShopKompass ab 1.7.38 mitgibt; nur Nintendos Bildserver
+        im = e.get("img") if isinstance(e.get("img"), dict) else {}
+        im = {k: str(im[k])[:400] for k in ("wide", "square") if bilder.nintendo(im.get(k))}
+        if im:
+            out[f"{ESHOP}:{slug}"]["img"] = im
     return out
 
 
@@ -1417,6 +1422,9 @@ def row(k, g, data, wmatch, f2vr):
         r.update(eshop=True, score=sc, score_src=src, hours=g.get("hours"), desc=g.get("desc") or "",
                  desc_lang=g.get("desc_lang") or "de", usk=g.get("usk") or "", langs=g.get("langs") or [],
                  pl=g.get("pl") or {}, mine=g.get("ext_mine") or {}, slug=g.get("id") or "", kv=g.get("kv") or {})
+        alt = bilder.pics(g)          # 0.11.41: Titelbild von Nintendo, das der eShopKompass mitgibt
+        if alt:
+            r["pic"] = alt[0]
         return _sw(r)
     if g.get("src") == "retro":
         r.update(retro=True, langs=g.get("langs") or [], lang_guess=bool(g.get("lang_guess")),
