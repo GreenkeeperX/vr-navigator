@@ -510,12 +510,14 @@ const picImg = (p, cls, alt) => `<img${cls || p.k === "huelle" ? ` class="${[cls
    Es liegt in Vorschau, Kacheln und Plakat immer hinter dem Bild und erscheint, wenn es keins gibt oder es nicht lädt */
 const PF_GLYPH = {pc: '<rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M9 20h6M12 16v4"/>',
   vr: '<path d="M3 9.5A2.5 2.5 0 0 1 5.5 7h13A2.5 2.5 0 0 1 21 9.5v5a2.5 2.5 0 0 1-2.5 2.5h-3l-2-2.5h-3L8.5 17h-3A2.5 2.5 0 0 1 3 14.5z"/>',
+  // 0.11.43: Switch und Switch 2 mit dem Zeichen des eShopKompass (quer liegende Konsole)
+  sw: '<rect x="2" y="6" width="20" height="12" rx="2.5"/><rect x="6.5" y="8" width="11" height="8" rx=".6"/><circle cx="4.3" cy="10" r=".8"/><circle cx="19.7" cy="14" r=".8"/>',
   hand: '<rect x="6" y="2.5" width="12" height="19" rx="2"/><rect x="8.5" y="5" width="7" height="6" rx=".5"/><path d="M10 14.5v3M8.5 16h3"/><circle cx="15" cy="15.5" r=".9"/>',
   home: '<path d="M7 8h10a4 4 0 0 1 4 4.5l-.6 3.6a2 2 0 0 1-3.5.9L15 15H9l-1.9 2a2 2 0 0 1-3.5-.9L3 12.5A4 4 0 0 1 7 8z"/><path d="M8 10.5v3M6.5 12h3"/><circle cx="16" cy="12" r=".9"/>'};
 const PF_HAND = new Set(["GB", "GBC", "GBA", "DS", "3DS", "VB", "Pokémon Mini", "Switch", "Switch 2", "PSP", "PS Vita"]);
 function pfMark(g, small){
   const s = g.system || (g.lib ? "VR" : "PC");
-  const k = s === "VR" ? "vr" : s === "PC" ? "pc" : PF_HAND.has(s) ? "hand" : "home";
+  const k = s === "VR" ? "vr" : s === "PC" ? "pc" : /^Switch/.test(s) ? "sw" : PF_HAND.has(s) ? "hand" : "home";
   const fam = s === "VR" ? "vr" : s === "PC" ? "pc" : /^PS/.test(s) ? "ps" : NINTENDO.has(s) ? "nin" : "";
   const sub = !small && s === "PC" && g.store ? g.store : "";
   // 0.11.34: Switch-Spiele stehen im Reiter Switch 2 (sw1), das Zeichen nennt ihr eigenes System
@@ -694,14 +696,14 @@ function gMediaBits(g, big){
   const c = g.clip && safeUrl(g.clip.url) ? g.clip : null, mv = sure && steam && g.movie ? g.movie : null;
   let video = "", vmeta = "";
   if(c){
-    video = extLink(c.url, `▷ Gameplay ansehen${c.len ? ` · ${mLen(c.len)}` : ""}`);
+    video = extLink(c.url, `${PLAY}Gameplay ansehen${c.len ? ` · ${mLen(c.len)}` : ""}`);
     vmeta = [esc(c.src), c.start && `ab ${mLen(c.start)}`, `dein Clip${c.store && others.length ? `, ${esc(c.store)}-Fassung` : ""}`].filter(Boolean).join(" · ");
   } else if(mv){
     // 0.11.36 (Entscheidung 16.12.2026): Name des Videos und Zahl nur noch im Tooltip
-    video = extLink(safeUrl(mv.url) ? mv.url : steam.url, `▷ ${mv.gp ? "Gameplay" : "Trailer"} ansehen`, mvTip(mv));
+    video = extLink(safeUrl(mv.url) ? mv.url : steam.url, `${PLAY}${mv.gp ? "Gameplay" : "Trailer"} ansehen`, mvTip(mv));
   } else if(g.eshop){
     // 0.11.42 wie im eShopKompass 1.7.44: keine Quelle nennt Trailer von Switch-Spielen, daher nur eine Suche
-    video = extLink(`https://www.youtube.com/results?search_query=${encodeURIComponent(g.name + " Nintendo Switch Trailer")}`, "▷ Trailer suchen", "Sucht den Trailer auf YouTube. Keine der Quellen nennt Videos");
+    video = extLink(`https://www.youtube.com/results?search_query=${encodeURIComponent(g.name + " Nintendo Switch Trailer")}`, PLAY + "Trailer suchen", "Sucht den Trailer auf YouTube. Keine der Quellen nennt Videos");
   }
   const page = store && (!video || shot) ? extLink(store.url, `Spielbilder und Trailer ${store.label === "Meta" ? "im Meta Store" : store.label === "Steam" ? "auf Steam" : "bei " + esc(store.label)}`) : "";
   const edit = V.clipEdit === g.key && clipOk(g) ? clipForm(g) : "";

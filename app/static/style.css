@@ -620,6 +620,7 @@ details.menu .opts .chip{font-size:12px}
 /* Preise als Links (0.8.12, wie im eShopKompass): ruhig in der Textfarbe, unterstrichen beim Zeigen */
 a.pl{color:inherit;text-decoration:none}
 a.pl:hover{text-decoration:underline}
+.yt{display:inline-block;width:.7em;height:.8em;margin-right:.35em;vertical-align:-.05em;fill:#e62117}   /* 0.11.43: rotes Abspiel-Dreieck vor Video-Links */
 .best-t{color:var(--best);font-weight:600}
 .g-buy{color:var(--go);font-weight:600}
 /* SimRacing und Geheimtipp (0.8.12): eigene Farben wie VR; SimRacing orange gefüllt, Geheimtipp grün umrandet */

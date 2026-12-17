@@ -13,10 +13,14 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.11.42"
+VERSION = "0.11.43"
 
 # Nur redaktionelle Hinweise zur Bedienung. Keine Laufzeitdaten übernehmen.
 NEUIGKEITEN = [
+    ("0.11.43", "17.12.2026", [
+        "Switch- und Switch-2-Spiele ohne Bild zeigen das Konsolen-Zeichen des eShopKompass statt des Handheld-Zeichens.",
+        "Video-Links wie „Trailer suchen“ und „Gameplay ansehen“ haben ein rotes Abspiel-Dreieck.",
+    ]),
     ("0.11.42", "17.12.2026", [
         "Switch-Spiele zeigen in den Einzelheiten Titelbild und Szenen des eShops wie im eShopKompass, mit Blättern und Großansicht.",
         "Dazu sucht „Trailer suchen“ das Video auf YouTube.",
