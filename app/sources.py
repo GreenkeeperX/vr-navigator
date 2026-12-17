@@ -13,10 +13,15 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.11.44"
+VERSION = "0.11.45"
 
 # Nur redaktionelle Hinweise zur Bedienung. Keine Laufzeitdaten übernehmen.
 NEUIGKEITEN = [
+    ("0.11.45", "17.12.2026", [
+        "Switch-Spiele zeigen in den Einzelheiten jetzt Bild, Szenen und „Trailer suchen“.",
+        "Bilder in anderem Format, etwa Hüllen oder 4:3-Szenen, stehen ganz vor einer unscharfen Fassung desselben Bilds statt beschnitten oder zwischen Balken.",
+        "Im Plakat stehen Plattform-Zeichen und Name mittig zueinander und enger beisammen.",
+    ]),
     ("0.11.44", "17.12.2026", [
         "Video-Links wieder mit „▷“ wie vorher.",
         "Switch-Spiele zeigen das schärfere Titelbild des eShops, sobald der eShopKompass 1.7.47 läuft.",

@@ -90,6 +90,9 @@ document.addEventListener("error", ev => {
   im.classList.add("broken");
   if(im.dataset.u) imgBad(im);
 }, true);
+// 0.11.45 (wie im eShopKompass 1.7.46): Bilder, deren Format nicht zum Kasten passt (Hüllen, 4:3-Szenen, 2:1-Titelbilder),
+// ganz zeigen statt beschneiden, dahinter eine unscharfe Fassung desselben Bilds
+document.addEventListener("load", ev => { if(ev.target instanceof HTMLImageElement) imgFit(ev.target); }, true);
 document.addEventListener("click", async ev => {
   const el = ev.target.closest("[data-act]");
   if(!el) return;

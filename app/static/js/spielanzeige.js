@@ -401,7 +401,9 @@ function kDetail(g, side, gc = 2){
   const deku = `<a href="https://www.dekudeals.com/items/${encodeURIComponent(g.slug)}" target="_blank" rel="noopener noreferrer">DekuDeals</a>${k.nin ? ", von Nintendo geprüft" : k.read ? ", noch nicht von Nintendo geprüft" : ", Seite noch nicht gelesen"}`;
   const small = [langs, k.size_gb && `${esc(n1(k.size_gb))} GB`, g.added && `gekauft am ${day(g.added)}`, pk, ed, deku,
     `laut eShopKompass${C.eshop_at ? `, gelesen ${day(C.eshop_at)}` : ""}`].filter(Boolean).join(" · ");
-  return `<div class="gd" style="--gc:${gc}"><div class="gdf">${facts}</div>${side}<p class="hint gds">${small}</p></div>`;
+  // 0.11.45: Bild, Szenen und „Trailer suchen“ auch hier (0.11.42 hatte sie nur in der älteren Zeile ohne kv)
+  const gm = gMedia(g), vid = gm ? "" : gVideoRows(g, row);
+  return `<div class="gd${gm ? " hasm" : ""}" style="--gc:${gc}">${gm ? `<div class="gdl">${gm}` : ""}<div class="gdf">${facts}${vid}</div>${gm ? "</div>" : ""}${side}<p class="hint gds">${small}</p></div>`;
 }
 function colsFor(d, rows){
   const lan = d.mp.includes("lan");

@@ -241,6 +241,16 @@ function banners(){
 
 /* Neu zeichnen, ohne dass Bilder aufflackern (0.11.32): schon geladene Bilder (gleiche Quelle) wandern in die neue
    Fassung, statt neu angelegt, geladen und gezeichnet zu werden */
+function imgFit(im){
+  if(!im.naturalWidth || !im.dataset.u || im.closest(".shotbox")) return;
+  const p = im.parentElement, w = im.clientWidth, h = im.clientHeight;
+  if(!p || !w || !h) return;
+  const r = im.naturalWidth / im.naturalHeight, box = w / h;
+  if(Math.abs(r - box) / box < .08) return;     // passt (bis 8 % Abweichung): füllen wie bisher
+  im.classList.add("cv");
+  p.classList.add("cvp");
+  p.style.setProperty("--cvbg", `url(${JSON.stringify(im.currentSrc || im.src)})`);
+}
 function keepImgs(el, html){
   const old = new Map();
   for(const im of el.querySelectorAll("img[data-u]")){
@@ -256,6 +266,7 @@ function keepImgs(el, html){
     o.className = im.className;
     o.alt = im.alt;
     im.replaceWith(o);
+    imgFit(o);
   }
 }
 /* Zeichnet neu. Mit anchor (id einer Karte) bleibt diese Karte an ihrer Stelle im Fenster,
