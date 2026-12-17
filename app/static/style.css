@@ -382,8 +382,8 @@ details.op .ux{color:var(--warn)}
 .gm-shot{position:relative;flex:0 0 auto;width:min(100%,260px);line-height:0;border-radius:6px;overflow:hidden;background:var(--chip)}
 .gm-big{display:block;width:100%;padding:0;border:0;background:none;cursor:zoom-in;border-radius:0}
 .gm-shot img{width:100%;height:auto;aspect-ratio:16/9;object-fit:cover}
-.gm-cap{position:absolute;left:6px;bottom:6px;font-size:11px;line-height:1.4;padding:1px 6px;border-radius:4px;background:rgb(0 0 0/.68);color:#fff;pointer-events:none}
-.gm-nav{position:absolute;margin:0;top:50%;transform:translateY(-50%);width:30px;height:30px;padding:0;border:0;border-radius:50%;background:rgb(0 0 0/.55);color:#fff;font-size:20px;line-height:28px;cursor:pointer;opacity:.85}
+.gm-cap{position:absolute;z-index:2;left:6px;bottom:6px;font-size:11px;line-height:1.4;padding:1px 6px;border-radius:4px;background:rgb(0 0 0/.68);color:#fff;pointer-events:none}
+.gm-nav{position:absolute;z-index:2;margin:0;top:50%;transform:translateY(-50%);width:30px;height:30px;padding:0;border:0;border-radius:50%;background:rgb(0 0 0/.55);color:#fff;font-size:20px;line-height:28px;cursor:pointer;opacity:.85}
 .gm-nav:hover,.gm-nav:focus-visible{opacity:1;background:rgb(0 0 0/.8)}
 .gm-nav.prev{left:6px}
 .gm-nav.next{right:6px}
@@ -414,7 +414,8 @@ img+.pf{display:none}
 .gthumb .pf{flex-direction:row;gap:3px;font-size:10px}
 .gthumb .pf svg{width:15px}
 .gthumb .pf b{max-width:40px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.poster .gt-i .pf{flex-direction:row;align-items:flex-start;gap:8px;padding-top:9%;font-size:16px}
+.poster .gt-i .pf{flex-direction:row;flex-wrap:wrap;align-content:flex-start;align-items:center;gap:5px;padding-top:9%;font-size:16px;line-height:1}   /* 0.11.45: Text mittig zum Zeichen (wie im eShopKompass), oben über langen Namen */
+.poster .gt-i .pf b{position:relative;top:-.5px}
 .poster .gt-i .pf svg{width:30px}
 .poster .gt-i .pf small{display:none}     /* der Launcher steht schon unten im Bild */
 .gm-pf{aspect-ratio:16/9;line-height:1.1}
@@ -426,7 +427,9 @@ img+.pf{display:none}
 .gt-b{display:flex;flex-direction:column;width:100%;height:100%;padding:0;text-align:left;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--card);color:var(--ink);font:inherit;cursor:pointer}
 .gt-b:hover,.gtile.open .gt-b{border-color:var(--brand)}
 .gt-i{display:flex;align-items:center;justify-content:center;aspect-ratio:16/9;background:var(--chip)}
+.gt-i{position:relative;overflow:hidden}
 .gt-i img{width:100%;height:100%;object-fit:cover;display:block}
+.gt-i img,.cvp.gt-i>img.cv{position:absolute;inset:0}   /* 0.11.45: fest im 16:9-Kasten, ein quadratisches Bild dehnt ihn nicht mehr */
 .gt-t{display:grid;gap:4px;padding:7px 10px 9px;font-size:13px}
 .gt-n{font-weight:600;font-size:14px}
 .gt-f{display:flex;flex-wrap:wrap;gap:2px 12px}
@@ -473,7 +476,7 @@ button.gx-n:hover{text-decoration:underline}
 .ghero.big button.gx-n{font-size:22px}
 .poster .gt-b{position:relative;aspect-ratio:16/10;border:0}
 .poster .gt-i{position:absolute;inset:0;aspect-ratio:auto}
-.poster .gt-t{position:absolute;inset:auto 0 0 0;padding:24px 10px 8px;background:linear-gradient(transparent,rgb(0 0 0/.85));color:#fff}
+.poster .gt-t{position:absolute;inset:auto 0 0 0;padding:24px 10px 8px;background:linear-gradient(transparent,rgb(0 0 0/.85));color:#fff;z-index:2}
 .poster .gt-t .hint{color:rgb(255 255 255/.75)}
 .poster .gtile.open .gt-b{outline:2px solid var(--brand)}
 @media (max-width:620px){.gtiles,.gtiles.poster{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.gt-t{padding:6px 8px 8px}.gview{margin-left:0}
@@ -482,7 +485,12 @@ button.gx-n:hover{text-decoration:underline}
 .gd .gds button.link:hover{text-decoration:underline}
 img.broken{visibility:hidden}
 .gm-cap.gxc{color:#c3abff}   /* violett auf dem dunklen Bildetikett lesbar (Farbe des dunklen Themas) */
-.gt-i img.cv,.gm-shot img.cv,.gthumb img.cv{object-fit:contain;background:var(--chip)}   /* 0.11.17: Hüllen ganz zeigen */
+.gt-i img.cv,.gm-shot img.cv,.gthumb img.cv{object-fit:contain}   /* 0.11.17: Hüllen ganz zeigen */
+/* 0.11.45 wie im eShopKompass: hinter Bildern in anderem Format eine unscharfe, abgedunkelte Fassung desselben Bilds */
+.cvp{position:relative;overflow:hidden}
+.cvp::before{content:"";position:absolute;inset:-14px;background:var(--cvbg) center/cover no-repeat;filter:blur(14px) brightness(.75);z-index:0}
+.cvp>img.cv{position:relative;z-index:1;background:transparent}
+.cvp>.pf{visibility:hidden}
 .shotbox{padding:0;border:0;background:transparent;width:fit-content;max-width:min(96vw,1400px);margin:auto;overflow:visible}  /* 0.11.22: Breite des Bilds statt der 560 px aller Dialoge, sonst rechts abgeschnitten */
 .shotbox::backdrop{background:rgb(0 0 0/.82)}
 .shotbox figure{margin:0;position:relative}

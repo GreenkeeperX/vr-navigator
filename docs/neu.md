@@ -2,6 +2,16 @@
 
 Neueste Version zuerst. Bis 0.10.28 standen diese Einträge oben in der README; sie sind hier unverändert gesammelt.
 
+## 0.11.45
+
+- **Switch-Einzelheiten:** 0.11.42 hatte den Medienbereich nur in der älteren Zeile ohne `kv`; die Zeile aus dem
+  eShopKompass ab 1.7.17 (`kDetail`) zeigte deshalb weder Bild noch „Trailer suchen“. Jetzt beide.
+- **Bildformat:** `imgFit` (beim Laden jedes Bilds und nach `keepImgs`) vergleicht das Format mit dem Kasten. Weicht es
+  mehr als 8 % ab, zeigt es das Bild ganz (`cv`, `contain`) vor einer unscharfen Fassung desselben Bilds (`cvp`,
+  `--cvbg`), wie im eShopKompass 1.7.46. Kacheln halten ihren 16:9-Kasten fest (Bild absolut), Pfeile und Unterschrift
+  liegen darüber.
+- **Plakat:** Zeichen und Name mittig zueinander, Abstand 5 px, oben über langen Namen.
+
 ## 0.11.44
 
 - **Video-Links:** das rote Dreieck aus 0.11.43 ist wieder „▷“ (Entscheidung 17.12.2026: das rote Dreieck nur im
