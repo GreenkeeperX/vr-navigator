@@ -218,7 +218,7 @@ def details_stale(r):
 STEAM_XP = 27
 
 
-SHOTS_MAX = 8                  # 0.11.14: so viele Spielszenen je Spiel zum Durchblättern
+SHOTS_MAX = 6                  # 0.11.14: so viele Spielszenen je Spiel zum Durchblättern; ab 0.11.47 6 statt 8 (Entscheidung 17.12.2026)
 
 
 def _steam_shots(d, appid):

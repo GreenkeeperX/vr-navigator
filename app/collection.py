@@ -326,7 +326,7 @@ def replace(col, games, src="playnite"):
         if o is None:
             new += 1
             continue
-        for f in ("rev", "steam", "mark", "igdb", "pcgw", "nexus", "stag", "tdb", "deku", "wiki", "igdb_n", "gog"):
+        for f in ("rev", "steam", "mark", "igdb", "pcgw", "nexus", "stag", "tdb", "deku", "wiki", "igdb_n", "gog", "sgdb"):
             if f in o:
                 g[f] = o[f]
     col["games"] = games
@@ -699,7 +699,7 @@ def _pcvr_wanted(col, data):
     return out
 
 
-KEEP = ("rev", "steam", "mark", "igdb", "pcgw", "nexus", "stag", "tdb", "deku", "wiki", "play", "igdb_n", "gog")
+KEEP = ("rev", "steam", "mark", "igdb", "pcgw", "nexus", "stag", "tdb", "deku", "wiki", "play", "igdb_n", "gog", "sgdb")
 
 
 def sync_pcvr(col, data):

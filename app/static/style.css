@@ -704,3 +704,17 @@ kbd{font:inherit;font-size:.9em;border:1px solid var(--line);border-bottom-width
 .poster .gt-t .g-buy{color:#8fe3a6}
 .poster .gt-t .g-buy.gxc,.poster .gt-t .gxc{color:#c3abff}
 .poster .gt-t small{color:rgb(255 255 255/.8)}
+/* 0.11.47: eingerückte Klappzeilen leichter als die oberste (Entscheidung 17.12.2026: wirkten wie Hauptüberschriften) */
+details.sub details.sub>summary>b{font-weight:400}
+/* 0.11.47: Speicherplatz wie im Pokédex: Name, Balken, Größe, Dateien; jede Stufe klappbar */
+.dk>summary,div.dk{display:grid;grid-template-columns:minmax(160px,1.6fr) 1fr 72px 110px;gap:8px;align-items:center;padding:3px 0;font-size:13px;max-width:760px}
+.dk>summary{cursor:pointer;list-style:none}.dk>summary::-webkit-details-marker{display:none}
+.dk>summary .dk-n::before{content:"";display:inline-block;width:0;height:0;border-style:solid;border-width:5px 0 5px 8px;
+  border-color:transparent transparent transparent var(--muted);margin-right:8px;vertical-align:0;transition:transform .15s;transform-origin:35% 50%}
+div.dk>.dk-n{padding-left:16px}
+.dk[open]>summary .dk-n::before{transform:rotate(90deg)}
+.dk1>summary>.dk-n{padding-left:16px}div.dk1>.dk-n{padding-left:32px}.dk2>summary>.dk-n{padding-left:32px}div.dk2>.dk-n{padding-left:48px}
+.dk-b{height:8px;border-radius:4px;background:var(--chip);overflow:hidden}.dk-b i{display:block;height:100%;background:var(--accent)}
+.dk-v{text-align:right;font-variant-numeric:tabular-nums}.dk-c{font-size:12px}
+.bgr-p{margin:10px 0 4px}.dkt{margin-bottom:4px}
+@media (max-width:600px){.dk>summary,div.dk{grid-template-columns:minmax(110px,1.4fr) 1fr 64px}.dk-c{display:none}}

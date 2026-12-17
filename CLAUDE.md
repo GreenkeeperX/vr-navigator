@@ -114,6 +114,8 @@ pflegen. In die Versionsnotiz kommen nur veröffentlichungsfähige Änderungen a
 - `app/bildspeicher.py`: ab 0.11.19 Bilder lokal im Ordner `bilder/` des Datenordners (`wanted` Reihenfolge, `offen`, `speichern`
   nach Inhalt, `fehlt` für 60 Tage, `aufraeumen`; ab 0.11.20 statt fester Grenze `platz`: Reserve `RESERVE_MB`, eigene Obergrenze `bilder_gb`; ab 0.11.21 Ersatzbilder erst nach den Steam-Details, `pic_wait`); abgerufen in `sync._bilder`, ausgeliefert über `GET /bild?u=`; ab 0.11.32 lassen Sammlung und Einzelheiten Bilder weg, die bei der Quelle fehlen (`fehlend`, `ohne_fehlende`), ohne Bild zeigt die Oberfläche `pfMark`
   (gespeichert aus dem Ordner, sonst Weiterleitung an die Quelle, nur bekannte Bildserver)
+- `app/sgdb.py`: ab 0.11.47 SteamGridDB ohne Netz: Suche, Zuordnung nur bei gleichem Namen (`pick`), Banner und Heldenbild
+  (`image`); abgerufen in `sync._sgdb` für Spiele ganz ohne Bild, am Spiel `sgdb`, in `bilder.pics` zuletzt
 - `app/platz.py`: ab 0.11.7 VR-Platzbedarf ohne Netz: Spielfläche aus PCGamingWiki (`from_pcgw`, Felder „play area …“) und
   aus den Steam-Details (`from_steam`: Zeile „VR Support“, Mindestfläche `area`), ab 0.11.8 aus dem Feld „komfort“ der Recherche
   (`from_text`, nur wenn Steam keine Arten nennt), zusammen in `merge`; am Spiel `pa`

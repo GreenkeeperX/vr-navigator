@@ -734,6 +734,59 @@ class TestCollection(unittest.TestCase):
         self.assertEqual(bilder.parse_gog("kaputt"), {})
         self.assertEqual(bilder.parse_gog(json.dumps({"images": {"background": "//images.gog-statics.com/b.jpg"}})), {"bg": "https://images.gog-statics.com/b.jpg"})
 
+    def test_sgdb_cap_and_storage(self):
+        """0.11.47: SteamGridDB nur für Spiele ganz ohne Bild und nur bei genau gleichem Namen (Bilder violett), höchstens
+        sechs Bilder je Spiel, Speicherplatz der Bilder nach Quelle und Art."""
+        from app import betrieb, bilder, bildspeicher, sgdb
+        now = titles.now_iso()
+        store.save_json(collection.FILE, {"games": {
+            "itch:quiet-harbor": {"name": "Quiet Harbor", "system": "PC", "store": "itch", "id": "quiet-harbor", "released": "2021-05-02"},
+            "itch:other-thing": {"name": "Other Thing", "system": "PC", "store": "itch", "id": "other-thing"},
+            "epic:lantern": {"name": "Lantern Fields", "system": "PC", "store": "Epic", "id": "lantern",
+                             "igdb": {"id": 9, "name": "Lantern Fields", "img": {"s": [f"scene{i}" for i in range(7)]}, "at": now, "v": 4}}}, "n": 3})
+        asked = []
+
+        def fake(url, timeout=25, ua=None, headers=None, data=None):
+            asked.append(url)
+            self.assertEqual((headers or {}).get("Authorization"), "Bearer " + "k" * 32)
+            if "/search/autocomplete/Quiet%20Harbor" in url:
+                return json.dumps({"success": True, "data": [{"id": 41, "name": "Quiet Harbor", "release_date": 1262304000},
+                                                             {"id": 42, "name": "Quiet Harbor", "release_date": 1620000000},
+                                                             {"id": 43, "name": "Quiet Harbor 2"}]})
+            if "/search/autocomplete/Other%20Thing" in url:
+                return json.dumps({"success": True, "data": [{"id": 50, "name": "Other Thing Deluxe"}]})
+            if "/grids/game/42" in url:
+                return json.dumps({"success": True, "data": [{"url": "https://cdn2.steamgriddb.com/grid/a.png", "thumb": "https://cdn2.steamgriddb.com/thumb/a.jpg"}]})
+            if "/heroes/game/42" in url:
+                return json.dumps({"success": True, "data": [{"url": "https://example.org/h.png", "thumb": "https://example.org/h.jpg"}]})
+            return json.dumps({"success": True, "data": []})
+        sources.fetch = fake
+        sync._sgdb(dict(sync.SETTINGS, sgdb_key="k" * 32), lambda m: None)
+        self.assertFalse(any("Lantern" in u for u in asked))            # hat schon Bilder von IGDB
+        g = store.load_json(collection.FILE, collection.EMPTY)["games"]
+        self.assertEqual(g["itch:quiet-harbor"]["sgdb"]["g"], ["https://cdn2.steamgriddb.com/thumb/a.jpg", "https://cdn2.steamgriddb.com/grid/a.png"])
+        self.assertNotIn("h", g["itch:quiet-harbor"]["sgdb"])            # fremder Bildserver
+        self.assertTrue(g["itch:other-thing"]["sgdb"]["none"])           # nur ähnlicher Name
+        self.assertIsNone(sgdb.pick(json.dumps({"success": True, "data": [{"id": 1, "name": "A"}, {"id": 2, "name": "A"}]}), "A"))
+        rows = {r["key"]: r for r in collection.view(store.load_json(collection.FILE, collection.EMPTY))["games"]}
+        p = rows["itch:quiet-harbor"]["pic"]
+        self.assertEqual((p["q"], p["k"], p["name"]), ("SteamGridDB", "titel", True))
+        self.assertEqual(len(rows["epic:lantern"]["pics"]), bilder.MAX)
+        self.assertEqual(bilder.MAX, 6)
+        w = bildspeicher.wanted([{"pics": [{"t": f"https://images.igdb.com/igdb/image/upload/t_x/{i}.jpg"} for i in range(9)]}])
+        self.assertEqual(len(w), bildspeicher.JE_SPIEL)
+        self.assertTrue(bildspeicher.erlaubt("https://cdn2.steamgriddb.com/grid/a.png"))
+        with self.assertRaises(ValueError):
+            sync.save_settings({"sgdb_key": "kurz"})
+        # Speicherplatz: ein gespeichertes Bild der Quelle SteamGridDB, eines, das keine Zeile mehr braucht
+        bildspeicher.speichern("https://cdn2.steamgriddb.com/thumb/a.jpg", b"\xff\xd8\xff" + b"0" * 2000)
+        bildspeicher.speichern("https://images.igdb.com/igdb/image/upload/t_x/alt.jpg", b"\xff\xd8\xff" + b"0" * 100)
+        b = bildspeicher.belegung(list(rows.values()))
+        self.assertEqual([(x["titel"], x["dateien"]) for x in b], [("SteamGridDB", 1), ("nicht mehr gebraucht", 1)])
+        sp = betrieb.speicher(lambda: list(rows.values()), force=True)
+        self.assertEqual(next(t for t in sp["teile"] if t["titel"] == "Bilder")["dateien"], 2)
+        self.assertEqual(sp["gesamt"], sum(t["bytes"] for t in sp["teile"]))
+
     def test_media_movie_clip_and_versions(self):
         """0.11.13: Video der Steam-Seite (Gameplay vor Trailer, nur Dateien von Steam), eigener Clip mit Startzeit in
         eingaben.json, je Fassung; in der gemeinsamen Steam-/GOG-Zeile bleibt der Clip der GOG-Fassung als GOG erkennbar."""

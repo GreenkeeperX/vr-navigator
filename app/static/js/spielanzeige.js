@@ -643,12 +643,13 @@ const shotsOf = g => (Array.isArray(g.shots) && g.shots.length ? g.shots : safeU
 /* Alle Bilder eines Spiels (0.11.17): Steam bei belegter Steam-Fassung, sonst die Ersatzbilder aus IGDB, libretro und
    GameTDB (collection.py, bilder.py). Je Bild t (klein), f (groß), q (Quelle), k (szene, huelle), name (nur über den
    Namen zugeordnet), fb (Ausweichadresse) */
+const PICS_MAX = 6;     // 0.11.47 (Entscheidung 17.12.2026): Titelbild und 5 Szenen je Spiel, wie bildspeicher.JE_SPIEL
 function picsOf(g){
   const steamOk = g.lib ? g.lib.steam_sure : !g.guess && !g.store_doubt;
   const st = steamOk ? shotsOf(g).filter(x => !BAD_IMG.has(x[0])).map(x => ({t: x[0], f: x[1], q: "Steam", k: "szene"})) : [];
-  if(st.length || g.lib) return st;
+  if(st.length || g.lib) return st.slice(0, PICS_MAX);
   // 0.11.42: ohne geladene Einzelheiten das erste Bild und die Ersatzbilder (palt), falls es nicht lädt
-  return (Array.isArray(g.pics) && g.pics.length ? g.pics : g.pic ? [g.pic, ...(Array.isArray(g.palt) ? g.palt : [])] : []).filter(p => p && safeUrl(p.t) && !BAD_IMG.has(p.t));
+  return (Array.isArray(g.pics) && g.pics.length ? g.pics : g.pic ? [g.pic, ...(Array.isArray(g.palt) ? g.palt : [])] : []).filter(p => p && safeUrl(p.t) && !BAD_IMG.has(p.t)).slice(0, PICS_MAX);
 }
 /* Bilder, die nicht laden (0.11.32): auch nicht über die Ausweichadresse. Gemerkt für BAD_TAGE auf diesem Gerät, damit sie
    beim nächsten Zeichnen gar nicht erst erscheinen (der Server lässt Bilder weg, die beim Speichern fehlten) */

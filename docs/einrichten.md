@@ -315,6 +315,9 @@ noch nicht besitzt:
 - **IsThereAnyDeal** (ab 0.9.0, für die PC-Wunschliste): Preise jedes offiziellen Ladens (Steam, GOG, Epic, Humble
   und weitere) in Deutschland, mit Tief je Laden. Dafür auf isthereanydeal.com unter My Apps eine App anlegen und
   ihren API-Schlüssel unter „Konten und Schlüssel“ eintragen. Keyshops kommen weiter von gg.deals.
+- **SteamGridDB** (ab 0.11.47, Bilder): Titelbilder für Spiele, die sonst gar kein Bild haben. Auf steamgriddb.com
+  anmelden, unter Einstellungen, API einen Schlüssel erzeugen und unter „Konten und Schlüssel“ eintragen. Zugeordnet wird
+  nur bei genau gleichem Namen; die Bilder stehen violett als „nur über den Namen zugeordnet“.
 
 Oben steht, wie alt die Preise sind und wann der nächste Abgleich kommt; während eines Laufs
 der Schritt mit Fortschritt. „Aktualisieren“ startet einen Lauf sofort.

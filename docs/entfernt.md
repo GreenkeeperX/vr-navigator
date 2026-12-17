@@ -48,3 +48,14 @@ Einzelheiten gleich; in „Alle“ fallen nur doppelte gg.deals-Einträge weg. M
 Geprüft mit `grep -rn "nameKey\|PCK"` über `app/`, `app/static/`, `tests/` (kein Treffer mehr) und dem Selbsttest der
 Oberfläche (VR-Titel einmal in „Alle“, unter VR vorhanden, Mein Stand gemeinsam), der jetzt die Verbindung vom Server
 nimmt. Keine Auswirkung auf Daten: die Regel speicherte nichts.
+
+## 0.11.47: IGDB-Suche über andere Namen (Entscheidung 17.12.2026)
+
+| Was | Seit | Wo verwendet | Warum nicht mehr nötig | Ersatz |
+|---|---|---|---|---|
+| Letzte Anfrage `where alternative_names.name ~ …` in `igdb.name_queries`, Rückgriff `igdb.pick(res, name, True)` in `sync._igdb`, Neusuche ohne Marke `alt` | 0.11.46 | Namenssuche der Sammlung | Andere Namen eines Spiels (Regionstitel, Abkürzungen) treffen leichter ein falsches Spiel; ein falsches Bild ist schlimmer als keins | SteamGridDB (`sync._sgdb`) für Spiele ganz ohne Bild, nur bei genau gleichem Namen |
+
+Geblieben ist der Vergleich mit den anderen Namen, wenn mit dem Titel aus der eigenen Ordner-Liste gesucht wird (0.8.16).
+Die Marke `alt` an alten Einträgen stört nicht und wird nicht mehr gelesen. Geprüft mit `grep -rn "alternative_names\|\"alt\"\|pick(res, name, True)"`
+über `app/` und `tests/`; die Tests laufen unverändert durch. Treffer, die 0.11.46 so schon gefunden hat, bleiben bis zur
+nächsten regulären Neusuche stehen.

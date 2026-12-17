@@ -161,7 +161,7 @@ function retroPreview(p){
 /* Konten: bei jedem Abgleich automatisch gelesen */
 function accountsCard(){
   const se = S.settings || {};
-  const on = [se.steam_id && "Steam", (se.gg_wish_set || se.gg_key_set) && "gg.deals", se.igdb_set && "IGDB", se.nexus_set && "Nexus Mods", se.itad_set && "IsThereAnyDeal", se.sharenite && "Sharenite"].filter(Boolean);
+  const on = [se.steam_id && "Steam", (se.gg_wish_set || se.gg_key_set) && "gg.deals", se.igdb_set && "IGDB", se.nexus_set && "Nexus Mods", se.itad_set && "IsThereAnyDeal", se.sgdb_set && "SteamGridDB", se.sharenite && "Sharenite"].filter(Boolean);
   return sub("konten", "Konten und Schlüssel", on.length ? on.join(", ") : "keins eingerichtet", `<form data-form="accounts" class="form acc" style="margin-top:8px">
       <label for="a-sid">SteamID oder Profil-Link</label><input type="text" id="a-sid" name="steam_id" value="${esc(se.steam_id || "")}" placeholder="https://steamcommunity.com/profiles/7656…">
       <label for="a-skey">Steam-Schlüssel</label><input type="password" id="a-skey" name="steam_key" autocomplete="off" placeholder="${se.steam_key_set ? "gespeichert, leer lassen zum Behalten" : "für den Besitz; Wunschliste geht auch ohne"}">
@@ -178,6 +178,8 @@ function accountsCard(){
       ${se.nexus_set ? `<span class="clr"><label><input type="checkbox" name="nexus_clear"> Nexus-Schlüssel löschen</label></span>` : ""}
       <label for="a-it">IsThereAnyDeal-Schlüssel</label><input type="password" id="a-it" name="itad_key" autocomplete="off" placeholder="${se.itad_set ? "gespeichert, leer lassen zum Behalten" : "API-Schlüssel deiner App (isthereanydeal.com, My Apps)"}">
       ${se.itad_set ? `<span class="clr"><label><input type="checkbox" name="itad_clear"> IsThereAnyDeal-Schlüssel löschen</label></span>` : ""}
+      <label for="a-sg">SteamGridDB-Schlüssel</label><input type="password" id="a-sg" name="sgdb_key" autocomplete="off" placeholder="${se.sgdb_set ? "gespeichert, leer lassen zum Behalten" : "API-Schlüssel (steamgriddb.com, Einstellungen, API)"}">
+      ${se.sgdb_set ? `<span class="clr"><label><input type="checkbox" name="sgdb_clear"> SteamGridDB-Schlüssel löschen</label></span>` : ""}
       <label for="a-sn">Sharenite-Profil</label><input type="text" id="a-sn" name="sharenite" value="${esc(se.sharenite || "")}" placeholder="https://www.sharenite.link/profiles/…/games">
       <span class="full"><button class="primary">Speichern</button> <span class="err" id="a-err"></span></span></form>
     <ul class="hint">
@@ -186,6 +188,7 @@ function accountsCard(){
       <li><b>IGDB:</b> Spielinfos für alle Plattformen (Genre, Spieler, Wertung, Spielzeit).</li>
       <li><b>Nexus Mods:</b> Mods für PC-Spiele, etwa VR-Mods; geht auch ohne Schlüssel.</li>
       <li><b>IsThereAnyDeal:</b> Preise jedes offiziellen Ladens für die PC-Wunschliste.</li>
+      <li><b>SteamGridDB:</b> Titelbilder für Spiele, die sonst gar kein Bild haben.</li>
       <li><b>Sharenite:</b> deine Playnite-Bibliothek aller Läden, wenn das Profil öffentlich ist.</li>
     </ul>
     <details class="how" ${foldAttr("keyhow", true)}><summary class="hint">Wo es die Schlüssel gibt und was sie tun</summary><ul class="hint">
@@ -194,6 +197,7 @@ function accountsCard(){
       <li><b>IGDB:</b> Client-ID und Secret einer kostenlosen Twitch-Entwickler-App (dev.twitch.tv, Anwendung registrieren); derselbe Schlüssel wie im eShopKompass geht.</li>
       <li><b>Nexus Mods:</b> mit dem persönlichen Schlüssel (im Nexus-Konto unter Einstellungen, API Keys) fragt das Tool als dein Konto mit eigenen Grenzen.</li>
       <li><b>IsThereAnyDeal:</b> in den Einzelheiten unter „Läden“ und in Jetzt, PC zum Bündeln nach Laden. Den Schlüssel gibt es kostenlos: auf isthereanydeal.com anmelden, unter My Apps eine App anlegen, den API-Schlüssel hier einfügen. Keyshops kommen weiter von gg.deals.</li>
+      <li><b>SteamGridDB:</b> den Schlüssel gibt es kostenlos: auf steamgriddb.com anmelden (über Steam), unter Einstellungen, API einen Schlüssel erzeugen. Gefragt wird nur für Spiele ganz ohne Bild, und nur bei genau gleichem Namen; die Bilder gestalten Nutzer, sie stehen violett als „nur über den Namen zugeordnet“.</li>
       <li><b>Sharenite:</b> übernommen werden Spiele mit VR-Schlagwort, höchstens alle 20 Stunden.</li>
     </ul></details>
     <p class="hint">Steht ein Titel auf keiner Wunschliste mehr, die ihn geführt hat, fällt er von deiner; das steht im Protokoll. Schlüssel und Wunschlisten-Link bleiben auf deinem Server (settings.json im Datenordner), stehen nicht in der Sicherung und gehen nie an den Browser zurück.</p>`, on.length > 0, "konten");
