@@ -76,6 +76,8 @@ def name_queries(name, system):
     part = re.match(r"[A-Za-z0-9 '&.-]*", raw).group(0).strip()
     if len(part) >= 6 and part != raw:
         out.append(f"{FIELDS} where name ~ *{json.dumps(part)}*" + (f" & platforms = ({plat})" if plat else "") + "; limit 5;")
+    # 0.11.46: zuletzt über die anderen Namen bei IGDB (Originaltitel, Titel anderer Regionen), genau dieser Name
+    out.append(f"{FIELDS} where alternative_names.name ~ {json.dumps(search_name(name), ensure_ascii=False)}; limit 5;")
     return out
 
 

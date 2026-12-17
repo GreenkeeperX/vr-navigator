@@ -2,6 +2,22 @@
 
 Neueste Version zuerst. Bis 0.10.28 standen diese Einträge oben in der README; sie sind hier unverändert gesammelt.
 
+## 0.11.46
+
+- **Fremde Steam-ID (`store_doubt`):** Die IGDB-Angaben kamen über diese Steam-ID und gehören damit zum falschen Spiel;
+  die Zeile ließ sie deshalb weg und hatte kein Bild. `sync._igdb` sucht solche Spiele jetzt zusätzlich über den Namen
+  (`collection.doubtful`, Ergebnis `igdb_n`, im Rest der Namenssuchen eines Laufs); die Zeile nimmt `igdb_n` für Bilder
+  und Angaben, Bilder gelten als über den Namen zugeordnet (violett).
+- **GOG:** neuer Schritt `sync._gog` vor dem Bildspeicher. Öffentliche Produktschnittstelle mit der GOG-ID aus Playnite,
+  Spielszenen (`ggvgm` klein, `ggvgl_2x` groß) und Hintergrund, nur von `images*.gog-statics.com`
+  (`bilder.parse_gog`, `bildspeicher.HOSTS`). Antwortaufbau aus der öffentlichen Schnittstelle, hier nicht abrufbar und
+  daher im Test nachgebaut.
+- **IGDB, andere Namen:** `pick` vergleicht bei jeder Namenssuche zusätzlich die anderen Namen der Treffer, und die
+  letzte Anfrage sucht über `alternative_names`. Einträge ohne Treffer ohne Marke `alt` werden dafür einmal neu gesucht
+  (in den üblichen `IGDB_NAMES` je Lauf).
+- Weitere Quellen geprüft: SteamGridDB hätte fast alle Spiele, braucht aber einen eigenen API-Schlüssel; Epic und itch.io
+  haben keine offene Schnittstelle für Bilder ohne Anmeldung.
+
 ## 0.11.45
 
 - **Switch-Einzelheiten:** 0.11.42 hatte den Medienbereich nur in der älteren Zeile ohne `kv`; die Zeile aus dem

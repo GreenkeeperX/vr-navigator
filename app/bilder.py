@@ -8,6 +8,8 @@ eine Liste von Bildadressen:
   libretro-database (`lr.n`), sonst der Titelbildschirm „Named_Titles“. Der Name ist genau der, unter dem RetroArch das
   Bild sucht; die Zeichen &*/:`<>?\\|" werden dort zu „_“.
 - IGDB: Spielszenen (`img.s`) und die Hülle (`img.c`) des zugeordneten Spiels, ab igdb.V 4.
+- GOG (ab 0.11.46): Spielszenen und Hintergrund der Produktseite über die öffentliche Produkt-Schnittstelle
+  (`api.gog.com/products/<ID>?expand=screenshots`), die ID aus Playnite; abgerufen in `sync._gog`, am Spiel `gog`.
 - GameTDB (Wii, GameCube, DS, 3DS): Hülle über die Spiel-ID (`tdb.id`), Sprache nach dem Regionsbuchstaben der ID,
   bei Europa erst Deutsch, dann Englisch.
 
@@ -24,10 +26,62 @@ GAMETDB = "https://art.gametdb.com/"
 _LR_BAD = re.compile(r'[&*/:`<>?\\|"]')
 _IGDB_ID = re.compile(r"[a-z0-9]{4,40}")
 _TDB_ID = re.compile(r"[A-Z0-9]{4,6}")
+GOG_API = "https://api.gog.com/products/{}?expand=screenshots"
+GOG_HOST = re.compile(r"images(?:-\d+)?\.gog-statics\.com")
+_GOG_ID = re.compile(r"\d{5,12}")
 # Regionsbuchstabe der Spiel-ID: Sprachen der Hülle bei GameTDB, wie USB Loader GX und rom-properties sie wählen
 _TDB_LANG = {"D": ("DE", "EN"), "P": ("DE", "EN"), "X": ("DE", "EN"), "Y": ("DE", "EN"), "Z": ("DE", "EN"),
              "F": ("FR", "EN"), "I": ("IT", "EN"), "S": ("ES", "EN"), "H": ("NL", "EN"), "E": ("US",), "J": ("JA",),
              "K": ("KO",), "W": ("ZH",)}
+
+
+def gog_id(g):
+    """Produkt-ID bei GOG (Playnite: GameId der GOG-Bibliothek), sonst ""."""
+    i = str(g.get("id") or "")
+    return i if g.get("store") == "GOG" and _GOG_ID.fullmatch(i) else ""
+
+
+def _gog_url(u):
+    u = str(u or "").strip()
+    if u.startswith("//"):
+        u = "https:" + u
+    try:
+        p = urllib.parse.urlsplit(u)
+    except ValueError:
+        return ""
+    return u if p.scheme == "https" and GOG_HOST.fullmatch(p.hostname or "") and p.port is None and not p.username else ""
+
+
+def parse_gog(text):
+    """Antwort der GOG-Produktschnittstelle: {"s": [[klein, groß], ...], "bg": Hintergrund}; {} ohne Bilder.
+    Szenen aus formatter_template_url („{formatter}“ → ggvgm klein, ggvgl_2x groß), sonst aus formatted_images."""
+    import json
+    try:
+        d = json.loads(text or "{}")
+    except ValueError:
+        return {}
+    if not isinstance(d, dict):
+        return {}
+    shots = []
+    for s in d.get("screenshots") or []:
+        if not isinstance(s, dict):
+            continue
+        tpl = str(s.get("formatter_template_url") or "")
+        if "{formatter}" in tpl:
+            small, big = _gog_url(tpl.replace("{formatter}", "ggvgm")), _gog_url(tpl.replace("{formatter}", "ggvgl_2x"))
+        else:
+            fm = {str(f.get("formatter_name")): f.get("image_url") for f in s.get("formatted_images") or [] if isinstance(f, dict)}
+            small = _gog_url(fm.get("ggvgm") or next(iter(fm.values()), ""))
+            big = _gog_url(fm.get("ggvgl_2x") or fm.get("ggvgl")) or small
+        if small:
+            shots.append([small, big or small])
+        if len(shots) >= MAX:
+            break
+    out = {"s": shots} if shots else {}
+    bg = _gog_url((d.get("images") or {}).get("background") if isinstance(d.get("images"), dict) else "")
+    if bg:
+        out["bg"] = bg
+    return out
 
 
 def igdb_ids(g):
@@ -107,7 +161,7 @@ def pics(g):
     eShopKompass, ab 0.11.41) und ab 0.11.42 seine Szenen, bei Retro libretro, dann IGDB-Spielszenen, GameTDB-Hülle, IGDB-Hülle. Höchstens MAX."""
     from .retro import DATS          # erst hier: retro braucht collection, collection braucht dieses Modul
     ig = g.get("igdb") or {}
-    by_name = not (g.get("store") == "Steam" and str(g.get("id") or "").isdigit())
+    by_name = bool(g.get("igdb_by_name")) or not (g.get("store") == "Steam" and str(g.get("id") or "").isdigit())
     shots, cover = _igdb(ig.get("img"), by_name) if ig.get("id") else ([], [])
     out = []
     im = g.get("img") or {}
@@ -115,6 +169,11 @@ def pics(g):
         out.append({"t": im.get("wide") or im["square"], "f": im.get("wide") or im["square"], "q": "Nintendo", "k": "titel"})
         # 0.11.42: danach die Szenen des eShops (eShopKompass ab 1.7.44, aus titledb); gespeichert nach den ersten Bildern
         out += [{"t": u, "f": u, "q": "Nintendo"} for u in im.get("shots") or [] if nintendo(u)]
+    # 0.11.46: GOG-Szenen aus dem eigenen Laden vor IGDB
+    go = g.get("gog") or {}
+    out += [{"t": a, "f": b, "q": "GOG", "k": "szene"} for a, b in (go.get("s") or [])[:MAX] if _gog_url(a) and _gog_url(b)]
+    if not go.get("s") and _gog_url(go.get("bg")):
+        out.append({"t": go["bg"], "f": go["bg"], "q": "GOG", "k": "szene"})
     lr = g.get("lr") or {}
     if g.get("src") == "retro" and lr.get("n"):
         p = libretro((DATS.get(g.get("system")) or ("", ""))[1], lr["n"])

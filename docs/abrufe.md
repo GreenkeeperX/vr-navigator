@@ -45,13 +45,13 @@ für sich, außer sie hängt von einer anderen ab oder teilt mit ihr den Server)
 | QuestStoreDB | QuestStoreDB | queststoredb.com |
 | VRDB | VRDB | vrdb.app |
 | Steam-Spieler | Spielerzahlen, aktive Spieler PC | api.steampowered.com |
-| IGDB | IGDB (ab 0.11.17 mit Bildkennungen; ältere Einträge gebündelt über die IGDB-ID nachgelesen) | api.igdb.com |
+| IGDB | IGDB (ab 0.11.17 mit Bildkennungen; ältere Einträge gebündelt über die IGDB-ID nachgelesen; ab 0.11.46 Spiele mit fremder Steam-ID zusätzlich über den Namen in `igdb_n`, im Rest der `IGDB_NAMES`; Namenssuche zuletzt über die anderen Namen bei IGDB, Einträge ohne Treffer einmal neu, Marke `alt`) | api.igdb.com |
 | PCGamingWiki, Flat2VR | PCGamingWiki, ab 0.10.28 Flat2VR Index und UEVR Hub | pcgamingwiki.com, raw.githubusercontent.com |
 | Nexus Mods | Nexus Mods | api.nexusmods.com |
 | Sim-Racing, Retro | Sim-Racing, Retro-Fassungen, GameTDB | api.steampowered.com, Listen der Rennsimulationen, raw.githubusercontent.com, gametdb.com |
 | DekuDeals | DekuDeals | dekudeals.com |
 | Wikidata | Wikidata, eShopKompass | wikidata.org, de.wikipedia.org, eigenes Netz |
-| Bilder (ab 0.11.19) | Spielbilder lokal speichern, höchstens `BILDER_MAX` (1000, bis 0.11.19 400) je Lauf, nur solange `bildspeicher.platz` Platz meldet (10 GB bleiben frei, eigene Obergrenze `bilder_gb`), Pause `BILDER_PAUSE` je Bildserver, eine Quelle je Server (eine Sperre lässt nur diesen ruhen) | *.steamstatic.com, images.igdb.com, thumbnails.libretro.com, art.gametdb.com |
+| Bilder (ab 0.11.19) | ab 0.11.46 vorher GOG: Spielszenen der GOG-Spiele über `api.gog.com/products/<ID>?expand=screenshots` (ID aus Playnite), höchstens `GOG_MAX` (40) je Lauf, neu nach `GOG_DAYS` (120), ohne Bilder nach `MISS_DAYS`, am Spiel `gog`; dann Spielbilder lokal speichern, höchstens `BILDER_MAX` (1000, bis 0.11.19 400) je Lauf, nur solange `bildspeicher.platz` Platz meldet (10 GB bleiben frei, eigene Obergrenze `bilder_gb`), Pause `BILDER_PAUSE` je Bildserver, eine Quelle je Server (eine Sperre lässt nur diesen ruhen) | api.gog.com, *.steamstatic.com, images.igdb.com, thumbnails.libretro.com, art.gametdb.com, images-*.gog-statics.com |
 
 Die Preise werden wie bisher erst nach allen Strängen eingetragen. Was am längsten dauert, ist der Steam-Store: Rezensionen,
 Details, Wertungen und die Spielinfos der Wunschlisten gehen alle an store.steampowered.com und teilen sich dessen Pause.
