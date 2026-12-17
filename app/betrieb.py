@@ -79,6 +79,52 @@ def data_files():
     return sorted(out, key=lambda x: -x["bytes"])
 
 
+SPEICHER_S = 300            # so lange gilt eine Zählung des Speicherplatzes (0.11.47)
+_sp = {"at": 0.0, "dir": None, "data": None}
+_sp_lock = threading.Lock()
+NAMEN = {"collection.json": "Sammlung", "data.json": "Titel, Importe und Preise", "pcwish.json": "PC-Wunschliste",
+         "history.json": "Preisverlauf", "eingaben.json": "deine Entscheidungen", "bilder.json": "Bilder: Fehlversuche, Aufräumen"}
+
+
+def speicher(rows_fn, force=False):
+    """Speicherplatz des Datenordners wie im Pokédex (0.11.47): {gesamt, frei, platte, teile: [{titel, name, bytes,
+    dateien, teile?}]}, groß zuerst; Bilder nach Quelle und Art, Sicherungen je Datei, kleine Dateien zusammen. rows_fn
+    gibt die Zeilen für bildspeicher.belegung. Gezählt höchstens alle SPEICHER_S Sekunden und nie zweimal zugleich."""
+    with _sp_lock:
+        if not force and _sp["data"] and _sp["dir"] == store.DATA_DIR and time.monotonic() - _sp["at"] < SPEICHER_S:
+            return _sp["data"]
+        teile, klein = [], []
+        try:
+            names = sorted(os.listdir(store.DATA_DIR))
+        except OSError:
+            names = []
+        for n in names:
+            p = os.path.join(store.DATA_DIR, n)
+            if n == bildspeicher.ORDNER and os.path.isdir(p):
+                b = bildspeicher.belegung(rows_fn())
+                teile.append({"name": n + "/", "titel": "Bilder", "bytes": sum(x["bytes"] for x in b),
+                              "dateien": sum(x["dateien"] for x in b), "teile": b})
+            elif n == sicherung.DIR and os.path.isdir(p):
+                f = sicherung.files()
+                teile.append({"name": n + "/", "titel": "Sicherungen", "bytes": sum(x.get("bytes") or 0 for x in f),
+                              "dateien": len(f), "teile": [{"titel": x.get("file") or "", "bytes": x.get("bytes") or 0, "dateien": 1} for x in f]})
+            elif os.path.isfile(p):
+                e = {"name": n, "titel": f"{NAMEN[n]} ({n})" if n in NAMEN else n, "bytes": os.path.getsize(p), "dateien": 1}
+                (teile if e["bytes"] >= 1 << 20 or n in NAMEN else klein).append(e)
+        if klein:
+            teile.append({"name": "", "titel": "Sonstiges (Stand, Protokolle, Einstellungen)", "bytes": sum(x["bytes"] for x in klein),
+                          "dateien": len(klein), "teile": sorted(klein, key=lambda x: -x["bytes"])})
+        teile.sort(key=lambda x: -x["bytes"])
+        out = {"gesamt": sum(x["bytes"] for x in teile), "teile": teile}
+        try:
+            du = shutil.disk_usage(store.DATA_DIR)
+            out.update(frei=du.free, platte=du.total)
+        except OSError:
+            pass
+        _sp.update(at=time.monotonic(), dir=store.DATA_DIR, data=out)
+        return out
+
+
 def results():
     got = store.load_json(FILE, {})
     return [x for x in (got.get("results") or []) if isinstance(x, dict)]

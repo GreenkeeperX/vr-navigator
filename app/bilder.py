@@ -10,6 +10,7 @@ eine Liste von Bildadressen:
 - IGDB: Spielszenen (`img.s`) und die Hülle (`img.c`) des zugeordneten Spiels, ab igdb.V 4.
 - GOG (ab 0.11.46): Spielszenen und Hintergrund der Produktseite über die öffentliche Produkt-Schnittstelle
   (`api.gog.com/products/<ID>?expand=screenshots`), die ID aus Playnite; abgerufen in `sync._gog`, am Spiel `gog`.
+- SteamGridDB (ab 0.11.47): Banner und Heldenbild für Spiele ganz ohne Bild, siehe sgdb.py; am Spiel `sgdb`.
 - GameTDB (Wii, GameCube, DS, 3DS): Hülle über die Spiel-ID (`tdb.id`), Sprache nach dem Regionsbuchstaben der ID,
   bei Europa erst Deutsch, dann Englisch.
 
@@ -19,7 +20,7 @@ Oberfläche die Ausweichadresse (`fb`) oder blendet es aus. Je Bild: t (klein), 
 import re
 import urllib.parse
 
-MAX = 8
+MAX = 6                 # 0.11.47 (Entscheidung 17.12.2026): Titelbild und 5 Szenen je Spiel, vorher 8
 IGDB_IMG = "https://images.igdb.com/igdb/image/upload/"
 LIBRETRO = "https://thumbnails.libretro.com/"
 GAMETDB = "https://art.gametdb.com/"
@@ -186,4 +187,11 @@ def pics(g):
         if p:
             out.append(p)
     out += cover
+    # 0.11.47: SteamGridDB zuletzt, nur für Spiele ohne andere Bilder gefragt (sync._sgdb), nur über den Namen zugeordnet
+    sg = g.get("sgdb") or {}
+    from . import sgdb
+    for kind, k in (("g", "titel"), ("h", "titel")):
+        p = sg.get(kind)
+        if isinstance(p, list) and len(p) == 2 and sgdb._url(p[0]) and sgdb._url(p[1]):
+            out.append({"t": p[0], "f": p[1], "q": "SteamGridDB", "k": k, "name": True})
     return out[:MAX]

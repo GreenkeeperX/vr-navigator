@@ -31,7 +31,7 @@ import traceback
 import urllib.parse
 from datetime import datetime, timedelta, timezone
 
-from . import accounts, bilder, bildspeicher, collection, deku, flat2vr, gametdb, igdb, itad, library, lists, mods, pcwish, prices, probes, retro, ruhe, sources, store, titles, trend, verlauf, wheel, wiki
+from . import accounts, bilder, bildspeicher, collection, deku, flat2vr, gametdb, igdb, itad, library, lists, mods, pcwish, prices, probes, retro, ruhe, sgdb, sources, store, titles, trend, verlauf, wheel, wiki
 
 PAUSE = 2.0
 PAGE_AGE_H = 20
@@ -49,7 +49,7 @@ JUMP = 0.5                  # Selbstprüfung: Normalpreis ändert sich um mehr a
 NAMES = {"steamacc": "Steam-Konto", "ggwish": "gg.deals-Wunschliste", "sharenite": "Sharenite", "qsdb": "QuestStoreDB", "steam": "Steam",
          "gg": "gg.deals", "reviews": "Steam-Rezensionen", "details": "Steam-Details",
          "rating": "Steam-Wertungen", "vrdb": "VRDB", "players": "Steam-Spieler", "active": "Aktive Spieler PC", "retro": "Retro-Fassungen",
-         "gametdb": "GameTDB", "deku": "DekuDeals", "wiki": "Wikidata", "igdb": "IGDB", "pcwish": "PC-Wunschliste", "pcinfo": "PC-Wunschliste, Spielinfos", "vrinfo": "VR-Titel, Spielinfos", "pcgw": "PCGamingWiki", "nexus": "Nexus Mods", "wheel": "Sim-Racing", "flat2vr": "Flat2VR, UEVR und VRMods-List", "eshop": "eShopKompass", "gog": "GOG", "bilder": "Bilder",
+         "gametdb": "GameTDB", "deku": "DekuDeals", "wiki": "Wikidata", "igdb": "IGDB", "pcwish": "PC-Wunschliste", "pcinfo": "PC-Wunschliste, Spielinfos", "vrinfo": "VR-Titel, Spielinfos", "pcgw": "PCGamingWiki", "nexus": "Nexus Mods", "wheel": "Sim-Racing", "flat2vr": "Flat2VR, UEVR und VRMods-List", "eshop": "eShopKompass", "gog": "GOG", "sgdb": "SteamGridDB", "bilder": "Bilder",
          "itad": "IsThereAnyDeal"}
 SHOPS = {"meta": "Meta", "steam": "Steam", "gg": "gg.deals Händler"}
 QSDB_HEAD = {"Cookie": "currency=EUR"}     # Preise und Verlauf in Euro
@@ -123,12 +123,12 @@ FAST_LIMITS = ("BILDER_MAX", "DEKU_MAX", "WIKI_MAX", "ACTIVE_MAX", "TREND_MAX", 
 RATING_MAX = 60             # Steam-Rezensionen je Lauf für Titel auf Wunschliste und in der Bibliothek
 
 SETTINGS = {"gg_key": "", "auto": True, "hours": 6, "steam_key": "", "steam_id": "", "steam_wish": True, "gg_wish": "", "sharenite": "",
-            "igdb_id": "", "igdb_secret": "", "nexus_key": "", "itad_key": "", "bilder_gb": 0}
+            "igdb_id": "", "igdb_secret": "", "nexus_key": "", "itad_key": "", "bilder_gb": 0, "sgdb_key": ""}
 # Geheimnisse (0.11.0 an einer Stelle): bleiben auf dem Server, nie im Protokoll, im Verbindungstest oder im Browser.
 # SECRET_FLAGS sagt der Oberfläche nur, ob sie eingetragen sind: Name der Marke: Schlüssel, die alle gesetzt sein müssen
-SECRETS = ("gg_key", "steam_key", "gg_wish", "igdb_id", "igdb_secret", "nexus_key", "itad_key")
+SECRETS = ("gg_key", "steam_key", "gg_wish", "igdb_id", "igdb_secret", "nexus_key", "itad_key", "sgdb_key")
 SECRET_FLAGS = {"gg_key_set": ("gg_key",), "steam_key_set": ("steam_key",), "gg_wish_set": ("gg_wish",),
-                "igdb_set": ("igdb_id", "igdb_secret"), "nexus_set": ("nexus_key",), "itad_set": ("itad_key",)}
+                "igdb_set": ("igdb_id", "igdb_secret"), "nexus_set": ("nexus_key",), "itad_set": ("itad_key",), "sgdb_set": ("sgdb_key",)}
 
 sleep = time.sleep          # Tests setzen hier eine Attrappe ein
 clock = time.monotonic      # 0.11.0: Uhr der Pausen je Server, Tests setzen eine eigene ein (kein Warten auf die echte Uhr)
@@ -218,6 +218,12 @@ def _save_settings(body):
         if v and not re.fullmatch(r"[A-Za-z0-9_-]{20,100}", v):
             raise ValueError("IsThereAnyDeal: den API-Schlüssel deiner App einfügen (isthereanydeal.com, My Apps)")
         s["itad_key"] = v
+    # SteamGridDB (0.11.47): persönlicher API-Schlüssel (steamgriddb.com, Einstellungen, API)
+    if "sgdb_key" in body:
+        v = str(body["sgdb_key"] or "").strip()
+        if v and not sgdb.key_ok(v):
+            raise ValueError("SteamGridDB: den API-Schlüssel aus den Einstellungen bei steamgriddb.com einfügen (Buchstaben und Ziffern)")
+        s["sgdb_key"] = v
     if "auto" in body:
         s["auto"] = bool(body["auto"])
     if "bilder_gb" in body:     # 0.11.20: eigene Obergrenze für gespeicherte Bilder, 0 oder leer = keine
@@ -1423,6 +1429,73 @@ def _gog(log):
     return src.result()
 
 
+SGDB_MAX = 40               # Spiele je Lauf (0.11.47), je drei Abrufe
+SGDB_DAYS = 180             # danach neu fragen; ohne Treffer nach SGDB_MISS_DAYS
+SGDB_MISS_DAYS = 60
+
+
+def _sgdb(settings, log):
+    """SteamGridDB (0.11.47, sgdb.py): Banner und Heldenbild für Spiele der Sammlung ganz ohne Bild, nur bei genau
+    gleichem Namen. Läuft nach IGDB im selben Strang, damit dessen Bilder zuerst zählen. VR-Titel ohne Steam bleiben
+    ohne Bild (Entscheidung 15.12.2026), Steam-Spiele warten auf ihre Steam-Details."""
+    start = time.monotonic()
+    src = _Source("SteamGridDB", log, headers=sgdb.headers(settings["sgdb_key"]))
+    col = store.load_json(collection.FILE, collection.EMPTY)
+    games = col.get("games") or {}
+    rows = {r["key"]: r for r in collection.view(col, store.load_data()).get("games") or []}
+    old, old_miss = _iso(now() - timedelta(days=SGDB_DAYS)), _iso(now() - timedelta(days=SGDB_MISS_DAYS))
+
+    def due(k, g):
+        r = rows.get(k)
+        if not r or g.get("src") in collection.FROM_VR or r.get("pic"):
+            return False
+        if r.get("screenshot") and not r.get("guess") and not r.get("store_doubt"):
+            return False
+        if g.get("store") == "Steam" and not g.get("store_guess") and not g.get("steam"):
+            return False                # Steam-Details noch nicht gelesen
+        s = g.get("sgdb") or {}
+        return (s.get("at") or "") < (old_miss if s.get("none") else old)
+    todo = sorted(((g.get("sgdb") or {}).get("at") or "", k) for k, g in games.items() if due(k, g))
+    if not todo:
+        log("SteamGridDB: kein Spiel ohne Bild offen")
+        return src.result()
+    got = {}
+    for i, (_, k) in enumerate(todo[:SGDB_MAX]):
+        progress("SteamGridDB", i, min(len(todo), SGDB_MAX))
+        g = games[k]
+        text = src.get(sgdb.search_url(g["name"]), shown=f"SteamGridDB „{g['name'][:40]}“")
+        if text is None:
+            if src.stopped:
+                break
+            continue
+        gid = sgdb.pick(text, g["name"], g.get("released") or "")
+        if not gid:
+            got[k] = None
+            continue
+        out = {"id": gid}
+        for kind, url in (("g", sgdb.grids_url(gid)), ("h", sgdb.heroes_url(gid))):
+            t = src.get(url, shown=f"SteamGridDB Bilder „{g['name'][:40]}“")
+            if t is None:
+                break
+            im = sgdb.image(t)
+            if im:
+                out[kind] = im
+        if src.stopped:
+            break
+        got[k] = out if (out.get("g") or out.get("h")) else None
+    stamp = titles.now_iso()
+    with store.lock:
+        col = store.load_json(collection.FILE, collection.EMPTY)
+        for k, r in got.items():
+            if k in col.get("games", {}):
+                col["games"][k]["sgdb"] = dict(r, at=stamp) if r else {"none": True, "at": stamp}
+        store.save_json(collection.FILE, col)
+    hit = sum(1 for r in got.values() if r)
+    src.stats = {"read": len(got), "found": hit, "left": max(0, len(todo) - SGDB_MAX)}
+    log(f"SteamGridDB: {len(got)} Spiele ohne Bild gesucht, {hit} mit Bild" + (f", {len(todo) - SGDB_MAX} noch offen" if len(todo) > SGDB_MAX else "") + f", {_took(start)}")
+    return src.result()
+
+
 def _gametdb(log):
     """GameTDB (0.10.13): Spielinfos für GameCube, Wii, DS und 3DS. Je Datenbank (Wii und GameCube zusammen) ein
     Abruf der gepackten XML-Datei, höchstens alle gametdb.DAYS Tage oder wenn ein Spiel noch nicht zugeordnet ist;
@@ -1854,8 +1927,6 @@ def _igdb(settings, log):
             return True                 # 0.11.17: Bilder fehlen noch, gebündelt über die IGDB-ID
         if r.get("none") and _own_title(g) and not r.get("own"):
             return True                 # 0.8.16: mit dem Titel aus deiner Ordner-Liste noch nicht gesucht
-        if r.get("none") and not r.get("alt"):
-            return True                 # 0.11.46: noch nicht über die anderen Namen bei IGDB gesucht
         return (r.get("at") or "") < (old_miss if r.get("none") else old)
     todo = sorted(((g.get("igdb") or {}).get("at") or "", k) for k, g in games.items() if due(g))
     # 0.8.9: Bei gleichem Stand zuerst deine VR-Titel am PC, dann abwechselnd Retro und die übrigen, damit Retro nicht
@@ -1946,7 +2017,7 @@ def _igdb(settings, log):
                 res = ask("games", body, f"„{name[:40]}“")
                 if res is None:
                     break
-                hit = igdb.pick(res, name, alt) or igdb.pick(res, name, True)    # 0.11.46: auch die anderen Namen
+                hit = igdb.pick(res, name, alt)
                 if hit:
                     break
             if hit or res is None:
@@ -1986,7 +2057,7 @@ def _igdb(settings, log):
             if k in col.get("games", {}):
                 if r and hours.get(r["id"]):
                     r["hours"] = hours[r["id"]]
-                col["games"][k]["igdb"] = dict(r, at=stamp, v=igdb.V) if r else dict({"none": True, "at": stamp, "v": igdb.V, "alt": True},
+                col["games"][k]["igdb"] = dict(r, at=stamp, v=igdb.V) if r else dict({"none": True, "at": stamp, "v": igdb.V},
                                                                                       **({"own": True} if k in tried_own else {}))
         for k, r in by_name.items():
             if k in col.get("games", {}):
@@ -3128,6 +3199,8 @@ def run(only=None, boot=False, by_hand=False, fast=False):
                 for name in names:
                     if name == "igdb" and not (settings["igdb_id"] and settings["igdb_secret"]):
                         continue
+                    if name == "sgdb" and not settings.get("sgdb_key"):
+                        continue
                     if name == "eshop" and not sources.eshop_url():
                         continue
                     if want(name):
@@ -3139,7 +3212,7 @@ def run(only=None, boot=False, by_hand=False, fast=False):
         # 0.10.22: Quellen verschiedener Server, die nicht voneinander abhängen, in eigenen Strängen (vorher
         # warteten etwa PCGamingWiki auf IGDB und Wikidata auf DekuDeals)
         lanes = [("Steam-Laden", steam_shop), ("PC-Wunschliste", pc_wish), ("QuestStoreDB", meta), ("VRDB", chain("vrdb")),
-                 ("Steam-Spieler", chain("players", "active")), ("IGDB", chain("igdb")), ("PCGamingWiki, Flat2VR", chain("pcgw", "flat2vr")),
+                 ("Steam-Spieler", chain("players", "active")), ("IGDB", chain("igdb", "sgdb")), ("PCGamingWiki, Flat2VR", chain("pcgw", "flat2vr")),
                  ("Nexus Mods", chain("nexus")), ("Sim-Racing, Retro", chain("wheel", "retro", "gametdb")),
                  ("DekuDeals", chain("deku")), ("Wikidata", chain("wiki", "eshop")), ("Bilder", chain("gog", "bilder"))]
         took = {}
@@ -3241,7 +3314,7 @@ def run(only=None, boot=False, by_hand=False, fast=False):
 
 CHAIN.update({k: (lambda fn: lambda settings, log: fn(log))(fn) for k, fn in dict(
     vrdb=_vrdb, players=_players, active=_active, pcgw=_pcgw, flat2vr=_flat2vr, wheel=_wheel, retro=_retro, gametdb=_gametdb, deku=_deku, wiki=_wiki,
-    eshop=_eshop, gog=_gog, bilder=_bilder).items()}, igdb=_igdb, nexus=_nexus)
+    eshop=_eshop, gog=_gog, bilder=_bilder).items()}, igdb=_igdb, nexus=_nexus, sgdb=_sgdb)
 
 
 def start(only=None, fast=False):

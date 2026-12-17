@@ -3,7 +3,7 @@
 /* ---------------------------------------------------------------- Abrufe */
 const SOURCES = [["steamacc", "Steam-Konto (Besitz, Wunschliste)"], ["ggwish", "gg.deals-Wunschliste"], ["sharenite", "Sharenite (Playnite)"],
   ["qsdb", "QuestStoreDB (Meta-Preise)"], ["steam", "Steam-Store"], ["gg", "gg.deals"], ["reviews", "Steam-Rezensionen (Sammlung)"], ["details", "Steam-Details (Sammlung)"], ["rating", "Steam-Wertungen (Wunschliste, Sammlung VR)"],
-  ["players", "Steam-Spieler und Updates"], ["active", "Aktive Spieler PC (Wunschliste, Sammlung)"], ["vrdb", "VRDB (Crossbuy, Version, Meta-Wertung)"], ["retro", "Retro-Fassungen (No-Intro, Redump, Retool)"], ["gametdb", "GameTDB (GameCube, Wii, DS, 3DS, PS3)"], ["deku", "DekuDeals (Spielinfos PC und Konsolen)"], ["wiki", "Wikidata und Wikipedia (deutsche Beschreibung der Retro-Spiele)"], ["igdb", "IGDB (Spielinfos der Sammlung)"], ["pcinfo", "PC-Wunschliste, Spielinfos (Steam, IGDB)"], ["vrinfo", "VR-Titel, Spielinfos (Steam, IGDB)"], ["itad", "IsThereAnyDeal (Läden einzeln, PC-Wunschliste)"], ["pcgw", "PCGamingWiki (VR per Mod)"], ["flat2vr", "Flat2VR Index, UEVR Hub und VRMods-List (VR-Ports, UEVR-Profile, VR-Mods)"], ["nexus", "Nexus Mods (Mods je PC-Spiel)"], ["wheel", "Sim-Racing (Steam-Schlagwörter, Listen von SimHub und Simucube)"], ["eshop", "eShopKompass (Switch-Sammlung)"], ["gog", "GOG (Spielszenen der GOG-Spiele)"], ["bilder", "Bilder (lokal speichern)"]];
+  ["players", "Steam-Spieler und Updates"], ["active", "Aktive Spieler PC (Wunschliste, Sammlung)"], ["vrdb", "VRDB (Crossbuy, Version, Meta-Wertung)"], ["retro", "Retro-Fassungen (No-Intro, Redump, Retool)"], ["gametdb", "GameTDB (GameCube, Wii, DS, 3DS, PS3)"], ["deku", "DekuDeals (Spielinfos PC und Konsolen)"], ["wiki", "Wikidata und Wikipedia (deutsche Beschreibung der Retro-Spiele)"], ["igdb", "IGDB (Spielinfos der Sammlung)"], ["pcinfo", "PC-Wunschliste, Spielinfos (Steam, IGDB)"], ["vrinfo", "VR-Titel, Spielinfos (Steam, IGDB)"], ["itad", "IsThereAnyDeal (Läden einzeln, PC-Wunschliste)"], ["pcgw", "PCGamingWiki (VR per Mod)"], ["flat2vr", "Flat2VR Index, UEVR Hub und VRMods-List (VR-Ports, UEVR-Profile, VR-Mods)"], ["nexus", "Nexus Mods (Mods je PC-Spiel)"], ["wheel", "Sim-Racing (Steam-Schlagwörter, Listen von SimHub und Simucube)"], ["eshop", "eShopKompass (Switch-Sammlung)"], ["gog", "GOG (Spielszenen der GOG-Spiele)"], ["sgdb", "SteamGridDB (Titelbilder für Spiele ohne Bild)"], ["bilder", "Bilder (lokal speichern)"]];
 const ACCOUNT_SET = {igdb: se => se.igdb_set, steamacc: se => se.steam_id, ggwish: se => se.gg_wish_set, sharenite: se => se.sharenite};
 /* Eine Tabellenzeile je Quelle (0.6.2, kompakt wie im eShopKompass): Name, Zustand farbig, wann, Abrufe und Meldung */
 function srcRow(k, l, x){
@@ -40,12 +40,7 @@ function betriebCard(){
     ${tr("Version", esc(b.version))}
     ${tr("Letzte Sicherung", last.at ? `${when(last.at)} <span class="hint">(${esc(last.why || "")}, ${mb(last.bytes || 0)}; ${num(bk.n)} im Datenordner)</span>` : `<span class="hint">noch keine</span>`, "Täglich eine im Ordner sicherungen/ des Datenordners, dazu vor jedem Einspielen; die letzten 14 bleiben")}
     ${tr("Wiederherstellungstest", chk.at ? `${chk.ok ? `<span class="ok">ok</span>` : `<span class="err">fehlgeschlagen</span>`} ${when(chk.at)}${chk.ok ? "" : ` <span class="hint">${esc(chk.error || "")}</span>`}` : `<span class="hint">noch keiner</span>`, "Einmal im Monat: die jüngste Sicherung in einem temporären Ordner auspacken, lesen und durchrechnen; deine Dateien bleiben unberührt")}
-    ${tr("Daten", mb(b.data_bytes || 0))}
-    ${b.bilder ? tr("Bilder", `${b.bilder.n ? `${num(b.bilder.n)} gespeichert <span class="hint">(${mb(b.bilder.mb * 1048576)})</span>` : `<span class="hint">noch keine gespeichert</span>`}
-      · <span class="bgr">höchstens <input type="number" min="1" max="100000" step="1" value="${b.bilder.grenze_gb || ""}" placeholder="—" data-bgr="1" aria-label="Eigene Obergrenze für Bilder in GB, leer für keine"> GB</span> <span class="hint">(leer: keine Obergrenze, es bleiben immer ${num(Math.round(b.bilder.reserve_mb / 1024))} GB frei)</span> <span class="err" id="bgr-err"></span>`,
-      `Spielbilder im Ordner bilder/ des Datenordners; der Abgleich holt sie nach und nach. Auf dem Datenträger bleiben immer ${num(Math.round(b.bilder.reserve_mb / 1024))} GB frei; eine eigene Obergrenze ist freiwillig`) : ""}
-    ${tr("Speicher", m.rss_mb != null ? `${num(Math.round(m.rss_mb))} MB <span class="hint">(höchstens ${num(Math.round(m.peak_mb))} MB seit dem Start)</span>` : "", "Arbeitsspeicher des Servers")}
-    ${tr("Frei auf dem Datenträger", d.free_mb != null ? `${mb(d.free_mb * 1048576)} <span class="hint">von ${mb(d.total_mb * 1048576)}</span>` : "")}
+    ${tr("Arbeitsspeicher", m.rss_mb != null ? `${num(Math.round(m.rss_mb))} MB <span class="hint">(höchstens ${num(Math.round(m.peak_mb))} MB seit dem Start)</span>` : "", "Arbeitsspeicher des Servers")}
   </tbody></table>`;
   const src = S.sync?.sources || {};
   const shown = SOURCES.filter(([k]) => src[k]);
@@ -54,7 +49,8 @@ function betriebCard(){
   const rest = b.resting.length ? `<ul class="plain">${b.resting.map(r => `<li><b>${esc(r.host)}</b> bis ${until(r.until)} <span class="hint">${esc(r.why || "")}${r.source ? ` (${esc(r.source)})` : ""}</span></li>`).join("")}</ul>` : `<p class="hint">Kein Server ruht.</p>`;
   const blocks = b.blocks.length ? `<ul class="plain">${b.blocks.map(r => `<li>${when(r.at)} <b>${esc(r.host)}</b> <span class="hint">${esc(r.why || "")}${r.source ? ` (${esc(r.source)})` : ""}</span></li>`).join("")}</ul>` : `<p class="hint">Noch keine Sperre.</p>`;
   const runs = b.runs.length ? `<ul class="plain">${b.runs.map(r => `<li>${when(r.started)} ${r.interrupted ? `<span class="warnc">unterbrochen</span>` : r.ok ? `<span class="ok">ok</span>` : `<span class="err">${r.error ? `abgebrochen (${esc(r.error)})` : "mit Problemen"}</span>`}${(r.bad || []).length ? ` <span class="hint">${r.bad.map(x => `${esc(x.src)}${x.msg ? `: ${esc(x.msg)}` : ""}${x.errors ? ` (${x.errors} Fehler)` : ""}`).join(" · ")}</span>` : ""}</li>`).join("")}</ul>` : `<p class="hint">Noch kein Lauf seit 0.11.2.</p>`;
-  const files = `<table class="mini-t"><tbody>${b.files.map(f => tr(esc(f.name), `${mb(f.bytes)}${f.n != null ? ` <span class="hint">(${num(f.n)})</span>` : ""}`)).join("")}</tbody></table>`;
+  const bl = b.bilder, disk = `${speicherTree()}${bl ? `<p class="bgr-p">Bilder höchstens <span class="bgr"><input type="number" min="1" max="100000" step="1" value="${bl.grenze_gb || ""}" placeholder="—" data-bgr="1" aria-label="Eigene Obergrenze für Bilder in GB, leer für keine"> GB</span>
+      <span class="hint">(leer: keine Obergrenze, es bleiben immer ${num(Math.round(bl.reserve_mb / 1024))} GB frei; je Spiel höchstens 6 Bilder: Titelbild und 5 Szenen)</span> <span class="err" id="bgr-err"></span></p>` : ""}`;
   const L = b.leistung || {}, busy = L.running || b.sync_running || S.sync?.running;
   const lres = (L.results || []).length ? `<div class="scroll"><table class="mini-t"><thead><tr><th>Zeit</th><th>Version</th><th>Spiele</th><th title="„DE fehlt“ ignorieren, mit Antwort">Entscheidung</th><th title="Sammlung danach">danach Sammlung</th><th title="/api/collection, Server rechnet alles">Sammlung kalt</th><th title="/api/state, Server rechnet alles">Zustand kalt</th><th title="Höchster Speicher des Testprozesses">Speicher</th><th>Dauer</th></tr></thead><tbody>${L.results.map(r => r.ok
       ? `<tr><td>${when(r.at)}</td><td>${esc(r.version)}</td><td>${num(r.n)}</td><td>${sek(r.decision_write_s)}</td><td>${sek(r.decision_then_collection_s)}</td><td>${sek(r.api_collection_cold_s)}</td><td>${sek(r.api_state_cold_s)}</td><td>${r.rss_peak_mb != null ? num(Math.round(r.rss_peak_mb)) + " MB" : ""}</td><td>${sek(r.wall_s)}</td></tr>`
@@ -66,8 +62,32 @@ function betriebCard(){
     ${sub("bt-rest", "Ruhende Server", b.resting.length ? `${b.resting.length}` : "keiner", rest, !b.resting.length)}
     ${sub("bt-runs", "Letzte Läufe", `${b.runs.filter(r => !r.ok).length} mit Problemen von ${b.runs.length}`, runs, true)}
     ${sub("bt-blocks", "Letzte Sperren", b.blocks.length ? `${b.blocks.length}` : "keine", blocks, true)}
-    ${sub("bt-files", "Dateien im Datenordner", mb(b.data_bytes || 0), files, true)}
+    ${sub("bt-disk", "Speicherplatz", `${mb(b.data_bytes || 0)}${d.free_mb != null ? `, frei ${mb(d.free_mb * 1048576)} von ${mb(d.total_mb * 1048576)}` : ""}`, disk, true)}
     ${sub("bt-test", "Leistungstest", L.running ? "läuft" : (L.results || []).length ? `zuletzt ${when(L.results[0].at)}` : "noch keiner", ltest, !L.running)}`, b.level === "ok"));
+}
+/* Speicherplatz des Datenordners (0.11.47, wie im Pokédex): Teile nach Größe mit Balken, jede Stufe klappbar; Bilder nach
+   Quelle und Art. Lädt erst, wenn „Speicherplatz“ offen ist (/api/speicher, der Server zählt höchstens alle fünf Minuten) */
+let SPL = null;
+async function loadSpeicher(force){
+  if(SPL || (!force && V.speicher && Date.now() - V.speicherAt < 300000)) return;
+  SPL = api("/api/speicher" + (force ? "?neu=1" : "")).then(d => { V.speicher = d; V.speicherAt = Date.now(); }, e => { V.speicher = {error: e.message}; V.speicherAt = Date.now(); });
+  await SPL;
+  SPL = null;
+  if(V.tab === "settings" && !document.querySelector("dialog[open]")) render();
+}
+function speicherTree(){
+  if(isOpen("bt-disk", true)) loadSpeicher();
+  const d = V.speicher;
+  if(!d) return `<p class="hint">Lädt …</p>`;
+  if(d.error) return `<p class="hint">Nicht lesbar (${esc(d.error)}).</p>`;
+  const row = (t, lv, path) => {
+    const pct = d.gesamt ? t.bytes / d.gesamt * 100 : 0, kids = (t.teile || []).filter(x => x.bytes > 0), k = `sp:${path}`;
+    const head = `<span class="dk-n">${esc(t.titel)}</span><span class="dk-b"><i style="width:${Math.max(.5, pct).toFixed(1)}%"></i></span><span class="dk-v">${mb(t.bytes)}</span><span class="hint dk-c">${t.dateien > 1 ? num(t.dateien) + " Dateien" : ""}</span>`;
+    return kids.length ? `<details class="dk dk${lv}" ${foldAttr(k, true)}><summary>${head}</summary>${kids.map(x => row(x, lv + 1, `${path}/${x.titel}`)).join("")}</details>` : `<div class="dk dk${lv}">${head}</div>`;
+  };
+  return `<p>Zusammen <b>${mb(d.gesamt)}</b>${d.frei != null ? `, auf dem Laufwerk frei: <b>${mb(d.frei)}</b> von ${mb(d.platte)}` : ""}.
+      <button class="link" data-act="spneu" title="Neu zählen (sonst gilt die Zählung fünf Minuten)">neu zählen</button></p>
+    <div class="dkt">${d.teile.filter(t => t.bytes > 0).map(t => row(t, 0, t.titel)).join("")}</div>`;
 }
 /* ---------------------------------------------------------------- Einstellungen
    Drei feste Karten (Abgleich, Importe, Sicherung), oben „Derselbe Titel?“, wenn etwas zu

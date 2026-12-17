@@ -13,10 +13,17 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.11.46"
+VERSION = "0.11.47"
 
 # Nur redaktionelle Hinweise zur Bedienung. Keine Laufzeitdaten übernehmen.
 NEUIGKEITEN = [
+    ("0.11.47", "17.12.2026", [
+        "Neu unter „Konten und Schlüssel“: SteamGridDB. Mit Schlüssel bekommen Spiele ganz ohne Bild ein Titelbild, nur bei genau gleichem Namen (violett).",
+        "Je Spiel höchstens sechs Bilder: Titelbild und fünf Szenen. Das spart Platz; ältere Bilder darüber räumt der Bildspeicher weg.",
+        "Betrieb: Der Speicherplatz steht wie im Pokédex mit Balken und lässt sich Stufe für Stufe aufklappen, die Bilder nach Quelle und Art.",
+        "Eingerückte Klappzeilen sind nicht mehr fett.",
+        "Die IGDB-Suche über andere Namen aus 0.11.46 ist wieder weg; dafür gibt es SteamGridDB.",
+    ]),
     ("0.11.46", "17.12.2026", [
         "Mehr PC-Spiele mit Bild: Bei einer Steam-Zuordnung, die nicht passt, sucht IGDB jetzt über den Namen (Bilder violett).",
         "GOG-Spiele bekommen Spielszenen direkt von GOG.",

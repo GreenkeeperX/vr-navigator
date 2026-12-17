@@ -28,8 +28,9 @@ RESERVE_MB = 10 * 1024        # 0.11.20: so viel bleibt auf dem Datenträger imm
 MISS_TAGE = 60
 GNADE_TAGE = 7               # 0.11.36: so lange bleibt ein nicht mehr gebrauchtes Bild, bevor aufraeumen es löscht
 # Bildserver, die gespeichert und weitergeleitet werden (Steam-CDN, IGDB, libretro-thumbnails, GameTDB, ab 0.11.41 Nintendo)
-HOSTS = re.compile(r"(?:[a-z0-9-]+\.)*steamstatic\.com|images\.igdb\.com|thumbnails\.libretro\.com|art\.gametdb\.com|fs-prod-cdn\.nintendo-europe\.com|(?:www|assets)\.nintendo\.com|img-eshop\.cdn\.nintendo\.net|images(?:-\d+)?\.gog-statics\.com")
+HOSTS = re.compile(r"(?:[a-z0-9-]+\.)*steamstatic\.com|images\.igdb\.com|thumbnails\.libretro\.com|art\.gametdb\.com|fs-prod-cdn\.nintendo-europe\.com|(?:www|assets)\.nintendo\.com|img-eshop\.cdn\.nintendo\.net|images(?:-\d+)?\.gog-statics\.com|cdn\d*\.steamgriddb\.com")
 _NAME = re.compile(r"[0-9a-f]{24}\.(?:jpg|png|webp)")
+JE_SPIEL = 6                  # 0.11.47 (Entscheidung 17.12.2026): höchstens so viele Bilder je Spiel, Titelbild und 5 Szenen
 TYPES = {"jpg": "image/jpeg", "png": "image/png", "webp": "image/webp"}
 
 
@@ -101,6 +102,11 @@ def speichern(url, body):
 
 
 def wanted(rows, wait=False):
+    first, small, big = _teile(rows, wait)
+    return first + small + big
+
+
+def _teile(rows, wait=False):
     """Adressen in der Reihenfolge, in der sie geholt werden. rows: Zeilen der Sammlung (collection.view, mit shots
     und pics). Steam-Bilder nur, wo die Oberfläche sie zeigt (Steam-Fassung belegt), sonst die Ersatzbilder. Ab 0.11.21
     ohne die Ersatzbilder von Steam-Spielen, deren Steam-Details noch fehlen (pic_wait); wait=True nimmt sie mit
@@ -119,13 +125,13 @@ def wanted(rows, wait=False):
             continue        # 0.11.21: erst klären, ob Steam Bilder hat; bis dahin kommen die Ersatzbilder von der Quelle
         else:
             pics = r.get("pics") or ([r["pic"]] if r.get("pic") else [])
-        for i, p in enumerate(pics):
+        for i, p in enumerate(pics[:JE_SPIEL]):
             add(first if i == 0 else small, p.get("t"))
             if p.get("fb"):
                 add(small, p["fb"])
             if p.get("f") and p.get("f") != p.get("t"):
                 add(big, p["f"])
-    return first + small + big
+    return first, small, big
 
 
 def offen(rows, now=None):
@@ -186,6 +192,45 @@ def ohne_fehlende(r, miss):
     if r.get("pic") and gone(r["pic"]):
         put("pic", pics[0] if isinstance(pics, list) and pics else None)
     return out if out is not None else r
+
+
+QUELLEN = (("steamstatic.com", "Steam"), ("images.igdb.com", "IGDB"), ("nintendo", "Nintendo"), ("gog-statics.com", "GOG"),
+           ("libretro.com", "libretro"), ("gametdb.com", "GameTDB"), ("steamgriddb.com", "SteamGridDB"))
+ARTEN = ("erstes Bild je Spiel", "weitere Bilder, klein", "groß, für die Großansicht")
+
+
+def quelle(url):
+    host = (urllib.parse.urlsplit(str(url)).hostname or "").lower()
+    return next((l for h, l in QUELLEN if h in host), host or "?")
+
+
+def belegung(rows):
+    """Speicherplatz der Bilder nach Quelle und Art (0.11.47, für die Statuskarte): [{titel, bytes, dateien, teile}],
+    groß zuerst; Bilder, die keine Zeile mehr braucht, als eigener Teil (aufraeumen löscht sie nach GNADE_TAGE)."""
+    have = vorhanden()
+    wo = {}
+    for i, part in enumerate(_teile(rows, wait=True)):
+        for u in part:
+            k = kennung(u)
+            if k in have and k not in wo:
+                wo[k] = (quelle(u), ARTEN[i])
+    tree = {}
+    for k, b in have.items():
+        q, a = wo.get(k, ("nicht mehr gebraucht", ""))
+        t = tree.setdefault(q, {"titel": q, "bytes": 0, "dateien": 0, "_a": {}})
+        t["bytes"] += b
+        t["dateien"] += 1
+        if a:
+            x = t["_a"].setdefault(a, {"titel": a, "bytes": 0, "dateien": 0})
+            x["bytes"] += b
+            x["dateien"] += 1
+    out = []
+    for t in tree.values():
+        kids = sorted(t.pop("_a").values(), key=lambda x: ARTEN.index(x["titel"]))
+        if len(kids) > 1:
+            t["teile"] = kids
+        out.append(t)
+    return sorted(out, key=lambda x: (x["titel"] == "nicht mehr gebraucht", -x["bytes"]))
 
 
 def belegt_mb():

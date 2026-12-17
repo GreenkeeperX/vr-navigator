@@ -686,6 +686,13 @@ class Handler(BaseHTTPRequestHandler):
                 with reading():
                     n = collection_view().get("n") or 0
                 self._send(200, betrieb.view(n))
+            elif path == "/api/speicher":
+                # 0.11.47: Speicherplatz des Datenordners wie im Pokédex, erst beim Aufklappen geladen
+                def rows():
+                    with reading():
+                        return (collection_view().get("games") or []) + sync._wunsch_bilder(store.load_data())
+                neu = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).get("neu") == ["1"]
+                self._send(200, betrieb.speicher(rows, force=neu))
             elif path == "/api/status":
                 self._send(200, sync.status())
             elif path == "/api/verlauf":

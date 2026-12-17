@@ -2,6 +2,27 @@
 
 Neueste Version zuerst. Bis 0.10.28 standen diese Einträge oben in der README; sie sind hier unverändert gesammelt.
 
+## 0.11.47
+
+- **SteamGridDB (Entscheidung 17.12.2026):** neuer Schritt `sync._sgdb` im Strang IGDB, nach IGDB (dessen Bilder zählen
+  zuerst). Nur mit Schlüssel (`sgdb_key`, „Konten und Schlüssel“), nur für Spiele der Sammlung ganz ohne Bild (kein
+  belegtes Steam-Bild, keine Ersatzbilder, keine VR-Titel ohne Steam; Steam-Spiele erst nach ihren Steam-Details),
+  höchstens `SGDB_MAX` (40) je Lauf mit je drei Abrufen (Suche, Banner 460×215/920×430, Heldenbild), neu nach
+  `SGDB_DAYS` (180), ohne Treffer nach `SGDB_MISS_DAYS` (60). Zugeordnet nur bei genau gleichem Namen (`sgdb.pick`), bei
+  mehreren gleichnamigen über das Jahr. Bilder nur von `cdn*.steamgriddb.com`, als „nur über den Namen zugeordnet“
+  (violett), am Spiel `sgdb`, in `bilder.pics` ganz zuletzt. Antwortaufbau aus der Bibliothek von SteamGridDB
+  (node-steamgriddb); die Schnittstelle ist hier nicht abrufbar und im Test nachgebaut.
+- **Höchstens sechs Bilder je Spiel (Entscheidung 17.12.2026):** `bildspeicher.JE_SPIEL`, `bilder.MAX` und
+  `prices.SHOTS_MAX` 6 statt 8, in der Oberfläche `PICS_MAX`. Gespeicherte siebte und achte Bilder räumt `aufraeumen`
+  nach der Gnadenfrist weg.
+- **Speicherplatz im Betrieb wie im Pokédex:** `GET /api/speicher` (`betrieb.speicher`, höchstens alle fünf Minuten
+  gezählt, lädt erst beim Aufklappen), Teile nach Größe mit Balken, jede Stufe klappbar; Bilder nach Quelle und Art
+  (`bildspeicher.belegung`: erstes Bild, weitere klein, groß; „nicht mehr gebraucht“), Sicherungen je Datei, kleine
+  Dateien als „Sonstiges“. Ersetzt „Dateien im Datenordner“ und die Zeilen Daten, Bilder und Frei der Faktentabelle;
+  die eigene Obergrenze steht jetzt dort. Eingerückte Klappzeilen in normaler Schrift.
+- **Entfernt:** die IGDB-Suche über `alternative_names` und der Namensvergleich mit anderen Namen bei jeder Suche aus
+  0.11.46 (Entscheidung 17.12.2026, Sorge vor falschen Treffern), siehe [entfernt.md](entfernt.md).
+
 ## 0.11.46
 
 - **Fremde Steam-ID (`store_doubt`):** Die IGDB-Angaben kamen über diese Steam-ID und gehören damit zum falschen Spiel;

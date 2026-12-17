@@ -227,6 +227,7 @@ document.addEventListener("click", async ev => {
     if(res){ $("edit").close(); toast(`„${name}“ gelöscht`, undoTo(res)); }
   }
   else if(a === "sync"){ if(await act("/api/sync", el.dataset.v === "fast" ? {fast: true} : {})) watchSync(); }
+  else if(a === "spneu"){ V.speicher = null; loadSpeicher(true); render(); }
   else if(a === "leistung"){
     try{ V.betrieb = await api("/api/leistung", {}); V.betriebAt = Date.now(); toast("Leistungstest läuft; das Ergebnis steht gleich unter Leistungstest"); setTimeout(() => loadBetrieb(true), 3000); }
     catch(e){ toast(e.message); }
@@ -496,6 +497,8 @@ document.addEventListener("submit", async ev => {
     if(f.nexus_clear?.checked) body.nexus_key = "";
     if(f.itad_key.value.trim()) body.itad_key = f.itad_key.value.trim();
     if(f.itad_clear?.checked) body.itad_key = "";
+    if(f.sgdb_key.value.trim()) body.sgdb_key = f.sgdb_key.value.trim();
+    if(f.sgdb_clear?.checked) body.sgdb_key = "";
     if(await act("/api/settings", body, $("a-err"))) toast("Gespeichert, gilt ab dem nächsten Abgleich");
   }
   if(kind === "edit"){
@@ -518,7 +521,7 @@ function keepFold(d){
 }
 document.addEventListener("toggle", ev => {
   const d = ev.target.dataset;
-  if(d?.kc){ keepFold(ev.target); saveView(); }
+  if(d?.kc){ keepFold(ev.target); saveView(); if(d.kc === "bt-disk" && ev.target.open) loadSpeicher(); }
   else if(d?.menu){
     // ein Menü zur Zeit
     if(ev.target.open){ V.menu = d.menu; document.querySelectorAll("details.menu[open]").forEach(x => { if(x !== ev.target) x.open = false; }); }
