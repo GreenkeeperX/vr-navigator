@@ -2,6 +2,13 @@
 
 Neueste Version zuerst. Bis 0.10.28 standen diese Einträge oben in der README; sie sind hier unverändert gesammelt.
 
+## 0.11.43
+
+- **Switch-Zeichen:** `pfMark` zeichnet Switch und Switch 2 mit dem Zeichen des eShopKompass (`PF_GLYPH.sw`, quer
+  liegende Konsole); das Handheld-Zeichen bleibt für Game Boy, DS und andere Handhelds.
+- **Video-Links:** „Trailer suchen“, „Trailer/Gameplay ansehen“ und der eigene Clip beginnen mit einem roten, ausgefüllten
+  Dreieck (`PLAY`, Klasse `.yt`, selbst gezeichnet, kein Markenlogo) statt „▷“, wie im eShopKompass 1.7.45.
+
 ## 0.11.42
 
 - **Switch-Spiele wie im eShopKompass 1.7.44:** `/api/sammlung` gibt in `img` zusätzlich `shots` mit, die Szenen des

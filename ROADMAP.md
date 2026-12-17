@@ -261,7 +261,7 @@ Bild in den Wunsch-Einzelheiten neben den Angaben (PC) bzw. unter der Beschreibu
 VR-Wunsch wie PC-Wunsch: Bild links neben den Angaben, Ladenkarten rechts unter der Beschreibung (alle Ansichten): 0.11.38.
 Bild in den Wunsch-Einzelheiten auch in der Liste: 0.11.39.
 PC-Wunsch: Herkunft der Spielinfos im Tooltip der Fußzeile: 0.11.40.
-Switch-Spiele mit dem Titelbild von Nintendo aus dem eShopKompass (ab dessen 1.7.38): 0.11.41. Szenen, Großansicht und „Trailer suchen“ wie im eShopKompass 1.7.44: 0.11.42.
+Switch-Spiele mit dem Titelbild von Nintendo aus dem eShopKompass (ab dessen 1.7.38): 0.11.41. Szenen, Großansicht und „Trailer suchen“ wie im eShopKompass 1.7.44: 0.11.42. Switch-Zeichen und rotes Abspiel-Dreieck wie im eShopKompass 1.7.45: 0.11.43.
 Bilder für die restlichen Spiele ohne Bild (Entscheidung offen): Switch- und Switch-2-Bilder aus dem eShopKompass (Konzept vom 16.12.2026), Retro über den Dateinamen bei libretro, weitere PC-Quellen.
 Später möglich: Bilder für Meta-Titel ohne Steam-Fassung, sobald eine abrufbare Quelle sie der Fassung zuordnet.
 
