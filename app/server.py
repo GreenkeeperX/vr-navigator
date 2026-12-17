@@ -284,6 +284,7 @@ def collection_view():
 
 # Nur in den Einzelheiten gebraucht (0.11.1): fehlt in /api/collection, kommt beim Aufklappen über /api/details.
 # Die Beschreibung ist rund ein Drittel der Antwort; hd sagt der Oberfläche, dass es eine gibt
+PALT = 3                # Ersatzbilder je Zeile der Liste (0.11.42)
 DETAIL_FIELDS = ("desc", "shots", "pics")       # shots ab 0.11.14: weitere Spielszenen; pics ab 0.11.17: Bilder ohne Steam
 
 
@@ -292,6 +293,11 @@ def slim(r):
     out = {k: v for k, v in r.items() if k not in DETAIL_FIELDS}
     if r.get("desc") or r.get("shots") or r.get("pics"):
         out["hd"] = 1
+    # 0.11.42: die nächsten Bilder ohne Steam als Ersatz, falls das erste nicht lädt (etwa ein Name, den libretro
+    # nicht kennt); sonst zeigten Liste und Kacheln das Plattform-Zeichen, obwohl die Einzelheiten ein Bild haben
+    pics = r.get("pics")
+    if isinstance(pics, list) and len(pics) > 1:
+        out["palt"] = [{k: p[k] for k in ("t", "fb", "q", "k") if p.get(k)} for p in pics[1:PALT + 1] if isinstance(p, dict)]
     return out
 
 

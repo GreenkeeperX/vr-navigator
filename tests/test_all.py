@@ -658,6 +658,10 @@ class TestCollection(unittest.TestCase):
         slim = server.slim(rk)
         self.assertNotIn("pics", slim)
         self.assertEqual((slim["pic"]["q"], slim["hd"]), ("libretro", 1))
+        # 0.11.42: Ersatzbilder für Liste und Kacheln, falls das erste (libretro) nicht lädt
+        self.assertEqual(slim["palt"][0]["t"], rk["pics"][1]["t"])
+        self.assertLessEqual(len(slim["palt"]), server.PALT)
+        self.assertNotIn("name", slim["palt"][0])
 
     def test_igdb_pictures_reread(self):
         """0.11.17: Einträge aus der Zeit vor den Bildern liest der Abgleich gebündelt über die IGDB-ID nach, ohne
@@ -3833,6 +3837,7 @@ class TestSync(unittest.TestCase):
             self.assertNotIn("square", col["games"]["eshop:pixel-garden-nintendo-switch-2-edition"]["img"])
             # 0.11.42: Szenen aus dem eShopKompass (1.7.44), nur Nintendos Bildserver, nach dem Titelbild
             self.assertEqual(col["games"]["eshop:pixel-garden-nintendo-switch-2-edition"]["img"]["shots"], ["https://img-eshop.cdn.nintendo.net/i/s1.jpg"])
+            self.assertEqual([x["t"] for x in p["pics"]][1:], ["https://img-eshop.cdn.nintendo.net/i/s1.jpg"])
             self.assertEqual([x["t"] for x in collection.bilder.pics(col["games"]["eshop:pixel-garden-nintendo-switch-2-edition"])],
                              ["https://fs-prod-cdn.nintendo-europe.com/media/images/2x1_pg.jpg", "https://img-eshop.cdn.nintendo.net/i/s1.jpg"])
             self.assertNotIn("pic", m)

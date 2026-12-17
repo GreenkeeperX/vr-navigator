@@ -643,7 +643,8 @@ function picsOf(g){
   const steamOk = g.lib ? g.lib.steam_sure : !g.guess && !g.store_doubt;
   const st = steamOk ? shotsOf(g).filter(x => !BAD_IMG.has(x[0])).map(x => ({t: x[0], f: x[1], q: "Steam", k: "szene"})) : [];
   if(st.length || g.lib) return st;
-  return (Array.isArray(g.pics) && g.pics.length ? g.pics : g.pic ? [g.pic] : []).filter(p => p && safeUrl(p.t) && !BAD_IMG.has(p.t));
+  // 0.11.42: ohne geladene Einzelheiten das erste Bild und die Ersatzbilder (palt), falls es nicht lädt
+  return (Array.isArray(g.pics) && g.pics.length ? g.pics : g.pic ? [g.pic, ...(Array.isArray(g.palt) ? g.palt : [])] : []).filter(p => p && safeUrl(p.t) && !BAD_IMG.has(p.t));
 }
 /* Bilder, die nicht laden (0.11.32): auch nicht über die Ausweichadresse. Gemerkt für BAD_TAGE auf diesem Gerät, damit sie
    beim nächsten Zeichnen gar nicht erst erscheinen (der Server lässt Bilder weg, die beim Speichern fehlten) */
@@ -663,6 +664,8 @@ function imgBad(im){
   // Einzelheiten und Zufallsspiel: neu zeichnen, mit dem nächsten Bild oder ohne Bildbereich
   if(im.closest(".gm-shot")){ clearTimeout(badDraw); badDraw = setTimeout(() => render(), 60); return; }
   im.remove();                                   // Vorschau, Kacheln, Plakat, Karten: das Plattform-Zeichen dahinter erscheint
+  // 0.11.42: neu zeichnen, damit das nächste Bild des Spiels (palt) an die Stelle tritt; ohne weiteres bleibt das Zeichen
+  clearTimeout(badDraw); badDraw = setTimeout(() => render(), 60);
 }
 // Video der Steam-Seite: Name und Zahl im Tooltip statt als Zeile (0.11.36)
 const mvTip = mv => [`Video von der Steam-Seite${mv.name ? `: „${mv.name}“` : ""}`, mv.n > 1 && `${mv.n} Videos dort`].filter(Boolean).join(", ");

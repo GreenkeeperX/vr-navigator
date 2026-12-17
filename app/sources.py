@@ -20,6 +20,7 @@ NEUIGKEITEN = [
     ("0.11.42", "17.12.2026", [
         "Switch-Spiele zeigen in den Einzelheiten Titelbild und Szenen des eShops wie im eShopKompass, mit Blättern und Großansicht.",
         "Dazu sucht „Trailer suchen“ das Video auf YouTube.",
+        "Lädt das erste Bild eines Spiels nicht, zeigen Liste, Vorschau und Kacheln gleich das nächste statt des Platzhalters, nicht erst die Einzelheiten.",
     ]),
     ("0.11.41", "17.12.2026", [
         "Switch-Spiele aus dem eShopKompass zeigen das Titelbild von Nintendo, sobald der eShopKompass 1.7.38 oder neuer läuft. Es wird wie die anderen Bilder nach und nach lokal gespeichert.",

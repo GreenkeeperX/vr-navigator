@@ -9,6 +9,10 @@ Neueste Version zuerst. Bis 0.10.28 standen diese Einträge oben in der README; 
   stellt sie hinter das Titelbild („Spielszene laut Nintendo“), der Bildspeicher holt sie nach den ersten Bildern
   aller Spiele. Die Einzelheiten der Switch-Spiele haben jetzt den Medienbereich (`gMedia`) mit Blättern und
   Großansicht und den Link „Trailer suchen“ (YouTube-Suche, keine Quelle nennt Videos; ohne Bild in den Angaben).
+- **Ersatzbild in der Liste:** Die schlanke Sammlung schickt `pics` erst mit den Einzelheiten. Lud das erste Bild nicht
+  (etwa ein libretro-Name, den es dort nicht gibt, oft bei GBA), zeigten Liste, Vorschau und Kacheln das Plattform-Zeichen,
+  die Einzelheiten aber das nächste Bild. Jetzt hat jede Zeile `palt` (die nächsten drei, `server.PALT`), `picsOf` nimmt
+  sie, und `imgBad` zeichnet nach einem Fehlbild neu.
 
 ## 0.11.41
 

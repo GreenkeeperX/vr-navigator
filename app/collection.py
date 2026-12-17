@@ -1428,6 +1428,8 @@ def row(k, g, data, wmatch, f2vr):
         alt = bilder.pics(g)          # 0.11.41: Titelbild von Nintendo, das der eShopKompass mitgibt
         if alt:
             r["pic"] = alt[0]
+            if len(alt) > 1:
+                r["pics"] = alt       # 0.11.42: dazu die Szenen, zum Blättern in den Einzelheiten
         return _sw(r)
     if g.get("src") == "retro":
         r.update(retro=True, langs=g.get("langs") or [], lang_guess=bool(g.get("lang_guess")),
