@@ -2,6 +2,14 @@
 
 Neueste Version zuerst. Bis 0.10.28 standen diese Einträge oben in der README; sie sind hier unverändert gesammelt.
 
+## 0.11.42
+
+- **Switch-Spiele wie im eShopKompass 1.7.44:** `/api/sammlung` gibt in `img` zusätzlich `shots` mit, die Szenen des
+  eShops aus titledb. `collection.from_eshop` übernimmt höchstens 8, nur von Nintendos Bildservern; `bilder.pics`
+  stellt sie hinter das Titelbild („Spielszene laut Nintendo“), der Bildspeicher holt sie nach den ersten Bildern
+  aller Spiele. Die Einzelheiten der Switch-Spiele haben jetzt den Medienbereich (`gMedia`) mit Blättern und
+  Großansicht und den Link „Trailer suchen“ (YouTube-Suche, keine Quelle nennt Videos; ohne Bild in den Angaben).
+
 ## 0.11.41
 
 - **Switch-Bilder aus dem eShopKompass** (Konzept 16.12.2026): `/api/sammlung` des eShopKompass gibt ab 1.7.38 `img`

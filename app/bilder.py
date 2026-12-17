@@ -104,7 +104,7 @@ def nintendo(u):
 
 def pics(g):
     """Bilder eines Spiels ohne Steam-Bild, beste zuerst: zuerst das Titelbild von Nintendo (Switch-Spiele aus dem
-    eShopKompass, ab 0.11.41), bei Retro libretro, dann IGDB-Spielszenen, GameTDB-Hülle, IGDB-Hülle. Höchstens MAX."""
+    eShopKompass, ab 0.11.41) und ab 0.11.42 seine Szenen, bei Retro libretro, dann IGDB-Spielszenen, GameTDB-Hülle, IGDB-Hülle. Höchstens MAX."""
     from .retro import DATS          # erst hier: retro braucht collection, collection braucht dieses Modul
     ig = g.get("igdb") or {}
     by_name = not (g.get("store") == "Steam" and str(g.get("id") or "").isdigit())
@@ -113,6 +113,8 @@ def pics(g):
     im = g.get("img") or {}
     if im.get("wide") or im.get("square"):
         out.append({"t": im.get("wide") or im["square"], "f": im.get("wide") or im["square"], "q": "Nintendo", "k": "titel"})
+        # 0.11.42: danach die Szenen des eShops (eShopKompass ab 1.7.44, aus titledb); gespeichert nach den ersten Bildern
+        out += [{"t": u, "f": u, "q": "Nintendo"} for u in im.get("shots") or [] if nintendo(u)]
     lr = g.get("lr") or {}
     if g.get("src") == "retro" and lr.get("n"):
         p = libretro((DATS.get(g.get("system")) or ("", ""))[1], lr["n"])

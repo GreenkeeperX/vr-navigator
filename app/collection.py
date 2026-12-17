@@ -400,7 +400,10 @@ def from_eshop(items):
             "ext_mine": {k: v for k, v in mine.items() if k in ("s", "fav", "ign") and isinstance(v, (str, bool))}}
         # 0.11.41: Bilder der Nintendo-Europa-Suche, die der eShopKompass ab 1.7.38 mitgibt; nur Nintendos Bildserver
         im = e.get("img") if isinstance(e.get("img"), dict) else {}
+        sh = [str(u)[:400] for u in (im.get("shots") if isinstance(im.get("shots"), list) else []) if bilder.nintendo(u)][:bilder.MAX]
         im = {k: str(im[k])[:400] for k in ("wide", "square") if bilder.nintendo(im.get(k))}
+        if im and sh:
+            im["shots"] = sh        # 0.11.42: Szenen des eShops, die der eShopKompass ab 1.7.44 aus titledb mitgibt
         if im:
             out[f"{ESHOP}:{slug}"]["img"] = im
     return out
