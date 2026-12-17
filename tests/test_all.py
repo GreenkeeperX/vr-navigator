@@ -670,7 +670,8 @@ class TestCollection(unittest.TestCase):
         now = titles.now_iso()
         store.save_json(collection.FILE, {"games": {
             "name:ps2:star hop": {"name": "Star Hop", "system": "PS2", "igdb": {"id": 9, "name": "Star Hop", "hours": {"h": 5.0}, "at": now, "v": igdb.V_IMG}},
-            "name:ps2:moth": {"name": "Moth", "system": "PS2", "igdb": {"none": True, "at": now, "v": igdb.V_IMG}},
+            # ab 0.11.46 einmal über die anderen Namen gesucht (alt), sonst stünde eine Namenssuche an
+            "name:ps2:moth": {"name": "Moth", "system": "PS2", "igdb": {"none": True, "alt": True, "at": now, "v": igdb.V_IMG}},
             # 0.11.33: auch ältere Stände (hier 2) über die IGDB-ID statt über den Namen
             "name:pc:glass tower": {"name": "Glass Tower", "system": "PC", "igdb": {"id": 12, "name": "Glass Tower", "at": now, "v": 2}}}, "n": 3})
         calls = []
@@ -693,6 +694,45 @@ class TestCollection(unittest.TestCase):
         self.assertEqual(g["name:ps2:moth"]["igdb"]["v"], igdb.V_IMG)
         self.assertEqual((g["name:pc:glass tower"]["igdb"]["img"], g["name:pc:glass tower"]["igdb"]["v"]), ({"c": "co12ab"}, igdb.V))
         self.assertFalse(igdb.reread({"none": True, "v": 2}))
+
+    def test_doubt_igdb_by_name_and_gog(self):
+        """0.11.46: Spiele mit fremder Steam-ID suchen IGDB zusätzlich über den Namen (igdb_n, Bilder violett);
+        GOG-Spiele bekommen Spielszenen über die Produktschnittstelle."""
+        from app import bilder, igdb
+        now = titles.now_iso()
+        store.save_json(collection.FILE, {"games": {
+            "steam:3700901": {"name": "Paper Lantern", "system": "PC", "store": "Steam", "id": "3700901", "store_guess": True,
+                              "steam": {"ok": True, "name": "Völlig Anderes Spiel"},
+                              "igdb": {"id": 5, "name": "Völlig Anderes Spiel", "img": {"c": "cowrong"}, "at": now, "v": igdb.V}},
+            "gog:1207600001": {"name": "Moss Garden", "system": "PC", "store": "GOG", "id": "1207600001",
+                               "igdb": {"none": True, "at": now, "v": igdb.V}}}, "n": 2})
+
+        def fake(url, timeout=25, ua=None, headers=None, data=None):
+            body = (data or b"").decode()
+            if "twitch" in url:
+                return json.dumps({"access_token": "tok"})
+            if url.endswith("/games") and "Paper Lantern" in body:
+                return json.dumps([{"id": 7, "name": "Paper Lantern", "screenshots": [{"image_id": "scright"}]}])
+            if "api.gog.com/products/1207600001" in url:
+                return json.dumps({"id": 1207600001, "images": {"background": "//images-4.gog-statics.com/bg1.jpg"},
+                                   "screenshots": [{"image_id": "a1", "formatter_template_url": "https://images-1.gog-statics.com/a1_{formatter}.jpg"},
+                                                   {"image_id": "x", "formatter_template_url": "https://example.org/x_{formatter}.jpg"}]})
+            return "[]"
+        sources.fetch = fake
+        sync._igdb(dict(sync.SETTINGS, igdb_id="a" * 30, igdb_secret="b" * 30), lambda m: None)
+        sync._gog(lambda m: None)
+        col = store.load_json(collection.FILE, collection.EMPTY)
+        g = col["games"]
+        self.assertEqual((g["steam:3700901"]["igdb_n"]["id"], g["steam:3700901"]["igdb"]["id"]), (7, 5))
+        self.assertEqual(g["gog:1207600001"]["gog"]["s"], [["https://images-1.gog-statics.com/a1_ggvgm.jpg", "https://images-1.gog-statics.com/a1_ggvgl_2x.jpg"]])
+        rows = {r["key"]: r for r in collection.view(col)["games"]}
+        r = rows["steam:3700901"]
+        self.assertTrue(r["store_doubt"])
+        self.assertEqual((r["pic"]["t"], r["pic"].get("name")), (bilder.IGDB_IMG + "t_screenshot_med/scright.jpg", True))
+        self.assertEqual((rows["gog:1207600001"]["pic"]["q"], rows["gog:1207600001"]["pic"]["k"]), ("GOG", "szene"))
+        self.assertTrue(sync.bildspeicher.erlaubt("https://images-1.gog-statics.com/a1_ggvgm.jpg"))
+        self.assertEqual(bilder.parse_gog("kaputt"), {})
+        self.assertEqual(bilder.parse_gog(json.dumps({"images": {"background": "//images.gog-statics.com/b.jpg"}})), {"bg": "https://images.gog-statics.com/b.jpg"})
 
     def test_media_movie_clip_and_versions(self):
         """0.11.13: Video der Steam-Seite (Gameplay vor Trailer, nur Dateien von Steam), eigener Clip mit Startzeit in

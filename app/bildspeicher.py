@@ -28,7 +28,7 @@ RESERVE_MB = 10 * 1024        # 0.11.20: so viel bleibt auf dem Datenträger imm
 MISS_TAGE = 60
 GNADE_TAGE = 7               # 0.11.36: so lange bleibt ein nicht mehr gebrauchtes Bild, bevor aufraeumen es löscht
 # Bildserver, die gespeichert und weitergeleitet werden (Steam-CDN, IGDB, libretro-thumbnails, GameTDB, ab 0.11.41 Nintendo)
-HOSTS = re.compile(r"(?:[a-z0-9-]+\.)*steamstatic\.com|images\.igdb\.com|thumbnails\.libretro\.com|art\.gametdb\.com|fs-prod-cdn\.nintendo-europe\.com|(?:www|assets)\.nintendo\.com|img-eshop\.cdn\.nintendo\.net")
+HOSTS = re.compile(r"(?:[a-z0-9-]+\.)*steamstatic\.com|images\.igdb\.com|thumbnails\.libretro\.com|art\.gametdb\.com|fs-prod-cdn\.nintendo-europe\.com|(?:www|assets)\.nintendo\.com|img-eshop\.cdn\.nintendo\.net|images(?:-\d+)?\.gog-statics\.com")
 _NAME = re.compile(r"[0-9a-f]{24}\.(?:jpg|png|webp)")
 TYPES = {"jpg": "image/jpeg", "png": "image/png", "webp": "image/webp"}
 

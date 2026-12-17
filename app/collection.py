@@ -326,7 +326,7 @@ def replace(col, games, src="playnite"):
         if o is None:
             new += 1
             continue
-        for f in ("rev", "steam", "mark", "igdb", "pcgw", "nexus", "stag", "tdb", "deku", "wiki"):
+        for f in ("rev", "steam", "mark", "igdb", "pcgw", "nexus", "stag", "tdb", "deku", "wiki", "igdb_n", "gog"):
             if f in o:
                 g[f] = o[f]
     col["games"] = games
@@ -699,7 +699,7 @@ def _pcvr_wanted(col, data):
     return out
 
 
-KEEP = ("rev", "steam", "mark", "igdb", "pcgw", "nexus", "stag", "tdb", "deku", "wiki", "play")
+KEEP = ("rev", "steam", "mark", "igdb", "pcgw", "nexus", "stag", "tdb", "deku", "wiki", "play", "igdb_n", "gog")
 
 
 def sync_pcvr(col, data):
@@ -1412,6 +1412,12 @@ def set_clip(col, key, url, length=""):
     return [key]
 
 
+def doubtful(g):
+    """Steam-ID nur geraten (Import ohne Laden) und Steam nennt einen anderen Namen: gehört zu einem anderen Spiel."""
+    st = g.get("steam") or {}
+    return bool(g.get("store_guess")) and bool(st.get("ok")) and not titles.names_match(g, st.get("name") or "")
+
+
 def row(k, g, data, wmatch, f2vr):
     """Eine Zeile der Sammlung aus einem Spiel (ab 0.11.1 eigene Funktion, vorher Teil von view)."""
     r = {"key": k, "name": g["name"], "system": g.get("system") or "PC", "store": g.get("store") or "", "guess": bool(g.get("store_guess")), "mp": g.get("mp") or [],
@@ -1443,10 +1449,13 @@ def row(k, g, data, wmatch, f2vr):
         elif (g.get("de") or {}).get("dat"):
             r.update(lang_guess=False, lang_dat=True)     # 0.8.12: Datei genau so in der Fassungsliste
     st = g.get("steam") or {}
-    if r["guess"] and st.get("ok") and not titles.names_match(g, st.get("name") or ""):
+    if doubtful(g):
         # Eine zufällig passende Steam-ID gehört zu einem anderen Titel. Der Import bleibt erhalten.
         r["store_doubt"] = True
+        n = g.get("igdb_n") or {}
         g = {k: v for k, v in g.items() if k not in ("rev", "steam", "igdb", "pcgw", "play", "stag", "nexus")}
+        if n.get("id"):
+            g.update(igdb=n, igdb_by_name=True)     # 0.11.46: IGDB über den Namen statt über die fremde Steam-ID
         st = {}
     r["gem"], r["gem_guess"] = gem(g)
     rev = g.get("rev") or {}

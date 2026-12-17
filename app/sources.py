@@ -13,10 +13,15 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.11.45"
+VERSION = "0.11.46"
 
 # Nur redaktionelle Hinweise zur Bedienung. Keine Laufzeitdaten übernehmen.
 NEUIGKEITEN = [
+    ("0.11.46", "17.12.2026", [
+        "Mehr PC-Spiele mit Bild: Bei einer Steam-Zuordnung, die nicht passt, sucht IGDB jetzt über den Namen (Bilder violett).",
+        "GOG-Spiele bekommen Spielszenen direkt von GOG.",
+        "Die IGDB-Suche vergleicht auch andere Namen eines Spiels, etwa den Originaltitel; Spiele ohne Treffer werden dafür einmal neu gesucht.",
+    ]),
     ("0.11.45", "17.12.2026", [
         "Switch-Spiele zeigen in den Einzelheiten jetzt Bild, Szenen und „Trailer suchen“.",
         "Bilder in anderem Format, etwa Hüllen oder 4:3-Szenen, stehen ganz vor einer unscharfen Fassung desselben Bilds statt beschnitten oder zwischen Balken.",

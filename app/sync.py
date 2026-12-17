@@ -31,7 +31,7 @@ import traceback
 import urllib.parse
 from datetime import datetime, timedelta, timezone
 
-from . import accounts, bildspeicher, collection, deku, flat2vr, gametdb, igdb, itad, library, lists, mods, pcwish, prices, probes, retro, ruhe, sources, store, titles, trend, verlauf, wheel, wiki
+from . import accounts, bilder, bildspeicher, collection, deku, flat2vr, gametdb, igdb, itad, library, lists, mods, pcwish, prices, probes, retro, ruhe, sources, store, titles, trend, verlauf, wheel, wiki
 
 PAUSE = 2.0
 PAGE_AGE_H = 20
@@ -49,7 +49,7 @@ JUMP = 0.5                  # Selbstprüfung: Normalpreis ändert sich um mehr a
 NAMES = {"steamacc": "Steam-Konto", "ggwish": "gg.deals-Wunschliste", "sharenite": "Sharenite", "qsdb": "QuestStoreDB", "steam": "Steam",
          "gg": "gg.deals", "reviews": "Steam-Rezensionen", "details": "Steam-Details",
          "rating": "Steam-Wertungen", "vrdb": "VRDB", "players": "Steam-Spieler", "active": "Aktive Spieler PC", "retro": "Retro-Fassungen",
-         "gametdb": "GameTDB", "deku": "DekuDeals", "wiki": "Wikidata", "igdb": "IGDB", "pcwish": "PC-Wunschliste", "pcinfo": "PC-Wunschliste, Spielinfos", "vrinfo": "VR-Titel, Spielinfos", "pcgw": "PCGamingWiki", "nexus": "Nexus Mods", "wheel": "Sim-Racing", "flat2vr": "Flat2VR, UEVR und VRMods-List", "eshop": "eShopKompass", "bilder": "Bilder",
+         "gametdb": "GameTDB", "deku": "DekuDeals", "wiki": "Wikidata", "igdb": "IGDB", "pcwish": "PC-Wunschliste", "pcinfo": "PC-Wunschliste, Spielinfos", "vrinfo": "VR-Titel, Spielinfos", "pcgw": "PCGamingWiki", "nexus": "Nexus Mods", "wheel": "Sim-Racing", "flat2vr": "Flat2VR, UEVR und VRMods-List", "eshop": "eShopKompass", "gog": "GOG", "bilder": "Bilder",
          "itad": "IsThereAnyDeal"}
 SHOPS = {"meta": "Meta", "steam": "Steam", "gg": "gg.deals Händler"}
 QSDB_HEAD = {"Cookie": "currency=EUR"}     # Preise und Verlauf in Euro
@@ -1381,6 +1381,48 @@ def _wiki(log):
     return src.result()
 
 
+GOG_MAX = 40                # Produktseiten je Lauf (0.11.46)
+GOG_DAYS = 120              # danach neu lesen; ohne Bilder nach MISS_DAYS
+
+
+def _gog(log):
+    """GOG (0.11.46): Spielszenen der Produktseite für GOG-Spiele ohne Steam-Bild, über die öffentliche
+    Produkt-Schnittstelle und die ID aus Playnite. Höchstens GOG_MAX je Lauf, am längsten nicht gelesene zuerst."""
+    start = time.monotonic()
+    src = _Source("GOG", log)
+    col = store.load_json(collection.FILE, collection.EMPTY)
+    games = col.get("games") or {}
+    old, old_miss = _iso(now() - timedelta(days=GOG_DAYS)), _iso(now() - timedelta(days=MISS_DAYS))
+
+    def due(g):
+        r = g.get("gog") or {}
+        return bilder.gog_id(g) and (r.get("at") or "") < (old_miss if r.get("none") else old)
+    todo = sorted((((g.get("gog") or {}).get("at") or ""), k) for k, g in games.items() if due(g))
+    if not todo:
+        log("GOG: alle aktuell" if any(bilder.gog_id(g) for g in games.values()) else "GOG: keine GOG-Spiele, nichts zu tun")
+        return src.result()
+    got = {}
+    for i, (_, k) in enumerate(todo[:GOG_MAX]):
+        progress("GOG", i, min(len(todo), GOG_MAX))
+        text = src.get(bilder.GOG_API.format(bilder.gog_id(games[k])), shown=f"GOG „{games[k]['name'][:40]}“")
+        if text is None:
+            if src.stopped:
+                break
+            continue
+        got[k] = bilder.parse_gog(text)
+    stamp = titles.now_iso()
+    with store.lock:
+        col = store.load_json(collection.FILE, collection.EMPTY)
+        for k, r in got.items():
+            if k in col.get("games", {}):
+                col["games"][k]["gog"] = dict(r, at=stamp) if r else {"none": True, "at": stamp}
+        store.save_json(collection.FILE, col)
+    hit = sum(1 for r in got.values() if r)
+    src.stats = {"read": len(got), "found": hit, "left": max(0, len(todo) - GOG_MAX)}
+    log(f"GOG: {len(got)} Spiele gelesen, {hit} mit Bildern" + (f", {len(todo) - GOG_MAX} noch offen" if len(todo) > GOG_MAX else "") + f", {_took(start)}")
+    return src.result()
+
+
 def _gametdb(log):
     """GameTDB (0.10.13): Spielinfos für GameCube, Wii, DS und 3DS. Je Datenbank (Wii und GameCube zusammen) ein
     Abruf der gepackten XML-Datei, höchstens alle gametdb.DAYS Tage oder wenn ein Spiel noch nicht zugeordnet ist;
@@ -1812,6 +1854,8 @@ def _igdb(settings, log):
             return True                 # 0.11.17: Bilder fehlen noch, gebündelt über die IGDB-ID
         if r.get("none") and _own_title(g) and not r.get("own"):
             return True                 # 0.8.16: mit dem Titel aus deiner Ordner-Liste noch nicht gesucht
+        if r.get("none") and not r.get("alt"):
+            return True                 # 0.11.46: noch nicht über die anderen Namen bei IGDB gesucht
         return (r.get("at") or "") < (old_miss if r.get("none") else old)
     todo = sorted(((g.get("igdb") or {}).get("at") or "", k) for k, g in games.items() if due(g))
     # 0.8.9: Bei gleichem Stand zuerst deine VR-Titel am PC, dann abwechselnd Retro und die übrigen, damit Retro nicht
@@ -1824,7 +1868,12 @@ def _igdb(settings, log):
         seen[grp] = seen.get(grp, -1) + 1
         return (0, seen[grp]) if grp == 0 else (1, seen[grp] * 2 + (grp == 2))
     todo = sorted(todo, key=lambda x: (x[0], turn(x[1])))
-    if not todo:
+    # 0.11.46: Spiele mit fremder Steam-ID (store_doubt) zusätzlich über den Namen, für Bilder und Angaben; im Rest der
+    # Namenssuchen dieses Laufs, Ergebnis in igdb_n (igdb bleibt, wie es über die Steam-ID kam)
+    doubt = sorted((k for k, g in games.items() if collection.doubtful(g) and (g.get("system") or "PC") == "PC"
+                    and ((g.get("igdb_n") or {}).get("at") or "") < (old_miss if (g.get("igdb_n") or {}).get("none") else old)),
+                   key=lambda k: (games[k].get("igdb_n") or {}).get("at") or "")
+    if not todo and not doubt:
         log("IGDB: alle aktuell" if games else "IGDB: keine Sammlung, nichts zu tun")
         return src.result()
     text = src.get(igdb.TWITCH, shown="Twitch-Anmeldung", data=igdb.token_body(settings["igdb_id"], settings["igdb_secret"]))
@@ -1897,7 +1946,7 @@ def _igdb(settings, log):
                 res = ask("games", body, f"„{name[:40]}“")
                 if res is None:
                     break
-                hit = igdb.pick(res, name, alt)
+                hit = igdb.pick(res, name, alt) or igdb.pick(res, name, True)    # 0.11.46: auch die anderen Namen
                 if hit:
                     break
             if hit or res is None:
@@ -1907,7 +1956,23 @@ def _igdb(settings, log):
         got[k] = igdb.compact(hit, g.get("system") or "PC") if hit else None
         if own:
             tried_own.add(k)
-    ids = sorted({r["id"] for r in got.values() if r and r.get("id")})
+    by_name, budget = {}, max(0, IGDB_NAMES - min(len(names), IGDB_NAMES))
+    for i, k in enumerate(doubt[:budget]):
+        if src.stopped:
+            break
+        progress("IGDB, Namen bei fremder Steam-ID", i, min(len(doubt), budget))
+        g, hit, res = games[k], None, None
+        for body in igdb.name_queries(g["name"], "PC"):
+            res = ask("games", body, f"„{g['name'][:40]}“")
+            if res is None:
+                break
+            hit = igdb.pick(res, g["name"], False)
+            if hit:
+                break
+        if res is None and not hit:
+            continue
+        by_name[k] = igdb.compact(hit, "PC") if hit else None
+    ids = sorted({r["id"] for r in list(got.values()) + list(by_name.values()) if r and r.get("id")})
     hours = {}
     for part in igdb.chunks(ids):
         if src.stopped:
@@ -1921,11 +1986,18 @@ def _igdb(settings, log):
             if k in col.get("games", {}):
                 if r and hours.get(r["id"]):
                     r["hours"] = hours[r["id"]]
-                col["games"][k]["igdb"] = dict(r, at=stamp, v=igdb.V) if r else dict({"none": True, "at": stamp, "v": igdb.V},
+                col["games"][k]["igdb"] = dict(r, at=stamp, v=igdb.V) if r else dict({"none": True, "at": stamp, "v": igdb.V, "alt": True},
                                                                                       **({"own": True} if k in tried_own else {}))
+        for k, r in by_name.items():
+            if k in col.get("games", {}):
+                if r and hours.get(r["id"]):
+                    r["hours"] = hours[r["id"]]
+                col["games"][k]["igdb_n"] = dict(r, at=stamp, v=igdb.V) if r else {"none": True, "at": stamp, "v": igdb.V}
         store.save_json(collection.FILE, col)
     hit = sum(1 for r in got.values() if r)
     src.stats = {"read": len(got), "found": hit, "left": left}
+    if by_name:
+        log(f"IGDB: {len(by_name)} Spiele mit fremder Steam-ID über den Namen gesucht, {sum(1 for r in by_name.values() if r)} gefunden")
     log(f"IGDB: {len(got)} Spiele gelesen, {hit} gefunden ({sum(1 for k, r in got.items() if r and k in steam and k not in unlinked)} über die Steam-ID), "
         f"{sum(1 for r in got.values() if r and r.get('hours'))} mit Spielzeit"
         + (f", {left} Namen noch offen (je Lauf {IGDB_NAMES}{_runs(left, IGDB_NAMES, ', ')})" if left else "") + f", {_took(start)}")
@@ -3069,7 +3141,7 @@ def run(only=None, boot=False, by_hand=False, fast=False):
         lanes = [("Steam-Laden", steam_shop), ("PC-Wunschliste", pc_wish), ("QuestStoreDB", meta), ("VRDB", chain("vrdb")),
                  ("Steam-Spieler", chain("players", "active")), ("IGDB", chain("igdb")), ("PCGamingWiki, Flat2VR", chain("pcgw", "flat2vr")),
                  ("Nexus Mods", chain("nexus")), ("Sim-Racing, Retro", chain("wheel", "retro", "gametdb")),
-                 ("DekuDeals", chain("deku")), ("Wikidata", chain("wiki", "eshop")), ("Bilder", chain("bilder"))]
+                 ("DekuDeals", chain("deku")), ("Wikidata", chain("wiki", "eshop")), ("Bilder", chain("gog", "bilder"))]
         took = {}
 
         def run_lane(label, fn):
@@ -3169,7 +3241,7 @@ def run(only=None, boot=False, by_hand=False, fast=False):
 
 CHAIN.update({k: (lambda fn: lambda settings, log: fn(log))(fn) for k, fn in dict(
     vrdb=_vrdb, players=_players, active=_active, pcgw=_pcgw, flat2vr=_flat2vr, wheel=_wheel, retro=_retro, gametdb=_gametdb, deku=_deku, wiki=_wiki,
-    eshop=_eshop, bilder=_bilder).items()}, igdb=_igdb, nexus=_nexus)
+    eshop=_eshop, gog=_gog, bilder=_bilder).items()}, igdb=_igdb, nexus=_nexus)
 
 
 def start(only=None, fast=False):
