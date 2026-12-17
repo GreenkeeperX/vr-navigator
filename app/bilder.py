@@ -90,14 +90,29 @@ def gametdb(system, gid, via=""):
     return p
 
 
+NINTENDO = ("fs-prod-cdn.nintendo-europe.com", "www.nintendo.com", "assets.nintendo.com", "img-eshop.cdn.nintendo.net")
+
+
+def nintendo(u):
+    """https-Adresse eines Nintendo-Bildservers (0.11.41, Bilder aus dem eShopKompass)."""
+    try:
+        p = urllib.parse.urlsplit(str(u or ""))
+        return p.scheme == "https" and (p.hostname or "").lower() in NINTENDO and p.port is None and not p.username
+    except ValueError:
+        return False
+
+
 def pics(g):
-    """Bilder eines Spiels ohne Steam-Bild, beste zuerst: bei Retro libretro, dann IGDB-Spielszenen, GameTDB-Hülle,
-    IGDB-Hülle. Höchstens MAX."""
+    """Bilder eines Spiels ohne Steam-Bild, beste zuerst: zuerst das Titelbild von Nintendo (Switch-Spiele aus dem
+    eShopKompass, ab 0.11.41), bei Retro libretro, dann IGDB-Spielszenen, GameTDB-Hülle, IGDB-Hülle. Höchstens MAX."""
     from .retro import DATS          # erst hier: retro braucht collection, collection braucht dieses Modul
     ig = g.get("igdb") or {}
     by_name = not (g.get("store") == "Steam" and str(g.get("id") or "").isdigit())
     shots, cover = _igdb(ig.get("img"), by_name) if ig.get("id") else ([], [])
     out = []
+    im = g.get("img") or {}
+    if im.get("wide") or im.get("square"):
+        out.append({"t": im.get("wide") or im["square"], "f": im.get("wide") or im["square"], "q": "Nintendo", "k": "titel"})
     lr = g.get("lr") or {}
     if g.get("src") == "retro" and lr.get("n"):
         p = libretro((DATS.get(g.get("system")) or ("", ""))[1], lr["n"])

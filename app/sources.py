@@ -13,10 +13,13 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.11.40"
+VERSION = "0.11.41"
 
 # Nur redaktionelle Hinweise zur Bedienung. Keine Laufzeitdaten übernehmen.
 NEUIGKEITEN = [
+    ("0.11.41", "17.12.2026", [
+        "Switch-Spiele aus dem eShopKompass zeigen das Titelbild von Nintendo, sobald der eShopKompass 1.7.38 oder neuer läuft. Es wird wie die anderen Bilder nach und nach lokal gespeichert.",
+    ]),
     ("0.11.40", "16.12.2026", [
         "Einzelheiten eines PC-Wunschs: „Spielinfos von …“ steht im Tooltip der Zeile ganz unten statt in ihr.",
     ]),
