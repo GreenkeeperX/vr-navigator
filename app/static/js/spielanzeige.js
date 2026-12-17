@@ -643,7 +643,8 @@ function picsOf(g){
   const steamOk = g.lib ? g.lib.steam_sure : !g.guess && !g.store_doubt;
   const st = steamOk ? shotsOf(g).filter(x => !BAD_IMG.has(x[0])).map(x => ({t: x[0], f: x[1], q: "Steam", k: "szene"})) : [];
   if(st.length || g.lib) return st;
-  return (Array.isArray(g.pics) && g.pics.length ? g.pics : g.pic ? [g.pic] : []).filter(p => p && safeUrl(p.t) && !BAD_IMG.has(p.t));
+  // 0.11.42: ohne geladene Einzelheiten das erste Bild und die Ersatzbilder (palt), falls es nicht lädt
+  return (Array.isArray(g.pics) && g.pics.length ? g.pics : g.pic ? [g.pic, ...(Array.isArray(g.palt) ? g.palt : [])] : []).filter(p => p && safeUrl(p.t) && !BAD_IMG.has(p.t));
 }
 /* Bilder, die nicht laden (0.11.32): auch nicht über die Ausweichadresse. Gemerkt für BAD_TAGE auf diesem Gerät, damit sie
    beim nächsten Zeichnen gar nicht erst erscheinen (der Server lässt Bilder weg, die beim Speichern fehlten) */
@@ -663,6 +664,8 @@ function imgBad(im){
   // Einzelheiten und Zufallsspiel: neu zeichnen, mit dem nächsten Bild oder ohne Bildbereich
   if(im.closest(".gm-shot")){ clearTimeout(badDraw); badDraw = setTimeout(() => render(), 60); return; }
   im.remove();                                   // Vorschau, Kacheln, Plakat, Karten: das Plattform-Zeichen dahinter erscheint
+  // 0.11.42: neu zeichnen, damit das nächste Bild des Spiels (palt) an die Stelle tritt; ohne weiteres bleibt das Zeichen
+  clearTimeout(badDraw); badDraw = setTimeout(() => render(), 60);
 }
 // Video der Steam-Seite: Name und Zahl im Tooltip statt als Zeile (0.11.36)
 const mvTip = mv => [`Video von der Steam-Seite${mv.name ? `: „${mv.name}“` : ""}`, mv.n > 1 && `${mv.n} Videos dort`].filter(Boolean).join(", ");
@@ -696,6 +699,9 @@ function gMediaBits(g, big){
   } else if(mv){
     // 0.11.36 (Entscheidung 16.12.2026): Name des Videos und Zahl nur noch im Tooltip
     video = extLink(safeUrl(mv.url) ? mv.url : steam.url, `▷ ${mv.gp ? "Gameplay" : "Trailer"} ansehen`, mvTip(mv));
+  } else if(g.eshop){
+    // 0.11.42 wie im eShopKompass 1.7.44: keine Quelle nennt Trailer von Switch-Spielen, daher nur eine Suche
+    video = extLink(`https://www.youtube.com/results?search_query=${encodeURIComponent(g.name + " Nintendo Switch Trailer")}`, "▷ Trailer suchen", "Sucht den Trailer auf YouTube. Keine der Quellen nennt Videos");
   }
   const page = store && (!video || shot) ? extLink(store.url, `Spielbilder und Trailer ${store.label === "Meta" ? "im Meta Store" : store.label === "Steam" ? "auf Steam" : "bei " + esc(store.label)}`) : "";
   const edit = V.clipEdit === g.key && clipOk(g) ? clipForm(g) : "";
@@ -774,7 +780,9 @@ function gDetail(g, gc = 2, shownCols = new Set()){
       row("Erschienen", g.rel?.length > 4 ? day(g.rel) : "", [g.dev && `Entwickler: ${g.dev}`, g.pub && g.pub !== g.dev && `Verlag: ${g.pub}`].filter(Boolean).join("\n"));
     const link = C.eshop_link ? `<a href="${esc(eshUrl(g))}" target="_blank" rel="noopener noreferrer">im eShopKompass</a>` : "";
     const small = [g.langs.length && !de && `<span class="gno" title="${esc("Sprachen laut Nintendo Europa: " + kLangs(g.langs))}">ohne Deutsch</span>`, g.added && `gekauft am ${day(g.added)}`, `laut eShopKompass${C.eshop_at ? `, gelesen ${day(C.eshop_at)}` : ""}`, link].filter(Boolean).join(" · ");
-    return `<div class="gd" style="--gc:${gc}"><div class="gdf">${facts}</div>${side}<p class="hint gds">${small}</p></div>`;
+    // 0.11.42: Bild und Szenen wie im eShopKompass links neben den Angaben, ohne Bild „Trailer suchen“ in den Angaben
+    const gm = gMedia(g), vid = gm ? "" : gVideoRows(g, row);
+    return `<div class="gd${gm ? " hasm" : ""}" style="--gc:${gc}">${gm ? `<div class="gdl">${gm}` : ""}<div class="gdf">${facts}${vid}</div>${gm ? "</div>" : ""}${side}<p class="hint gds">${small}</p></div>`;
   }
   const files = g.retro ? [g.files > 1 ? `${g.files} Dateien` : "", g.regions?.length ? g.regions.join(", ") : "", g.size ? mb(g.size) : g.own?.mb ? `${num(g.own.mb)} MB laut deiner Liste` : ""].filter(Boolean).join(", ") : "";
   // Deine Ordner-Liste (0.8.8): Ordner, Reihe; ein anderer Titel im Dateinamen; was andere Quellen zum Genre sagen
