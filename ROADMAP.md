@@ -153,6 +153,10 @@ Bestätigen und Einlesen von Hand. Als Nächstes:
 
 ## Danach
 
+- Offen (17.12.2026): dasselbe Spiel auf verschiedenen Systemen (etwa PC und Switch) steht je System als eigene Zeile,
+  auch unter „Alle“. Eine Zeile mit beiden Systemen wäre möglich, ist aber noch nicht entschieden. Doppelte Einträge
+  auf einem System fasst ab 0.11.48 `group_pc` zusammen (Entscheidung 17.12.2026).
+
 - 0.10.35: Bei gemeinsamen PC-Zeilen stehen abweichende Spielerangaben in den Einzelheiten bei
   ihrem Launcher. Mit aktivem LAN-Filter müssen Launcher, Spielerzahl und gewählte Modi in
   derselben Fassung passen. Die Tabelle zeigt die passenden Fassungen mit ihrer LAN-Spielerzahl.

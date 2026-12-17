@@ -19,7 +19,7 @@ import re
 import urllib.parse
 from datetime import datetime, timedelta, timezone
 
-from . import store
+from . import prices, store
 
 ORDNER = "bilder"
 FILE = "bilder.json"          # {"miss": {Adresse: Zeitpunkt}, ab 0.11.36 "ungenutzt": {Kennung: seit}}
@@ -121,6 +121,9 @@ def _teile(rows, wait=False):
         if r.get("screenshot") and not r.get("guess") and not r.get("store_doubt"):
             shots = r.get("shots") or [[r["screenshot"], ""]]
             pics = [{"t": s[0], "f": s[1] if len(s) > 1 else ""} for s in shots if s]
+            head = prices.steam_head(r["screenshot"])        # 0.11.48: Titelbild von Steam zuerst
+            if head and not any(p["t"] == head for p in pics):
+                pics.insert(0, {"t": head, "f": ""})
         elif r.get("pic_wait") and not wait:
             continue        # 0.11.21: erst klären, ob Steam Bilder hat; bis dahin kommen die Ersatzbilder von der Quelle
         else:

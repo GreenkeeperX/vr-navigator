@@ -457,8 +457,38 @@ def launcher_links(g, direct):
 
 
 def groupable(r):
-    """Kann die Zeile mit gleichnamigen PC-Spielen anderer Launcher zusammengefasst werden (group_pc)?"""
-    return r["system"] == "PC" and bool(r["store"]) and not r["guess"] and not r.get("retro")
+    """Kann die Zeile mit gleichnamigen PC-Spielen anderer Launcher zusammengefasst werden (group_pc)? Ab 0.11.48 auch mit
+    nur vermutetem Laden: Die Gruppe braucht dann einen Eintrag mit belegtem Laden."""
+    return r["system"] == "PC" and bool(r["store"]) and not r.get("retro")
+
+
+def _same_game(rows):
+    """Einträge mit gleichem titles.same-Schlüssel in Gruppen desselben Spiels (0.11.48, Entscheidung 17.12.2026):
+    dieselbe IGDB-ID, eine Fassung laut IGDB (version_parent, etwa „Enhanced Edition“; ein Remake ist dort ein eigenes
+    Spiel) oder, wo eine IGDB-Angabe fehlt: kein widersprechendes Jahr und verschiedene Läden oder dasselbe Jahr (zwei
+    Steam-IDs eines Spiels, „GOTY“ gegen „Game of the Year Edition“)."""
+    parent = list(range(len(rows)))
+
+    def find(i):
+        while parent[i] != i:
+            parent[i] = parent[parent[i]]
+            i = parent[i]
+        return i
+    for i, a in enumerate(rows):
+        for j in range(i + 1, len(rows)):
+            b = rows[j]
+            ia, ib = a.get("ig_id"), b.get("ig_id")
+            if ia and ib:
+                ok = ia == ib or a.get("ig_vp") == ib or b.get("ig_vp") == ia or (a.get("ig_vp") and a.get("ig_vp") == b.get("ig_vp"))
+            else:
+                ya, yb = str(a.get("year") or "")[:4], str(b.get("year") or "")[:4]
+                ok = not (ya and yb and ya != yb) and (a["store"] != b["store"] or bool(ya and ya == yb))
+            if ok:
+                parent[find(i)] = find(j)
+    out = {}
+    for i, r in enumerate(rows):
+        out.setdefault(find(i), []).append(r)
+    return list(out.values())
 
 
 def group_pc(rows):
@@ -468,16 +498,15 @@ def group_pc(rows):
         modes = (set(r.get("mp") or []), r.get("players") or 0, counts)
         return (*modes, not any(modes) and bool(r.get("solo_src")))
 
-    groups = {}
+    buckets = {}
     for r in rows:
         if groupable(r):
-            groups.setdefault(titles.norm(r["name"]), []).append(r)
+            buckets.setdefault(titles.same(r["name"]), []).append(r)
     hidden = set()
-    for group in groups.values():
-        if (len(group) < 2 or len({r["store"] for r in group}) != len(group)
-                or any(len({r[field] for r in group if r.get(field)}) > 1 for field in ("year", "ig_id"))):
+    for group in (g for b in buckets.values() for g in _same_game(b)):
+        if len(group) < 2 or all(r["guess"] for r in group):
             continue
-        group.sort(key=lambda r: (r.get("src") != "steam", r["store"] != "Steam", r["key"]))
+        group.sort(key=lambda r: (r["guess"], r.get("src") != "steam", r["store"] != "Steam", len(r["name"]), r["key"]))
         main, *others = group
         hidden.update(r["key"] for r in others)
         main["aliases"] = [r["key"] for r in others]
@@ -1499,6 +1528,8 @@ def row(k, g, data, wmatch, f2vr):
     if ig.get("id"):
         merge_igdb(r, ig)
         r["ig_id"] = ig["id"]
+        if ig.get("vp"):
+            r["ig_vp"] = ig["vp"]           # 0.11.48: Fassung eines anderen IGDB-Spiels (group_pc)
     if r.get("retro"):
         merge_retro(r, g)
     if (g.get("tdb") or {}).get("id"):
@@ -1587,14 +1618,15 @@ def _finish(rows, col, data, wmatch):
         rows = [r for r in rows if r.get("eshop") or not (r["system"].startswith("Switch") and titles.norm(r["name"]) in esh)]
     # Playnite führt manche Spiele zweimal, einmal ohne Launcher und Kennung (0.9.7): der Eintrag ohne fällt weg,
     # wenn es dasselbe Spiel im selben System mit Launcher gibt
-    named = {(r["system"], titles.norm(r["name"])) for r in rows if r["store"]}
-    rows = [r for r in rows if r["store"] or not r["key"].startswith("name:") or (r["system"], titles.norm(r["name"])) not in named]
+    named = {(r["system"], titles.amp(r["name"])) for r in rows if r["store"]}
+    rows = [r for r in rows if r["store"] or not r["key"].startswith("name:") or (r["system"], titles.amp(r["name"])) not in named]
     # gg.deals-Sammlung (0.9.9): nur, was keine andere Quelle unter demselben Namen führt
     # ab 0.11.27 bei VR-Titeln auch über die gg.deals-Kennung („glass-tower-vr“ ist „Glass Tower VR“, das schon dasteht)
-    pcn = {titles.norm(r["name"]) for r in rows if r["system"] == "PC" and not r["key"].startswith("gg:")}
-    vrn = {titles.norm(t["name"]) for t in (data or {}).get("titles", {}).values()} & pcn
+    # ab 0.11.48 auch bei „&“ gegen „and“ (titles.amp); Fassungen fasst erst group_pc zusammen, mit Blick aufs Jahr
+    pcn = {titles.amp(r["name"]) for r in rows if r["system"] == "PC" and not r["key"].startswith("gg:")}
+    vrn = {titles.amp(t["name"]) for t in (data or {}).get("titles", {}).values()} & pcn
     rows = [r for r in rows if not r["key"].startswith("gg:")
-            or not (titles.norm(r["name"]) in pcn or titles.norm(r["key"][3:].replace("-", " ")) in vrn)]
+            or not (titles.amp(r["name"]) in pcn or titles.amp(r["key"][3:].replace("-", " ")) in vrn)]
     rows = group_pc(rows)
     links = vr_links(rows, data, col) if data is not None else {}
     if data is not None:

@@ -241,16 +241,29 @@ function banners(){
 
 /* Neu zeichnen, ohne dass Bilder aufflackern (0.11.32): schon geladene Bilder (gleiche Quelle) wandern in die neue
    Fassung, statt neu angelegt, geladen und gezeichnet zu werden */
+/* Titelbild von Steam (0.11.48): das Kopfbild der Spielseite (header.jpg) im Ordner der Spielszenen. Vorher war die erste
+   Spielszene das Titelbild, oft Gameplay statt Titel. Lädt es nicht, tritt die nächste Szene an seine Stelle (imgBad) */
+const stHead = u => { const m = /^(https:\/\/[^?#]*\/steam\/apps\/\d+\/)/.exec(String(u || "")); return m ? m[1] + "header.jpg" : ""; };
+const withHead = sh => { const h = sh.length ? stHead(sh[0][0]) : ""; return h && !sh.some(x => x[0] === h) ? [[h, h, "titel"], ...sh] : sh; };
+/* 0.11.48: Bilder erscheinen erst, wenn ihr Format feststeht (Klasse ld), statt erst beschnitten und dann ganz. Das
+   Seitenverhältnis bleibt je Bild gemerkt (IMG_R): beim nächsten Zeichnen, etwa nach einem Reiterwechsel oder in der
+   Hoverkarte, sitzt es sofort richtig (imgPrep direkt nach dem Einsetzen) */
+const IMG_R = new Map();
 function imgFit(im){
-  if(!im.naturalWidth || !im.dataset.u || im.closest(".shotbox")) return;
+  if(!im.dataset.u || im.closest(".shotbox")) return;
+  const r = im.naturalWidth ? im.naturalWidth / im.naturalHeight : IMG_R.get(im.dataset.u);
+  if(!r) return;
+  IMG_R.set(im.dataset.u, r);
+  im.classList.add("ld");
   const p = im.parentElement, w = im.clientWidth, h = im.clientHeight;
   if(!p || !w || !h) return;
-  const r = im.naturalWidth / im.naturalHeight, box = w / h;
+  const box = w / h;
   if(Math.abs(r - box) / box < .08) return;     // passt (bis 8 % Abweichung): füllen wie bisher
   im.classList.add("cv");
   p.classList.add("cvp");
   p.style.setProperty("--cvbg", `url(${JSON.stringify(im.currentSrc || im.src)})`);
 }
+const imgPrep = root => { for(const im of root.querySelectorAll("img[data-u]")) if(IMG_R.has(im.dataset.u) || (im.complete && im.naturalWidth)) imgFit(im); };
 function keepImgs(el, html){
   const old = new Map();
   for(const im of el.querySelectorAll("img[data-u]")){
@@ -259,6 +272,7 @@ function keepImgs(el, html){
     old.has(k) ? old.get(k).push(im) : old.set(k, [im]);
   }
   el.innerHTML = html;
+  imgPrep(el);                                   // 0.11.48: bekannte Bilder gleich im richtigen Format
   if(!old.size) return;
   for(const im of el.querySelectorAll("img[data-u]")){
     const o = old.get(im.dataset.u)?.shift();

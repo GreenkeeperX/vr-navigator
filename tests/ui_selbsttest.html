@@ -180,7 +180,7 @@ f.addEventListener("load", () => {
       // 0.11.13: Das Steam-Bild der gemeinsamen Zeile bleibt als Steam gekennzeichnet, auch wenn LAN bei GOG passt
       w.document.querySelector('[data-act="gopen"][data-s="steam:3000206"]').click();
       const mixed = w.document.querySelector(".gr.open + .gd .gmedia");
-      if(!mixed || mixed.querySelector(".gm-cap")?.textContent !== "Steam-Spielszene" || mixed.querySelector(".gm-h") || mixed.querySelector(".gm-info .hint")?.textContent.includes("Videos")
+      if(!mixed || !mixed.querySelector(".gm-cap")?.textContent.startsWith("Titelbild von Steam") || mixed.querySelector(".gm-h") || mixed.querySelector(".gm-info .hint")?.textContent.includes("Videos")
         || !mixed.querySelector(".gm-big").title.includes("nicht für GOG") || lanCells()["LAN Probe Wechsel"] !== "GOG 10"){
         res.errors.push("Das Bild der Steam-/GOG-Zeile ist nicht der Steam-Fassung zugeordnet");
       }
@@ -220,11 +220,13 @@ f.addEventListener("load", () => {
       const [clip, img, page] = ["steam:3000211", "steam:3000212", "steam:3000213"].map(k => media[k]);
       // 0.11.14: weitere Bilder kommen beim Aufklappen, blättern und Großansicht
       w.eval(`V.gOpen = "steam:3000212"; render()`);
-      for(let i = 0; i < 30 && !w.document.querySelector(".gr.open + .gd .gm-nav"); i++) await new Promise(r => setTimeout(r, 100));
       const cap = () => w.document.querySelector(".gr.open + .gd .gm-cap")?.textContent;
-      if(cap() !== "Steam-Spielszene 1/3") res.errors.push("Weitere Spielszenen fehlen: " + cap());
+      for(let i = 0; i < 30 && !cap()?.endsWith("/4"); i++) await new Promise(r => setTimeout(r, 100));
+      // 0.11.48: vorn das Titelbild von Steam (header.jpg), dann die Szenen
+      if(cap() !== "Titelbild von Steam 1/4") res.errors.push("Weitere Spielszenen fehlen: " + cap());
       w.document.querySelector(".gr.open + .gd .gm-nav.next").click();
-      if(cap() !== "Steam-Spielszene 2/3") res.errors.push("Blättern geht nicht: " + cap());
+      if(cap() !== "Steam-Spielszene 2/4") res.errors.push("Blättern geht nicht: " + cap());
+      w.document.querySelector(".gr.open + .gd .gm-nav.next").click();
       w.document.querySelector(".gr.open + .gd .gm-big").click();
       const box = w.document.getElementById("shotbox");
       if(!box?.open || !box.querySelector("img")?.src.endsWith("ss_2.1920x1080.jpg")) res.errors.push("Großansicht fehlt oder zeigt nicht das große Bild");
@@ -337,7 +339,7 @@ f.addEventListener("load", () => {
           }
         }
       }
-      if(!w.eval(`wishPics("pw", S.pcwish.rows.find(r => r.name === "Harbor Heist")).length === 1`)) res.errors.push("PC-Wunsch ohne Steam-Bild");
+      if(!w.eval(`wishPics("pw", S.pcwish.rows.find(r => r.name === "Harbor Heist")).length === 2`)) res.errors.push("PC-Wunsch ohne Steam-Bild");
       // Genres des aufgeklappten Spiels stehen in Kacheln an derselben Stelle wie in der Liste
       f.style.width = "1366px";
       w.eval(`V.tab = "wish"; V.wsub = "pc"; V.wview = "list"; V.pwOpen = S.pcwish.rows.find(r => r.name === "Harbor Heist").key; render()`);

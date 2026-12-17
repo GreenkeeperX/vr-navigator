@@ -2,6 +2,24 @@
 
 Neueste Version zuerst. Bis 0.10.28 standen diese Einträge oben in der README; sie sind hier unverändert gesammelt.
 
+## 0.11.48
+
+- **Doppelte Einträge zusammenfassen (Entscheidung 17.12.2026):** `titles.amp` („&“ gleich „and“) für das Weglassen von
+  Playnite-Einträgen ohne Launcher und von gg.deals-Einträgen; `titles.same` (zusätzlich ohne Fassungszusatz am Ende wie
+  „GOTY“, „Enhanced Edition“, „Definitive Edition“; nicht „Remastered“ oder „Remake“) als Schlüssel in `group_pc`.
+  Innerhalb eines Schlüssels entscheidet `collection._same_game`: dieselbe IGDB-ID, eine Fassung laut IGDB
+  (`version_parent`, neu gelesen mit `igdb.V` 5 und am Spiel `vp`, in der Zeile `ig_vp`) oder, wo IGDB fehlt, kein
+  widersprechendes Jahr und verschiedene Läden oder dasselbe Jahr. Damit auch zwei Steam-Kennungen eines Spiels und
+  Einträge mit nur vermutetem Laden (die Gruppe braucht einen mit belegtem Laden). Fassungen mit eigener IGDB-ID folgen,
+  sobald IGDB sie neu gelesen hat (`igdb.reread`). Dasselbe Spiel auf verschiedenen
+  Systemen (PC und Switch) bleibt je System eine Zeile.
+- **Titelbild von Steam:** das Kopfbild `header.jpg` im Ordner der Spielszenen (`prices.steam_head`, in der Oberfläche
+  `stHead`/`withHead`), vor den Spielszenen; vorher war die erste Spielszene das Titelbild. Ohne neuen Abruf der
+  Steam-Details; lädt es nicht, rückt die erste Szene nach. Je Spiel weiter höchstens sechs Bilder.
+- **Bilder ohne Sprung:** `imgFit` setzt `ld`, erst dann ist das Bild sichtbar; das Seitenverhältnis bleibt je Bild
+  gemerkt (`IMG_R`), `imgPrep` setzt bekannte Bilder nach `keepImgs` und in der Hoverkarte sofort ins richtige Format.
+- **Speicherplatz:** wer während einer laufenden Zählung fragt, bekommt deren Ergebnis (wie Pokédex 0.99.50).
+
 ## 0.11.47
 
 - **SteamGridDB (Entscheidung 17.12.2026):** neuer Schritt `sync._sgdb` im Strang IGDB, nach IGDB (dessen Bilder zählen

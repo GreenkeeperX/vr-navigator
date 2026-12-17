@@ -239,6 +239,13 @@ def _steam_screenshot(d, appid):
     return shots[0][0] if shots else ""
 
 
+def steam_head(url):
+    """Titelbild von Steam (0.11.48): das Kopfbild header.jpg im Ordner der Spielszenen derselben App, "" ohne Steam-Pfad.
+    Die Oberfläche setzt es vor die Spielszenen (stHead in basis.js)."""
+    m = re.match(r"(https://[^?#]*/steam/apps/\d+/)", str(url or ""))
+    return m.group(1) + "header.jpg" if m else ""
+
+
 def pack_shots(shots):
     """Kurz abgelegt (collection.json bleibt klein): gemeinsamer Anfang der Adressen und je Bild nur der Rest."""
     if not shots:
