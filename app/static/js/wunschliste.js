@@ -432,8 +432,6 @@ function bestLine(v, b, A, shop){
     <div class="bl${ap}" title="${esc(tip)}">${eur(A.best)}${other ? " bei " + SHOP[A.shop] : ""} <span class="hint">(+${rel} %)</span>${own && !other && b.level === "usual" ? " · übliches Angebot" : ""}</div>${cmp}`;
 }
 // Preise sind Links (0.8.12, wie im eShopKompass): in den Laden, der Bestpreis zum Preisverlauf
-// Rotes, ausgefülltes Abspiel-Dreieck vor Video-Links (0.11.43), selbst gezeichnet, kein Markenlogo
-const PLAY = '<svg class="yt" viewBox="0 0 12 14" aria-hidden="true"><path d="M2 1.6v10.8a1 1 0 0 0 1.5.9l8.4-5.4a1 1 0 0 0 0-1.8L3.5.7A1 1 0 0 0 2 1.6z"/></svg>';
 const extLink = (url, inner, tip, cls) => url && safeUrl(url) ? `<a class="pl${cls ? " " + cls : ""}" href="${esc(url)}" target="_blank" rel="noopener noreferrer"${tip ? ` title="${esc(tip)}"` : ""}>${inner}</a>` : inner;
 const linkOf = (r, label) => (r.links || []).find(l => l.label === label)?.url || "";
 function shopCell(key, v, b, A, win, extra, url){
@@ -693,7 +691,7 @@ function wMedia(k, r){
   const nav = (d, l) => `<button class="gm-nav ${d < 0 ? "prev" : "next"}" data-act="shotnav" data-s="${esc(key)}" data-v="${d}" aria-label="${l}" title="${l}">${d < 0 ? "‹" : "›"}</button>`;
   const steam = k === "vw" ? linkOf(r, "Steam") : r.appid ? `https://store.steampowered.com/app/${encodeURIComponent(r.appid)}/` : "";
   const mv = k === "vw" ? r.info?.movie : r.movie, murl = mv && (safeUrl(mv.url) ? mv.url : steam);
-  const video = murl ? `<span class="gm-v">${extLink(murl, `${PLAY}${mv.gp ? "Gameplay" : "Trailer"} ansehen`, mvTip(mv))}</span>` : "";
+  const video = murl ? `<span class="gm-v">${extLink(murl, `▷ ${mv.gp ? "Gameplay" : "Trailer"} ansehen`, mvTip(mv))}</span>` : "";
   return `<div class="gmedia wmedia"><div class="gm-shot"><button class="gm-big" data-act="shotbig" data-s="${esc(key)}" aria-label="Großansicht" title="${esc(tip)}. Klick: Großansicht">${picImg(p, "", `${r.name}, Bild ${ix + 1}`)}</button>
     <span class="gm-cap">${picCap(p)}${n > 1 ? ` ${ix + 1}/${n}` : ""}</span>${n > 1 ? nav(-1, "Vorheriges Bild") + nav(1, "Nächstes Bild") : ""}</div>${video ? `<div class="gm-info">${video}</div>` : ""}</div>`;
 }

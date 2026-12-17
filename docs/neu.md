@@ -2,6 +2,17 @@
 
 Neueste Version zuerst. Bis 0.10.28 standen diese Einträge oben in der README; sie sind hier unverändert gesammelt.
 
+## 0.11.44
+
+- **Video-Links:** das rote Dreieck aus 0.11.43 ist wieder „▷“ (Entscheidung 17.12.2026: das rote Dreieck nur im
+  eShopKompass, wo der Link zu YouTube führt).
+- **Switch-Titelbild:** Der eShopKompass gibt ab 1.7.47 in `img.wide` das Titelbild des eShops aus titledb
+  (`img-eshop.cdn.nintendo.net`) statt des 500 px breiten Bilds der Nintendo-Europa-Suche. `collection.from_eshop`
+  nimmt es unverändert; das alte Bild räumt der Bildspeicher nach der Gnadenfrist weg.
+- **PS4 und PS5:** Aus dem ROM-Ordner (Ordner „PS4“/„PS5“, `.pkg`) kommen sie über IGDB (Plattform 48 und 167) zu
+  Szenen und Hülle; Test `test_bilder_playstation`. Bilder direkt aus dem PlayStation Store nicht: dafür gibt es keine
+  offene Schnittstelle, und die Kennungen des Stores fehlen.
+
 ## 0.11.43
 
 - **Switch-Zeichen:** `pfMark` zeichnet Switch und Switch 2 mit dem Zeichen des eShopKompass (`PF_GLYPH.sw`, quer

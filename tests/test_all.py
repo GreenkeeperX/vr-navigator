@@ -2398,6 +2398,15 @@ class TestServer(unittest.TestCase):
         with mock.patch.dict(os.environ, {"ALLOWED_HOSTS": ""}):
             self.assertEqual(self.call("/healthz", host="unbekannt.example")[0], 421)
 
+    def test_bilder_playstation(self):
+        """0.11.43: PS4 und PS5 aus dem ROM-Ordner bekommen Bilder von IGDB (Plattform 48 und 167), Zeichen in Sony-Blau."""
+        from app import bilder, probes, retro
+        self.assertEqual((probes.IGDB_PLATFORMS["PS4"], probes.IGDB_PLATFORMS["PS5"]), (48, 167))
+        self.assertEqual(retro.classify("PS4/Erfundenes Abenteuer [CUSA00001].pkg")[0], "PS4")
+        self.assertEqual(retro.classify("PS5/Erfundenes Abenteuer.pkg")[0], "PS5")
+        g = {"system": "PS5", "src": retro.SRC, "igdb": {"id": 1, "img": {"s": ["sc1abc"], "c": "co1abc"}}}
+        self.assertEqual([p["k"] for p in bilder.pics(g)], ["szene", "huelle"])
+
     def test_bilder_wuensche(self):
         """0.11.34: der Bildspeicher holt auch die Bilder der Wünsche, nach denen der Sammlung; VR nur mit belegter
         Steam-Fassung, PC nur mit sicherer Steam-ID."""
