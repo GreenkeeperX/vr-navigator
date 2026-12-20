@@ -153,6 +153,18 @@ Bestätigen und Einlesen von Hand. Als Nächstes:
 
 ## Danach
 
+- Offen (20.12.2026) – Steam-Zuordnung bei gleichnamigen Spielen prüfen. Wenn eine eigene
+  VR-App neben einer Fassung ohne VR existiert, muss der VR-Titel auf die VR-App verweisen.
+  Auch bestehende Zuordnungen beim Abgleich prüfen. Bei widersprüchlichen oder von Hand
+  bestätigten Angaben die Korrektur unter „Zu erledigen“ anbieten. Mit zwei erfundenen
+  App-IDs prüfen, dass Store-Link, Preis und nächster Rechercheauftrag zur VR-Fassung gehören
+  und die andere Fassung in der PC-Sammlung getrennt bleibt.
+
+- Offen (20.12.2026) – Platzhalternamen `Meta <ID>` bei bestehenden Titeln ersetzen, sobald
+  für dieselbe Meta-ID ein verlässlicher Store-Name vorliegt. Eigene Namen, Notizen und
+  Besitzangaben erhalten. Mit erfundenen Daten prüfen, dass nach erneutem Import und Abgleich
+  genau ein Titel mit dem richtigen Namen in der Liste, den Einzelheiten und im Export steht.
+
 - Offen (17.12.2026): dasselbe Spiel auf verschiedenen Systemen (etwa PC und Switch) steht je System als eigene Zeile,
   auch unter „Alle“. Eine Zeile mit beiden Systemen wäre möglich, ist aber noch nicht entschieden. Doppelte Einträge
   auf einem System fasst ab 0.11.48 `group_pc` zusammen (Entscheidung 17.12.2026).
