@@ -153,6 +153,34 @@ Bestätigen und Einlesen von Hand. Als Nächstes:
 
 ## Danach
 
+- Offen (20.12.2026) – Die kopierten Rechercheaufträge für Lenkrad und UEVR in
+  `app/aufgaben.py` auf die konkrete Spielausgabe beziehen. Für jeden Titel ein Urteil mit
+  kurzem Grund und gelesenen Quellen verlangen. Den gemeinsamen Einleitungstext und den
+  Schlusshinweis darauf abstimmen. „Unklar“ bleibt bei echten Widersprüchen offen.
+  - **Lenkrad** – „ja“ bei belegtem DirectInput-Lenkrad mit echtem Force Feedback,
+    „teilweise“ bei belegter Lenkradnutzung ohne bestätigtes Force Feedback oder über Umwege.
+    Ergibt die gezielte Suche in Store, Herstellerangaben, Datenbanken, Foren und Tests
+    keinen Hinweis auf Lenkradunterstützung, „nein“ mit dem Grund „keine Unterstützung
+    dokumentiert“. Das ist kein negativer Praxistest. Gamepad-Support allein reicht nicht.
+  - **UEVR** – „gut“ bei belegter durchgängiger Spielbarkeit mit sauberem 6DOF oder
+    Bewegungssteuerung, „schlecht“ bei belegten Abstürzen, Blockaden oder nur abschnittsweiser
+    Spielbarkeit. „Spielbar“ bei Abstrichen oder als vorsichtige Schätzung, wenn konkrete
+    Profilangaben etwa zur Kamerabindung oder Steuerung dafür sprechen. Schätzung und Grenzen
+    im Grund nennen, auch bei anderer Store-Fassung. Ein Profileintrag allein genügt nicht.
+  - Mit erfundenen Fällen Auftragstext, Importvorschau und Übernahme prüfen. Ein begründetes
+    „nein“ und ein als Schätzung erläutertes „spielbar“ schließen die Aufgabe jeweils ab.
+
+- Vorschlag (20.12.2026) – Altersabhängige Wiedervorlage für Lenkrad, VR-Mods, UEVR und
+  Meinungen prüfen. Das Alter der jeweiligen Fassung am Prüftag könnte die nächste Frist
+  bestimmen. Im ersten Jahr nach Veröffentlichung wären es 90 Tage, ab dem ersten Geburtstag
+  180 Tage und ab dem dritten Geburtstag ein Jahr.
+  Bei unbekanntem Erscheinungsdatum die bisherigen Regeln beibehalten. Heute werden UEVR
+  und Mehrspieler-Meinungen nach rund 180 Tagen erneut fällig. Für veränderliche Angaben
+  wie die Lobbyaktivität auch bei älteren Spielen spätestens nach 180 Tagen neu prüfen.
+  Neue Hinweise wie ein jüngeres UEVR-Profil sollen unabhängig vom Spielalter sofort zählen.
+  Bisheriges Urteil samt Quellen bis zur erneuten Übernahme anzeigen. Mit festen Testdaten
+  Fristgrenzen, fehlendes Erscheinungsdatum und einen neuen Hinweis bei einem alten Spiel prüfen.
+
 - Offen (20.12.2026) – Steam-Zuordnung bei gleichnamigen Spielen prüfen. Wenn eine eigene
   VR-App neben einer Fassung ohne VR existiert, muss der VR-Titel auf die VR-App verweisen.
   Auch bestehende Zuordnungen beim Abgleich prüfen. Bei widersprüchlichen oder von Hand
