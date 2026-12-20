@@ -153,6 +153,23 @@ Bestätigen und Einlesen von Hand. Als Nächstes:
 
 ## Danach
 
+- Offen (20.12.2026) – **Quellenzustand mit letztem Erfolg.** In „Quellen“ und
+  „Betrieb → Abgleich je Quelle“ dieselbe Zeile verwenden. Wie bei Buch-Radar je Quelle
+  „Letzter Versuch“ und „Zuletzt erfolgreich“ mit Datum und Uhrzeit getrennt speichern
+  und anzeigen. So bleibt bei einem Ausfall erkennbar, seit wann aktuelle Daten fehlen.
+  - Nur ein erfolgreicher Abgleich mit tatsächlichem Quellenkontakt erneuert den Erfolg.
+    Fehler und Teilerfolge zeigen das aktuelle Problem und behalten den letzten Erfolg.
+    Eine Ruhezeit, ein übersprungener Abruf oder ein reiner Cache-Treffer verschiebt
+    keinen der beiden Zeitpunkte. Manuelle Importe getrennt ausweisen.
+  - Wie im eShopKompass eine kurze Meldung mit aufklappbaren, bereinigten Details,
+    wie im Pokédex Abrufe, Fehler und Dauer je Quelle zeigen. Vorhandene Zähler und
+    „ruht bis“ weiterverwenden. Details auch per Tastatur und auf dem Handy erreichbar
+    machen. Keine Zugangsdaten, privaten Adressen oder ungefilterten Fehlertexte ausgeben.
+  - In `app/sync.py` Zwischenstand und Abschluss gleich behandeln. Bei Altständen
+    fehlende Zeitpunkte als „unbekannt“ anzeigen. Mit Testdaten Erfolg → Fehler →
+    Ruhezeit → Neustart → Erfolg prüfen, auch bei Teilfehlern und abgebrochenem Lauf.
+    Andere Quellen behalten ihre Werte. Keine zusätzlichen Abrufe für die Anzeige.
+
 - Offen (20.12.2026) – Die kopierten Rechercheaufträge für Lenkrad und UEVR in
   `app/aufgaben.py` auf die konkrete Spielausgabe beziehen. Für jeden Titel ein Urteil mit
   kurzem Grund und gelesenen Quellen verlangen. Den gemeinsamen Einleitungstext und den
