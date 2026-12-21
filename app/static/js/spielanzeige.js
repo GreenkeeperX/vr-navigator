@@ -52,8 +52,9 @@ const one = (g, list, x) => chk(g) && !(list || []).includes(x);
 // In der Zeile einzeilig: was nicht passt, zählt „+n“ (siehe fitTags); in den Einzelheiten alle
 function gGenres(g, all){
   if(!g.genres.length) return "";
-  const only = g.genres.filter(x => one(g, g.gc, x));
-  const tip = chk(g) ? (only.length ? `Nur eine Quelle (${srcList(g)}): ${only.join(", ")}; die übrigen nennen zwei` : `${srcList(g)} einig`) : g.eshop ? ESH
+  const two = chk(g) || !!g.genre_r?.g?.length;      // 0.11.52: auch die Recherche zählt als zweite Quelle
+  const only = two ? g.genres.filter(x => !(g.gc || []).includes(x)) : [];
+  const tip = two ? (only.length ? `Nur eine Quelle (${srcList(g)}): ${only.join(", ")}; die übrigen nennen zwei` : `${srcList(g)} einig`) : g.eshop ? ESH
     : g.retro ? (g.own?.genre ? `Zuerst dein Genre aus der Ordner-Liste (${g.own.genre})${g.lgen?.length ? `; libretro: ${g.lgen.join(", ")}` : ""}` : g.lgen?.length ? "Laut libretro-database" : "") : "Laut Playnite";
   return `<span class="gtags${all ? "" : " fit"}" title="${esc(tip)}">${genreOrder(g.genres).map(gTag).join("")}</span>`;
 }
@@ -199,7 +200,8 @@ function gSrc(g){
   if(g.system === "VR") return V.d.sys ? "" : esc(g.store || "VR");      // 0.11.22: in „Alle“ der Laden (meist Meta) statt „VR“
   if(g.system !== "PC") return V.d.sys && V.d.sys[0] !== "@" ? "" : esc(g.system);
   const stores = gameStores(g);
-  const tip = g.store_doubt ? "Die numerische ID gehört bei Steam zu einem anderen Spiel. Der Launcher ist im Import nicht angegeben."
+  const tip = g.store_doubt ? "Steam nennt unter dieser ID einen anderen Namen, und nichts sonst belegt sie (Zu erledigen, „Steam-ID der Sammlung“)."
+    : g.itch_guess ? "itch vermutet: Playnite nennt keine Quelle, Steam kennt die Nummer nicht."
     : g.guess ? "Steam vermutet: Playnite lieferte eine kurze numerische ID, aber keine bekannte Quelle oder Kategorie."
     : (g.srcs || []).join(", ");
   return stores.length ? `<span class="${g.guess ? "gxc" : ""}" title="${esc(tip)}">${esc(stores.join(" · "))}</span>` : "";
@@ -831,6 +833,7 @@ function gDetail(g, gc = 2, shownCols = new Set()){
   const alternatives = (g.launcher_players || []).filter(other => other.different);
   const players = plRows(g, row, alternatives.length ? g.store : "") + alternatives.map(other => plRows(other, row, other.store)).join("");
   const facts = row("Wertung", score) + players + row("Spielzeit", hltb, `HowLongToBeat, über DekuDeals${g.ihours ? `; IGDB: ${hrs(g.ihours)}` : ""}`) + row("Erschienen", esc(date), who) + tdbRows +
+    row("Genre", g.genre_r ? resHtml(g.genre_r.g?.length ? g.genre_r.g.join(", ") : g.genre_r.unklar ? "unklar" : "kein Spiel", g.genre_r) : "", "Laut Recherche") +
     row("VR per Mod", vrModHtml(g)) + row("Sim-Racing", wheelHtml(g)) + row("Mods", nexusHtml(g), "Nexus Mods") +
     row("Gesucht", g.de?.st !== "missing" ? "" : g.de.ign ? `<span class="hint">${esc(g.de.alt)}, ignoriert</span> <button class="link" data-act="deign" data-k="${esc(g.key)}" data-v="" title="„DE fehlt“ wieder an diesem Spiel und unter Zu erledigen zeigen">wieder melden</button>` : esc(g.de.alt), "Die Fassung mit Deutsch laut No-Intro, Redump oder Retool") + row("Dateien", esc(files), "Regionen, Fassungen oder Discs desselben Spiels") + ownRows;
   // 0.10.3 (Entscheidung 02.11.2026): in der Zeile nur „n Quellen“, welche und wie im Tooltip
@@ -906,7 +909,7 @@ function vrModHtml(g){
   const ports = (g.f2vr || []).map(f2Port);
   const rest = [g.uevr && uevrHtml(g.uevr), g.vrmod?.length && `<span title="Laut PCGamingWiki: „hackable“">${esc(g.vrmod.join(", "))}</span>`, g.vorpx && "vorpX",
     g.nexus?.vr?.length && `<span class="gxc" title="Mods mit VR im Namen, nicht geprüft">${g.nexus.vr.map(m => nxLink(g, m)).join(", ")}</span>`,
-    g.vrmod_r && resHtml(g.vrmod_r.ok ? `Recherche: ${g.vrmod_r.mod || "VR-Mod"}` : "Recherche: kein VR-Mod", g.vrmod_r),
+    g.vrmod_r && resHtml(g.vrmod_r.ok ? `Recherche: ${g.vrmod_r.mod || "VR-Mod"}` : `Recherche: ${g.vrmod_r.unklar ? "VR-Mod unklar" : "kein VR-Mod"}`, g.vrmod_r),
     g.uevr && g.uevr_r && resHtml(uevrResText(g.uevr_r), g.uevr_r)].filter(Boolean);
   if(!ports.length && !rest.length) return "";
   const cut = ports.length > VM_SHOW + 1 ? VM_SHOW : ports.length;

@@ -1943,7 +1943,7 @@ def _igdb(settings, log):
     games = col.get("games") or {}
     old, old_miss = _iso(now() - timedelta(days=IGDB_DAYS)), _iso(now() - timedelta(days=IGDB_MISS_DAYS))
 
-    mine = collection.steam_fetched(col)
+    mine, data = collection.steam_fetched(col), store.load_data()
 
     def due(g):
         r = g.get("igdb")
@@ -1971,7 +1971,7 @@ def _igdb(settings, log):
     todo = sorted(todo, key=lambda x: (x[0], turn(x[1])))
     # 0.11.46: Spiele mit fremder Steam-ID (store_doubt) zusätzlich über den Namen, für Bilder und Angaben; im Rest der
     # Namenssuchen dieses Laufs, Ergebnis in igdb_n (igdb bleibt, wie es über die Steam-ID kam)
-    doubt = sorted((k for k, g in games.items() if collection.doubtful(g) and (g.get("system") or "PC") == "PC"
+    doubt = sorted((k for k, g in games.items() if collection.doubtful(g, data) and (g.get("system") or "PC") == "PC"
                     and ((g.get("igdb_n") or {}).get("at") or "") < (old_miss if (g.get("igdb_n") or {}).get("none") else old)),
                    key=lambda k: (games[k].get("igdb_n") or {}).get("at") or "")
     if not todo and not doubt:

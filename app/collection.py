@@ -10,6 +10,7 @@ was später je Spiel abgerufen wird (Feld „rev“), bleibt erhalten.
 import functools
 import math
 import re
+from datetime import date
 from urllib.parse import quote
 
 from . import bilder, eingaben, flat2vr, igdb, platz, prices, sources, titles, wheel  # eingaben: Nutzerfelder beim Lesen (0.11.0)
@@ -514,7 +515,7 @@ def group_pc(rows):
         main["launcher_links"] = list({l["url"]: l for r in group for l in r.get("launcher_links", ())}.values())
         # 0.11.5: Recherchen hängen am Schlüssel des Spiels; stand eine an einer jetzt ausgeblendeten Fassung, gilt sie
         # für die Zeile (sonst verschwände sie, wenn eine neue Fassung die Gruppe anführt)
-        for f in ("uevr_r", "vrmod_r", "clip"):
+        for f in ("uevr_r", "vrmod_r", "genre_r", "clip"):
             if not main.get(f):
                 got = next((r[f] for r in others if r.get(f)), None)
                 if got:
@@ -621,6 +622,45 @@ def steam_solo(r):
     if r.get("steam_solo"):
         r.update(mp=[], mpc=[], players=0, plm={}, pl_src="")
         r.pop("xp", None)
+
+
+STAG_N = 8              # nur die meistgenannten Schlagwörter; weiter hinten stehen oft Einzelmeinungen
+STAG_FILL = 3
+
+
+def merge_stag(r, tags):
+    """Steam-Schlagwörter (seit 0.8.3 für das Lenkrad gelesen) als Genre-Quelle (0.11.52): Sie bestätigen, was schon
+    dasteht, auch Genres, die Steam selbst nicht führt (Puzzle, Horror …). Neue bringen sie nur, wo sonst keine Quelle
+    ein Genre nennt, höchstens STAG_FILL, sonst wüchse die Liste mit jedem Schlagwort."""
+    tg = genres([], [str(x).strip() for x in tags[:STAG_N]])
+    if not tg:
+        return
+    if not r["genres"]:
+        r["genres"] = tg[:STAG_FILL]
+    r["gc"] = list(dict.fromkeys((r.get("gc") or []) + [x for x in r["genres"] if x in tg]))
+    if "Steam" not in r["srcs"]:
+        r["srcs"] = r["srcs"] + ["Steam"]
+
+
+def merge_research(r, res):
+    """Genre laut Recherche (0.11.52, Auftrag „Genre prüfen“): Sie gilt, wo sonst nichts belegt ist. Ein Genre, das nur
+    eine andere Quelle nennt und die Recherche nicht, fällt weg; was beide sagen, ist bestätigt."""
+    got = [x for x in res.get("g") or [] if x in GENRES]
+    if not got:
+        return
+    sure = r.get("gc") or []
+    both = [x for x in got if x in r["genres"]]
+    r["genres"] = got + [x for x in sure if x not in got]
+    r["gc"] = list(dict.fromkeys(sure + both))
+    r["srcs"] = r["srcs"] + ["Recherche"]
+
+
+def genre_open(r):
+    """Fehlt ein belegtes Genre (0.11.52)? Kein Genre, oder nur Playnite nennt welche. Nicht für Switch (eShopKompass).
+    Wann ein „unklar“ der Recherche wieder drankommt, entscheidet aufgaben.again."""
+    if r.get("eshop") or r.get("gc") or (r.get("genre_r") and not r["genre_r"].get("unklar")):
+        return False
+    return not r.get("genres") or r.get("srcs") == ["Playnite"]
 
 
 def merge_igdb(r, ig):
@@ -798,6 +838,13 @@ def gg_console(name):
     return bool(_GG_CONSOLE.search(str(name or "")))
 
 
+def steam_names(games, data=None):
+    """Namen, die Steam den Spielen mit belegter Steam-ID gibt (0.11.52). gg.deals nennt Spiele wie Steam; heißt eines im
+    Playnite-Export anders (früherer Name, ohne Zusatz), stand es bis 0.11.51 zweimal in der Sammlung."""
+    return {n for g in games.values() if g.get("src") not in (GGCOLL, "retro", ESHOP)
+            for n in [(g.get("steam") or {}).get("name")] if n and not doubtful(g, data)}
+
+
 def sync_gg(col, data):
     """Spiele aus deiner gg.deals-Sammlung (data["gg_coll"], Lesezeichen „Seite lesen“, 0.9.9) unter „gg:<Slug>“, wenn
     weder Playnite noch das Steam-Konto noch die VR-Titel am PC sie unter demselben Namen führen. gg.deals führt
@@ -810,6 +857,7 @@ def sync_gg(col, data):
         return 0, 0
     other = {titles.norm(g.get("name") or "") for g in games.values()
              if g.get("src") != GGCOLL and (g.get("system") or "PC") == "PC" and g.get("src") not in ("retro", ESHOP)}
+    other |= {titles.norm(n) for n in steam_names(games, data)}      # 0.11.52: bei Steam umbenannt, gg.deals nennt den neuen Namen
     want = {}
     for it in gc["items"]:
         n = titles.norm(it.get("name") or "")
@@ -1441,19 +1489,94 @@ def set_clip(col, key, url, length=""):
     return [key]
 
 
-def doubtful(g):
-    """Steam-ID nur geraten (Import ohne Laden) und Steam nennt einen anderen Namen: gehört zu einem anderen Spiel."""
-    st = g.get("steam") or {}
-    return bool(g.get("store_guess")) and bool(st.get("ok")) and not titles.names_match(g, st.get("name") or "")
+# Wörter, die zwei verschiedene Spiele leicht gemeinsam haben; sie belegen keinen ähnlichen Namen (steam_proof)
+_COMMON = {"prologue", "edition", "definitive", "enhanced", "complete", "remastered", "remake", "chapter", "episode",
+           "playtest", "collection", "simulator", "adventure", "adventures", "soundtrack", "world", "online", "games",
+           "story", "tales", "legend", "legends", "starter", "bundle"}
+STEAM_DAYS = 3          # Zeitzone und verschobener Start: so weit dürfen zwei Erscheinungstage auseinanderliegen
+
+
+def _similar(a, b):
+    """Umbenannt oder mit Zusatz („Harbor Heist“ zu „Harbor Heist: Night Run“): der kürzere Name steckt ganz im längeren,
+    oder beide teilen ein Wort ab fünf Zeichen, das nicht in vielen Namen vorkommt."""
+    a, b = titles.norm(a), titles.norm(b)
+    short, long_ = sorted((a, b), key=len)
+    if len(short) >= 3 and re.search(rf"(?<!\w){re.escape(short)}(?!\w)", long_):
+        return True
+    return any(len(w) >= 5 and not w.isdigit() and w not in _COMMON for w in set(a.split()) & set(b.split()))
+
+
+def steam_proof(g, data=None):
+    """Womit eine nur vermutete Steam-ID (Playnite-Export ohne Quelle) belegt ist, sonst "" (0.11.52). Bis 0.11.51 zählte
+    nur der Name; umbenannte und bei Steam übersetzte Spiele galten deshalb als fremd. Die Nummer selbst ist schon ein
+    starker Hinweis, darum genügt eine zweite Angabe: Name, Steam-Konto, Erscheinungstag, Entwickler, ähnlicher Name
+    oder deine Entscheidung (steam_ok)."""
+    from . import muster
+    st, sid = g.get("steam") or {}, str(g.get("id") or "")
+    ok = g.get("steam_ok") if isinstance(g.get("steam_ok"), dict) else {}
+    if ok.get("id") == sid and ok:
+        return "deine Entscheidung" if ok.get("ok") else ""
+    if titles.names_match(g, st.get("name") or ""):
+        return "Name"
+    if sid and sid in ((data or {}).get("steam_play") or {}):
+        return "Steam-Konto"
+    a, b = muster.steam_date(g.get("released")), muster.steam_date(st.get("date"))
+    if a and b and abs((date.fromisoformat(a) - date.fromisoformat(b)).days) <= STEAM_DAYS:
+        return "Erscheinungstag"
+    dev = titles.norm(g.get("dev"))
+    if dev and any(len(x) >= 4 and (x.startswith(dev) or dev.startswith(x)) for x in map(titles.norm, st.get("devs") or [])):
+        return "Entwickler"
+    return "ähnlicher Name" if _similar(g.get("name"), st.get("name")) else ""
+
+
+def doubtful(g, data=None):
+    """Steam-ID nur geraten (Import ohne Laden) und durch nichts belegt: gehört vielleicht zu einem anderen Spiel."""
+    return bool(g.get("store_guess")) and bool((g.get("steam") or {}).get("ok")) and not steam_proof(g, data)
+
+
+def steam_todo(col, data=None):
+    """Vermutete Steam-IDs der Sammlung ohne Beleg und ohne deine Entscheidung, für „Zu erledigen“ (0.11.52)."""
+    out = []
+    for k, g in (col.get("games") or {}).items():
+        if (g.get("steam_ok") or {}).get("id") == str(g.get("id") or "") or not doubtful(g, data):
+            continue
+        st = g["steam"]
+        out.append({"key": k, "name": g["name"], "steam_appid": str(g["id"]), "steam": st.get("name") or "",
+                    "year": (g.get("released") or "")[:4], "steam_date": st.get("date") or ""})
+    return sorted(out, key=lambda x: titles.norm(x["name"]))
+
+
+def settle_steam(col, key, ok):
+    """Entscheidung zu einer vermuteten Steam-ID: True passt, False anderes Spiel, None zurücknehmen. Sie gilt für genau
+    diese Nummer."""
+    g = (col.get("games") or {}).get(key)
+    if not isinstance(g, dict) or not g.get("store_guess") or not g.get("id"):
+        raise ValueError("kein Spiel mit vermuteter Steam-ID")
+    if ok is None:
+        g.pop("steam_ok", None)
+    else:
+        g["steam_ok"] = {"id": str(g["id"]), "ok": bool(ok)}
+
+
+def itch_guess(g):
+    """Vermutete Steam-ID, die keine sein kann (0.11.52): Steam kennt die App nicht, und die Nummer endet nicht auf 0, wie
+    es fast alle Steam-IDs tun. Solche Nummern vergibt itch.io fortlaufend."""
+    st, sid = g.get("steam"), str(g.get("id") or "")
+    return bool(g.get("store_guess")) and isinstance(st, dict) and bool(st.get("at")) and not st.get("ok") and sid.isdigit() and sid[-1] != "0"
 
 
 def row(k, g, data, wmatch, f2vr):
     """Eine Zeile der Sammlung aus einem Spiel (ab 0.11.1 eigene Funktion, vorher Teil von view)."""
+    itch = itch_guess(g)
+    if itch:
+        g = dict(g, store="itch")
     r = {"key": k, "name": g["name"], "system": g.get("system") or "PC", "store": g.get("store") or "", "guess": bool(g.get("store_guess")), "mp": g.get("mp") or [],
          "players": g.get("players") or 0, "genres": g.get("genres") or [], "score": None,
          "score_src": "", "year": (g.get("released") or "")[:4],
          "added": g.get("added") or "", "dev": g.get("dev") or "", "pub": g.get("pub") or "",
          "rel": g.get("released") or "", "url": link(k, g)}
+    if itch:
+        r["itch_guess"] = True
     if g.get("src") == ESHOP:
         # eShopKompass (0.7.3): Wertung Metacritic, sonst OpenCritic; Mein Stand von dort, nur lesend
         sc, src = (g["mc"], "Metacritic") if g.get("mc") is not None else (g.get("oc"), "OpenCritic") if g.get("oc") is not None else (None, "")
@@ -1478,7 +1601,7 @@ def row(k, g, data, wmatch, f2vr):
         elif (g.get("de") or {}).get("dat"):
             r.update(lang_guess=False, lang_dat=True)     # 0.8.12: Datei genau so in der Fassungsliste
     st = g.get("steam") or {}
-    if doubtful(g):
+    if doubtful(g, data):
         # Eine zufällig passende Steam-ID gehört zu einem anderen Titel. Der Import bleibt erhalten.
         r["store_doubt"] = True
         n = g.get("igdb_n") or {}
@@ -1538,6 +1661,11 @@ def row(k, g, data, wmatch, f2vr):
         merge_wiki(r, g["wiki"])
     if (g.get("deku") or {}).get("slug"):
         merge_deku(r, g["deku"])
+    if g.get("store") == "Steam" and (g.get("stag") or {}).get("tags"):
+        merge_stag(r, g["stag"]["tags"])
+    if g.get("r_genre"):
+        r["genre_r"] = g["r_genre"]
+        merge_research(r, g["r_genre"])
     # 0.11.17: ohne belegtes Steam-Bild Bilder aus IGDB, libretro-thumbnails und GameTDB. Ab 0.11.49 auch für VR-Titel
     # ohne Steam (nur auf der Quest, Pakete): bis dahin bewusst ohne Bild (Entscheidung 15.12.2026), jetzt mit den Bildern
     # von IGDB, wo der Abgleich das Spiel über die Steam-ID oder den Namen gefunden hat (Entscheidung 17.12.2026)
@@ -1627,6 +1755,7 @@ def _finish(rows, col, data, wmatch):
     # ab 0.11.48 auch bei „&“ gegen „and“ (titles.amp); Fassungen fasst erst group_pc zusammen, mit Blick aufs Jahr
     pcn = {titles.amp(r["name"]) for r in rows if r["system"] == "PC" and not r["key"].startswith("gg:")}
     vrn = {titles.amp(t["name"]) for t in (data or {}).get("titles", {}).values()} & pcn
+    pcn |= {titles.amp(n) for n in steam_names(col.get("games") or {}, data)}      # 0.11.52: auch unter dem Namen bei Steam
     rows = [r for r in rows if not r["key"].startswith("gg:")
             or not (titles.amp(r["name"]) in pcn or titles.amp(r["key"][3:].replace("-", " ")) in vrn)]
     rows = group_pc(rows)

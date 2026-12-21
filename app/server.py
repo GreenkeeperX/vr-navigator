@@ -247,6 +247,9 @@ def _state_core():
     near, own, de = memo("retro", (collection.FILE, eingaben.FILE), _retro_lists)
     f2near = memo("f2vr_near", (collection.FILE, eingaben.FILE, flat2vr.PORTS_FILE, flat2vr.UEVR_FILE, flat2vr.VRML_FILE),
                   lambda: collection.f2vr_near(store.load_json(collection.FILE, collection.EMPTY)))
+    # 0.11.52: vermutete Steam-IDs der Sammlung, die nichts belegt
+    steamcol = memo("steamcol", (collection.FILE, eingaben.FILE, "data.json"),
+                    lambda: collection.steam_todo(store.load_json(collection.FILE, collection.EMPTY), data))
     games = collection_view().get("games") or []
     hist, pw = store.load_json("history.json", {}), store.load_json(pcwish.FILE, pcwish.EMPTY)
     view, pcv = library.view(data, hist=hist, settings=sync.load_settings()), pcwish.view(data)
@@ -256,13 +259,17 @@ def _state_core():
                 marks=data["marks"], version=sources.VERSION, pcwish=pcv,
                 pcwish_ids=pcwish.id_todo(pw),
                 retro_near=near, retro_own=own, retro_de=de, f2vr_near=f2near, mp_label=collection.MP_LABEL, opinion_task=imports.opinion_task(data), opinion_batch=imports.OPINION_BATCH,
-                todo_tasks=aufgaben.tasks(data, near, own, pcwish.id_todo(pw), games=games), todo_batch=aufgaben.BATCH,
+                todo_tasks=aufgaben.tasks(data, near, own, pcwish.id_todo(pw), games=games, f2near=f2near, steamcol=steamcol),
+                todo_batch=aufgaben.BATCH, todo_batches=aufgaben.BATCHES, steamcol=steamcol,
                 # 0.10.26: Recherche zur Sammlung: Lenkrad (die Spiele) und VR-Mods (nur die Zahl, es sind Tausende)
                 research={"wheel": [{"key": x["id"], "name": x["name"], "tags": x["schlagwoerter"]} for x in aufgaben.items("wheel", data, games=games)],
                           "vrmod_n": len(aufgaben.items("vrmod", data, games=games)), "vrmod_batch": aufgaben.BATCHES["vrmod"],
                           # 0.11.5: UEVR-Profile ohne (aktuelle) Recherche zur Qualität
-                          "uevr": [{"key": x["id"], "name": x["name"], "n": x["profile"], "again": bool(x.get("zuletzt_geprueft"))}
-                                   for x in aufgaben.items("uevr", data, games=games)]})
+                          "uevr": [{"key": x["id"], "name": x["name"], "n": x["profile"], "again": bool(x.get("bisher"))}
+                                   for x in aufgaben.items("uevr", data, games=games)],
+                          # 0.11.52: Spiele ohne belegtes Genre
+                          "genre": [{"key": x["id"], "name": x["name"], "sys": x.get("system") or "PC", "store": x.get("laden") or "", "g": x.get("bisher") or ""}
+                                    for x in aufgaben.items("genre", data, games=games)]})
 
 
 def state():
@@ -524,11 +531,20 @@ def import_todo(text, dry):
             elif kind == "own":
                 retro.settle_own(col, key, take=bool(val))
                 user.append(key)
-            elif kind in ("wheel", "vrmod", "uevr") and key in (col.get("games") or {}):
+            elif kind == "steamcol":
+                collection.settle_steam(col, key, bool(val))
+                user.append(key)
+            elif kind == "f2vr":
+                nid, first = key.split("|", 1)
+                keys = next((x["keys"] for x in f2near if x["id"] == nid and x["keys"][0] == first), [])
+                user.extend(collection.settle_f2vr(col, keys, nid, bool(val)))
+            elif kind in ("wheel", "vrmod", "uevr", "genre") and key in (col.get("games") or {}):
                 col["games"][key]["r_" + kind] = val
                 user.append(key)
         games = collection.view(col, data)["games"]
-        res = aufgaben.apply(text, data, retro.near_list(col), retro.own_list(col), pcwish.id_todo(pw), dry=dry, act=act, games=games)
+        f2near = collection.f2vr_near(col)
+        res = aufgaben.apply(text, data, retro.near_list(col), retro.own_list(col), pcwish.id_todo(pw), dry=dry, act=act, games=games,
+                             f2near=f2near, steamcol=collection.steam_todo(col, data))
         if not dry:
             store.save_data(data)
             if user:
@@ -814,6 +830,17 @@ class Handler(BaseHTTPRequestHandler):
                     store.save_json(collection.FILE, col)      # die Fassung (de) ist neu gerechnet, nur bei diesem Spiel
                     rows = decided(col, [key], before)
                 self._send(200, {"retro_near": retro.near_list(col), "rows": rows})
+            elif path == "/api/steamcol":
+                # Vermutete Steam-ID eines Spiels der Sammlung (0.11.52): passt, falsch oder zurück (ok null)
+                key, ok = _text(body.get("key"), 300), body.get("ok") if body.get("ok") in (True, False) else None
+                with store.lock:
+                    col = store.load_json(collection.FILE, collection.EMPTY)
+                    before = store.stamp(*COL_FILES)
+                    collection.settle_steam(col, key, ok)
+                    eingaben.save(col, [key])
+                    rows = decided(col, [key], before)
+                    left = collection.steam_todo(col, store.load_data())
+                self._send(200, {"steamcol": left, "rows": rows})
             elif path == "/api/f2vr/near":
                 # Ähnlicher Name zu einem VR-Port oder UEVR-Profil aus „Zu erledigen“ (0.11.9): passt, falsch oder zurück (ok null)
                 keys = [_text(k, 300) for k in (body.get("keys") or [])[:20] if isinstance(k, str)] if isinstance(body.get("keys"), list) else []

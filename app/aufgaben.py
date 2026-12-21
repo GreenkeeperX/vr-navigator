@@ -7,7 +7,11 @@ nicht mehr offen ist oder keine erlaubte Antwort trägt, bleibt liegen und steht
 
 Listen: meta (Ohne Meta-ID), steam (Steam-ID prüfen), pcid (PC-Wunsch: Steam-ID), sug (Derselbe
 Titel?), near (Retro: ähnlicher Name), own (Retro: Genre weicht von deiner Liste ab); ab 0.10.26 wheel (Sim-Racing:
-Lenkrad) und vrmod (VR-Mods) für Spiele der Sammlung; ab 0.11.5 uevr (Qualität der UEVR-Profile laut UEVR Hub).
+Lenkrad) und vrmod (VR-Mods) für Spiele der Sammlung; ab 0.11.5 uevr (Qualität der UEVR-Profile laut UEVR Hub); ab 0.11.52
+steamcol (vermutete Steam-IDs der Sammlung), f2vr (ähnliche Namen zu VR-Ports und Profilen) und genre (kein belegtes Genre).
+
+Folge-Recherchen (0.11.52): Kommt ein Spiel wieder, steht unter „bisher“, was die letzte Recherche ergab. Der Auftrag prüft
+dann dieses Ergebnis, statt von vorn zu beginnen (before, REVIEW).
 
 UEVR (0.11.5): Der UEVR Hub sagt nur, dass es Profile gibt (Zahl, Schlagwörter, Datum), nicht wie gut ein Spiel damit
 läuft. uevr-profiles.com ist eine Browser-App ohne dokumentierte Schnittstelle oder Nutzungsbedingungen; das Tool fragt
@@ -20,7 +24,7 @@ from . import titles
 
 MARK = "vr-navigator-aufgaben"
 BATCH = 50          # so viele Einträge je Auftrag
-BATCHES = {"vrmod": 100}     # VR-Mods: nur ein Wort je Spiel, dafür viele Spiele (0.10.26)
+BATCHES = {"vrmod": 100, "genre": 100}     # nur ein Wort oder wenige je Spiel, dafür viele Spiele (0.10.26)
 UEVR_V = ("gut", "spielbar", "schlecht")
 UEVR_CTL = ("6dof", "3dof", "gamepad")
 UEVR_LABEL = {"6dof": "6DOF", "3dof": "3DOF", "gamepad": "Gamepad"}
@@ -28,7 +32,8 @@ _URL = re.compile(r"^https://\S+$")
 
 TITLES = {"meta": "Ohne Meta-ID", "steam": "Steam-ID prüfen", "pcid": "PC-Wunsch: Steam-ID",
           "sug": "Derselbe Titel?", "near": "Retro: ähnlicher Name", "own": "Retro: Genre weicht von deiner Liste ab",
-          "wheel": "Sim-Racing: Lenkrad prüfen", "vrmod": "VR-Mods prüfen", "uevr": "UEVR: Qualität prüfen"}
+          "wheel": "Sim-Racing: Lenkrad prüfen", "vrmod": "VR-Mods prüfen", "uevr": "UEVR: Qualität prüfen",
+          "steamcol": "Steam-ID der Sammlung", "f2vr": "VR per Mod: ähnlicher Name", "genre": "Genre prüfen"}
 
 # Absätze je in einer Zeile, wie beim Meinungs-Auftrag (0.10.19)
 INTRO = ("Hilf mir, offene Punkte in meinem Spiele-Verzeichnis zu klären. Prüfe jeden Eintrag einzeln anhand von "
@@ -85,7 +90,35 @@ ASK = {
              "„profil“ das empfohlene Profil (Name oder Autor). Ältere Berichte als ein Jahr nur, wenn nichts Neueres da ist. „unklar“ nur, wenn sich Quellen "
              "widersprechen.",
              "„gut“, „spielbar“, „schlecht“ oder „unklar“"),
+    # 0.11.52
+    "steamcol": ("Diese PC-Spiele stehen mit einer Steam-App-ID in meiner Sammlung, Steam nennt unter der ID aber einen "
+                 "anderen Namen. Oft wurde das Spiel umbenannt oder Steam zeigt den Namen in einer anderen Sprache. Prüfe, "
+                 "ob es dasselbe Spiel ist (store.steampowered.com/app/<ID>, steamdb.info mit früheren Namen).",
+                 "„passt“ (dasselbe Spiel), „falsch“ (ein anderes) oder „unklar“"),
+    "f2vr": ("Für diese Spiele gibt es einen VR-Port oder ein UEVR-Profil unter einem ähnlichen Namen. Prüfe über den "
+             "genannten Link, ob er zu genau diesem Spiel gehört. Achte auf Jahr, Laden und System: Original, Remake, "
+             "Remaster und Nachfolger sind verschiedene Spiele; eine andere Ausgabe mit demselben Programm (etwa „Gold "
+             "Edition“) ist dasselbe.",
+             "„passt“, „falsch“ oder „unklar“"),
+    "genre": ("Für diese Spiele fehlt ein belegtes Genre. Nenne je Spiel ein bis drei Genres, das wichtigste zuerst, nur "
+              "aus dieser Liste: {genres}. Quellen: Store-Seite (Steam, itch.io, GOG, Epic, Meta), IGDB, MobyGames. Achte "
+              "auf Laden, System und Jahr. „bisher“ ist eine unbestätigte Angabe. Ist der Eintrag kein Spiel (Programm, "
+              "Soundtrack, Zugabe), antworte „kein Spiel“.",
+              "ein bis drei Genres aus der Liste, mit Komma getrennt, „kein Spiel“ oder „unklar“"),
 }
+REVIEW = ("Einträge mit „bisher“ wurden schon einmal recherchiert. Nimm dieses Ergebnis als Ausgangspunkt: Öffne zuerst die "
+          "alten Quellen, prüfe, ob es noch stimmt, und suche gezielt nach dem, was sich seit „stand“ geändert hat (neue "
+          "Profile, Updates, Berichte). Übernimm es nicht ungeprüft. Sag im Grund, ob es bestätigt ist oder was sich geändert "
+          "hat. Findest du nichts Neues und gilt es noch, antworte wie bisher.")
+
+
+def before(rec, *fields):
+    """Was die letzte Recherche ergab, für den Auftrag: Tag, die genannten Felder, Grund und Quellen, ohne Leeres."""
+    rec = rec or {}
+    e = {"stand": str(rec.get("at") or "")[:10]}
+    e.update({name: rec.get(f) for f, name in fields})
+    e.update(grund=rec.get("grund"), quellen=rec.get("quellen"))
+    return {k: v for k, v in e.items() if v not in (None, "", [])}
 
 
 def _ausgabe(g):
@@ -98,7 +131,7 @@ def _ausgabe(g):
     return e
 
 
-def items(kind, data, near=None, own=None, pc_ids=None, games=None):
+def items(kind, data, near=None, own=None, pc_ids=None, games=None, f2near=None, steamcol=None):
     """Offene Einträge einer Liste in der Form für den Auftrag: [{id, name, …}] ohne Herkunft und Besitz. games: Zeilen
     der Sammlung (collection.view) für Lenkrad und VR-Mods."""
     if kind in ("meta", "steam"):
@@ -135,10 +168,11 @@ def items(kind, data, near=None, own=None, pc_ids=None, games=None):
                 and not g.get("wheel_r")]
     if kind == "vrmod":
         rows = [g for g in games or [] if g.get("system") == "PC" and not g.get("retro") and not g.get("vr")
-                and not g.get("vrmod") and not g.get("vrmod_r") and not g.get("f2vr") and not g.get("uevr")]   # 0.10.28: Port oder Profil schon bekannt
+                and not g.get("vrmod") and again(g, "vrmod_r") and not g.get("f2vr") and not g.get("uevr")]   # 0.10.28: Port oder Profil schon bekannt
         # die besser bewerteten zuerst: dort lohnt ein Mod am ehesten
-        rows.sort(key=lambda g: (-(g.get("score") or 0), titles.norm(g["name"])))
-        return [{"id": g["key"], "name": g["name"]} for g in rows]
+        rows.sort(key=lambda g: (bool(g.get("vrmod_r")), -(g.get("score") or 0), titles.norm(g["name"])))
+        return [dict({"id": g["key"], "name": g["name"]}, **({"bisher": before(dict(g["vrmod_r"], v=verdict(g["vrmod_r"])), ("v", "antwort"))}
+                                                             if g.get("vrmod_r") else {})) for g in rows]
     if kind == "uevr":
         rows = [g for g in games or [] if g.get("system") == "PC" and not g.get("retro") and g.get("uevr") and uevr_due(g)]
         rows.sort(key=lambda g: (-(g.get("score") or 0), titles.norm(g["name"])))
@@ -153,10 +187,40 @@ def items(kind, data, near=None, own=None, pc_ids=None, games=None):
             if u.get("date"):
                 e["juengstes_profil"] = u["date"][:10]
             if g.get("uevr_r"):
-                e["zuletzt_geprueft"] = (g["uevr_r"].get("at") or "")[:10]
+                e["bisher"] = before(g["uevr_r"], ("v", "antwort"), ("ctl", "steuerung"), ("probleme", "probleme"), ("profil", "profil"))
             out.append(e)
         return out
+    if kind == "steamcol":
+        return [{k: v for k, v in (("id", x["key"]), ("name", x["name"]), ("jahr", x["year"]), ("steam_appid", x["steam_appid"]),
+                                   ("name_bei_steam", x["steam"]), ("bei_steam_seit", x["steam_date"])) if v} for x in steamcol or []]
+    if kind == "f2vr":
+        return [{k: v for k, v in (("id", x["id"] + "|" + x["keys"][0]), ("name", x["name"]), ("system", x["system"]),
+                                   ("jahr", x.get("year")), ("laden", x.get("store")),
+                                   ("art", "VR-Port" if x["kind"] == "ports" else "UEVR-Profil"), ("eintrag", x["src"]),
+                                   ("link", x["url"]), ("hinweis", x["why"])) if v} for x in f2near or []]
+    if kind == "genre":
+        from . import collection
+        rows = [g for g in games or [] if collection.genre_open(g) and again(g, "genre_r")]
+        # Playnite allein zuerst: dort lässt sich etwas bestätigen; dann PC, zuletzt Retro
+        rows.sort(key=lambda g: (not g.get("genres"), bool(g.get("retro")), titles.norm(g["name"])))
+        return [dict({"id": g["key"], "name": g["name"]}, **({} if (g.get("system") or "PC") == "PC" else {"system": g["system"]}), **_ausgabe(g),
+                     **({"bisher": ", ".join(g["genres"])} if g.get("genres") else {})) for g in rows]
     raise ValueError("unbekannte Liste")
+
+
+def verdict(rec):
+    """Antwort einer VR-Mod-Recherche in Worten."""
+    return "ja" if rec.get("ok") else "unklar" if rec.get("unklar") else "nein"
+
+
+def again(g, field, today=None):
+    """Ist ein Spiel für VR-Mods oder Genre offen? Ja ohne Recherche; war sie ohne Fund (nein, unklar), ab 0.11.52 wieder
+    nach dem Alter des Spiels (titles.recheck_due), denn Mods kommen auch später dazu. Ein „ja“ bleibt."""
+    r = g.get(field)
+    if not r:
+        return True
+    lost = r.get("unklar") or (field == "vrmod_r" and r.get("ok") is False)
+    return bool(lost) and titles.recheck_due(r.get("at"), g.get("rel") or g.get("year"), today)
 
 
 def uevr_due(g, today=None):
@@ -177,6 +241,11 @@ def task(kind, rows, today=None):
     if not rows:
         return ""
     ask, answer = ASK[kind]
+    if kind == "genre":
+        from . import collection
+        ask = ask.replace("{genres}", ", ".join(collection.GENRES))
+    elif any(r.get("bisher") for r in rows):
+        ask += "\n\n" + REVIEW
     today = today or titles.now_iso()[:10]
     extra = {"meta": ', "enthalten": [{"name": "…", "meta_id": "…"}]', "sug": ', "behalten": "…"', "vrmod": ', "mod": "…"',
              "uevr": ', "steuerung": "6dof", "probleme": "…", "profil": "…"'}.get(kind, "")
@@ -196,11 +265,11 @@ antwort: {answer}. grund: ein Satz, woran du es festmachst. quellen: nur https-L
 """
 
 
-def tasks(data, near=None, own=None, pc_ids=None, today=None, games=None):
+def tasks(data, near=None, own=None, pc_ids=None, today=None, games=None, f2near=None, steamcol=None):
     """Aufträge aller Listen mit offenen Einträgen: {liste: Text}."""
     out = {}
     for kind in ASK:
-        text = task(kind, items(kind, data, near, own, pc_ids, games), today)
+        text = task(kind, items(kind, data, near, own, pc_ids, games, f2near, steamcol), today)
         if text:
             out[kind] = text
     return out
@@ -227,7 +296,8 @@ def parse(text):
             if mid.isdigit() and 6 <= len(mid) <= 20:
                 inc.append({"name": str(x.get("name") or "")[:200], "meta_id": mid})
         out.append({"id": str(a["id"]).strip()[:300], "name": str(a.get("name") or "")[:200],
-                    "antwort": str(a.get("antwort") if a.get("antwort") is not None else "").strip()[:40],
+                    "antwort": ", ".join(map(str, a["antwort"])) if isinstance(a.get("antwort"), list) else
+                    str(a.get("antwort") if a.get("antwort") is not None else "").strip()[:80],
                     "grund": str(a.get("grund") or "").strip()[:400],
                     "quellen": [u for u in (str(q).strip() for q in a.get("quellen") or [] if isinstance(q, str)) if _URL.match(u)][:5],
                     "enthalten": inc[:40], "behalten": str(a.get("behalten") or "").strip()[:200],
@@ -243,6 +313,8 @@ def _decide(kind, a, row):
     v = a["antwort"].casefold()
     if kind == "meta" and a["enthalten"] and row.get("bundle"):
         return ("bundle", a["enthalten"]), "Bundle mit " + ", ".join(x["name"] or x["meta_id"] for x in a["enthalten"])
+    if v == "unklar" and kind in ("vrmod", "genre"):      # 0.11.52: merken, sonst stünden sie im nächsten Auftrag wieder vorn
+        return (kind, None), "unklar, kommt später wieder"
     if v in ("", "unklar"):
         return None, "unklar"
     if kind == "meta":
@@ -291,6 +363,18 @@ def _decide(kind, a, row):
             ctl = a["steuerung"] if a["steuerung"] in UEVR_CTL else ""
             return ("uevr", v), "UEVR " + {"gut": "gut spielbar", "spielbar": "spielbar mit Abstrichen", "schlecht": "schlecht spielbar"}[v] + (
                 f", {UEVR_LABEL[ctl]}" if ctl else "")
+    elif kind in ("steamcol", "f2vr"):
+        what = f"Steam {row['steam_appid']}" if kind == "steamcol" else f"„{row['eintrag']}“"
+        if v in ("passt", "falsch"):
+            return (kind, v == "passt"), f"{what} {'passt' if v == 'passt' else 'gehört nicht dazu'}"
+    elif kind == "genre":
+        from . import collection
+        if v == "kein spiel":
+            return ("genre", []), "kein Spiel, Genre bleibt leer"
+        by = {x.casefold(): x for x in collection.GENRES}
+        got = list(dict.fromkeys(by[x.strip()] for x in v.split(",") if x.strip() in by))[:3]
+        if got:
+            return ("genre", got), "Genre: " + ", ".join(got)
     elif kind == "own":
         if v == "liste":
             return ("own", False), f"dein Genre gilt ({row['mein_genre']})"
@@ -299,12 +383,12 @@ def _decide(kind, a, row):
     return None, f"Antwort „{a['antwort'][:40]}“ passt nicht zur Liste"
 
 
-def apply(text, data, near=None, own=None, pc_ids=None, dry=True, act=None, games=None):
+def apply(text, data, near=None, own=None, pc_ids=None, dry=True, act=None, games=None, f2near=None, steamcol=None):
     """Antwort auf einen Auftrag prüfen und, ohne dry, übernehmen. Was in data.json gehört (meta, steam, sug),
     trägt diese Funktion ein; die übrigen Listen (pcid, near, own, ab 0.10.26 wheel und vrmod, ab 0.11.5 uevr) gehen an
     act(kind, key, value), das der Server mit der Sammlung und der PC-Wunschliste ausführt. Liefert die Übersicht für die Vorschau."""
     kind, answers = parse(text)
-    open_rows = {r["id"]: r for r in items(kind, data, near, own, pc_ids, games)}
+    open_rows = {r["id"]: r for r in items(kind, data, near, own, pc_ids, games, f2near, steamcol)}
     entries, skipped, done = [], [], set()
     for a in answers:
         row = open_rows.get(a["id"])
@@ -356,12 +440,16 @@ def apply(text, data, near=None, own=None, pc_ids=None, dry=True, act=None, game
                 data.setdefault("not_same", [])
                 if pair not in data["not_same"]:
                     data["not_same"].append(pair)
+        elif kind == "genre" and act:
+            act(kind, a["id"], dict({"g": val or [], "grund": a["grund"], "quellen": a["quellen"], "at": titles.now_iso()},
+                                    **({"unklar": True} if val is None else {})))
         elif kind in ("wheel", "vrmod", "uevr") and act:
             rec = {"grund": a["grund"], "quellen": a["quellen"], "at": titles.now_iso()}
             if kind == "uevr":
                 rec.update(v=val, ctl=a["steuerung"] if a["steuerung"] in UEVR_CTL else "", probleme=a["probleme"], profil=a["profil"])
             else:
-                rec.update({"v": val} if kind == "wheel" else {"ok": val, "mod": a["mod"] if val else ""})
+                rec.update({"v": val} if kind == "wheel" else {"ok": bool(val), "mod": a["mod"] if val else ""},
+                           **({"unklar": True} if kind == "vrmod" and val is None else {}))
             act(kind, a["id"], rec)
         elif act:
             act(kind, a["id"], val)
