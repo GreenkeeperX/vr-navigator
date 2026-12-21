@@ -290,6 +290,15 @@ document.addEventListener("click", async ev => {
     }catch(e){ toast(e.message); }
     render();
   }
+  else if(a === "scolok" || a === "scolno"){
+    // 0.11.52: vermutete Steam-ID der Sammlung; Rückgängig nimmt die Entscheidung zurück
+    const k = el.dataset.k, x = (S.steamcol || []).find(y => y.key === k) || {}, ok = a === "scolok";
+    const set = v => api("/api/steamcol", {key: k, ok: v}).then(r => { patchC(r); S.steamcol = r.steamcol; render(); });
+    try{
+      await set(ok);
+      toast(ok ? `Steam ${x.steam_appid} gehört jetzt zu „${x.name}“` : `Steam ${x.steam_appid} gehört nicht zu „${x.name}“`, () => set(null));
+    }catch(e){ toast(e.message); }
+  }
   else if(a === "f2ok" || a === "f2no"){
     // 0.11.9: ähnlicher Name zu einem VR-Port oder UEVR-Profil; Rückgängig nimmt die Entscheidung zurück
     const keys = el.dataset.k.split(",").filter(Boolean), id = el.dataset.v, ok = a === "f2ok";

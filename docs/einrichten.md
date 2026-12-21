@@ -250,6 +250,9 @@ Namen in der Fassungsliste. Bundles sind dort als solche markiert. Ab 0.9.2 dazu
 VR-Wünsche ohne Recherche. „Auftrag kopieren“ gibt einen fertigen Auftrag mit Namen, Meta- und
 Steam-ID und dem verlangten Aufbau aus; du fügst ihn in eine Claude-Routine oder einen Chat ein und
 liest die Antwort als Meinungen-Datei ein (siehe [docs/meinungen.md](meinungen.md)).
+Ab 0.11.52 fragt „Steam-ID der Sammlung“ nach Spielen, deren Steam-ID nur aus der Nummer im Playnite-Export vermutet ist und
+die weder Name, Steam-Konto, Erscheinungstag noch Entwickler belegt, und die Recherche „Genre“ nach Spielen ohne belegtes
+Genre. Kommt ein Spiel wieder in einen Auftrag, steht dort unter „bisher“ das letzte Ergebnis, das zuerst geprüft wird.
 
 ## Wunschliste abgleichen
 

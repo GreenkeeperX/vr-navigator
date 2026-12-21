@@ -13,10 +13,19 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.11.51"
+VERSION = "0.11.52"
 
 # Nur redaktionelle Hinweise zur Bedienung. Keine Laufzeitdaten übernehmen.
 NEUIGKEITEN = [
+    ("0.11.52", "22.12.2026", [
+        "Plakat: so groß wie die Kacheln, und der Name steht auf einem festen, dunklen Streifen (höchstens zwei Zeilen, ganz in der Hoverkarte).",
+        "Steam-Spiele, die im Playnite-Export anders heißen als heute bei Steam, erkennt das Tool jetzt auch über Steam-Konto, Erscheinungstag und Entwickler. Sie bekommen damit wieder Wertung, Genres und Bilder von Steam und stehen nicht mehr doppelt aus gg.deals da.",
+        "Was unklar bleibt, steht unter „Zu erledigen“, „Steam-ID der Sammlung“, mit „passt“, „falsch“ und Auftrag zum Kopieren.",
+        "Genres: Die Schlagwörter von Steam bestätigen Genres und füllen Lücken. Für den Rest gibt es die neue Recherche „Genre“.",
+        "„VR per Mod: ähnlicher Name“ hat jetzt auch einen Auftrag zum Kopieren.",
+        "Folge-Recherchen (Meinungen, UEVR, VR-Mods) nennen das letzte Ergebnis mit Tag und Quellen und lassen es zuerst prüfen. Bei VR-Mods kommt „nein“ oder „unklar“ nach einem bis drei Jahren wieder.",
+        "Spiele mit einer Nummer, die Steam nicht kennt und die nach itch.io aussieht, stehen als vermutet unter itch statt unter Steam.",
+    ]),
     ("0.11.51", "21.12.2026", [
         "Kacheln: Passen nicht alle Genres in die Zeile, steht „+n weitere“ da (die übrigen im Tooltip); aufgeklappt stehen alle.",
         "Hoverkarte: alle Genres, nicht nur so viele, wie in eine Zeile passen.",

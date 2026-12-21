@@ -742,6 +742,17 @@ def import_opinions(data, text, dry=True):
 OPINION_BATCH = 25     # so viele Titel je Auftrag, damit ein Lauf gründlich bleibt
 
 
+def opinion_before(op):
+    """Die letzte Meinung für eine Folge-Recherche (0.11.52): alle Felder mit Inhalt, Quellen nur als Links."""
+    op = op or {}
+    out = {"stand": str(op.get("stand") or op.get("at") or "")[:10]}
+    for f in (*OPINION_ENUM, *OPINION_TEXT, "crossbuy", "crossplay", "deutsch", "zweitkauf", *OPINION_PLAYERS):
+        if op.get(f) not in (None, ""):
+            out[f] = op[f]
+    urls = [q.get("url") for q in op.get("quellen") or [] if isinstance(q, dict) and q.get("url")]
+    return dict(out, **({"quellen": urls} if urls else {}))
+
+
 def opinion_task(data, today=None, limit=OPINION_BATCH):
     """Auftrag an die Recherche (0.9.2): die Wünsche ohne Meinung mit Kennungen und dazu, wie die Antwort aussehen
     muss, als Text zum Einfügen in eine Claude-Routine oder einen Chat. Höchstens limit Titel, die zuletzt
@@ -759,10 +770,12 @@ def opinion_task(data, today=None, limit=OPINION_BATCH):
         return ""
     today = today or titles.now_iso()[:10]
     rows = [{k: v for k, v in (("name", x["name"]), ("meta_id", x["meta_id"]), ("steam_appid", x["steam_appid"]),
-                               ("gekauft", x.get("owned"))) if v}
+                               ("gekauft", x.get("owned")),
+                               ("bisher", opinion_before(data["titles"][x["key"]].get("opinion")) if x.get("old") else None)) if v}
             for x in todo]
+    review = "\n\n" + OPINION_REVIEW if any(r.get("bisher") for r in rows) else ""
     fields = "\n".join(f"- {f}" for f in OPINION_FIELDS)
-    return f"""{OPINION_INTRO}
+    return f"""{OPINION_INTRO}{review}
 
 Titel ({len(rows)}):
 {json.dumps(rows, ensure_ascii=False, indent=1)}
@@ -782,6 +795,9 @@ OPINION_INTRO = ("Recherchiere für jeden der folgenden VR-Titel, wie er ankommt
                  "mit Crossbuy auch PC-VR über die Meta-App) oder bei Steam (PC-VR) die bessere Wahl ist. Quellen: Reddit "
                  "(r/OculusQuest, r/virtualreality, r/SteamVR), Foren, Tests, Store-Seiten und Patchnotes; bevorzugt aus den "
                  "letzten zwölf Monaten. Nichts erfinden: was sich nicht belegen lässt, bleibt leer.")
+OPINION_REVIEW = ("Titel mit „bisher“ wurden schon einmal recherchiert. Nimm dieses Ergebnis als Ausgangspunkt: Prüfe, ob es noch "
+                  "stimmt, und suche gezielt nach dem, was sich seit „stand“ geändert hat (Lobbys, Updates, Technik, Crossbuy). "
+                  "Übernimm nichts ungeprüft. Gib trotzdem alle Felder vollständig an, denn die Antwort ersetzt die alte Meinung.")
 OPINION_CROSSBUY = ("Crossbuy heißt: ein Kauf im Meta Store gilt für Quest und PC-VR. Steam gehört nie dazu; gemeinsames "
                     "Spielen von Quest und PC ist Crossplay, kein Crossbuy.")
 

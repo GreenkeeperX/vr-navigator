@@ -16,7 +16,7 @@ from . import store
 
 FILE = "eingaben.json"
 COLLECTION = "collection.json"
-FIELDS = ("de_ign", "own_ok", "own_take", "alias", "near_no", "r_wheel", "r_vrmod", "r_uevr", "f2vr_ok", "clip", "vr_no")      # r_uevr ab 0.11.5, f2vr_ok ab 0.11.9, clip ab 0.11.13, vr_no ab 0.11.25
+FIELDS = ("de_ign", "own_ok", "own_take", "alias", "near_no", "r_wheel", "r_vrmod", "r_uevr", "f2vr_ok", "clip", "vr_no", "steam_ok", "r_genre")      # r_uevr ab 0.11.5, f2vr_ok ab 0.11.9, clip ab 0.11.13, vr_no ab 0.11.25, steam_ok und r_genre ab 0.11.52
 V = 1
 _cache = {"stamp": (), "games": {}}
 _migrating = threading.local()

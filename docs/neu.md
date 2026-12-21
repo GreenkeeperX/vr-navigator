@@ -2,6 +2,31 @@
 
 Neueste Version zuerst. Bis 0.10.28 standen diese Einträge oben in der README; sie sind hier unverändert gesammelt.
 
+## 0.11.52
+
+- **Vermutete Steam-IDs belegen:** Nennt der Playnite-Export keine Quelle, schließt das Tool aus der Nummer auf Steam. Bis
+  0.11.51 galt so eine ID nur, wenn Steam denselben Namen nennt; umbenannte und bei Steam übersetzte Spiele verloren damit
+  alle Angaben von Steam. `collection.steam_proof` nimmt jetzt eine zweite Angabe aus Name, Steam-Konto (`steam_play`),
+  Erscheinungstag (bis `STEAM_DAYS` Tage Abstand), Entwickler oder ähnlichem Namen (`_similar`, ohne häufige Wörter).
+  Der Rest steht unter „Zu erledigen“, „Steam-ID der Sammlung“ (`steam_todo`, `POST /api/steamcol`, Auftrag `steamcol`);
+  die Entscheidung liegt als `steam_ok` in `eingaben.json` und gilt für genau diese Nummer.
+- **Doppelte aus gg.deals:** gg.deals nennt Spiele wie Steam. `sync_gg` und `_finish` vergleichen deshalb auch mit dem Namen,
+  den Steam zu einer belegten ID nennt (`steam_names`).
+- **itch statt Steam:** Kennt Steam eine vermutete Nummer nicht und endet sie nicht auf 0, zeigt die Zeile itch als Vermutung
+  (`itch_guess`, violett). Gespeichert bleibt, was der Import ergab; der Schlüssel ändert sich nicht.
+- **Genres:** Steams Schlagwörter (`stag`, seit 0.8.3 für das Lenkrad gelesen, kein neuer Abruf) bestätigen vorhandene
+  Genres und bringen höchstens drei, wo keine Quelle eines nennt (`merge_stag`, nur die ersten acht Schlagwörter). Was danach
+  kein Genre hat oder nur eines von Playnite, kommt in die Recherche „Genre“ (`genre_open`, Auftrag `genre`, 100 je Auftrag).
+  Die Antwort nennt ein bis drei Genres aus der Liste des Tools, „kein Spiel“ oder „unklar“ und liegt als `r_genre` in
+  `eingaben.json`; was Playnite auch sagt, gilt als bestätigt (`merge_research`).
+- **Folge-Recherchen:** Kommt ein Spiel wieder, steht unter `bisher`, was die letzte Recherche ergab (Tag, Antwort, Grund,
+  Quellen), und der Auftrag verlangt, zuerst das zu prüfen und dann nach Neuem zu suchen (`aufgaben.before`, `REVIEW`;
+  Meinungen: `imports.opinion_before`, `OPINION_REVIEW`). Für VR-Mods merkt sich das Tool jetzt auch „unklar“; „nein“ und
+  „unklar“ kommen nach der Frist von `titles.recheck_due` wieder, hinter den ungeprüften (`aufgaben.again`).
+- **Auftrag für ähnliche VR-Ports:** „VR per Mod: ähnlicher Name“ lässt sich kopieren und einlesen (Auftrag `f2vr`).
+- **Plakat (Entscheidung 22.12.2026):** dieselbe Spaltenbreite wie die Kacheln (220 statt 200 px) und statt des Verlaufs ein
+  fester, leicht unscharfer Streifen hinter dem Namen, höchstens zwei Zeilen.
+
 ## 0.11.51
 
 - **Genres in Kacheln und Hoverkarte:** Die Kacheln schnitten die Genres nach einer Zeile stumm ab (`.gtags.fit` ohne

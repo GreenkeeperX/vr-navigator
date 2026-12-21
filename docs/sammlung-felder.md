@@ -52,6 +52,8 @@ beim Aufbau der Ansicht ohne Speichern: Flat2VR-Ports und UEVR-Profile, Geheimti
 | `vr_no` | VR-Titel, die nicht dieses Spiel sind (ab 0.11.25): Liste der Titel-Schlüssel aus `data.json` | Einzelheiten „trennen“, `POST /api/vrlink` |
 | `clip` | eigener Gameplay-Clip (ab 0.11.13): `url` (https, Startzeit im Link), `src` (Anbieter), `start`, `len` in Sekunden | Medienbereich der Einzelheiten, `POST /api/clip` |
 | `r_uevr` | Recherche UEVR-Qualität (ab 0.11.5: `v` gut, spielbar oder schlecht, `ctl`, `probleme`, `profil`, `grund`, `quellen`, `at`) | Einlesen, Auftrag „UEVR: Qualität prüfen“ |
+| `r_genre` | Recherche Genre (ab 0.11.52: `g` ein bis drei Genres der Liste, leer bei „kein Spiel“, `unklar`, `grund`, `quellen`, `at`) | Einlesen, Auftrag „Genre prüfen“ |
+| `steam_ok` | vermutete Steam-ID (ab 0.11.52): `{"id": "<Nummer>", "ok": true „passt“ / false „falsch“}`, gilt nur für diese Nummer | Zu erledigen, `POST /api/steamcol` |
 
 „Stand übernehmen“ und „behalten“ bei Retro-Spielen, die in der Liste fehlen (`POST /api/retro/gone`), sind keine
 dauerhafte Eingabe: „Stand übernehmen“ löscht die Spiele, „behalten“ löscht die Marke `gone`; beides ändert die
