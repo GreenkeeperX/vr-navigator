@@ -535,7 +535,8 @@ function gHoverCard(g){
   if(g.hd && g.desc === undefined && !HC_LOAD.has(g.key)){ HC_LOAD.add(g.key); loadDetails([g.key]).then(hcRefresh); }
   const m = mine(g), st = G_ST.find(x => x[0] === m.s);
   const facts = cols.filter(c => c.k !== "genre" && c.k !== "op").map(c => { const v = c.cell(g); return v ? `<span class="fl">${esc(c.l)}</span><span>${v}</span>` : ""; }).join("");
-  const gen = cols.find(c => c.k === "genre" || c.k === "op")?.cell(g) || "";
+  // 0.11.51: in der Hoverkarte alle Genres (umbrechend), nicht nur so viele, wie in eine Zeile passen
+  const gen = (cols.find(c => c.k === "genre" || c.k === "op")?.cell(g) || "").replace('class="gtags fit"', 'class="gtags"');
   const stand = [st && `${mIcon(st[0])} ${st[1]}`, m.fav && `${mIcon("fav")} Favorit`, m.ign && `${mIcon("ign")} ignoriert`].filter(Boolean).join(" · ");
   const desc = g.desc ? g.desc.slice(0, 900) : "";      // 0.11.22: gekürzt wird nach Zeilen (CSS), nicht nach Zeichen
   return `${p ? `<div class="hc-i">${picImg(Object.assign({}, p, {t: p.t}), "", "")}<span class="gm-cap${p.name ? " gxc" : ""}">${picCap(p)}</span></div>` : ""}
@@ -618,7 +619,8 @@ function gHero(g, cols, big){
   if(g.hd && g.desc === undefined) needDetail(g.key);
   const p = firstShot(g);
   const facts = cols.filter(c => !["genre", "op"].includes(c.k)).map(c => { const v = c.cell(g); return v ? `<span class="tl"><span class="hint">${esc(c.l)}</span> ${v}</span>` : ""; }).join("");
-  const gen = cols.find(c => c.k === "genre" || c.k === "op")?.cell(g) || "";
+  // 0.11.51: in der Hoverkarte alle Genres (umbrechend), nicht nur so viele, wie in eine Zeile passen
+  const gen = (cols.find(c => c.k === "genre" || c.k === "op")?.cell(g) || "").replace('class="gtags fit"', 'class="gtags"');
   const d = g.desc || "", desc = d ? (d.length > (big ? 420 : 200) ? d.slice(0, big ? 400 : 190).replace(/\s+\S*$/, "") + " …" : d) : "";
   const open = V.gOpen === g.key;
   const img = big ? gMedia(g, true) : `<button class="gx-i" data-act="gopen" data-s="${esc(g.key)}" aria-label="${esc(g.name)} · Einzelheiten">${p ? picImg(p, "", "") : ""}${pfMark(g)}</button>`;
@@ -919,7 +921,8 @@ function nexusHtml(g){
    alle stehen in den Einzelheiten */
 function fitTags(){
   // Erst alles lesen, dann alles schreiben (0.8.14): sonst rechnet der Browser je Blase das Layout neu
-  const ts = [...document.querySelectorAll(".gr .gtags.fit")];
+  // 0.11.51: auch die Genres der Kacheln („+n weitere“ statt stumm abgeschnitten)
+  const ts = [...document.querySelectorAll(".gr .gtags.fit, .gt-g .gtags.fit")];
   if(!ts.length) return;
   for(const t of ts){ t.querySelector(".gmore")?.remove(); for(const c of t.children) c.hidden = false; }
   const probe = document.createElement("span");

@@ -13,10 +13,14 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.11.50"
+VERSION = "0.11.51"
 
 # Nur redaktionelle Hinweise zur Bedienung. Keine Laufzeitdaten übernehmen.
 NEUIGKEITEN = [
+    ("0.11.51", "21.12.2026", [
+        "Kacheln: Passen nicht alle Genres in die Zeile, steht „+n weitere“ da (die übrigen im Tooltip); aufgeklappt stehen alle.",
+        "Hoverkarte: alle Genres, nicht nur so viele, wie in eine Zeile passen.",
+    ]),
     ("0.11.50", "21.12.2026", [
         "Abgleich je Quelle: Neben dem letzten Versuch steht bei einem Problem, wann die Quelle zuletzt erfolgreich war. So siehst du, seit wann Daten fehlen.",
         "Meinungen und UEVR werden seltener neu recherchiert, je nach Alter des Spiels: jünger als zwei Jahre nach einem Jahr, bis fünf Jahre nach zwei, danach nach drei Jahren. Ein neueres UEVR-Profil zählt weiter sofort.",

@@ -2,6 +2,12 @@
 
 Neueste Version zuerst. Bis 0.10.28 standen diese Einträge oben in der README; sie sind hier unverändert gesammelt.
 
+## 0.11.51
+
+- **Genres in Kacheln und Hoverkarte:** Die Kacheln schnitten die Genres nach einer Zeile stumm ab (`.gtags.fit` ohne
+  `fitTags`, das nur Tabellenzeilen kannte). `fitTags` kürzt jetzt auch `.gt-g .gtags.fit` auf „+n weitere“ mit den
+  übrigen im Tooltip. Die Hoverkarte der Sammlung zeigt alle Genres umbrechend (`gHoverCard`), wie die der Wunschliste.
+
 ## 0.11.50
 
 - **Zuletzt erfolgreich je Quelle:** `sync.merge_sources` ersetzt beim Zwischenstand und am Ende eines Laufs die
