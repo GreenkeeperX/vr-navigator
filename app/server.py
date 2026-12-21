@@ -14,7 +14,7 @@ import traceback
 import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from . import aufgaben, besitz, betrieb, bildspeicher, collection, eingaben, flat2vr, imports, library, lists, muster, pcwish, retro, sicherung, sources, store, sync, titles, verlauf, wheel
+from . import aufgaben, besitz, betrieb, bildspeicher, collection, eingaben, flat2vr, imports, library, lists, muster, pcwish, playnite, retro, sicherung, sources, store, sync, titles, verlauf, wheel
 
 STATIC = os.path.join(os.path.dirname(__file__), "static")
 _scheduler = None
@@ -108,18 +108,20 @@ def import_collection(data, text, dry):
     console, systems, ps = stats.get("console", 0), stats.get("systems", {}), stats.get("ps", 0)
     if not games:
         return {"n": 0, "new": 0, "console": console, "systems": systems, "kept": len(col.get("games") or {}), "ps": ps}
-    old = col.get("games") or {}
-    kept = sum(1 for k, g in old.items() if ((g.get("system") or "PC") not in systems or g.get("src") == retro.SRC)
-               and k not in games)
+    # 0.11.53: Vergleich mit dem vorigen Export; nichts wird gelöscht (app/playnite.py)
+    diff = playnite.compare(col, games, data)
+    kept = sum(k not in games for k in col.get("games") or {}) - len(diff["moved"])
+    out = {"n": len(games), "new": len(diff["new"]), "console": console, "systems": systems, "kept": kept, "ps": ps}
     if dry:
-        return {"n": len(games), "new": sum(k not in old for k in games), "console": console, "systems": systems, "kept": kept, "ps": ps}
-    new = collection.replace(col, games)
+        return dict(out, diff=playnite.report(col, games, diff))
+    rep = playnite.merge(col, games, data)
+    eingaben.save(col, rep.pop("moved_keys"))       # vor der Sammlung: deren Haken setzt die Nutzerfelder von hier
     collection.sync_pcvr(col, data)          # 0.8.9: kennt Playnite einen VR-Titel jetzt, fällt sein Eintrag weg
     collection.sync_steam(col, data)         # 0.9.7: ebenso Spiele aus dem Steam-Konto
     collection.sync_gg(col, data)            # 0.9.9: und aus der gg.deals-Sammlung
     store.save_json(collection.FILE, col)
-    data["imports"]["collection"] = {"at": col["at"], "n": len(col["games"]), "new": new}
-    return {"n": len(games), "new": new, "console": console, "systems": systems, "kept": kept, "ps": ps}
+    data["imports"]["collection"] = {"at": col["at"], "n": len(col["games"]), "new": out["new"]}
+    return dict(out, diff=rep)
 
 
 def import_retro(data, text, dry, lists=()):
@@ -242,6 +244,10 @@ STATE_FILES = ("data.json", collection.FILE, eingaben.FILE, pcwish.FILE, "histor
                flat2vr.VRML_FILE)
 
 
+def _playnite(col, data):
+    return {"at": (col.get("playnite") or {}).get("at") or "", "gone": playnite.gone_list(col, data), "checks": playnite.checks(col, data)}
+
+
 def _state_core():
     data = store.load_data()
     near, own, de = memo("retro", (collection.FILE, eingaben.FILE), _retro_lists)
@@ -250,6 +256,8 @@ def _state_core():
     # 0.11.52: vermutete Steam-IDs der Sammlung, die nichts belegt
     steamcol = memo("steamcol", (collection.FILE, eingaben.FILE, "data.json"),
                     lambda: collection.steam_todo(store.load_json(collection.FILE, collection.EMPTY), data))
+    # 0.11.53: was im letzten Playnite-Export fehlte, und der Prüfbericht je Launcher
+    pn = memo("playnite", (collection.FILE, "data.json"), lambda: _playnite(store.load_json(collection.FILE, collection.EMPTY), data))
     games = collection_view().get("games") or []
     hist, pw = store.load_json("history.json", {}), store.load_json(pcwish.FILE, pcwish.EMPTY)
     view, pcv = library.view(data, hist=hist, settings=sync.load_settings()), pcwish.view(data)
@@ -260,7 +268,7 @@ def _state_core():
                 pcwish_ids=pcwish.id_todo(pw),
                 retro_near=near, retro_own=own, retro_de=de, f2vr_near=f2near, mp_label=collection.MP_LABEL, opinion_task=imports.opinion_task(data), opinion_batch=imports.OPINION_BATCH,
                 todo_tasks=aufgaben.tasks(data, near, own, pcwish.id_todo(pw), games=games, f2near=f2near, steamcol=steamcol),
-                todo_batch=aufgaben.BATCH, todo_batches=aufgaben.BATCHES, steamcol=steamcol,
+                todo_batch=aufgaben.BATCH, todo_batches=aufgaben.BATCHES, steamcol=steamcol, playnite=pn,
                 # 0.10.26: Recherche zur Sammlung: Lenkrad (die Spiele) und VR-Mods (nur die Zahl, es sind Tausende)
                 research={"wheel": [{"key": x["id"], "name": x["name"], "tags": x["schlagwoerter"]} for x in aufgaben.items("wheel", data, games=games)],
                           "vrmod_n": len(aufgaben.items("vrmod", data, games=games)), "vrmod_batch": aufgaben.BATCHES["vrmod"],
@@ -773,6 +781,22 @@ class Handler(BaseHTTPRequestHandler):
                     if not dry:
                         store.save_data(data)
                 self._send(200, dict(res, state=None if dry else state()))
+            elif path == "/api/playnite/gone":
+                # 0.11.53: fehlte im letzten Playnite-Export; „entfernen“ (drop) oder „behalten“ (keep), ohne key für alle
+                action = str(body.get("action") or "")
+                if action not in ("drop", "keep"):
+                    raise ValueError("unbekannte Aktion")
+                with store.lock:
+                    col, data = store.load_json(collection.FILE, collection.EMPTY), store.load_data()
+                    n = playnite.settle(col, action, None if body.get("all") is True else [_text(body.get("key"), 300)])
+                    if action == "drop":        # führt eine andere Quelle das Spiel, steht es gleich von dort da
+                        collection.sync_pcvr(col, data)
+                        collection.sync_steam(col, data)
+                        collection.sync_gg(col, data)
+                        store.save_data(data)
+                    store.save_json(collection.FILE, col)
+                    left = playnite.gone_list(col, data)
+                self._send(200, {"changed": n, "gone": left, "collection": slim_view(collection_view()) if action == "drop" else None})
             elif path == "/api/retro/gone":
                 # „Stand übernehmen“ (drop) oder „behalten“ (keep) für Spiele, die in der Retro-Liste fehlen
                 action = str(body.get("action") or "")

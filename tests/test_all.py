@@ -21,7 +21,7 @@ from unittest import mock
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 os.environ["DATA_DIR"] = tempfile.mkdtemp()
 
-from app import accounts, aufgaben, betrieb, bildspeicher, collection, eingaben, imports, leistung, library, lists, prices, retro, ruhe, server, sicherung, sources, store, sync, titles, wheel  # noqa: E402
+from app import accounts, aufgaben, betrieb, bildspeicher, collection, eingaben, imports, leistung, library, lists, playnite, prices, retro, ruhe, server, sicherung, sources, store, sync, titles, wheel  # noqa: E402
 
 STATIC = Path(__file__).resolve().parents[1] / "app" / "static"
 
@@ -112,6 +112,11 @@ TDB_XML = """<?xml version="1.0" encoding="UTF-8"?>
 </game>
 </datafile>
 """
+
+def pn(col, games, data=None):
+    """Playnite-Export in eine Sammlung übernehmen; gibt die Zahl der neuen Spiele zurück."""
+    return playnite.merge(col, games, data)["new_n"]
+
 
 # DekuDeals-Artikelseite (0.10.14), erfunden, im Aufbau des Kastens „Details“
 DEKU_ITEM = ("<html><head><title>Harbor Heist | Deku Deals</title><script>var x = {\"Genre: \": 1};</script></head><body>"
@@ -1059,7 +1064,7 @@ class TestCollection(unittest.TestCase):
         games["gog:340001"]["igdb"] = {"id": 50, "on": 4}
         self.assertNotIn("solo_src", collection.view({"games": {"gog:340001": games["gog:340001"]}})["games"][0])
         col = {"games": games}
-        collection.replace(col, collection.parse("Name,Spiel-ID,Quelle,Features\nMoss Lantern,340001,GOG,\n"))
+        pn(col, collection.parse("Name,Spiel-ID,Quelle,Features\nMoss Lantern,340001,GOG,\n"))
         self.assertNotIn("playnite_solo", col["games"]["gog:340001"])
 
     def test_parse(self):
@@ -1116,10 +1121,11 @@ class TestCollection(unittest.TestCase):
         old = {"games": {"steam:3000001": {"name": "Sky Garden", "store": "Steam", "id": "3000001"}}}
         self.assertEqual(collection.view(old)["games"][0]["system"], "PC")
         col = json.loads(json.dumps(old))
-        collection.replace(col, collection.parse("Name,Plattformen\nRetro Run,Nintendo Super Nintendo Entertainment System\n"))
+        pn(col, collection.parse("Name,Plattformen\nRetro Run,Nintendo Super Nintendo Entertainment System\n"))
         self.assertEqual(collection.view(col)["systems"], [["PC", 1], ["SNES", 1]])    # nur SNES dazu
-        collection.replace(col, g)                             # ein Export mit PC ersetzt die PC-Spiele
-        self.assertEqual(collection.view(col)["systems"], [["PC", 1], ["SNES", 1]])
+        pn(col, g)                             # ab 0.11.53 löscht ein Export nichts, er markiert nur, was fehlt
+        self.assertEqual(sorted(k for k, x in col["games"].items() if not x.get("pn_gone")), ["name:snes:pixel kart", "steam:3000040"])
+        self.assertEqual(playnite.settle(col, "drop"), 2)
         self.assertEqual(sorted(col["games"]), ["name:snes:pixel kart", "steam:3000040"])
         # ein früherer Export mit PlayStation: fällt beim nächsten Abgleich weg, Retro-Einträge bleiben
         col["games"]["name:ps4:orbit golf"] = {"name": "Orbit Golf", "system": "PS4"}
@@ -1171,11 +1177,11 @@ class TestCollection(unittest.TestCase):
         self.assertEqual(sorted(g2), ["retro:gba:orbit golf", "retro:snes:star hop"])
         # Sammlung: Playnite und Retro nebeneinander; fehlt ein Spiel, wird es markiert statt gelöscht
         col = json.loads(json.dumps(collection.EMPTY))
-        collection.replace(col, collection.parse("Name,Plattformen\nStar Hop,Nintendo Super Nintendo Entertainment System\n"))
+        pn(col, collection.parse("Name,Plattformen\nStar Hop,Nintendo Super Nintendo Entertainment System\n"))
         self.assertEqual(retro.apply(col, games, dry=True), (6, []))
         self.assertEqual(retro.apply(col, games, dry=False)[0], 6)
         self.assertEqual(len(col["games"]), 7)                         # Playnite-Eintrag bleibt eigener Eintrag
-        collection.replace(col, collection.parse("Name,Plattformen\nOther Game,Nintendo Super Nintendo Entertainment System\n"))
+        pn(col, collection.parse("Name,Plattformen\nOther Game,Nintendo Super Nintendo Entertainment System\n"))
         self.assertIn("retro:snes:star hop", col["games"])             # Playnite-Import lässt Retro stehen
         less, _ = retro.parse("\n".join(text.splitlines()[5:]))       # ohne die Game-Boy-Zeilen
         self.assertEqual(retro.apply(col, less, dry=True), (0, []))    # GB fehlt ganz: kein System der Liste
@@ -1490,7 +1496,7 @@ class TestCollection(unittest.TestCase):
         self.assertEqual(r["url"], "https://store.steampowered.com/app/3300002/")
         self.assertEqual(rows["pcvr:" + c]["vr"], True)
         # Ein neuer Playnite-Export lässt sie stehen; kennt Playnite den Titel jetzt, fällt der Eintrag beim Abgleich weg
-        collection.replace(col, {"steam:3300001": {"name": "Orbit Golf", "store": "Steam", "id": "3300001", "system": "PC"}})
+        pn(col, {"steam:3300001": {"name": "Orbit Golf", "store": "Steam", "id": "3300001", "system": "PC"}})
         self.assertIn("pcvr:" + b, col["games"])
         self.assertEqual(col["games"]["pcvr:" + b]["rev"]["n"], 80)
         col["games"]["steam:3300002"] = {"name": "Comet Chase VR", "store": "Steam", "id": "3300002", "system": "PC"}
@@ -1500,9 +1506,9 @@ class TestCollection(unittest.TestCase):
 
     def test_replace_keeps_fetched_and_gem(self):
         col = json.loads(json.dumps(collection.EMPTY))
-        self.assertEqual(collection.replace(col, collection.parse(COLLECTION)), 4)
+        self.assertEqual(pn(col, collection.parse(COLLECTION)), 4)
         col["games"]["steam:3000103"]["rev"] = {"n": 300, "pct": 92, "at": "2026-10-01"}
-        self.assertEqual(collection.replace(col, collection.parse(COLLECTION)), 0)
+        self.assertEqual(pn(col, collection.parse(COLLECTION)), 0)
         self.assertEqual(col["games"]["steam:3000103"]["rev"]["n"], 300)
         self.assertEqual(collection.gem(col["games"]["steam:3000103"]), (0.37, False))
         # ohne Rezensionen keine Aussage; Wertungen aus Playnite zählen nicht
@@ -1522,6 +1528,7 @@ class TestCollection(unittest.TestCase):
         store.DATA_DIR = tempfile.mkdtemp()
         data = store.load_data()
         res = server.import_collection(data, COLLECTION, dry=True)
+        self.assertTrue(res.pop("diff")["first"])
         self.assertEqual(res, {"n": 4, "new": 4, "console": 0, "systems": {"PC": 4}, "kept": 0, "ps": 0})
         self.assertNotIn("collection", data["imports"])
         server.import_collection(data, COLLECTION, dry=False)
@@ -1529,6 +1536,57 @@ class TestCollection(unittest.TestCase):
         self.assertEqual(server.import_collection(data, COLLECTION, dry=True)["new"], 0)
         col = store.load_json(collection.FILE, collection.EMPTY)
         self.assertEqual(len(col["games"]), 4)
+
+
+class TestPlaynite(unittest.TestCase):
+    """0.11.53: Playnite-Export als Abgleich: er füllt Lücken, löscht nichts und wird gegen andere Quellen geprüft."""
+
+    def g(self, name, store="GOG", gid="", **kw):
+        return dict({"name": name, "store": store, "store_guess": False, "id": gid, "mp": [], "players": 0, "genres": [], "score": None,
+                     "released": "", "added": "", "dev": ""}, **kw)
+
+    def col(self, *games):
+        c = json.loads(json.dumps(collection.EMPTY))
+        playnite.merge(c, {f"{g['store'].casefold()}:{g['id']}": g for g in games})
+        return c
+
+    def test_fills_and_keeps(self):
+        col = self.col(self.g("Quiet Garden", "Steam", "10", genres=["Puzzle"], players=4, dev="Kite Works"))
+        g = col["games"]["steam:10"]
+        g.update(steam={"ok": True, "name": "Quiet Garden"}, rev={"n": 9}, r_genre={"g": ["Puzzle"]})
+        rep = playnite.merge(col, {"steam:10": self.g("Quiet Garden", "Steam", "10", store_guess=True, genres=["Action"], released="2020-01-02")})
+        g = col["games"]["steam:10"]
+        self.assertEqual((g["genres"], g["players"], g["dev"], g["released"], g["store_guess"]), (["Action"], 4, "Kite Works", "2020-01-02", False))
+        self.assertEqual((g["rev"], g["r_genre"], g["steam"]["ok"]), ({"n": 9}, {"g": ["Puzzle"]}, True))
+        self.assertEqual([(x["name"], x["what"]) for x in rep["changed"]], [("Quiet Garden", ["Genres", "Erscheinen"])])
+        # ein Spiel, das bisher nur aus dem Steam-Konto bekannt war, wird ein Playnite-Spiel und behält Abgerufenes
+        col["games"]["steam:20"] = {"name": "Sky Fort", "store": "Steam", "id": "20", "src": collection.STEAMACCT, "rev": {"n": 3}}
+        playnite.merge(col, {"steam:10": self.g("Quiet Garden", "Steam", "10"), "steam:20": self.g("Sky Fort", "Steam", "20")})
+        self.assertEqual((col["games"]["steam:20"].get("src"), col["games"]["steam:20"]["rev"]), (None, {"n": 3}))
+
+    def test_absent_launcher_and_account(self):
+        gog = [self.g(f"Spiel {i}", "GOG", str(i)) for i in range(6)]
+        col = self.col(self.g("Quiet Garden", "Steam", "10"), self.g("Sky Fort", "Steam", "20"), *gog)
+        rep = playnite.merge(col, {"steam:30": self.g("Orbit Golf", "Steam", "30")}, {"steam_play": {"10": [0, ""]}})
+        self.assertEqual(rep["absent"], [{"store": "GOG", "n": 6, "of": 6}])
+        self.assertEqual(([x["name"] for x in rep["gone"]], [x["name"] for x in rep["account"]]), (["Sky Fort"], ["Quiet Garden"]))
+        self.assertEqual([x["key"] for x in playnite.gone_list(col)], ["steam:20"])
+        self.assertEqual(len(col["games"]), 9)
+        # der Launcher ist wieder da: seine Spiele sind nicht neu; ein zurückgekehrtes Spiel verliert den Hinweis
+        full = {f"gog:{g['id']}": g for g in gog}
+        full.update({"steam:30": self.g("Orbit Golf", "Steam", "30"), "steam:20": self.g("Sky Fort", "Steam", "20")})
+        rep = playnite.merge(col, full)
+        self.assertEqual(([x["name"] for x in rep["new"]], rep["absent"], playnite.gone_list(col)), (["Sky Fort"], [], []))
+        self.assertRaises(ValueError, playnite.settle, col, "drop")
+
+    def test_checks(self):
+        col = self.col(self.g("Quiet Garden", "Steam", "10"), self.g("Sky Fort", "Steam", "20"), self.g("Moon & Rover", "GOG", "1"), self.g("Itch Ding", "itch", "2"))
+        d = {"steam_play": {"10": [5, "", "Quiet Garden"], "40": [0, ""]}, "steam_apps": {"40": {"name": "Star Ride"}},
+             "gg_coll": {"items": [{"slug": "a", "name": "Moon and Rover", "stores": ["GOG"]}, {"slug": "b", "name": "Old Mill", "stores": ["GOG"]}]}}
+        a, b = playnite.checks(col, d)
+        self.assertEqual((a["store"], a["src"], a["n"], a["other"], a["both"], a["only"], a["missing"]), ("GOG", "gg.deals", 1, 2, 1, [], ["Old Mill"]))
+        self.assertEqual((b["store"], b["src"], b["both"], b["only"], b["missing"]), ("Steam", "Steam-Konto", 1, ["Sky Fort"], ["Star Ride"]))
+        self.assertEqual(playnite.checks(collection.EMPTY, d), [])
 
 
 class TestLibrary(unittest.TestCase):
@@ -2988,6 +3046,44 @@ class TestServer(unittest.TestCase):
         self.assertEqual((rows["steam:1"]["genres"], rows["steam:1"]["f2vr"][0]["name"]), (["Puzzle"], "Glass Tower VR"))
         self.assertTrue(rows["steam:3700910"]["store_doubt"])
 
+    def test_playnite_gone(self):
+        """0.11.53: zwei Exporte nacheinander über den Server: Vorschau mit Vergleich, Fehlendes unter Zu erledigen, behalten
+        und entfernen; ein umgezogenes Spiel behält Mein Stand und Recherchen."""
+        store.save_json(collection.FILE, collection.EMPTY)
+        head = "Name,Spiel-ID,Quelle,Plattformen,Genres\n"
+        first = head + "".join(f"Spiel {n},{n},GOG,PC (Windows),Puzzle\n" for n in ("alpha", "beta", "gamma")) + "Paper Kite,777,Epic,PC (Windows),Puzzle\n"
+        self.assertEqual(self.call("/api/import", {"kind": "playnite", "text": first, "dry": False})[0], 200)
+        col, d = store.load_json(collection.FILE, collection.EMPTY), store.load_data()
+        col["games"]["epic:777"]["r_wheel"] = {"v": "nein"}
+        eingaben.save(col, ["epic:777"])
+        d["marks"]["epic:777"] = {"s": "done"}
+        store.save_data(d)
+        second = head + "Spiel alpha,alpha,GOG,PC (Windows),Puzzle\nPaper Kite,888,Steam,PC (Windows),Puzzle\nSpiel neu,neu,GOG,PC (Windows),\n"
+        n0 = len(store.load_json(collection.FILE, {})["games"])
+        p = json.loads(self.call("/api/import", {"kind": "playnite", "text": second, "dry": True})[1])["collection"]["diff"]
+        self.assertEqual([x["name"] for x in p["gone"]], ["Spiel beta", "Spiel gamma"])
+        self.assertEqual([(x["name"], x["was"], x["store"]) for x in p["moved"]], [("Paper Kite", "Epic", "Steam")])
+        self.assertEqual([x["name"] for x in p["new"]], ["Spiel neu"])
+        self.assertEqual(len(store.load_json(collection.FILE, {})["games"]), n0)             # Vorschau speichert nichts
+        st = json.loads(self.call("/api/import", {"kind": "playnite", "text": second, "dry": False})[1])["state"]
+        self.assertEqual([x["key"] for x in st["playnite"]["gone"]], ["gog:beta", "gog:gamma"])
+        self.assertEqual((st["marks"].get("steam:888"), st["marks"].get("epic:777")), ({"s": "done"}, None))
+        col = store.load_json(collection.FILE, {})
+        self.assertEqual(col["games"]["steam:888"]["r_wheel"], {"v": "nein"})
+        self.assertNotIn("epic:777", col["games"])
+        res = json.loads(self.call("/api/playnite/gone", {"action": "keep", "key": "gog:beta"})[1])
+        self.assertEqual((res["changed"], [x["key"] for x in res["gone"]], res["collection"]), (1, ["gog:gamma"], None))
+        res = json.loads(self.call("/api/playnite/gone", {"action": "drop", "all": True})[1])
+        self.assertEqual((res["changed"], res["gone"]), (1, []))
+        keys = [g["key"] for g in res["collection"]["games"]]
+        self.assertIn("gog:beta", keys)
+        self.assertNotIn("gog:gamma", keys)
+        self.assertEqual(self.call("/api/playnite/gone", {"action": "drop", "key": "gog:beta"})[0], 400)
+        self.assertEqual(self.call("/api/playnite/gone", {"action": "nope", "all": True})[0], 400)
+        # derselbe Export noch einmal: nichts zu melden, Behaltenes kommt nicht wieder
+        p = json.loads(self.call("/api/import", {"kind": "playnite", "text": second, "dry": True})[1])["collection"]["diff"]
+        self.assertEqual([p[f + "_n"] for f in ("new", "gone", "moved", "changed", "account")], [0] * 5)
+
     def test_vrlink(self):
         """0.11.25: VR-Titel und Spiel trennen und wieder verbinden; getrennt behält der VR-Titel den gemeinsamen Stand."""
         store.save_json(collection.FILE, {"games": {"steam:3500001": {"name": "Orbit Golf", "store": "Steam", "id": "3500001"}}})
@@ -3040,6 +3136,7 @@ class TestServer(unittest.TestCase):
         self.assertEqual((p["changed"], [x["key"] for x in p["retro_de"]]), (1, [key]))
 
     def test_collection(self):
+        store.save_json(collection.FILE, collection.EMPTY)
         code, body = self.call("/api/import", {"kind": "auto", "text": COLLECTION, "dry": False})
         self.assertEqual(code, 200)
         self.assertEqual(json.loads(body)["collection"]["n"], 4)
@@ -3899,7 +3996,7 @@ class TestSync(unittest.TestCase):
 
     def test_reviews(self):
         col = json.loads(json.dumps(collection.EMPTY))
-        collection.replace(col, collection.parse(COLLECTION))
+        pn(col, collection.parse(COLLECTION))
         col["games"]["steam:3000101"]["rev"] = {"n": 10, "pct": 90, "at": titles.now_iso()}   # frisch: kein Abruf
         store.save_json(collection.FILE, col)
         ans = json.dumps({"success": 1, "query_summary": {"num_reviews": 0, "review_score": 8, "review_score_desc": "Very Positive",
@@ -4101,7 +4198,7 @@ class TestSync(unittest.TestCase):
     def test_details(self):
         """Steam-Details gleichen Playnite ab: was beide sagen, ist bestätigt, der Rest bleibt mit ≈."""
         col = json.loads(json.dumps(collection.EMPTY))
-        collection.replace(col, collection.parse(COLLECTION))
+        pn(col, collection.parse(COLLECTION))
         store.save_json(collection.FILE, col)
         app = {"3000101": {"success": True, "data": {
             "type": "game", "name": "Harbor Heist", "release_date": {"date": "12 Mar, 2019"},
@@ -4129,7 +4226,7 @@ class TestSync(unittest.TestCase):
         self.assertEqual(rows["epic:abc123def"]["src"], "playnite")
         # ein neuer Import behält die Details, ein zweiter Lauf fragt nicht erneut
         col = store.load_json(collection.FILE, {})
-        collection.replace(col, collection.parse(COLLECTION))
+        pn(col, collection.parse(COLLECTION))
         self.assertTrue(col["games"]["steam:3000101"]["steam"]["ok"])
         store.save_json(collection.FILE, col)
         sync.run(only={"details"})
@@ -4152,7 +4249,7 @@ class TestSync(unittest.TestCase):
         d["titles"][b].update(wish=True, steam_appid="3000101")
         store.save_data(d)
         col = json.loads(json.dumps(collection.EMPTY))
-        collection.replace(col, collection.parse(COLLECTION))
+        pn(col, collection.parse(COLLECTION))
         col["games"]["steam:3000101"]["rev"] = {"n": 400, "pct": 91, "at": titles.now_iso()}
         store.save_json(collection.FILE, col)
         ans = json.dumps({"success": 1, "query_summary": {"total_positive": 30, "total_negative": 10, "total_reviews": 40}})
@@ -4192,7 +4289,7 @@ class TestSync(unittest.TestCase):
             self.assertEqual(sources.blocked_target("http://127.0.0.1:8787/api/export"), "Adresse nicht öffentlich")
             self.assertEqual(sources.blocked_target("http://127.0.0.1:8788/api/sammlung"), "Adresse nicht öffentlich")
             col = json.loads(json.dumps(collection.EMPTY))
-            collection.replace(col, {"name:moon racer": {"name": "Moon Racer", "system": "Switch", "mp": [], "genres": []},
+            pn(col, {"name:moon racer": {"name": "Moon Racer", "system": "Switch", "mp": [], "genres": []},
                                      "steam:3000101": {"name": "Harbor Heist", "system": "PC", "store": "Steam", "id": "3000101",
                                                        "mp": [], "genres": []}})
             col["games"]["eshop:alt"] = {"name": "Alt", "system": "Switch", "src": "eshop"}
@@ -4247,7 +4344,7 @@ class TestSync(unittest.TestCase):
             self.assertEqual(len([k for k in store.load_json(collection.FILE, collection.EMPTY)["games"] if k.startswith("eshop:")]), 2)
             # Ein neuer Playnite-Export lässt die Switch-Spiele aus dem eShopKompass stehen
             col = store.load_json(collection.FILE, collection.EMPTY)
-            collection.replace(col, {"name:other": {"name": "Other", "system": "Switch", "mp": [], "genres": []}})
+            pn(col, {"name:other": {"name": "Other", "system": "Switch", "mp": [], "genres": []}})
             self.assertIn("eshop:moon-racer", col["games"])
         finally:
             os.environ.pop("ESHOP_URL", None)
@@ -5608,7 +5705,7 @@ class TestAccounts(unittest.TestCase):
         self.assertNotIn("name:night tram", rows)
         self.assertIn("epic:abc", rows)
         # Playnite kennt die App jetzt: der Eintrag aus dem Konto bleibt nicht doppelt
-        collection.replace(col, {"steam:3000002": {"name": "Rally Moth", "system": "PC", "store": "Steam", "id": "3000002"},
+        pn(col, {"steam:3000002": {"name": "Rally Moth", "system": "PC", "store": "Steam", "id": "3000002"},
                                  "steam:3000001": {"name": "Harbor Heist", "system": "PC", "store": "Steam", "id": "3000001"}})
         self.assertNotIn("src", col["games"]["steam:3000002"])
         self.assertEqual(collection.sync_steam(col, d), (0, 0))
@@ -5649,11 +5746,17 @@ class TestAccounts(unittest.TestCase):
             self.assertEqual(rows["gg:rally-moth"]["url"], "https://gg.deals/game/rally-moth/")
             self.assertEqual(rows["gg:orbit-golf"]["store"], "")
             # Playnite-Export ohne diese Spiele: sie bleiben; kennt Playnite eins, fällt der gg-Eintrag weg
-            collection.replace(col, {"gog:1": {"name": "Rally Moth", "system": "PC", "store": "GOG", "id": "1"}})
+            col["games"]["gg:rally-moth"]["r_wheel"] = {"v": "nein"}
+            pn(col, {"gog:1": {"name": "Rally Moth", "system": "PC", "store": "GOG", "id": "1"}})
             self.assertIn("gg:orbit-golf", col["games"])
             self.assertNotIn("gg:rally-moth", {r["key"] for r in collection.view(col, d)["games"]})
-            # Harbor Heist steht nicht mehr im Export: jetzt kommt es aus der gg.deals-Sammlung
+            # Harbor Heist steht nicht mehr im Export: nach „entfernen“ kommt es aus der gg.deals-Sammlung
+            self.assertEqual([x["gg"] for x in playnite.gone_list(col, d) if x["name"] == "Harbor Heist"], [True])
+            playnite.settle(col, "drop")
+            d["marks"]["gg:rally-moth"] = {"s": "done"}
             self.assertEqual(collection.sync_gg(col, d), (1, 1))
+            self.assertEqual((col["games"]["gog:1"]["r_wheel"], d["marks"]), ({"v": "nein"}, {"gog:1": {"s": "done"}}))   # 0.11.53: zieht mit
+            self.assertEqual(eingaben.raw()["games"]["gog:1"]["r_wheel"], {"v": "nein"})
             self.assertEqual(col["games"]["gg:harbor-heist"]["store"], "Steam")
             # Ohne gelesene Sammlung bleibt alles
             self.assertEqual(collection.sync_gg(col, empty()), (0, 0))
@@ -6066,7 +6169,7 @@ class TestUi(unittest.TestCase):
         b, _ = titles.upsert(data, "Moon Rover Ultimate Collection Bundle mit sehr langem Namen")
         data["titles"][b].update(owned={"meta": {"src": "meta"}}, meta_miss=now)
         col = json.loads(json.dumps(collection.EMPTY))
-        collection.replace(col, collection.parse(COLLECTION + "Ein ausgesprochen langer Spielname ohne jede Pause"
+        pn(col, collection.parse(COLLECTION + "Ein ausgesprochen langer Spielname ohne jede Pause"
                                                  "UndNochMehrBuchstaben,,Steam,3000199,,Multiplayer,Puzzle,2020,,90,,,,False\n"))
         for i, name, lan in (("3000201", "Signal Garden Unbekannt", 0), ("3000202", "Signal Garden Solo", 0),
                              ("3000203", "Signal Garden Vier", 4), ("3000204", "Signal Garden Acht", 8)):
@@ -6107,7 +6210,7 @@ class TestUi(unittest.TestCase):
         col["games"]["gog:medien-ersatz"] = {"name": "Medien Ersatzbild", "store": "GOG", "id": "medien-ersatz", "system": "PC",
                                              "igdb": {"id": 31, "name": "Medien Ersatzbild", "at": now, "v": 4,
                                                       "img": {"c": "coprobe1", "s": ["scprobe1", "scprobe2"]}}}
-        collection.replace(col, collection.parse("Name,Spiel-ID,Quelle,Plattformen,Features,Genres\n"
+        pn(col, collection.parse("Name,Spiel-ID,Quelle,Plattformen,Features,Genres\n"
                                                  "Harbor Heist,CUSA00101_00,PlayStation,Sony PlayStation 4,\"Local Co-Op\",Shooter\n"
                                                  "Pixel Kart,,,Nintendo Super Nintendo Entertainment System,,Racing\n"))
         rg, _ = retro.parse("ROMs/GB/Moon Rover (Europe) (En,Fr,De).gb\nROMs/GB/Moon Rover (USA).gb\n"
@@ -6484,14 +6587,14 @@ class TestEingaben(unittest.TestCase):
     def test_import_behaelt_recherchen(self):
         """Befund der Bestandsaufnahme: ein neuer Playnite-Export löschte r_wheel und r_vrmod. Jetzt nicht mehr."""
         col = json.loads(json.dumps(collection.EMPTY))
-        collection.replace(col, collection.parse(COLLECTION))
+        pn(col, collection.parse(COLLECTION))
         store.save_json(collection.FILE, col)
         col = store.load_json(collection.FILE, collection.EMPTY)
         k = next(iter(col["games"]))
         col["games"][k]["r_vrmod"] = {"st": "ja", "at": "2026-11-20"}
         eingaben.save(col, [k])
         col = store.load_json(collection.FILE, collection.EMPTY)
-        collection.replace(col, collection.parse(COLLECTION))          # neuer Export
+        pn(col, collection.parse(COLLECTION))          # neuer Export
         store.save_json(collection.FILE, col)
         self.assertEqual(store.load_json(collection.FILE, collection.EMPTY)["games"][k]["r_vrmod"]["st"], "ja")
         # ein Spiel verschwindet und kommt wieder: die Entscheidung gilt wieder

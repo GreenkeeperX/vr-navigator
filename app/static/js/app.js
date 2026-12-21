@@ -264,6 +264,17 @@ document.addEventListener("click", async ev => {
   else if(a === "merge"){ const res = await act("/api/merge", {keep: el.dataset.a, gone: el.dataset.b}); if(res) toast("Zusammengeführt", undoTo(res)); }
   else if(a === "notsame") act("/api/not_same", {a: el.dataset.a, b: el.dataset.b});
   else if(a === "steamok") act("/api/title", {key: el.dataset.k, steam_sure: true});
+  else if(a === "pngone"){
+    // 0.11.53: fehlte im letzten Playnite-Export; ohne Schlüssel gilt es für alle
+    const k = el.dataset.k, x = (S.playnite?.gone || []).find(y => y.key === k);
+    try{
+      const res = await api("/api/playnite/gone", k ? {action: v, key: k} : {action: v, all: true});
+      S.playnite.gone = res.gone; if(res.collection) C = res.collection;
+      const who = x ? `„${x.name}“` : `${res.changed} Spiele`;
+      toast(v === "drop" ? `${who} aus der Sammlung entfernt` : `${who} behalten`);
+    }catch(e){ toast(e.message); }
+    render();
+  }
   else if(a === "retrogone"){
     try{
       const res = await api("/api/retro/gone", {action: v});

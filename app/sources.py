@@ -13,10 +13,18 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.11.52"
+VERSION = "0.11.53"
 
 # Nur redaktionelle Hinweise zur Bedienung. Keine Laufzeitdaten übernehmen.
 NEUIGKEITEN = [
+    ("0.11.53", "22.12.2026", [
+        "Playnite-Export als Abgleich: Die Vorschau zeigt gegenüber dem vorigen Export, was neu ist, was fehlt, was den Launcher gewechselt hat und welche Angaben anders sind.",
+        "Ein Export löscht nichts mehr und füllt nur Lücken. Was fehlt, steht unter „Zu erledigen“, „Playnite: nicht mehr im Export“, mit „behalten“ und „entfernen“.",
+        "Fehlt ein Launcher ganz oder zum größten Teil, weil er in Playnite nicht verbunden war, gibt es nur einen Hinweis.",
+        "Wechselt ein Spiel den Launcher oder die Kennung, ziehen Mein Stand, Recherchen und Entscheidungen mit.",
+        "Prüfbericht je Launcher unter „Datei oder Text einlesen“: Playnite gegen dein Steam-Konto und deine gg.deals-Sammlung.",
+        "Steam-Konto: Der Abgleich fragt jetzt auch nach Spielen, die Steam in der Abfrage sonst weglässt (vor allem kleine Spiele).",
+    ]),
     ("0.11.52", "22.12.2026", [
         "Plakat: so groß wie die Kacheln, und der Name steht auf einem festen, dunklen Streifen (höchstens zwei Zeilen, ganz in der Hoverkarte).",
         "Steam-Spiele, die im Playnite-Export anders heißen als heute bei Steam, erkennt das Tool jetzt auch über Steam-Konto, Erscheinungstag und Entwickler. Sie bekommen damit wieder Wertung, Genres und Bilder von Steam und stehen nicht mehr doppelt aus gg.deals da.",

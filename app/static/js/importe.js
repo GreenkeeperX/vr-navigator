@@ -122,7 +122,8 @@ function fileCard(){
     <textarea id="txt-file" aria-label="Inhalt einfügen" placeholder="… oder Inhalt hier einfügen">${esc(V.txt?.file || "")}</textarea>
     <div class="bar"><button data-act="preview" data-v="file">Vorschau</button>
       ${p && !p.error && !p.done ? `<button class="primary" data-act="apply" data-v="file">${p.collection ? "Übernehmen" : p.n + " übernehmen"}</button>` : ""}</div>
-    ${p ? previewHtml(p) : ""}`, !p && !V.txt?.file, "imp-file");
+    ${p ? previewHtml(p) : ""}
+    ${playniteChecks()}`, !p && !V.txt?.file, "imp-file");
 }
 /* Retro-Sammlung: Dateinamen aus dem ROM-Ordner, erst als Vorschau. Die Ordnerwahl liest nur Namen. */
 const RETRO_LINUX = `cd "/pfad/zu/ROMs"
@@ -219,6 +220,7 @@ function previewHtml(p){
   const col = !pc ? "" : (pc.n ? ` Für die Sammlung: ${num(pc.n)} Spiele${per}, ${pc.new === pc.n ? "alle neu" : `davon ${num(pc.new)} neu`}.${pc.kept ? ` Deine anderen ${num(pc.kept)} Spiele bleiben, wie sie sind.` : ""}`
     : ` Die Sammlung bleibt, wie sie ist${pc.kept ? ` (${num(pc.kept)} Spiele)` : ""}.`) +
     (pc?.ps ? ` ${num(pc.ps)} PlayStation-Spiele bleiben draußen (sie kommen später aus dem ROM-Ordner).` : "");
+  const diff = pc?.diff ? playniteDiff(pc.diff, p.done) : "";
   // Playnite: die erste Zahl zählt nur VR-Titel für Sammlung (VR) und Wunschliste
   const found = pc ? (p.n ? ` VR-Titel: ${p.n}, davon ${p.new} neu.` : " VR-Titel: keine darin.")
     : p.attach ? `${num(p.n)} ${p.n === 1 ? "Spiel" : "Spiele"} im Tool gefunden, ${p.n === 1 ? "es bekommt" : "sie bekommen"} beim Übernehmen diese Meinung${p.had ? ` (bei ${num(p.had)} ersetzt sie die bisherige)` : ""}.${p.unknown ? ` ${num(p.unknown)} nicht zugeordnet (kein passender Titel im Tool).` : ""}`
@@ -236,10 +238,35 @@ function previewHtml(p){
   const mark = e => p.attach ? " · Meinung gespeichert" : p.pc_n != null ? (e.known ? " · VR-Titel" : " · PC") : e.known ? " · war schon da" : " · neu";
   const done = p.attach ? ` ${num(p.n)} ${p.n === 1 ? "Spiel hat" : "Spiele haben"} jetzt eine Meinung.${p.unknown ? ` ${num(p.unknown)} nicht zugeordnet (kein passender Titel im Tool).` : ""}`
     : ` ${p.n} erkannt, ${p.new} neu angelegt.`;
-  if(p.done) return `<p class="ok">${p.what ? esc(p.what) + " übernommen" : "Übernommen"}${pc || gg ? "." : ":"}${pc ? `${col}${found}` : gg || done}</p>` + wishMoves(p) + (p.entries?.length ? `<details class="prev"><summary class="hint">Was übernommen wurde</summary><ul>${p.entries.slice(0, 600).map(e =>
+  if(p.done) return `<p class="ok">${p.what ? esc(p.what) + " übernommen" : "Übernommen"}${pc || gg ? "." : ":"}${pc ? `${col}${found}` : gg || done}</p>` + diff + wishMoves(p) + (p.entries?.length ? `<details class="prev"><summary class="hint">Was übernommen wurde</summary><ul>${p.entries.slice(0, 600).map(e =>
     `<li><span class="${e.known ? "" : "new"}">${esc(e.name)}</span>${e.price != null ? ` ${eur(e.price)}` : ""}${mark(e)}</li>`).join("")}</ul></details>` : "");
-  return `<div class="prev">${p.what ? `<b>${esc(p.what)}</b>${p.kind ? ` <span class="hint">(${p.guess ? "geraten, unter „Art“ änderbar" : "erkannt"})</span>` : ""}${pc ? "." : ":"} ` : ""}${pc ? `${col}${found}`.trim() : found} Noch nichts gespeichert.${p.note ? ` <span class="hint">${esc(p.note)}</span>` : ""}<ul>${p.entries.slice(0, 300).map(e =>
+  return `<div class="prev">${p.what ? `<b>${esc(p.what)}</b>${p.kind ? ` <span class="hint">(${p.guess ? "geraten, unter „Art“ änderbar" : "erkannt"})</span>` : ""}${pc ? "." : ":"} ` : ""}${pc ? `${col}${found}`.trim() : found} Noch nichts gespeichert.${p.note ? ` <span class="hint">${esc(p.note)}</span>` : ""}${diff}<ul>${p.entries.slice(0, 300).map(e =>
     `<li><span class="${e.known ? "" : "new"}">${esc(e.name)}</span>${e.meta_id ? ` <span class="b">Meta-ID</span>` : ""}${e.steam_appid ? ` <span class="b${e.steam_sure === false ? " warn" : ""}">Steam ${esc(e.steam_appid)}${e.steam_sure === false ? " ungeprüft" : ""}</span>` : ""}${e.price != null ? ` ${eur(e.price)}` : ""}${p.attach ? (e.had ? " · ersetzt die bisherige Meinung" : " · bekommt eine Meinung") : e.known ? " · schon vorhanden" : ""}</li>`).join("")}</ul></div>`;
+}
+/* 0.11.53: Vergleich mit dem vorigen Playnite-Export. Gelöscht wird nichts; was fehlt, steht danach unter „Zu erledigen“ */
+function playniteDiff(d, done){
+  const at = x => [x.sys !== "PC" && x.sys, x.store].filter(Boolean).join(", ");
+  const part = (f, title, text) => !d[f + "_n"] ? "" : `<details class="prev"><summary class="hint">${title}: ${num(d[f + "_n"])}</summary><ul>${d[f].map(x => `<li><span>${esc(x.name)}</span>${text ? text(x) : at(x) ? ` · ${esc(at(x))}` : ""}</li>`).join("")}</ul>${d[f + "_n"] > d[f].length ? `<p class="hint">… und ${num(d[f + "_n"] - d[f].length)} weitere</p>` : ""}</details>`;
+  const absent = d.absent.map(x => `<p class="hint"><span class="b warn">prüfen</span> ${x.n === x.of ? `${esc(x.store || "Ohne Launcher")} fehlt in diesem Export ganz (${num(x.of)} Spiele)` : `Von ${esc(x.store || "Spielen ohne Launcher")} fehlen ${num(x.n)} von ${num(x.of)} Spielen`}. Vermutlich war der Launcher in Playnite nicht verbunden; die Spiele bleiben, wie sie sind.</p>`).join("");
+  if(d.first) return "";
+  const any = ["new", "moved", "changed", "gone", "account"].some(f => d[f + "_n"]);
+  return `<div class="pndiff"><p class="hint"><b>Gegenüber dem Export${d.prev ? ` vom ${day(d.prev)}` : " davor"}${any ? ":" : ": nichts geändert."}</b>${any ? " Playnite füllt nur Lücken, gelöscht wird nichts." : ""}</p>${absent}
+    ${part("new", "Neu")}
+    ${part("gone", done ? "Nicht mehr enthalten, jetzt unter „Zu erledigen“" : "Nicht mehr enthalten, kommen unter „Zu erledigen“")}
+    ${part("moved", "Anderer Launcher oder andere Kennung, Mein Stand und Entscheidungen ziehen mit", x => x.same ? ` · ${esc(x.store || "neue Kennung")}` : ` · ${esc(x.was || "ohne Launcher")} zu ${esc(x.store || "ohne Launcher")}`)}
+    ${part("changed", "Angaben geändert", x => ` · ${esc(x.what.join(", "))}${x.was ? ` (vorher „${esc(x.was)}“)` : ""}`)}
+    ${part("account", "Fehlen im Export, stehen aber in deinem Steam-Konto und bleiben")}</div>`;
+}
+/* Prüfbericht je Launcher (0.11.53): letzter Playnite-Export gegen Steam-Konto oder gg.deals-Sammlung */
+function playniteChecks(){
+  const cs = S.playnite?.checks || [];
+  if(!cs.length) return "";
+  const li = (xs, n) => `<ul>${xs.map(x => `<li>${esc(x)}</li>`).join("")}</ul>${n > xs.length ? `<p class="hint">… und ${num(n - xs.length)} weitere</p>` : ""}`;
+  return `<details class="how" ${foldAttr("pncheck", true)}><summary class="hint">Prüfbericht je Launcher, Playnite-Export vom ${day(S.playnite.at)}</summary>
+    <p class="hint">Vergleicht den letzten Export mit deinem Steam-Konto (über die App-ID) und deiner gg.deals-Sammlung (über den Namen). Nur zum Nachsehen, es ändert nichts.</p>
+    ${cs.map(c => `<p class="hint"><b>${esc(c.store)}</b>: Playnite ${num(c.n)}, ${esc(c.src)} ${num(c.other)}, in beiden ${num(c.both)}</p>
+      ${c.only_n ? `<details class="prev"><summary class="hint">nur in Playnite: ${num(c.only_n)}</summary>${li(c.only, c.only_n)}</details>` : ""}
+      ${c.missing_n ? `<details class="prev"><summary class="hint">nur ${c.src === "gg.deals" ? "bei gg.deals" : "im Steam-Konto"}: ${num(c.missing_n)}</summary>${li(c.missing, c.missing_n)}</details>` : ""}`).join("")}</details>`;
 }
 // Antwort auf einen Auftrag aus „Zu erledigen“ (0.10.24): je Eintrag, was das Tool damit tut, und was liegen bleibt
 function todoPreview(p){

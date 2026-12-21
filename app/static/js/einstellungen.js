@@ -154,8 +154,8 @@ function settingsView(){
   const todo = S.todo || [], lists = S.lists || [], near = S.retro_near || [], rown = S.retro_own || [], rde = S.retro_de || [], pcIds = S.pcwish_ids || [];
   // Besitz mit zweiter Quelle (0.10.2): Widersprüche nur gemeldet, der Besitz bleibt
   const oc = S.own_check || {doubt: []}, own = oc.doubt || [];
-  const rs = S.research || {}, rwh = rs.wheel || [], ruv = rs.uevr || [], f2n = S.f2vr_near || [], scol = S.steamcol || [], rge = rs.genre || [];
-  const open = sug + todo.length + lists.length + near.length + rown.length + rde.length + pcIds.length + own.length + rwh.length + f2n.length + scol.length;
+  const rs = S.research || {}, rwh = rs.wheel || [], ruv = rs.uevr || [], f2n = S.f2vr_near || [], scol = S.steamcol || [], png = S.playnite?.gone || [], rge = rs.genre || [];
+  const open = sug + todo.length + lists.length + near.length + rown.length + rde.length + pcIds.length + own.length + rwh.length + f2n.length + scol.length + png.length;
   const jumps = [(open || rs.vrmod_n || ruv.length || rge.length) && ["todo", "Zu erledigen"], ["importe", "Einlesen"], ["abgleich", "Abgleich"], ["sicherung", "Sicherung"], ["betrieb", "Betrieb"]].filter(Boolean);
   const sugList = `<p class="hint">Diese Paare heißen fast gleich, einer stammt aus Meta, der andere vom PC. Zusammenführen heißt: ein Eintrag mit beiden Seiten, unter dem Namen, den du anklickst. Der andere Name bleibt für spätere Importe bekannt, und unter „bearbeiten“ kannst du jederzeit umbenennen.</p>
     <div class="list">${S.suggestions.map(x => `<div class="item"><span class="nm">${todoGo(x.a_name, x.a, "vr")} ↔ ${todoGo(x.b_name, x.b, "vr")}</span>
@@ -169,6 +169,13 @@ function settingsView(){
       <span class="row2"><span class="hint">${esc(x.why)}</span>
         <button data-act="steamok" data-k="${esc(x.key)}" title="Die App gehört zu diesem Titel">passt</button>
         <button data-act="steamwrong" data-k="${esc(x.key)}" title="Steam-ID entfernen; diese App schlägt das Tool nicht wieder vor">falsch</button></span></div>`).join("")}</div>`;
+  // 0.11.53: fehlte im letzten Playnite-Export; gelöscht wird erst auf Klick
+  const pngList = `<p class="hint">Diese Spiele standen im vorigen Playnite-Export, im letzten nicht mehr. Mein Stand und Entscheidungen kommen wieder, falls ein Spiel später zurückkehrt.</p>
+    <div class="actions"><button data-act="pngone" data-v="keep">Alle behalten</button><button data-act="pngone" data-v="drop">Alle entfernen</button></div>
+    <div class="list">${png.map(x => `<div class="item"><span class="nm">${todoGo(x.name, x.key, "g", x.sys)} <span class="hint">(${esc([x.sys !== "PC" && x.sys, x.store].filter(Boolean).join(", ") || "ohne Launcher")})</span></span>
+      <span class="row2"><span class="hint">fehlt seit ${day(x.at)}${x.gg ? ", gg.deals führt es noch" : ""}</span>
+        <button data-act="pngone" data-v="keep" data-k="${esc(x.key)}" title="Bleibt in der Sammlung, der Hinweis verschwindet">behalten</button>
+        <button data-act="pngone" data-v="drop" data-k="${esc(x.key)}" title="Aus der Sammlung entfernen">entfernen</button></span></div>`).join("")}</div>`;
   // 0.11.52: vermutete Steam-IDs der Sammlung (Playnite nannte keine Quelle), die weder Name noch Konto, Tag oder Entwickler belegt
   const scolList = `<p class="hint">Playnite nannte bei diesen Spielen keine Quelle; die Nummer sieht nach Steam aus, Steam zeigt darunter aber einen anderen Namen. Solange das offen ist, nutzt das Tool Steams Angaben nicht. „passt“, wenn es nur umbenannt oder übersetzt ist.</p>
     <div class="list">${scol.map(x => `<div class="item"><span class="nm">${todoGo(x.name, x.key, "g", "PC")} <a href="https://store.steampowered.com/app/${esc(x.steam_appid)}/" target="_blank" rel="noopener noreferrer">Steam ${esc(x.steam_appid)}</a></span>
@@ -238,6 +245,7 @@ function settingsView(){
   todoReg("f2vrnear", "VR-Port ähnlicher Name", ["Name", "System", "Art", "Eintrag", "Grund", "Link"], f2n.map(x => [x.name, x.system, x.kind === "ports" ? "Port" : "UEVR-Profil", x.src, x.why, x.url]));
   todoReg("retrode", "Retro DE fehlt", ["Name", "System", "Gesucht"], rde.map(x => [x.name, x.system, x.alt]));
   todoReg("wheel", "Lenkrad prüfen", ["Name", "Steam-Schlagwörter"], rwh.map(x => [x.name, x.tags]));
+  todoReg("pngone", "Playnite: nicht mehr im Export", ["Name", "System", "Launcher", "Fehlt seit"], png.map(x => [x.name, x.sys, x.store, x.at]));
   todoReg("steamcol", "Steam-ID der Sammlung", ["Name", "Steam-ID", "Name bei Steam", "Steam-Seite"], scol.map(x => [x.name, x.steam_appid, x.steam, `https://store.steampowered.com/app/${x.steam_appid}/`]));
   todoReg("genre", "Genre prüfen", ["Name", "System", "Launcher", "Bisher"], rge.map(x => [x.name, x.sys, x.store, x.g]));
   todoReg("uevr", "UEVR Qualität prüfen", ["Name", "Profile im UEVR Hub", "Art"], ruv.map(x => [x.name, x.n, x.again ? "erneut prüfen" : "neu"]));
@@ -261,6 +269,7 @@ function settingsView(){
     ${sug ? sub("sug", "Derselbe Titel?", `${tn(S.suggestions.length)} ${S.suggestions.length === 1 ? "Paar" : "Paare"}`, withTools("sug", sugList)) : ""}
     ${own.length ? sub("owndoubt", "Besitz: Quellen widersprechen sich", tn(own.length), withTools("owndoubt", ownDoubt)) : ""}
     ${steamTodo.length ? sub("steamtodo", "Steam-ID prüfen", tn(steamTodo.length), withTools("steamtodo", steamList)) : ""}
+    ${png.length ? sub("pngone", "Playnite: nicht mehr im Export", tn(png.length), withTools("pngone", pngList)) : ""}
     ${scol.length ? sub("steamcol", "Steam-ID der Sammlung", tn(scol.length), withTools("steamcol", scolList)) : ""}
     ${metaTodo.length ? sub("metatodo", "Ohne Meta-ID", tn(metaTodo.length), withTools("metatodo", metaList)) : ""}
     ${opTodo.length ? sub("optodo", "Meinung fehlt", tn(opTodo.length), withTools("optodo", opList)) : ""}
