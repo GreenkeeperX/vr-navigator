@@ -13,10 +13,17 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.11.49"
+VERSION = "0.11.50"
 
 # Nur redaktionelle Hinweise zur Bedienung. Keine Laufzeitdaten übernehmen.
 NEUIGKEITEN = [
+    ("0.11.50", "21.12.2026", [
+        "Abgleich je Quelle: Neben dem letzten Versuch steht bei einem Problem, wann die Quelle zuletzt erfolgreich war. So siehst du, seit wann Daten fehlen.",
+        "Meinungen und UEVR werden seltener neu recherchiert, je nach Alter des Spiels: jünger als zwei Jahre nach einem Jahr, bis fünf Jahre nach zwei, danach nach drei Jahren. Ein neueres UEVR-Profil zählt weiter sofort.",
+        "Die Aufträge für Lenkrad und UEVR nennen Jahr und Laden des Spiels. Ein begründetes „nein“ beim Lenkrad und ein als Schätzung erklärtes „spielbar“ beim UEVR schließen die Aufgabe ab.",
+        "Titel, die nur „Meta“ und eine Nummer hießen, bekommen ihren echten Namen, sobald ein Import oder QuestStoreDB ihn nennt.",
+        "Auch bestätigte Steam-IDs werden einmal auf VR geprüft. Zeigt Steam die App ohne VR, steht sie unter „Steam-ID prüfen“.",
+    ]),
     ("0.11.49", "21.12.2026", [
         "Spiele nur im Meta Store haben jetzt Bilder von IGDB, in der Sammlung und in der Wunschliste.",
         "DLC der PC-Wunschliste stehen unter den Spielen unter „DLC“, in Kacheln und Plakat ohne eigene Kachel, mit dem erkannten Hauptspiel und dessen Titelbild.",

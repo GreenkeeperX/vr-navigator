@@ -6,8 +6,9 @@ Unter Einstellungen, „Zu erledigen“, stehen in „Meinung fehlt“ die VR-W�
 „Auftrag kopieren“ legt einen Text in die Zwischenablage: was zu recherchieren ist (Meta oder Steam,
 Mehrspieler, Pflege, Crossbuy), die Titel mit Meta-ID und Steam-App-ID und der Aufbau der Antwort
 unten; höchstens 25 Titel je Auftrag, die zuletzt gewünschten zuerst, damit ein Lauf gründlich bleibt. Nach dem
-Einlesen kommen die nächsten. Ab 0.10.17 kommen Mehrspieler-Titel (Mehrspieler nicht „keiner“) nach 180 Tagen
-wieder in den Auftrag, nach den Titeln ganz ohne Meinung und die am längsten nicht recherchierten zuerst. Den Text in eine Claude-Routine oder einen Chat mit Websuche einfügen (Entscheidung 28.10.2026: Recherche per Routine,
+Einlesen kommen die nächsten. Ab 0.10.17 kommen Mehrspieler-Titel (Mehrspieler nicht „keiner“) wieder in den Auftrag,
+ab 0.11.50 nach dem Alter des Spiels am Tag der Recherche: jünger als zwei Jahre nach einem Jahr, bis fünf Jahre
+nach zwei, danach nach drei Jahren, ohne bekanntes Erscheinen nach einem Jahr (`titles.recheck_due`); nach den Titeln ganz ohne Meinung und die am längsten nicht recherchierten zuerst. Den Text in eine Claude-Routine oder einen Chat mit Websuche einfügen (Entscheidung 28.10.2026: Recherche per Routine,
 nicht über eine Schnittstelle im Tool); die Antwort als Datei oder Text einlesen. Das Tool selbst
 ruft dafür nichts ab.
 

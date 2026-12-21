@@ -429,6 +429,33 @@ class _Source:
                 **({"until": self.resting} if self.resting else {}), **self.stats}
 
 
+def _contact_ok(r):
+    """Erfolg mit echtem Kontakt zur Quelle (0.11.50): ok, nicht nur per Lesezeichen, mindestens ein Abruf."""
+    return isinstance(r, dict) and r.get("ok") is True and not r.get("manual") and (r.get("requests") or 0) > 0
+
+
+def merge_sources(old, new):
+    """Stand je Quelle nach einem Lauf (0.11.50): neue Ergebnisse ersetzen die alten, „ok_at“ (zuletzt erfolgreich)
+    wandert aber mit. Nur ein Erfolg mit echtem Abruf erneuert ihn; Fehler, Ruhezeit, übersprungene Abrufe und
+    Lesezeichen behalten den alten. Altstände ohne ok_at nehmen ihren Zeitpunkt, wenn sie ein solcher Erfolg waren."""
+    out = dict(old or {})
+    for k, r in (new or {}).items():
+        if not isinstance(r, dict):
+            out[k] = r
+            continue
+        prev = out.get(k) if isinstance(out.get(k), dict) else {}
+        last = prev.get("ok_at") or (prev.get("at") if _contact_ok(prev) else "")
+        r = dict(r)
+        if _contact_ok(r):
+            r["ok_at"] = max(r.get("at") or "", last or "")       # auch ein unveränderter Altstand (Sharenite)
+        elif last:
+            r["ok_at"] = last
+        else:
+            r.pop("ok_at", None)
+        out[k] = r
+    return out
+
+
 def run_summary(st, results):
     """Kurzfassung eines Laufs für die Liste der Läufe (0.11.2): Zeit, ob alles ging, Quellen mit Problem."""
     bad = [{"src": NAMES.get(k, k), "msg": str(r.get("msg") or "")[:80], "errors": r.get("errors") or 0}
@@ -812,7 +839,10 @@ def apply(upd):
                 if u.get(f):
                     t[f] = u[f]
             for x in u.get("names") or []:
-                titles.add_alias(t, x)
+                # 0.11.50: „Meta <ID>“ bekommt den Namen aus dem Laden, wenn die Seite zu derselben Meta-ID gehört
+                same = not u.get("meta_id") or u["meta_id"] == t.get("meta_id")
+                if not (same and titles.fix_placeholder(t, x)):
+                    titles.add_alias(t, x)
             ids = {}
             if u.get("meta_id") and not t.get("meta_id"):
                 ids["meta_id"] = u["meta_id"]
@@ -2817,11 +2847,15 @@ def _assign(log, budget, rest):
     targets = _targets(data)
     # 1. Steam-IDs „≈“
     unsure = {k: t["steam_appid"] for k, t in data["titles"].items() if t.get("steam_appid") and not t.get("steam_sure")}
+    # 0.11.50: auch bestätigte, nicht von Hand gesetzte Steam-IDs einmal auf VR prüfen (etwa aus einem Link oder dem
+    # Inhalt eines Bundles): zeigt Steam die App ohne VR, kommt sie unter „Steam-ID prüfen“, statt still zu bleiben
+    firm = {k: t["steam_appid"] for k, t in data["titles"].items()
+            if t.get("steam_appid") and t.get("steam_sure") and not t.get("steam_hand")}
     apps = dict(data.get("steam_apps") or {})
     checked = 0
-    if unsure and not rest.get("steam"):
+    if (unsure or firm) and not rest.get("steam"):
         steam = _Source("Steam", log)
-        checked = _app_checks(steam, list(dict.fromkeys(unsure.values())), apps, budget, stamp)
+        checked = _app_checks(steam, list(dict.fromkeys(list(unsure.values()) + list(firm.values()))), apps, budget, stamp)
         if steam.blocked:
             rest["steam"] = _iso(now() + timedelta(hours=ruhe.hours()))
     # 2. Meta-ID suchen, gekaufte bei Meta zuerst
@@ -2869,6 +2903,15 @@ def _assign(log, budget, rest):
                 if t.get("steam_doubt") != why:
                     doubt.append(f"{t['name']} ({why})")
                 t["steam_doubt"] = why
+        for k, appid in firm.items():
+            t = data["titles"].get(k)
+            info = data["steam_apps"].get(appid) or {}
+            if not t or t.get("steam_appid") != appid or not t.get("steam_sure") or t.get("steam_hand"):
+                continue
+            if info.get("name") and info.get("vr") is False:
+                why = f"laut Steam ohne VR: {info['name']}"
+                t["steam_sure"], t["steam_doubt"] = False, why
+                doubt.append(f"{t['name']} ({why})")
         for k in missed:
             if k in data["titles"]:
                 data["titles"][k]["meta_miss"] = stamp
@@ -3009,7 +3052,7 @@ def run(only=None, boot=False, by_hand=False, fast=False):
         """0.11.0: Stand des Laufs nach jeder fertigen Quelle in sync.json (partial), am Ende ohne. So überstehen
         Protokoll und Ruhezeiten einen Neustart, und ein unterbrochener Lauf ist danach zu erkennen."""
         with log_lock:
-            snap = dict(st, log=list(st["log"]), rest=dict(st["rest"]), sources=dict(st["sources"], **dict(results)))
+            snap = dict(st, log=list(st["log"]), rest=dict(st["rest"]), sources=merge_sources(st["sources"], dict(results)))
         if final:
             snap.pop("partial", None)
         else:
@@ -3253,7 +3296,7 @@ def run(only=None, boot=False, by_hand=False, fast=False):
             log("Stränge: " + ", ".join(f"{k} {int(v) // 60}:{int(v) % 60:02d} min" for v, k in busy))
         progress("Speichern")
         applied = apply(upd)
-        st["sources"].update(results)
+        st["sources"] = merge_sources(st["sources"], results)
         st["warnings"] = self_check(results, prev.get("sources") or {}, applied)
         mv = applied["moves"]
         if any(mv.values()):
@@ -3298,7 +3341,7 @@ def run(only=None, boot=False, by_hand=False, fast=False):
                 st.setdefault("finished", _iso(now()))
                 st.setdefault("done", st["finished"])
                 st.setdefault("ok", False)
-                st["sources"].update(results)
+                st["sources"] = merge_sources(st["sources"], results)
                 st["runs"] = (st.get("runs") or []) + [run_summary(st, results)]
                 st["runs"] = st["runs"][-RUNS_KEEP:]
                 for k in list(_manual_reset):           # Link während des Laufs neu gespeichert (save_settings)

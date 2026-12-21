@@ -184,6 +184,48 @@ class TestTitles(unittest.TestCase):
         self.assertEqual(len(d["titles"]), 1)
 
 
+class TestWiedervorlage(unittest.TestCase):
+    def test_recheck_by_age(self):
+        """0.11.50 (Entscheidung 21.12.2026): Meinungen und UEVR nach dem Alter des Spiels am Tag der Recherche wieder:
+        jünger als zwei Jahre nach einem Jahr, bis fünf Jahre nach zwei, danach nach drei Jahren; unbekannt nach einem Jahr."""
+        self.assertEqual(titles.recheck_days("2026-03-01", "2026-12-01"), 365)
+        self.assertEqual(titles.recheck_days("2024", "2026-12-01"), 730)       # nur das Jahr: Mitte des Jahres
+        self.assertEqual(titles.recheck_days("2024-12-02", "2026-12-01"), 365)
+        self.assertEqual(titles.recheck_days("2021-11-30", "2026-12-01"), 1095)
+        self.assertEqual(titles.recheck_days("", "2026-12-01"), 365)
+        self.assertEqual(titles.recheck_days("bald", "2026-12-01"), 365)
+        self.assertFalse(titles.recheck_due("2026-12-01", "2018", "2029-11-29"))
+        self.assertTrue(titles.recheck_due("2026-12-01", "2018", "2029-12-01"))
+        self.assertTrue(titles.recheck_due("", "2018", "2026-12-21"))
+        op = {"mehrspieler": "lebendig", "at": "2025-01-01T00:00:00+00:00"}
+        from datetime import datetime as _dt, timezone as _tz
+        then = _dt(2026, 6, 1, tzinfo=_tz.utc)
+        self.assertTrue(titles.opinion_old(op, then, released="2024-10-01"))       # jung: nach einem Jahr
+        self.assertFalse(titles.opinion_old(op, then, released="2019"))            # alt: erst nach drei Jahren
+        self.assertFalse(titles.opinion_old(dict(op, mehrspieler="keiner"), then))
+        t = {"steam_appid": "5", "sdet": {"app": "5", "year": "2019", "date": "3 Mar, 2019"}, "igdb": {"app": "6", "date": "2020-01-01"}}
+        self.assertEqual(titles.title_year(t), "2019")                             # IGDB zu einer anderen App zählt nicht
+        self.assertEqual(titles.title_year({"igdb": {"date": "2020-05-02"}}), "2020-05-02")
+
+    def test_placeholder_name(self):
+        """0.11.50: „Meta <ID>“ aus einem nackten Link im Bundle-Inhalt bekommt den echten Namen, sobald ihn ein Import
+        oder der Laden für dieselbe Kennung nennt; eigene Namen, Notizen und Besitz bleiben; keine Dublette."""
+        d = empty()
+        b, _ = titles.upsert(d, "Moon Rover Bundle", meta_id="5555555555555555")
+        d["titles"][b]["owned"] = {"meta": {"src": "meta"}}
+        keys = titles.set_bundle(d, b, ["https://www.meta.com/experiences/7777777777777777/"])
+        k = keys[0]
+        self.assertEqual(d["titles"][k]["name"], "Meta 7777777777777777")
+        d["titles"][k]["note"] = "eigene Notiz"
+        k2, new = titles.upsert(d, "Comet Chase", meta_id="7777777777777777")
+        self.assertEqual((k2, new), (k, False))
+        t = d["titles"][k]
+        self.assertEqual((t["name"], t["note"], t["owned"]["meta"]["src"]), ("Comet Chase", "eigene Notiz", "bundle"))
+        self.assertEqual(sum(1 for x in d["titles"].values() if x.get("meta_id") == "7777777777777777"), 1)
+        self.assertFalse(titles.fix_placeholder(t, "Anderer Name"))                # echter Name bleibt
+        self.assertFalse(titles.fix_placeholder({"name": "Meta 123456"}, "Steam 99999"))
+
+
 class TestImports(unittest.TestCase):
     def test_num(self):
         self.assertEqual(imports.num("4,2"), 4.2)
@@ -538,8 +580,9 @@ class TestImports(unittest.TestCase):
         self.assertEqual((op["aktueller"], op["mehrspieler_quest"], op["deutsch"], op["umfang"]), ("pc", "lebendig", True, "Etwa acht Stunden."))
         self.assertNotIn("mehrspieler", op)                    # unbekannter Wert fällt weg
         self.assertEqual([x["key"] for x in titles.todo(d) if x["kind"] == "opinion"], [c])
-        # nach einem halben Jahr: der Mehrspieler-Titel kommt wieder, der Einzelspieler-Titel nicht; neue zuerst
-        d["titles"][a]["opinion"]["at"] = d["titles"][b]["opinion"]["at"] = "2026-01-01T00:00:00+00:00"
+        # nach mehr als einem Jahr (Erscheinen unbekannt, 0.11.50): der Mehrspieler-Titel kommt wieder, der
+        # Einzelspieler-Titel nicht; neue zuerst
+        d["titles"][a]["opinion"]["at"] = d["titles"][b]["opinion"]["at"] = "2025-06-01T00:00:00+00:00"
         ops = [x for x in titles.todo(d) if x["kind"] == "opinion"]
         self.assertEqual(sorted(x["key"] for x in ops), sorted([a, c]))
         self.assertTrue(next(x for x in ops if x["key"] == a)["old"])
@@ -2361,7 +2404,7 @@ class TestAufgaben(unittest.TestCase):
                                 ("wheel", "steam:1", "teilweise", None, None)])
 
     def test_uevr(self):
-        # 0.11.5: Qualität der UEVR-Profile; neu gefragt nach einem halben Jahr oder mit jüngerem Profil im Hub
+        # 0.11.5: Qualität der UEVR-Profile; neu gefragt nach dem Alter des Spiels (ab 0.11.50) oder mit jüngerem Profil im Hub
         u = {"n": 2, "dof": "6dof", "mc": True, "date": "2026-05-02"}
         games = [{"key": "steam:1", "name": "Quiet Garden", "system": "PC", "score": 80, "uevr": u},
                  {"key": "steam:2", "name": "Lantern Hollow", "system": "PC", "score": 90, "uevr": dict(u, n=1, dof="3dof", mc=False)},
@@ -2375,7 +2418,10 @@ class TestAufgaben(unittest.TestCase):
                                    "juengstes_profil": "2026-05-02"})
         g4 = games[3]
         self.assertFalse(aufgaben.uevr_due(g4, today="2026-12-14"))
-        self.assertTrue(aufgaben.uevr_due(g4, today="2027-05-01"))                  # 181 Tage später
+        self.assertFalse(aufgaben.uevr_due(g4, today="2027-05-01"))                 # ab 0.11.50 nicht mehr nach 180 Tagen
+        self.assertTrue(aufgaben.uevr_due(g4, today="2027-11-02"))                  # Erscheinen unbekannt: nach einem Jahr
+        self.assertFalse(aufgaben.uevr_due(dict(g4, year="2015"), today="2028-06-01"))   # altes Spiel: erst nach drei Jahren
+        self.assertTrue(aufgaben.uevr_due(dict(g4, year="2015"), today="2029-11-01"))
         self.assertTrue(aufgaben.uevr_due(dict(g4, uevr=dict(u, date="2026-12-01")), today="2026-12-14"))   # neues Profil
         text = aufgaben.tasks(d, games=games)["uevr"]
         self.assertIn("uevr-profiles.com", text)
@@ -3598,6 +3644,62 @@ class TestSync(unittest.TestCase):
         self.assertEqual(got["moves"]["down"], ["Laser Tennis (Meta 10,00 € → 8,00 €)"])
         self.assertEqual(got["moves"]["low"], ["Laser Tennis 8,00 €"])
         self.assertEqual(got["coverage"]["has"]["meta"], 1)
+
+    def test_firm_steam_id_without_vr(self):
+        """0.11.50: eine bestätigte Steam-ID (etwa aus einem Link) zeigt laut Steam keine VR-Fassung: sie kommt unter
+        „Steam-ID prüfen“ statt still zu bleiben; von Hand gesetzte IDs bleiben unberührt."""
+        d = empty()
+        a, _ = titles.upsert(d, "Harbor Heist", steam_appid="3000050")
+        b, _ = titles.upsert(d, "Laser Tennis", steam_appid="3000051")
+        c, _ = titles.upsert(d, "Sky Garden", steam_appid="3000052")
+        for k in (a, b, c):
+            d["titles"][k]["steam_sure"] = True
+            d["titles"][k]["owned"] = {"meta": {"src": "meta"}}
+        d["titles"][c]["steam_hand"] = True
+        store.save_data(d)
+        sources.fetch = FakeNet({
+            "appids=3000050&cc=de&l=german": steam_app_json(3000050, "Harbor Heist", False),
+            "appids=3000051&cc=de&l=german": steam_app_json(3000051, "Laser Tennis VR", True),
+            "appids=3000052&cc=de&l=german": steam_app_json(3000052, "Sky Garden", False),
+            "all_apps": qsdb_list(), "/on_sale/": qsdb_list(), "storesearch": json.dumps({"items": []}),
+        })
+        sync.run()
+        d = store.load_data()
+        self.assertFalse(d["titles"][a]["steam_sure"])
+        self.assertEqual(d["titles"][a]["steam_doubt"], "laut Steam ohne VR: Harbor Heist")
+        self.assertEqual(d["titles"][a]["steam_appid"], "3000050")          # nichts gelöscht, nur vorgelegt
+        self.assertTrue(d["titles"][b]["steam_sure"])
+        self.assertTrue(d["titles"][c]["steam_sure"])                       # von Hand: bleibt
+        self.assertEqual([x["key"] for x in titles.todo(d) if x["kind"] == "steam"], [a])
+
+    def test_source_last_success(self):
+        """0.11.50: je Quelle letzter Versuch (at) und zuletzt erfolgreich (ok_at) getrennt. Nur ein Erfolg mit Abruf
+        erneuert ok_at; Fehler, Ruhezeit und Läufe ohne Abruf behalten ihn, Altstände ohne ok_at übernehmen at."""
+        old = {"qsdb": {"at": "2026-12-01T10:00:00+00:00", "ok": True, "requests": 5},
+               "steam": {"at": "2026-12-01T10:00:00+00:00", "ok": False, "requests": 3, "msg": "HTTP 500"},
+               "vrdb": {"at": "2026-12-01T10:00:00+00:00", "ok": True, "requests": 2}}
+        m = sync.merge_sources(old, {"qsdb": {"at": "2026-12-02T10:00:00+00:00", "ok": False, "requests": 1, "errors": 1, "msg": "HTTP 403"}})
+        self.assertEqual(m["qsdb"]["ok_at"], "2026-12-01T10:00:00+00:00")       # Altstand: ok_at aus at
+        self.assertNotIn("ok_at", m["steam"])                                    # war nie erfolgreich: unbekannt
+        self.assertNotIn("ok_at", m["vrdb"])                                     # nicht gelaufen: unverändert
+        m = sync.merge_sources(m, {"qsdb": {"at": "2026-12-03T10:00:00+00:00", "ok": False, "msg": "ruht", "requests": 0},
+                                   "vrdb": {"at": "2026-12-03T10:00:00+00:00", "ok": True, "requests": 0}})
+        self.assertEqual(m["qsdb"]["ok_at"], "2026-12-01T10:00:00+00:00")       # Ruhezeit: bleibt
+        self.assertEqual(m["vrdb"]["ok_at"], "2026-12-01T10:00:00+00:00")       # nichts abgerufen: bleibt
+        m = sync.merge_sources(m, {"qsdb": {"at": "2026-12-04T10:00:00+00:00", "ok": True, "requests": 4}})
+        self.assertEqual(m["qsdb"]["ok_at"], "2026-12-04T10:00:00+00:00")
+        self.assertEqual(sync.merge_sources(m, {"qsdb": m["qsdb"]}), m)          # derselbe Stand noch einmal: gleich
+        self.assertEqual(sync.merge_sources(m, {"ggwish": {"at": "x", "ok": True, "manual": True, "requests": 0}})["ggwish"].get("ok_at"), None)
+        # im echten Lauf: Erfolg, dann Fehler, der Erfolg bleibt stehen
+        sources.fetch = FakeNet({"all_apps": qsdb_list(), "/on_sale/": qsdb_list(), "storesearch": json.dumps({"items": []})})
+        self.seed()
+        sync.run(only={"qsdb"})
+        first = sync.status()["sources"]["qsdb"]
+        self.assertTrue(first["ok"] and first["ok_at"])
+        sources.fetch = FakeNet({})
+        sync.run(only={"qsdb"})
+        now_ = sync.status()["sources"]["qsdb"]
+        self.assertEqual(now_["ok_at"], first["ok_at"])
 
     def test_assign(self):
         """Zuordnung für gekaufte Titel: Meta-ID über die Suche (mit Zusammenführen), Steam-IDs

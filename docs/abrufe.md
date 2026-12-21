@@ -395,7 +395,7 @@ unverändert. Profile werden nie heruntergeladen.
 Wie gut ein Profil läuft, sagt der Hub nicht. Ab 0.11.5 klärt das der Auftrag „UEVR: Qualität prüfen“ unter „Zu
 erledigen“ (`aufgaben.items("uevr")`, ohne Netz); uevr-profiles.com wird nicht abgerufen (Seite baut sich erst im
 Browser, keine dokumentierte Schnittstelle, keine Nutzungsbedingungen für Abrufe) und steht nur als Quelle im Auftrag.
-Ein Spiel kommt wieder, wenn der Hub ein jüngeres Profil hat oder die Recherche 180 Tage alt ist (`aufgaben.uevr_due`).
+Ein Spiel kommt wieder, wenn der Hub ein jüngeres Profil hat, sonst ab 0.11.50 nach dem Alter des Spiels: jünger als zwei Jahre nach einem Jahr, bis fünf Jahre nach zwei, danach nach drei Jahren (`aufgaben.uevr_due`, `titles.recheck_due`).
 
 ## Sim-Racing (Sammlung, ab 0.8.3)
 
