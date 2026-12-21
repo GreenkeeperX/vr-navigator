@@ -670,12 +670,13 @@ function imgBad(im){
   // Einzelheiten und Zufallsspiel: neu zeichnen, mit dem nächsten Bild oder ohne Bildbereich
   if(im.closest(".gm-shot")){ clearTimeout(badDraw); badDraw = setTimeout(() => render(), 60); return; }
   im.remove();                                   // Vorschau, Kacheln, Plakat, Karten: das Plattform-Zeichen dahinter erscheint
-  // 0.11.42: neu zeichnen, damit das nächste Bild des Spiels (palt) an die Stelle tritt; ohne weiteres bleibt das Zeichen
-  clearTimeout(badDraw); badDraw = setTimeout(() => render(), 60);
+  // 0.11.42: neu zeichnen, damit das nächste Bild des Spiels (palt) an die Stelle tritt; ohne weiteres bleibt das Zeichen.
+  // 0.11.49: gesammelt (400 ms), sonst zeichnete jedes fehlende Bild die ganze Ansicht einzeln neu
+  clearTimeout(badDraw); badDraw = setTimeout(() => render(), 400);
 }
 // Video der Steam-Seite: Name und Zahl im Tooltip statt als Zeile (0.11.36)
 const mvTip = mv => [`Video von der Steam-Seite${mv.name ? `: „${mv.name}“` : ""}`, mv.n > 1 && `${mv.n} Videos dort`].filter(Boolean).join(", ");
-const picCap = p => p.q === "Steam" ? (p.k === "titel" ? "Titelbild von Steam" : "Steam-Spielszene") : `${p.k === "huelle" ? "Hülle" : p.k === "titel" ? "Titelbild" : "Spielszene"} laut ${p.q}`;
+const picCap = p => p.q === "Steam" ? (p.k === "titel" ? "Titelbild von Steam" : p.k === "dlc" ? "Titelbild des Hauptspiels" : "Steam-Spielszene") : `${p.k === "huelle" ? "Hülle" : p.k === "titel" ? "Titelbild" : "Spielszene"} laut ${p.q}`;
 const picTip = (p, g) => p.q === "Steam" ? "" : `Bild von ${p.q}${p.name ? ", das Spiel ist dort nur über den Namen zugeordnet" : ""}; Steam hat für dieses Spiel kein belegtes Bild`;
 const clipOk = g => !g.lib && !g.from_vr && !g.eshop && !g.retro && !!C?.games?.some(x => x.key === g.key);
 function clipForm(g){

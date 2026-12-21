@@ -209,7 +209,9 @@ const gameStores = g => g.stores?.length ? g.stores : g.store ? [g.store] : [];
 // (Entscheidung 27.10.2026). Eine Familie mit nur einem System steht als dieses System da
 const FAMS = [["@ps", "PlayStation", n => /^PS/.test(n)], ["@nin", "Nintendo", n => NINTENDO.has(n)],
   ["@more", "Weitere", n => n !== "PC" && n !== "VR"]];
-const famOf = n => (FAMS.find(f => f[2](n)) || [""])[0];
+// 0.11.49: je System nur einmal bestimmt (beim Filtern fragte jedes Spiel bei jedem Zeichnen erneut, gemessen ~9 ms)
+const FAM_OF = new Map();
+const famOf = n => { let f = FAM_OF.get(n); if(f === undefined){ f = (FAMS.find(x => x[2](n)) || [""])[0]; FAM_OF.set(n, f); } return f; };
 const famName = k => (FAMS.find(f => f[0] === k) || [k, k])[1];
 // „Alle“ zeigt jedes Spiel einmal: die VR-Zeile eines PC-Spiels (vrv) steht nur im Reiter VR (0.11.22, ab 0.11.27 so)
 const inSys = (g, sys) => !sys ? !g.vrv : sys[0] === "@" ? famOf(g.system) === sys : g.system === sys;

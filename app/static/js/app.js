@@ -160,6 +160,7 @@ document.addEventListener("click", async ev => {
     if(!g || !patchMarks(g)) render();
     api("/api/mark", {key, k, v: val}).then(r => { S.marks = r.marks; }).catch(e => { toast(e.message); load(); });
   }
+  else if(a === "tshut") el.closest(".gt-d")?.previousElementSibling?.querySelector(".gt-b")?.click();
   else if(a === "tsort"){
     // data-d0="-1": erster Klick absteigend, etwa bei Wertungen; dritter Klick zurück zur gewählten Sortierung
     const t = el.dataset.t, k = el.dataset.k, cur = V.sorts[t], d0 = Number(el.dataset.d0) || 1;
@@ -535,7 +536,7 @@ document.addEventListener("click", ev => {
 });
 document.addEventListener("keydown", ev => {
   // Spaltenköpfe sind keine Knöpfe: Enter und Leertaste sortieren wie ein Klick
-  if((ev.key === "Enter" || ev.key === " ") && ev.target.matches?.("[data-act=tsort]")){ ev.preventDefault(); ev.target.click(); return; }
+  if((ev.key === "Enter" || ev.key === " ") && ev.target.matches?.("[data-act=tsort],[data-act=tshut]")){ ev.preventDefault(); ev.target.click(); return; }
   if(ev.key !== "Escape") return;
   themeMenu(false);
   if(V.menu){ V.menu = ""; document.querySelectorAll("details.menu[open]").forEach(x => { x.open = false; }); }

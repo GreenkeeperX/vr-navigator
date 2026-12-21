@@ -240,6 +240,10 @@ Bestätigen und Einlesen von Hand. Als Nächstes:
 - Offen (17.12.2026): dasselbe Spiel auf verschiedenen Systemen (etwa PC und Switch) steht je System als eigene Zeile,
   auch unter „Alle“. Eine Zeile mit beiden Systemen wäre möglich, ist aber noch nicht entschieden. Doppelte Einträge
   auf einem System fasst ab 0.11.48 `group_pc` zusammen (Entscheidung 17.12.2026).
+- Offen (0.11.49): DLC in der Sammlung. Gekaufte DLC liefert weder Playnite noch eine offene Steam-Schnittstelle; die
+  Steam-Details nennen nur, welche DLC es zu einem Spiel gibt. Vorschlag: nicht einbinden, nur DLC der Wunschliste
+  (ab 0.11.49 unter den Spielen mit Hauptspiel). Bilder der Meta-Pakete und -Apps, die IGDB nicht führt, nur über die
+  Seite bei QuestStoreDB (hier nicht prüfbar).
 
 - 0.10.35: Bei gemeinsamen PC-Zeilen stehen abweichende Spielerangaben in den Einzelheiten bei
   ihrem Launcher. Mit aktivem LAN-Filter müssen Launcher, Spielerzahl und gewählte Modi in

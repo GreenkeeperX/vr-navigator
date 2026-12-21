@@ -13,10 +13,17 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.11.48"
+VERSION = "0.11.49"
 
 # Nur redaktionelle Hinweise zur Bedienung. Keine Laufzeitdaten übernehmen.
 NEUIGKEITEN = [
+    ("0.11.49", "21.12.2026", [
+        "Spiele nur im Meta Store haben jetzt Bilder von IGDB, in der Sammlung und in der Wunschliste.",
+        "DLC der PC-Wunschliste stehen unter den Spielen unter „DLC“, in Kacheln und Plakat ohne eigene Kachel, mit dem erkannten Hauptspiel und dessen Titelbild.",
+        "Kacheln und Plakat: Ein Klick auf die Kopfzeile über einem aufgeklappten Spiel klappt es zu, statt die Ansicht neu zu sortieren.",
+        "Marken wie „Keyshop“, „Meta“ oder „egal“ haben dieselbe Größe wie „VR“ und „PC“ daneben und sitzen mittig im Rahmen, auch in Firefox.",
+        "Bilder erscheinen sofort statt erst nach dem Laden; fehlen mehrere Bilder, zeichnet die Ansicht nur einmal neu.",
+    ]),
     ("0.11.48", "17.12.2026", [
         "Doppelte Einträge der Sammlung werden zusammengefasst: „&“ und „and“, zwei Steam-Kennungen desselben Spiels und Fassungen wie „GOTY“, „Enhanced Edition“, sofern IGDB sie als Fassung führt. Remakes bleiben eigene Spiele.",
         "Titelbild von Steam ist jetzt das Kopfbild der Spielseite, nicht mehr die erste Spielszene.",

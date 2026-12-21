@@ -238,6 +238,7 @@ const PC_KEYS = {title: r => r.name, pl: r => plSort(Object.assign({mp: []}, r))
   hours: r => r.hours || null, play: r => r.active?.now ?? null, year: r => r.year || null};
 function pcTable(rows, t = "pcw"){
   rows = sortRows(t, rows, PC_KEYS);
+  rows = rows.filter(r => r.kind !== "dlc").concat(rows.filter(r => r.kind === "dlc"));      // 0.11.49: DLC unter den Spielen (wBody)
   const th = (k, l, tip, cls, d0) => gTh(k, l, tip, cls, d0, t);
   const head = `<div class="gr nph" role="row">${th("title", "Spiel", "")}${th("pl", "max. Spieler", T_PL, "r", -1)}${th("price", "Preis", "Günstigster Preis jetzt bei gg.deals, Händler oder Keyshop; Einzelheiten im Tooltip", "r")}${th("low", "überm Tief", T_LOW, "r")}${th("wo", "Wo", T_WO)}${th("sc", "Wertung", "Anteil positiver Steam-Rezensionen ab 50, sonst IGDB (grau und kursiv)", "r", -1)}${th("rev", "Rezensionen", "Zahl der Steam-Rezensionen", "r", -1)}${th("genre", "Genre", "Von Steam und IGDB; violett: nur eine Quelle")}${th("hours", "Spielzeit", "Laut IGDB: normal, sonst eilig", "r", -1)}${th("play", "Aktiv", "Steam-Spieler, wöchentlich gemessen", "r", -1)}${th("year", "Jahr", "Erscheinungsjahr", "r", -1)}</div>`;
   // 0.10.15: wie in der Sammlung erst PC_PAGE Zeilen, weitere beim Herunterscrollen (500 Zeilen zu zeichnen und die
@@ -315,7 +316,7 @@ function pcRow(r){
   const hours = !r.hours ? "" : `<span title="${esc(`Laut IGDB${r.hours_all ? `; komplett ${hrs(r.hours_all)}` : ""}`)}">${hrs(r.hours)}</span>`;
   const price = pcPriceHtml(r), low = pcLowHtml(r);
   const g = Object.assign({mp: [], genres: []}, r);
-  return `<div class="gr${open ? " open" : ""}${W_TH ? " th" : ""}"><span class="t">${wName("pw", r, open)}${r.kind ? `<span class="b" title="${esc(PC_KIND[r.kind]?.[1] || "")}">${esc(PC_KIND[r.kind]?.[0] || r.kind)}</span>` : ""}${r.vr ? `<span class="b vrq" title="Nur ein Hinweis: der Name nennt VR">VR</span>` : ""}${r.owned ? `<span class="b warn" title="Steht in deiner Sammlung; bei gg.deals von der Wunschliste nehmen?">schon in der Sammlung</span>` : ""}${r.id_near ? `<span class="b warn" title="${esc(`Steam-ID nur nach der Grundform des Namens${typeof r.id_near === "string" ? `: ${r.id_near}` : ""}; bestätigen unter Einstellungen, Zu erledigen`)}">Steam-ID ungeprüft</span>` : ""}${dropMark(r.drop)}${usualMark(r.usual)}${careMark(r.care)}${xpMark(r.xp)}</span>` +
+  return `<div class="gr${open ? " open" : ""}${W_TH ? " th" : ""}"><span class="t">${wName("pw", r, open)}${r.kind && r.kind !== "dlc" ? `<span class="b" title="${esc(PC_KIND[r.kind]?.[1] || "")}">${esc(PC_KIND[r.kind]?.[0] || r.kind)}</span>` : ""}${dlcOf(r)}${r.vr ? `<span class="b vrq" title="Nur ein Hinweis: der Name nennt VR">VR</span>` : ""}${r.owned ? `<span class="b warn" title="Steht in deiner Sammlung; bei gg.deals von der Wunschliste nehmen?">schon in der Sammlung</span>` : ""}${r.id_near ? `<span class="b warn" title="${esc(`Steam-ID nur nach der Grundform des Namens${typeof r.id_near === "string" ? `: ${r.id_near}` : ""}; bestätigen unter Einstellungen, Zu erledigen`)}">Steam-ID ungeprüft</span>` : ""}${dropMark(r.drop)}${usualMark(r.usual)}${careMark(r.care)}${xpMark(r.xp)}</span>` +
     cell("max. Spieler", gMaxPl(g), "r") + `<span class="r" data-l="Preis">${price}</span>` + cell("überm Tief", low, "r") + cell("Wo", pcWo(r)) +
     cell("Wertung", gSc(r) + (r.score_src === "Steam" ? trendMark(r.trend) : ""), "r") + cell("Rezensionen", gRev(g), "r") +
     `<span class="c-gen${r.genres?.length ? "" : " nil"}" data-l="Genre">${r.genres?.length ? gGenres(r, false) : G_NIL}</span>` +
@@ -653,7 +654,7 @@ function allVrRow(r){
 }
 function allPcRow(r){
   const open = V.pwOpen === r.key, g = Object.assign({mp: [], genres: []}, r);
-  return `<div class="gr${open ? " open" : ""}${W_TH ? " th" : ""}"><span class="t">${wName("pw", r, open)}${dropMark(r.drop)}${usualMark(r.usual)}${careMark(r.care)}${xpMark(r.xp)}</span>` +
+  return `<div class="gr${open ? " open" : ""}${W_TH ? " th" : ""}"><span class="t">${wName("pw", r, open)}${dlcOf(r)}${dropMark(r.drop)}${usualMark(r.usual)}${careMark(r.care)}${xpMark(r.xp)}</span>` +
     cellOf("max. Spieler", gMaxPl(g), "r") + `<span class="r" data-l="Preis">${pcPriceHtml(r)}</span>` + cellOf("überm Tief", pcLowHtml(r), "r") +
     cellOf("Art", `<span class="b pcb" title="PC-Wunsch von gg.deals">PC</span>`) + cellOf("Wo", pcWo(r)) +
     cellOf("Wertung", gSc(r) + (r.score_src === "Steam" ? trendMark(r.trend) : ""), "r") + cellOf("Rezensionen", gRev(g), "r") +
@@ -675,8 +676,10 @@ let W_TH = false;           // Vorschau: kleines Bild vor dem Namen, gesetzt von
 // sicherer Steam-ID; sonst keins (dann das Plattform-Zeichen)
 function wishPics(k, r){
   const sh = k === "vw" ? (r.steam_sure && !r.steam_doubt ? (r.info?.shots?.length ? r.info.shots : r.info?.screenshot ? [[r.info.screenshot, ""]] : []) : [])
-    : r.screenshot && r.appid && !r.id_near ? [[r.screenshot, ""]] : [];
-  return withHead(sh).filter(x => safeUrl(x[0]) && !BAD_IMG.has(x[0])).slice(0, PICS_MAX).map(x => ({t: x[0], f: x[1] || "", q: "Steam", k: x[2] || "szene"}));
+    : r.screenshot && r.appid && !r.id_near ? [[r.screenshot, ""]] : r.of_pic ? [[r.of_pic, "", "dlc"]] : [];
+  const out = withHead(sh).filter(x => safeUrl(x[0]) && !BAD_IMG.has(x[0])).slice(0, PICS_MAX).map(x => ({t: x[0], f: x[1] || "", q: "Steam", k: x[2] || "szene"}));
+  // 0.11.49: ohne Steam-Bild (etwa nur im Meta Store) die Bilder von IGDB, die der Server mitgibt (library.info)
+  return out.length || k !== "vw" ? out : (r.info?.pics || []).filter(p => safeUrl(p.t) && !BAD_IMG.has(p.t)).slice(0, PICS_MAX);
 }
 /* Bild in den Einzelheiten (0.11.36, Entscheidung 16.12.2026): bis 0.11.38 nur in den Bildansichten, ab 0.11.39 auch in
    der Liste (Entscheidung 16.12.2026, keine Ausnahme). Ab 0.11.37 (Entscheidung 16.12.2026, zu viel leerer Platz untereinander)
@@ -731,7 +734,7 @@ function wTileFacts(k, r, poster, art){
 // Kacheln und Plakat: je Wunsch ein Knopf mit Bild, Name, Preisen und Genres; aufgeklappt über die ganze Breite die
 // Kopfzeile der Tabelle und die Zeile mit ihren Einzelheiten (wie gTiles in der Sammlung)
 function wTiles(items, cols, cls, head, poster, art){
-  const h = head.replace('class="gr nph', 'class="gr nph gtl-h');
+  const h = gtlHead(head);
   return `<div class="glist box ${cls} gtl" style="--gcols:${cols}"><div class="gtiles${poster ? " poster" : ""}">` + items.map(({k, r, row}) => {
     const open = wOpen(k, r), p = wishPics(k, r)[0], g = k === "vw" ? vrG(r) : Object.assign({mp: [], genres: []}, r);
     return `<div class="gtile${open ? " open" : ""}"><button class="gt-b" data-act="${k}open" data-s="${esc(r.key)}" ${wHc(k, r)} aria-expanded="${open}" aria-label="${esc(r.name)} · Einzelheiten">
@@ -741,13 +744,23 @@ function wTiles(items, cols, cls, head, poster, art){
   }).join("") + `</div></div>`;
 }
 // Tabelle in der gewählten Ansicht: Liste und Vorschau als Zeilen, Kacheln und Plakat als Kacheln
+// 0.11.49 wie im eShopKompass: DLC der PC-Wunschliste nicht zwischen den Spielen, sondern darunter unter „DLC n“, in
+// Kacheln und Plakat ohne eigene Kachel als gewohnte Liste
+const wIsDlc = x => x.k === "pw" && x.r.kind === "dlc";
 function wBody(items, cols, cls, head){
-  const v = wView();
-  if(v === "tiles" || v === "poster") return wTiles(items, cols, cls, head, v === "poster", items.some(x => x.k === "vw") && items.some(x => x.k === "pw"));
+  const v = wView(), games = items.filter(x => !wIsDlc(x)), dlc = items.filter(wIsDlc);
+  const big = v === "tiles" || v === "poster";
   W_TH = v === "thumb";
-  try{ return `<div class="glist box ${cls}" style="--gcols:${cols}">${head}${items.map(x => x.row(x.r)).join("")}</div>`; }
+  try{
+    const list = xs => `<div class="glist box ${cls}" style="--gcols:${cols}">${head}${xs.map(x => x.row(x.r)).join("")}</div>`;
+    return (games.length ? big ? wTiles(games, cols, cls, head, v === "poster", games.some(x => x.k === "vw") && games.some(x => x.k === "pw")) : list(games) : "") +
+      (dlc.length ? `<h3 class="wt-dlc" title="Erweiterungen auf deiner gg.deals-Wunschliste; das Hauptspiel über den Namen">DLC <span class="mut">${dlc.length}</span></h3>${list(dlc)}` : "");
+  }
   finally{ W_TH = false; }
 }
+// Hauptspiel eines DLC (pcwish.dlc_parents): in der Sammlung, auch gewünscht oder unbekannt
+const dlcOf = r => r.kind !== "dlc" ? "" : r.of ? `<small class="dlcof" title="${esc(`Hauptspiel: ${r.of.name}, ${r.of.in === "sammlung" ? "steht in deiner Sammlung" : "steht auch auf deiner Wunschliste"} (über den Namen erkannt)`)}">${r.of.in === "sammlung" ? "Hauptspiel ✓" : "Hauptspiel gewünscht"}</small>`
+  : `<small class="dlcof" title="Kein Hauptspiel in Sammlung oder Wunschliste über den Namen gefunden">ohne Hauptspiel?</small>`;
 /* Hoverkarte eines Wunschs: Bild, Name mit Marken, die Angaben der Spalten seiner Tabelle, Genres, Anfang der
    Beschreibung (steckt schon im Zustand) */
 function wHoverCard(k, r){

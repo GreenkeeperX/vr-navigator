@@ -7,7 +7,7 @@ pcwish.json im Datenordner; eine neue Liste behält Steam-ID und Preise je Spiel
 import re
 from datetime import date, timedelta
 
-from . import collection, itad, store, titles, trend
+from . import collection, itad, prices, store, titles, trend
 
 FILE = "pcwish.json"
 EMPTY = {"items": {}, "at": "", "via": ""}
@@ -272,6 +272,48 @@ def info(e):
     return out
 
 
+_EDITION = re.compile(r"\b(edition|remaster(ed)?|definitive|anniversary|goty|game of the year|complete|deluxe|enhanced|gold|ultimate)\b", re.I)
+
+
+_DLC_REST = re.compile(r"(?i)(original\s+)?(soundtrack|ost|season pass|expansion( pass)?|dlc|artbook|art book|supporter pack|upgrade)(\s+\d+)?")
+
+
+def dlc_parents(rows, col, items):
+    """DLC der Wunschliste (0.11.49): das Hauptspiel über den Namen (der längste Anfang des DLC-Namens, der ein Spiel der
+    Sammlung am PC oder ein Spiel der Wunschliste ist). Setzt am DLC "of": {name, in: "sammlung" oder "wunsch"} und,
+    wenn das Hauptspiel ein Steam-Bild hat, "of_pic" (dessen Titelbild); ein DLC hat bei gg.deals keine Steam-ID."""
+    base = {}
+
+    def add(name, val):
+        base.setdefault(titles.norm(name), val)
+        # „Spiel: Anniversary Edition“ ist für DLC „Spiel: Erweiterung“ auch „Spiel“ (nur Fassungsnamen, nicht „Batman: …“)
+        m = re.match(r"(.+?)\s*(?::|\s-\s)\s*(.+)$", name)
+        if m and _EDITION.search(m.group(2)):
+            base.setdefault(titles.norm(m.group(1)), val)
+    for g in (col.get("games") or {}).values():
+        if (g.get("system") or "PC") == "PC" and g.get("name"):
+            add(g["name"], ("sammlung", g["name"], (g.get("steam") or {}).get("screenshot") or ""))
+    for r in rows:
+        if not r["kind"]:
+            shot = (items.get(r["key"]) or {}).get("steam") or {}
+            add(r["name"], ("wunsch", r["name"], shot.get("screenshot") or ""))
+    for r in rows:
+        if r["kind"] != "dlc":
+            continue
+        # Hauptspiel ist der Teil vor einem Trenner („Spiel: DLC“, „Spiel - DLC“), der längste zuerst; ohne Trenner nur,
+        # wenn der Rest ein üblicher DLC-Name ist („Spiel Soundtrack“), sonst wäre „Lantern“ das Spiel zu „Lantern Keepers“
+        name = r["name"]
+        cuts = [name[:m.start()] for m in re.finditer(r"\s*(?::|\s[-–—]\s)", name)][::-1]
+        w = name.split()
+        cuts += [" ".join(w[:i]) for i in range(len(w) - 1, 0, -1) if _DLC_REST.fullmatch(" ".join(w[i:]))]
+        hit = next((base[p] for p in (titles.norm(c) for c in cuts) if len(p) >= 3 and p in base), None)
+        if hit:
+            r["of"] = {"name": hit[1], "in": hit[0]}
+            head = prices.steam_head(hit[2])
+            if head:
+                r["of_pic"] = head
+
+
 def view(data, col=None):
     """Zeilen für den Unterreiter PC der Wunschliste."""
     pw = store.load_json(FILE, EMPTY)
@@ -320,6 +362,7 @@ def view(data, col=None):
             r["near"] = best[0] <= low * (1 + NEAR) + 0.005
         rows.append(r)
     rows.sort(key=lambda r: titles.norm(r["name"]))
+    dlc_parents(rows, col, pw.get("items") or {})
     return {"at": pw.get("at") or "", "via": pw.get("via") or "", "n": len(rows), "rows": rows,
             "priced": sum(1 for r in rows if r["best"] is not None), "info": sum(1 for r in rows if r.get("srcs")), "noid": sum(1 for r in rows if not r["appid"] and not r["kind"]),
             "kinds": {kd: sum(1 for r in rows if r["kind"] == kd) for kd in KINDS}}
