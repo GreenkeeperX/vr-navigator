@@ -2,6 +2,28 @@
 
 Neueste Version zuerst. Bis 0.10.28 standen diese Einträge oben in der README; sie sind hier unverändert gesammelt.
 
+## 0.11.50
+
+- **Zuletzt erfolgreich je Quelle:** `sync.merge_sources` ersetzt beim Zwischenstand und am Ende eines Laufs die
+  Einträge je Quelle und trägt `ok_at` mit. Nur ein Erfolg mit mindestens einem Abruf (`_contact_ok`) erneuert ihn;
+  Fehler, Ruhezeit, Läufe ohne Abruf und das Lesezeichen behalten ihn. Ältere Stände ohne `ok_at` übernehmen ihren
+  Zeitpunkt, wenn sie ein solcher Erfolg waren, sonst steht „unbekannt“. Die Zeile je Quelle (`srcRow`, in „Abgleich“
+  und „Betrieb“) zeigt bei einem Problem „zuletzt erfolgreich …“ unter dem letzten Versuch, sonst im Tooltip.
+- **Wiedervorlage nach Alter (Entscheidung 21.12.2026):** statt 180 Tagen für alle bestimmt `titles.recheck_due` die
+  Frist aus dem Alter des Spiels am Tag der letzten Recherche: jünger als zwei Jahre ein Jahr, bis fünf Jahre zwei
+  Jahre, danach drei Jahre, ohne bekanntes Erscheinen ein Jahr (`RECHECK`). Gilt für Meinungen der Mehrspieler-Titel
+  (Erscheinen aus IGDB oder dem Jahr der Steam-Details, `titles.title_year`) und UEVR (`rel` oder `year` der Sammlung).
+  Ein jüngeres UEVR-Profil im Hub zählt wie bisher sofort.
+- **Aufträge Lenkrad und UEVR:** je Spiel `jahr` und `laden` (`aufgaben._ausgabe`), damit die Recherche dieselbe
+  Ausgabe prüft. Lenkrad: „nein“ mit dem Grund „keine Unterstützung dokumentiert“, Gamepad allein zählt nicht.
+  UEVR: „spielbar“ auch als begründete Schätzung, ein Profil allein reicht nicht. „unklar“ nur bei Widersprüchen.
+- **Platzhalternamen:** Ein nackter Meta-Link im Inhalt eines Bundles legt einen Titel „Meta <ID>“ an. `titles.fix_placeholder`
+  ersetzt den Namen, sobald ein Import (`upsert`) oder die QuestStoreDB-Seite derselben Meta-ID einen echten Namen nennt.
+  Eigene Namen sind nie Platzhalter und bleiben.
+- **Bestätigte Steam-IDs:** `sync._assign` prüft einmal auch bestätigte, nicht von Hand gesetzte Steam-IDs auf VR (im
+  Rahmen von `APPINFO_MAX`). Zeigt Steam die App ohne VR, gilt sie als unbestätigt und steht unter „Steam-ID prüfen“;
+  „passt“ macht sie zur Angabe von Hand, die nicht wiederkommt.
+
 ## 0.11.49
 
 - **Bilder für Spiele nur im Meta Store (Entscheidung 17.12.2026):** Bis hier bekamen VR-Titel ohne Steam-Fassung bewusst

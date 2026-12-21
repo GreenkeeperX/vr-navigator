@@ -153,89 +153,13 @@ Bestätigen und Einlesen von Hand. Als Nächstes:
 
 ## Danach
 
-- Offen (20.12.2026) – **Quellenzustand mit letztem Erfolg.** In „Quellen“ und
-  „Betrieb → Abgleich je Quelle“ dieselbe Zeile verwenden. Wie bei Buch-Radar je Quelle
-  „Letzter Versuch“ und „Zuletzt erfolgreich“ mit Datum und Uhrzeit getrennt speichern
-  und anzeigen. So bleibt bei einem Ausfall erkennbar, seit wann aktuelle Daten fehlen.
-  - Nur ein erfolgreicher Abgleich mit tatsächlichem Quellenkontakt erneuert den Erfolg.
-    Fehler und Teilerfolge zeigen das aktuelle Problem und behalten den letzten Erfolg.
-    Eine Ruhezeit, ein übersprungener Abruf oder ein reiner Cache-Treffer verschiebt
-    keinen der beiden Zeitpunkte. Manuelle Importe getrennt ausweisen.
-  - Wie im eShopKompass eine kurze Meldung mit aufklappbaren, bereinigten Details,
-    wie im Pokédex Abrufe, Fehler und Dauer je Quelle zeigen. Vorhandene Zähler und
-    „ruht bis“ weiterverwenden. Details auch per Tastatur und auf dem Handy erreichbar
-    machen. Keine Zugangsdaten, privaten Adressen oder ungefilterten Fehlertexte ausgeben.
-  - In `app/sync.py` Zwischenstand und Abschluss gleich behandeln. Bei Altständen
-    fehlende Zeitpunkte als „unbekannt“ anzeigen. Mit Testdaten Erfolg → Fehler →
-    Ruhezeit → Neustart → Erfolg prüfen, auch bei Teilfehlern und abgebrochenem Lauf.
-    Andere Quellen behalten ihre Werte. Keine zusätzlichen Abrufe für die Anzeige.
-
-- Offen (20.12.2026) – Die kopierten Rechercheaufträge für Lenkrad und UEVR in
-  `app/aufgaben.py` auf die konkrete Spielausgabe beziehen. Für jeden Titel ein Urteil mit
-  kurzem Grund und gelesenen Quellen verlangen. Den gemeinsamen Einleitungstext und den
-  Schlusshinweis darauf abstimmen. „Unklar“ bleibt bei echten Widersprüchen offen.
-  - **Lenkrad** – „ja“ bei belegtem DirectInput-Lenkrad mit echtem Force Feedback,
-    „teilweise“ bei belegter Lenkradnutzung ohne bestätigtes Force Feedback oder über Umwege.
-    Ergibt die gezielte Suche in Store, Herstellerangaben, Datenbanken, Foren und Tests
-    keinen Hinweis auf Lenkradunterstützung, „nein“ mit dem Grund „keine Unterstützung
-    dokumentiert“. Das ist kein negativer Praxistest. Gamepad-Support allein reicht nicht.
-  - **UEVR** – „gut“ bei belegter durchgängiger Spielbarkeit mit sauberem 6DOF oder
-    Bewegungssteuerung, „schlecht“ bei belegten Abstürzen, Blockaden oder nur abschnittsweiser
-    Spielbarkeit. „Spielbar“ bei Abstrichen oder als vorsichtige Schätzung, wenn konkrete
-    Profilangaben etwa zur Kamerabindung oder Steuerung dafür sprechen. Schätzung und Grenzen
-    im Grund nennen, auch bei anderer Store-Fassung. Ein Profileintrag allein genügt nicht.
-  - Mit erfundenen Fällen Auftragstext, Importvorschau und Übernahme prüfen. Ein begründetes
-    „nein“ und ein als Schätzung erläutertes „spielbar“ schließen die Aufgabe jeweils ab.
-
-- Vorschlag (20.12.2026) – Altersabhängige Wiedervorlage für Lenkrad, VR-Mods, UEVR und
-  Meinungen prüfen. Das Alter der jeweiligen Fassung am Prüftag könnte die nächste Frist
-  bestimmen. Im ersten Jahr nach Veröffentlichung wären es 90 Tage, ab dem ersten Geburtstag
-  180 Tage und ab dem dritten Geburtstag ein Jahr.
-  Bei unbekanntem Erscheinungsdatum die bisherigen Regeln beibehalten. Heute werden UEVR
-  und Mehrspieler-Meinungen nach rund 180 Tagen erneut fällig. Für veränderliche Angaben
-  wie die Lobbyaktivität auch bei älteren Spielen spätestens nach 180 Tagen neu prüfen.
-  Neue Hinweise wie ein jüngeres UEVR-Profil sollen unabhängig vom Spielalter sofort zählen.
-  Bisheriges Urteil samt Quellen bis zur erneuten Übernahme anzeigen. Mit festen Testdaten
-  Fristgrenzen, fehlendes Erscheinungsdatum und einen neuen Hinweis bei einem alten Spiel prüfen.
-
-- Offen (20.12.2026) – Steam-Zuordnung bei gleichnamigen Spielen prüfen. Wenn eine eigene
-  VR-App neben einer Fassung ohne VR existiert, muss der VR-Titel auf die VR-App verweisen.
-  Auch bestehende Zuordnungen beim Abgleich prüfen. Bei widersprüchlichen oder von Hand
-  bestätigten Angaben die Korrektur unter „Zu erledigen“ anbieten. Mit zwei erfundenen
-  App-IDs prüfen, dass Store-Link, Preis und nächster Rechercheauftrag zur VR-Fassung gehören
-  und die andere Fassung in der PC-Sammlung getrennt bleibt.
-  - **Erweiterung auf die gesamte PC-Sammlung (21.12.2026, mittlere Priorität).**
-    Beim regulären Abgleich auch bestehende Kennungen je Laden mit dem Store-Titel,
-    der Ausgabe und, soweit bekannt, Entwickler und Erscheinungsjahr vergleichen.
-    Abweichungen bei Schreibweise oder Sprache allein reichen nicht. Fehlgeschlagene
-    Abrufe im Quellenzustand anzeigen und beim nächsten erfolgreichen Abruf neu prüfen.
-  - **Rechercheaufträge und Import.** In `app/aufgaben.py` und `app/imports.py` die
-    Aufträge und JSON-Beispiele für Lenkrad, VR-Mods, UEVR und Meinungen um das
-    optionale Feld `zuordnungshinweis` je Antwort bzw. Titel ergänzen. Bei einem
-    belegten Widerspruch kurz angeben, welche Zuordnung fraglich ist, wenn möglich
-    mit passender Ausgabe und vorgeschlagener Kennung. Belege in den vorhandenen
-    `quellen` im jeweiligen Format angeben. Ursprüngliche `id`, `meta_id` und
-    `steam_appid` unverändert zurückgeben. Ohne Auffälligkeit das Feld weglassen.
-    Bisherige Dateien bleiben gültig. Den Hinweis in der Vorschau separat zeigen
-    und erst bei Übernahme als Prüfpunkt speichern, auch wenn „unklar“ offen bleibt.
-    Der Hinweis ändert weder Kennungen noch Urteile anderer Kategorien.
-  - **Zu erledigen → Spielzuordnungen prüfen.** Hinweise aus Abgleich und Recherche
-    zum selben Konflikt bündeln. Herkunft, bisherige und vorgeschlagene Zuordnung,
-    Grund und Quellen nebeneinander zeigen. „Korrigieren“, „Zuordnung stimmt“ und
-    „Später prüfen“ anbieten. Nur nach Bestätigung ändern. Entscheidungen beim
-    erneuten Import derselben Quelle (auch Playnite) berücksichtigen, bei neuen
-    widersprüchlichen Belegen erneut vorlegen.
-  - **Abnahme mit erfundenen Daten.** Vorschau ohne Schreibzugriff, alte und neue
-    Antwortformate und wiederholten Import prüfen. Beim Kennungswechsel eigene
-    Angaben und Rechercheergebnisse samt Quellen erhalten, bei bereits belegtem
-    Zielschlüssel Konflikte vor dem Zusammenführen zeigen. Nach erneutem Import
-    und Abgleich stimmen Store-Link und nächster Auftrag, es gibt keine Dublette
-    und keine fremde Fassung hat Angaben übernommen.
-
-- Offen (20.12.2026) – Platzhalternamen `Meta <ID>` bei bestehenden Titeln ersetzen, sobald
-  für dieselbe Meta-ID ein verlässlicher Store-Name vorliegt. Eigene Namen, Notizen und
-  Besitzangaben erhalten. Mit erfundenen Daten prüfen, dass nach erneutem Import und Abgleich
-  genau ein Titel mit dem richtigen Namen in der Liste, den Einzelheiten und im Export steht.
+- Zurückgestellt (21.12.2026): Zuordnungen über die VR-Titel hinaus prüfen. Ab 0.11.50 prüft der Abgleich auch
+  bestätigte Steam-IDs der VR-Titel auf VR und legt Zweifel unter „Steam-ID prüfen“ vor. Weiter ginge: Kennungen der
+  ganzen PC-Sammlung mit Store-Titel, Entwickler und Jahr vergleichen, ein Feld `zuordnungshinweis` in den
+  Rechercheaufträgen und eine eigene Liste „Spielzuordnungen prüfen“ mit „Korrigieren“, „Zuordnung stimmt“ und
+  „Später prüfen“. Erst angehen, wenn in der Praxis falsche Zuordnungen auffallen (macht sonst viel Handarbeit).
+- Offen (21.12.2026), Kür: Zustand je Quelle mit aufklappbaren, bereinigten Einzelheiten (Abrufe, Fehler, Dauer) wie im
+  eShopKompass und Pokédex. Letzter Versuch und zuletzt erfolgreich stehen ab 0.11.50 schon getrennt.
 
 - Offen (17.12.2026): dasselbe Spiel auf verschiedenen Systemen (etwa PC und Switch) steht je System als eigene Zeile,
   auch unter „Alle“. Eine Zeile mit beiden Systemen wäre möglich, ist aber noch nicht entschieden. Doppelte Einträge

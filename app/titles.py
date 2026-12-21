@@ -170,6 +170,27 @@ def add_alias(t, name):
         t.setdefault("aliases", []).append(name)
 
 
+_PLACEHOLDER = re.compile(r"^(?:Meta|Steam) \d{4,}$")
+
+
+def placeholder(name):
+    """Name, den das Tool nur aus einer Kennung gebildet hat („Meta 1234…“, „Steam 123“), etwa für einen nackten Link im
+    Inhalt eines Bundles."""
+    return bool(_PLACEHOLDER.match(str(name or "").strip()))
+
+
+def fix_placeholder(t, name):
+    """0.11.50: Platzhalternamen durch einen echten Namen aus Import oder Laden ersetzen. Eigene Namen bleiben (sie sind
+    nie ein Platzhalter), Notizen, Besitz und Kennungen ohnehin. Liefert True, wenn umbenannt."""
+    name = str(name or "").strip()[:200]
+    if not placeholder(t.get("name")) or not name or placeholder(name):
+        return False
+    t["name"] = name
+    if t.get("aliases"):
+        t["aliases"] = [x for x in t["aliases"] if norm(x) != norm(name)]
+    return True
+
+
 def add(data, t):
     """Neuen Titel ablegen, Schlüssel zurück. Ein belegter Schlüssel bekommt eine Nummer."""
     k, i = _key(t), 2
@@ -237,6 +258,7 @@ def upsert(data, name, meta_id="", steam_appid=""):
         t["meta_id"], t["steam_appid"] = meta_id or "", steam_appid or ""
         return add(data, t), True
     t = data["titles"][k]
+    fix_placeholder(t, name)
     for field, val in (("meta_id", meta_id), ("steam_appid", steam_appid)):
         if not val or t.get(field):
             continue
@@ -539,16 +561,67 @@ def set_bundle(data, key, items):
     return t["contains"]
 
 
-OPINION_DAYS = 180
+# 0.11.50: Wiedervorlage nach dem Alter des Spiels (Entscheidung 21.12.2026). Recherchen zu Meinungen und UEVR kommen
+# bei jungen Spielen nach einem Jahr wieder, ab dem zweiten Geburtstag nach zwei, ab dem fünften nach drei Jahren.
+# Das Alter zählt am Tag der letzten Recherche; ohne bekanntes Erscheinen nach einem Jahr. Vorher: 180 Tage für alle.
+RECHECK = ((2, 365), (5, 730))      # (jünger als n Jahre, Tage bis zur nächsten Recherche)
+RECHECK_OLD = 1095
+RECHECK_UNKNOWN = 365
 
 
-def opinion_old(op, now=None):
-    """Meinung zu einem Mehrspieler-Titel, älter als OPINION_DAYS (0.10.17)? Dann kommt er wieder in den Auftrag."""
+def _released(v):
+    """Erscheinen als date aus „JJJJ-MM-TT“, „JJJJ-MM“ oder nur „JJJJ“ (dann Mitte des Jahres), sonst None."""
+    from datetime import date
+    m = re.match(r"^(\d{4})(?:-(\d{2}))?(?:-(\d{2}))?", str(v or "").strip())
+    if not m or not 1970 <= int(m.group(1)) <= 2100:
+        return None
+    try:
+        return date(int(m.group(1)), int(m.group(2) or 7), int(m.group(3) or 1))
+    except ValueError:
+        return None
+
+
+def recheck_days(released, at):
+    """Tage bis zur nächsten Recherche für ein Spiel, das am Tag at (ISO) recherchiert wurde."""
+    rel = _released(released)
+    try:
+        day = datetime.fromisoformat(str(at)[:10]).date()
+    except ValueError:
+        return RECHECK_UNKNOWN
+    if rel is None:
+        return RECHECK_UNKNOWN
+    age = (day - rel).days / 365.25
+    return next((d for years, d in RECHECK if age < years), RECHECK_OLD)
+
+
+def recheck_due(at, released, today=None):
+    """Ist eine Recherche vom Tag at wieder fällig? Ohne at ja."""
+    at = str(at or "")[:10]
+    if not at:
+        return True
+    today = str(today or now_iso())[:10]
+    try:
+        days = (datetime.fromisoformat(today) - datetime.fromisoformat(at)).days
+    except ValueError:
+        return True
+    return days >= recheck_days(released, at)
+
+
+def title_year(t):
+    """Erscheinungsjahr eines VR-Titels aus den Steam-Details oder IGDB, sonst leer (für die Wiedervorlage)."""
+    sid = str(t.get("steam_appid") or "")
+    ok = lambda f: (t.get(f) or {}) if (t.get(f) or {}).get("app", sid) == sid else {}
+    # IGDB mit Tag (JJJJ-MM-TT), Steam nur mit dem Jahr (das Datum steht dort als freier Text)
+    return str(ok("igdb").get("date") or ok("igdb").get("year") or ok("sdet").get("year") or "")
+
+
+def opinion_old(op, now=None, released=""):
+    """Meinung zu einem Mehrspieler-Titel wieder fällig (0.10.17, ab 0.11.50 nach dem Alter des Spiels, recheck_due)?
+    Dann kommt er wieder in den Auftrag."""
     mp = {op.get(f) for f in ("mehrspieler", "mehrspieler_quest", "mehrspieler_pc")} - {None, "", "keiner"}
     if not mp:
         return False
-    cut = ((now or datetime.now(timezone.utc)) - timedelta(days=OPINION_DAYS)).isoformat(timespec="seconds")
-    return (op.get("at") or "") < cut
+    return recheck_due(op.get("at"), released, (now or datetime.now(timezone.utc)).isoformat(timespec="seconds"))
 
 
 def todo(data):
@@ -573,7 +646,7 @@ def todo(data):
         lib = not t.get("wish") and bool(own.get("meta")) != bool(own.get("pc"))
         if lib and own.get("pc") and not t.get("meta_id"):
             lib = False         # 0.11.30: am PC gekauft, keine Quest-Fassung bekannt: kein Zweitkauf möglich
-        if (t.get("wish") or lib) and not t.get("contains") and (not t.get("opinion") or opinion_old(t["opinion"])):
+        if (t.get("wish") or lib) and not t.get("contains") and (not t.get("opinion") or opinion_old(t["opinion"], released=title_year(t))):
             out.append({"key": k, "name": t["name"], "kind": "opinion", "meta_id": t.get("meta_id") or "",
                         "steam_appid": t.get("steam_appid") or "", "old": bool(t.get("opinion")),
                         "owned": "" if not lib else "Meta" if own.get("meta") else own["pc"].get("label") or "PC",

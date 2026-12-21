@@ -11,8 +11,8 @@ Lenkrad) und vrmod (VR-Mods) für Spiele der Sammlung; ab 0.11.5 uevr (Qualität
 
 UEVR (0.11.5): Der UEVR Hub sagt nur, dass es Profile gibt (Zahl, Schlagwörter, Datum), nicht wie gut ein Spiel damit
 läuft. uevr-profiles.com ist eine Browser-App ohne dokumentierte Schnittstelle oder Nutzungsbedingungen; das Tool fragt
-sie deshalb nicht selbst ab, der Auftrag nennt sie als Quelle für die Recherche. Neu gefragt wird nach REFRESH_DAYS
-oder sobald der Hub ein jüngeres Profil führt als die Recherche."""
+sie deshalb nicht selbst ab, der Auftrag nennt sie als Quelle für die Recherche. Neu gefragt wird nach dem Alter des
+Spiels (ab 0.11.50 titles.recheck_due: ein, zwei oder drei Jahre) oder sobald der Hub ein jüngeres Profil führt als die Recherche."""
 import json
 import re
 
@@ -21,7 +21,6 @@ from . import titles
 MARK = "vr-navigator-aufgaben"
 BATCH = 50          # so viele Einträge je Auftrag
 BATCHES = {"vrmod": 100}     # VR-Mods: nur ein Wort je Spiel, dafür viele Spiele (0.10.26)
-REFRESH_DAYS = 180          # UEVR-Recherche nach einem halben Jahr neu (wie die Meinungen, 0.10.17)
 UEVR_V = ("gut", "spielbar", "schlecht")
 UEVR_CTL = ("6dof", "3dof", "gamepad")
 UEVR_LABEL = {"6dof": "6DOF", "3dof": "3DOF", "gamepad": "Gamepad"}
@@ -60,10 +59,13 @@ ASK = {
             "Genre das Spiel besser beschreibt (MobyGames, Wikipedia, IGDB).",
             "„liste“ (mein Genre passt), „quellen“ (das andere passt besser) oder „unklar“"),
     # 0.10.26: Spiele der Sammlung (PC)
-    "wheel": ("Diese PC-Spiele tragen bei Steam Schlagwörter wie Racing oder Driving. Prüfe, ob man sie mit einem "
-              "Lenkrad mit Force Feedback spielen kann (Direktantrieb wie Simagic oder Simucube über DirectInput), etwa "
-              "laut Herstellerseite, PCGamingWiki, Steam-Forum oder Tests. „teilweise“ heißt: Lenkrad geht, aber ohne "
-              "richtiges Force Feedback oder nur mit Umwegen.",
+    "wheel": ("Diese PC-Spiele tragen bei Steam Schlagwörter wie Racing oder Driving. Prüfe für genau diese Ausgabe des "
+              "Spiels (Name und Jahr wie angegeben), ob man sie mit einem Lenkrad mit Force Feedback spielen kann "
+              "(Direktantrieb wie Simagic oder Simucube über DirectInput), etwa laut Store-Seite, Herstellerseite, "
+              "PCGamingWiki, Steam-Forum oder Tests. „ja“: Lenkrad mit echtem Force Feedback belegt. „teilweise“: Lenkrad "
+              "geht, aber ohne bestätigtes Force Feedback oder nur über Umwege. „nein“: die gezielte Suche findet keine "
+              "Lenkrad-Unterstützung; dann als Grund „keine Unterstützung dokumentiert“. Gamepad allein zählt nicht als "
+              "Lenkrad. „unklar“ nur, wenn sich Quellen widersprechen.",
               "„ja“, „teilweise“, „nein“ oder „unklar“"),
     "vrmod": ("Diese PC-Spiele haben keine eigene VR-Fassung. Prüfe für jedes, ob es einen VR-Mod gibt, mit dem man es "
               "in VR spielen kann, etwa UEVR, Flat2VR, Luke Ross (R.E.A.L. VR) oder einen eigenen Mod (Flat2VR-Liste, "
@@ -76,11 +78,24 @@ ASK = {
              "uevr-profiles.com (Bewertungen und Kommentare), der UEVR Hub (uevr-profiles.github.io), Reddit r/UEVR und "
              "r/flatscreen2vr, PCGamingWiki, Videos mit Datum. „gut“: durchgehend spielbar, Bewegungssteuerung oder "
              "sauberes 6DOF, kaum Fehler. „spielbar“: geht mit Abstrichen (nur Gamepad, 3DOF, Grafikfehler, Umwege bei "
-             "der Einrichtung). „schlecht“: Abstürze, unspielbare Stellen oder nur Teile des Spiels. Nenne unter "
+             "der Einrichtung); auch als vorsichtige Schätzung, wenn konkrete Angaben zum Profil (Kamera, Steuerung) "
+             "dafür sprechen, dann sag im Grund, dass es eine Schätzung ist und wo ihre Grenzen liegen (etwa eine "
+             "andere Store-Fassung). Ein Profil allein reicht nicht. „schlecht“: Abstürze, unspielbare Stellen oder nur Teile des Spiels. Nenne unter "
              "„steuerung“ 6dof, 3dof oder gamepad, unter „probleme“ kurz die wichtigsten bekannten Fehler und unter "
-             "„profil“ das empfohlene Profil (Name oder Autor). Ältere Berichte als ein Jahr nur, wenn nichts Neueres da ist.",
+             "„profil“ das empfohlene Profil (Name oder Autor). Ältere Berichte als ein Jahr nur, wenn nichts Neueres da ist. „unklar“ nur, wenn sich Quellen "
+             "widersprechen.",
              "„gut“, „spielbar“, „schlecht“ oder „unklar“"),
 }
+
+
+def _ausgabe(g):
+    """Welche Ausgabe gemeint ist (0.11.50): Jahr und Laden, damit die Recherche nicht eine andere Fassung prüft."""
+    e = {}
+    if g.get("year"):
+        e["jahr"] = str(g["year"])[:4]
+    if g.get("store"):
+        e["laden"] = g["store"]
+    return e
 
 
 def items(kind, data, near=None, own=None, pc_ids=None, games=None):
@@ -115,7 +130,7 @@ def items(kind, data, near=None, own=None, pc_ids=None, games=None):
         return [{"id": x["key"], "name": x["name"], "system": x["system"], "mein_genre": x["diff"][0]["own"],
                  "andere": "; ".join(d["other"] for d in x["diff"])} for x in own or []]
     if kind == "wheel":
-        return [{"id": g["key"], "name": g["name"], "schlagwoerter": ", ".join(g["wheel"]["tags"])}
+        return [dict({"id": g["key"], "name": g["name"]}, **_ausgabe(g), schlagwoerter=", ".join(g["wheel"]["tags"]))
                 for g in games or [] if g.get("system") == "PC" and g.get("wheel") and not g["wheel"]["src"]
                 and not g.get("wheel_r")]
     if kind == "vrmod":
@@ -130,7 +145,7 @@ def items(kind, data, near=None, own=None, pc_ids=None, games=None):
         out = []
         for g in rows:
             u = g["uevr"]
-            e = {"id": g["key"], "name": g["name"], "profile": u.get("n") or 1}
+            e = dict({"id": g["key"], "name": g["name"]}, **_ausgabe(g), profile=u.get("n") or 1)
             tags = [x for x in ("6DOF" if u.get("dof") == "6dof" else "3DOF" if u.get("dof") == "3dof" else "",
                                 "Motion Controls" if u.get("mc") else "") if x]
             if tags:
@@ -145,20 +160,15 @@ def items(kind, data, near=None, own=None, pc_ids=None, games=None):
 
 
 def uevr_due(g, today=None):
-    """Braucht das Spiel (Zeile der Sammlung mit uevr) eine UEVR-Recherche? Ja ohne Recherche, nach REFRESH_DAYS und
-    wenn der Hub ein jüngeres Profil führt als der Tag der Recherche."""
+    """Braucht das Spiel (Zeile der Sammlung mit uevr) eine UEVR-Recherche? Ja ohne Recherche, wenn der Hub ein jüngeres
+    Profil führt als der Tag der Recherche, und nach dem Alter des Spiels (ab 0.11.50 titles.recheck_due)."""
     r = g.get("uevr_r") or {}
     at = str(r.get("at") or "")[:10]
     if not at:
         return True
     if str((g.get("uevr") or {}).get("date") or "")[:10] > at:
         return True
-    today = today or titles.now_iso()[:10]
-    try:
-        from datetime import date
-        return (date.fromisoformat(today) - date.fromisoformat(at)).days >= REFRESH_DAYS
-    except ValueError:
-        return True
+    return titles.recheck_due(at, g.get("rel") or g.get("released") or g.get("year"), today)
 
 
 def task(kind, rows, today=None):

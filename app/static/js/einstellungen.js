@@ -12,7 +12,11 @@ function srcRow(k, l, x){
   if(x.manual) return td(`<span class="warnc" title="gg.deals zeigt dem Server eine Prüfseite; dein Browser kommt durch">per Lesezeichen</span>`, S.imports.ggwish ? when(S.imports.ggwish.at) : "noch nie gelesen", "");
   const rest = x.until && new Date(x.until) > new Date();
   const st = x.ok ? `<span class="ok">ok</span>` : rest ? `<span class="warnc">ruht bis ${esc(whenDay(new Date(x.until)) + clock(new Date(x.until)))}</span>` : `<span class="err">Problem</span>`;
-  return td(st, when(x.at), `${x.requests ?? 0} Abrufe${x.errors ? `, ${x.errors} Fehler` : ""}${!x.ok && x.msg ? ` · ${esc(x.msg)}` : ""}`);
+  // 0.11.50: letzter Versuch und zuletzt erfolgreich getrennt; bei einem Problem sieht man, seit wann Daten fehlen
+  const okAt = x.ok_at ? when(x.ok_at) : "unbekannt";
+  const wann = x.ok ? `<span title="Letzter Versuch, zuletzt erfolgreich ${okAt}">${when(x.at)}</span>`
+    : `${when(x.at)}<br>zuletzt erfolgreich ${okAt}`;
+  return td(st, wann, `${x.requests ?? 0} Abrufe${x.errors ? `, ${x.errors} Fehler` : ""}${!x.ok && x.msg ? ` · ${esc(x.msg)}` : ""}`);
 }
 /* Statuskarte „Betrieb“ (0.11.2, V-5): zugeklappt nur der Gesamtstatus, aufgeklappt Quellen, ruhende Server, Läufe,
    Sicherung, Wiederherstellungstest, Daten, Speicher, Platz und der Leistungstest. Lädt beim Öffnen der Einstellungen
@@ -160,7 +164,7 @@ function settingsView(){
         <button data-act="merge" data-a="${esc(x.b)}" data-b="${esc(x.a)}" title="Ein Eintrag mit diesem Namen">„${esc(x.b_name)}“</button>
         oder <button data-act="notsame" data-a="${esc(x.a)}" data-b="${esc(x.b)}">Verschieden</button></span></div>`).join("")}</div>`;
   const steamTodo = todo.filter(x => x.kind === "steam"), metaTodo = todo.filter(x => x.kind === "meta"), opTodo = todo.filter(x => x.kind === "opinion").sort((x, y) => !x.owned - !y.owned || (y.row?.added || "").localeCompare(x.row?.added || ""));
-  const steamList = `<p class="hint">Diese Steam-IDs stammen nur aus einem Namen, und die Prüfung im Steam-Store hat sie nicht bestätigt.</p>
+  const steamList = `<p class="hint">Diese Steam-IDs hat die Prüfung im Steam-Store nicht bestätigt: Sie stammen nur aus einem Namen, oder Steam zeigt die App ohne VR. „passt“ behält die ID für immer.</p>
     <div class="list">${steamTodo.map(x => `<div class="item"><span class="nm">${todoGo(x.name, x.key, "vr")} <a href="https://store.steampowered.com/app/${esc(x.steam_appid)}/" target="_blank" rel="noopener noreferrer">Steam ${esc(x.steam_appid)}</a></span>
       <span class="row2"><span class="hint">${esc(x.why)}</span>
         <button data-act="steamok" data-k="${esc(x.key)}" title="Die App gehört zu diesem Titel">passt</button>
@@ -171,7 +175,7 @@ function settingsView(){
         <a href="https://queststoredb.com/all_apps/?release_status=all&amp;q=${encodeURIComponent(x.name)}" target="_blank" rel="noopener noreferrer">suchen</a>
         <button class="link" data-act="edit" data-k="${esc(x.key)}">bearbeiten</button></span></div>`).join("")}</div>`;
   // Meinung fehlt (0.9.2): Wünsche ohne Recherche; der Auftrag geht an eine Claude-Routine, die Antwort kommt über Einlesen zurück
-  const opList = `<p class="hint">Für diese VR-Wünsche fehlt noch die Recherche, ob Meta oder Steam die bessere Wahl ist, ab 0.10.25 auch für deine VR-Sammlung, solange du nur eine Fassung hast (lohnt die andere zusätzlich?). Der Auftrag nimmt erst die Wünsche, dann die Sammlung; Mehrspieler-Titel kommen nach sechs Monaten wieder (die Lobbys ändern sich). „Auftrag kopieren“ nimmt bis zu ${S.opinion_batch || 25} davon mit Kennungen und dem verlangten Aufbau; füg ihn in deine Claude-Routine oder einen Chat ein und lies die Antwort unter Einlesen, „Datei oder Text“ ein. Danach verschwinden die Titel von hier.</p>
+  const opList = `<p class="hint">Für diese VR-Wünsche fehlt noch die Recherche, ob Meta oder Steam die bessere Wahl ist, ab 0.10.25 auch für deine VR-Sammlung, solange du nur eine Fassung hast (lohnt die andere zusätzlich?). Der Auftrag nimmt erst die Wünsche, dann die Sammlung; Mehrspieler-Titel kommen wieder (die Lobbys ändern sich): junge Spiele nach einem Jahr, ab zwei Jahren nach zwei, ab fünf Jahren nach drei Jahren. „Auftrag kopieren“ nimmt bis zu ${S.opinion_batch || 25} davon mit Kennungen und dem verlangten Aufbau; füg ihn in deine Claude-Routine oder einen Chat ein und lies die Antwort unter Einlesen, „Datei oder Text“ ein. Danach verschwinden die Titel von hier.</p>
     <div class="bar"><button class="primary" data-act="opcopy" title="Die zuletzt gewünschten zuerst; nach dem Einlesen der Antwort kommen die nächsten">Auftrag kopieren${opTodo.length > S.opinion_batch ? ` (${S.opinion_batch} von ${opTodo.length})` : ""}</button></div>
     <div class="list">${opTodo.map(x => `<div class="item"><span class="nm">${todoGo(x.name, x.key, "vr")}</span>
       <span class="row2"><span class="hint">${[x.meta_id && "Meta", x.steam_appid && "Steam"].filter(Boolean).join(" und ") || "ohne Kennung"}${x.owned ? ` · Sammlung, gekauft bei ${esc(x.owned)}` : ""}${x.old ? ` · ${esc(x.why)}` : ""}</span>
@@ -236,7 +240,7 @@ function settingsView(){
   const wheelList = `<p class="hint">Diese Spiele deiner Sammlung tragen bei Steam Schlagwörter wie Racing, stehen aber in keiner Liste der Rennsimulationen. Die Recherche prüft, ob ein Lenkrad mit Force Feedback geht; „ja“ und „teilweise“ zeigen die Marke SimRacing violett, „nein“ nimmt den Hinweis weg.</p>
     <div class="list">${rwh.map(x => `<div class="item"><span class="nm">${todoGo(x.name, x.key, "g", "PC")}</span><span class="row2"><span class="hint">${esc(x.tags)}</span></span></div>`).join("")}</div>`;
   // 0.11.5: UEVR-Profile ohne aktuelle Recherche zur Qualität
-  const uevrList = `<p class="hint">Für diese Spiele gibt es im UEVR Hub Profile; ob das Spiel damit gut läuft, sagt der Hub nicht. Die Recherche prüft es (uevr-profiles.com, Reddit, PCGamingWiki): „gut“ und „spielbar“ zeigen die Marke „VR per Mod“ violett, „schlecht“ nimmt den Hinweis weg. Nach einem halben Jahr oder mit einem neueren Profil im Hub kommt ein Spiel wieder.</p>
+  const uevrList = `<p class="hint">Für diese Spiele gibt es im UEVR Hub Profile; ob das Spiel damit gut läuft, sagt der Hub nicht. Die Recherche prüft es (uevr-profiles.com, Reddit, PCGamingWiki): „gut“ und „spielbar“ zeigen die Marke „VR per Mod“ violett, „schlecht“ nimmt den Hinweis weg. Mit einem neueren Profil im Hub kommt ein Spiel gleich wieder, sonst je nach Alter des Spiels nach einem, zwei oder drei Jahren.</p>
     <div class="list">${ruv.map(x => `<div class="item"><span class="nm">${todoGo(x.name, x.key, "g", "PC")}</span><span class="row2"><span class="hint">${x.n === 1 ? "1 Profil" : `${x.n} Profile`}${x.again ? ", erneut prüfen" : ""}</span></span></div>`).join("")}</div>`;
   const vrmodList = `<p class="hint">${num(rs.vrmod_n || 0)} Spiele deiner Sammlung am PC haben keine VR-Fassung und laut PCGamingWiki keinen VR-Mod. Die Recherche prüft je Auftrag ${rs.vrmod_batch || 100} davon, die besser bewerteten zuerst, ob es einen Mod gibt (UEVR, Flat2VR, Luke Ross …). Geprüfte kommen nicht wieder; Treffer zeigt die Sammlung als „VR per Mod“ (violett), auch im Filter VR-Mod.</p>`;
   const sugCard = open || rs.vrmod_n || ruv.length ? box("todo", "Zu erledigen", open ? `${tn(open)} offen` : "", `
