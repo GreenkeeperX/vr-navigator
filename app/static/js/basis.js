@@ -300,3 +300,8 @@ function render(anchor){
   const q = $("q");
   if(q && document.activeElement !== q && V.focusQ){ q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
 }
+
+/* Kopfzeile über einem aufgeklappten Spiel in Kacheln und Plakat (0.11.49): Ein Klick klappt das Spiel zu, statt zu
+   sortieren. Sortiert ordnete sich die ganze Ansicht neu, und das offene Spiel stand irgendwo anders */
+const gtlHead = h => h.replace('class="gr nph', 'class="gr nph gtl-h').replace(/data-act="tsort"/g, 'data-act="tshut"')
+  .replace(/Klick sortiert"/g, 'Klick klappt zu; sortieren in Liste und Vorschau"');

@@ -1436,8 +1436,8 @@ SGDB_MISS_DAYS = 60
 
 def _sgdb(settings, log):
     """SteamGridDB (0.11.47, sgdb.py): Banner und Heldenbild für Spiele der Sammlung ganz ohne Bild, nur bei genau
-    gleichem Namen. Läuft nach IGDB im selben Strang, damit dessen Bilder zuerst zählen. VR-Titel ohne Steam bleiben
-    ohne Bild (Entscheidung 15.12.2026), Steam-Spiele warten auf ihre Steam-Details."""
+    gleichem Namen. Läuft nach IGDB im selben Strang, damit dessen Bilder zuerst zählen. Ab 0.11.49 auch VR-Titel ohne
+    Steam (bis dahin ohne Bild, Entscheidung 15.12.2026); Steam-Spiele warten auf ihre Steam-Details."""
     start = time.monotonic()
     src = _Source("SteamGridDB", log, headers=sgdb.headers(settings["sgdb_key"]))
     col = store.load_json(collection.FILE, collection.EMPTY)
@@ -1447,7 +1447,7 @@ def _sgdb(settings, log):
 
     def due(k, g):
         r = rows.get(k)
-        if not r or g.get("src") in collection.FROM_VR or r.get("pic"):
+        if not r or r.get("pic"):
             return False
         if r.get("screenshot") and not r.get("guess") and not r.get("store_doubt"):
             return False
@@ -2928,6 +2928,8 @@ def _wunsch_bilder(data):
         i = r.get("info") or {}
         if r.get("steam_sure") and not r.get("steam_doubt") and i.get("screenshot"):
             out.append({"screenshot": i["screenshot"], "shots": i.get("shots")})
+        elif i.get("pics"):
+            out.append({"pic": i["pics"][0], "pics": i["pics"]})     # 0.11.49: IGDB ohne Steam-Bild
     for r in pcwish.view(data).get("rows") or []:
         if r.get("screenshot") and r.get("appid") and not r.get("id_near"):
             out.append({"screenshot": r["screenshot"]})

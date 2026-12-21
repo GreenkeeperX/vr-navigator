@@ -2,7 +2,7 @@
 import re
 from datetime import datetime, timedelta, timezone
 
-from . import lists, pcwish, platz, prices, store, titles, trend, wheel
+from . import bilder, lists, pcwish, platz, prices, store, titles, trend, wheel
 
 STALE_H = 48        # ältere Live-Preise markiert die Oberfläche als veraltet
 
@@ -139,7 +139,7 @@ def _near(r):
 
 # Spielinfos eines VR-Titels (0.9.4), ohne Beschreibung, damit der Stand klein bleibt
 INFO = ("pa", "genres", "gc", "gx", "mp", "mpc", "players", "pl_src", "plm", "solo_src", "hours", "hours_all", "hours_src", "year", "year_src",
-        "dev", "pub", "ig", "src", "srcs", "iname", "xp", "desc", "desc_lang", "desc_src", "screenshot", "movie", "shots")
+        "dev", "pub", "ig", "src", "srcs", "iname", "xp", "desc", "desc_lang", "desc_src", "screenshot", "movie", "shots", "pics")
 
 
 def info(t):
@@ -164,6 +164,13 @@ def info(t):
     pa = platz.merge(None, ok("sdet").get("pa"), platz.from_text(op.get("komfort")))      # 0.11.8: sonst die Recherche
     if pa:
         inf["pa"] = pa
+    # 0.11.49: ohne Steam-Bild (etwa nur im Meta Store) die Bilder von IGDB, wie in der Sammlung (bilder.pics);
+    # über den Namen zugeordnet, wenn die Steam-ID fehlt
+    ig = ok("igdb")
+    if not inf.get("screenshot") and ig.get("id") and ig.get("img"):
+        shots, cover = bilder._igdb(ig["img"], not sid)
+        if shots or cover:
+            inf["pics"] = (shots + cover)[:bilder.MAX]
     return {f: inf[f] for f in INFO if f in inf}
 
 

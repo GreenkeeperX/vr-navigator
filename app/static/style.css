@@ -718,7 +718,19 @@ div.dk>.dk-n{padding-left:16px}
 .dk-v{text-align:right;font-variant-numeric:tabular-nums}.dk-c{font-size:12px}
 .bgr-p{margin:10px 0 4px}.dkt{margin-bottom:4px}
 @media (max-width:600px){.dk>summary,div.dk{grid-template-columns:minmax(110px,1.4fr) 1fr 64px}.dk-c{display:none}}
-/* Bilder erst zeigen, wenn ihr Format feststeht (0.11.48, imgFit setzt ld): kein Sprung von beschnitten zu ganz */
-img[data-u]{opacity:0;transition:opacity .12s}
-img[data-u].ld,.shotbox img[data-u]{opacity:1}
+/* Bilder von Anfang an ganz im Rahmen (0.11.49): Ein Bild im Format des Rahmens füllt ihn wie bisher, ein anderes springt
+   nicht mehr von beschnitten zu ganz. Sichtbar, sobald es lädt (0.11.48 wartete auf das ganze Bild); imgFit legt danach
+   nur noch den unscharfen Hintergrund unter abweichende Formate */
+.gt-i img,.gm-shot img,.gthumb img,.ghc .hc-i img,.gx-i img{object-fit:contain}
 
+/* 0.11.49: Marken mittig im Rahmen wie im eShopKompass (1.7.51/1.7.52): Höhe aus Großbuchstabenhöhe und gleichem Rand
+   oben und unten (text-box); „Wo“ (Meta, Steam, egal, Keyshop, Händler) in derselben Größe wie „VR“ und „PC“ daneben.
+   Firefox kennt text-box noch nicht: dort unten etwas mehr Rand, sonst säße die Schrift zu hoch */
+.b,.wo{display:inline-block;line-height:1;text-box:trim-both cap alphabetic;padding-top:.32em;padding-bottom:.32em;vertical-align:.06em}
+.wo{font-size:12px}
+@supports not (text-box: trim-both cap alphabetic){
+  .b,.wo{padding-top:.1em;padding-bottom:.2em}
+}
+/* 0.11.49: DLC der PC-Wunschliste unter den Spielen, mit Hauptspiel */
+h3.wt-dlc{font-size:14px;margin:16px 0 6px}
+.dlcof{flex:none;margin-left:6px;white-space:nowrap;font-size:11.5px;color:var(--warn)}   /* über den Namen erkannt: violett */

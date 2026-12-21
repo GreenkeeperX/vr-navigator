@@ -1538,8 +1538,10 @@ def row(k, g, data, wmatch, f2vr):
         merge_wiki(r, g["wiki"])
     if (g.get("deku") or {}).get("slug"):
         merge_deku(r, g["deku"])
-    # 0.11.17: ohne belegtes Steam-Bild Bilder aus IGDB, libretro-thumbnails und GameTDB; VR-Titel ohne Steam nicht
-    if (not r.get("screenshot") or r.get("guess") or r.get("store_doubt")) and g.get("src") not in FROM_VR:
+    # 0.11.17: ohne belegtes Steam-Bild Bilder aus IGDB, libretro-thumbnails und GameTDB. Ab 0.11.49 auch für VR-Titel
+    # ohne Steam (nur auf der Quest, Pakete): bis dahin bewusst ohne Bild (Entscheidung 15.12.2026), jetzt mit den Bildern
+    # von IGDB, wo der Abgleich das Spiel über die Steam-ID oder den Namen gefunden hat (Entscheidung 17.12.2026)
+    if not r.get("screenshot") or r.get("guess") or r.get("store_doubt"):
         alt = bilder.pics(g)
         if alt:
             r["pic"] = alt[0]

@@ -2,6 +2,27 @@
 
 Neueste Version zuerst. Bis 0.10.28 standen diese Einträge oben in der README; sie sind hier unverändert gesammelt.
 
+## 0.11.49
+
+- **Bilder für Spiele nur im Meta Store (Entscheidung 17.12.2026):** Bis hier bekamen VR-Titel ohne Steam-Fassung bewusst
+  kein Bild (Entscheidung 15.12.2026). Jetzt nimmt `collection.row` auch für sie `bilder.pics` (IGDB, über den Namen
+  zugeordnet, violett im Tooltip), `sync._sgdb` fragt SteamGridDB auch für sie. In der Wunschliste gibt `library.info`
+  VR-Wünschen ohne Steam-Bild die IGDB-Bilder als `pics` mit (`wishPics` in der Oberfläche, `sync._wunsch_bilder` speichert
+  sie). Pakete und Apps, die IGDB nicht führt, bleiben beim Plattform-Zeichen.
+- **DLC der PC-Wunschliste:** gg.deals kennzeichnet DLC schon (`kind` „dlc“). Neu: `pcwish.dlc_parents` sucht das
+  Hauptspiel über den Namen (Teil vor „:“ oder „ - “, längster zuerst; ohne Trenner nur bei Resten wie „Soundtrack“ oder
+  „Season Pass“; ein Spiel „Name: … Edition“ zählt auch als „Name“) in der Sammlung am PC und auf der Wunschliste.
+  Am DLC `of` und `of_pic` (Steam-Titelbild des Hauptspiels; ein DLC hat bei gg.deals keine Steam-ID). Die Oberfläche
+  stellt DLC unter die Spiele unter „DLC n“ (`wBody`), in Kacheln und Plakat ohne eigene Kachel wie im eShopKompass, mit
+  „Hauptspiel ✓“, „Hauptspiel gewünscht“ oder „ohne Hauptspiel?“ (violett, Name im Tooltip). In der Sammlung bleiben
+  DLC weg: Playnite und das Steam-Konto liefern nur Spiele, gekaufte DLC kennt keine offene Schnittstelle.
+- **Kopfzeile in Kacheln und Plakat:** klappt das offene Spiel zu (`gtlHead`, `tshut`), statt zu sortieren.
+- **Marken:** `.b` und `.wo` mit `text-box: trim-both cap alphabetic` wie im eShopKompass, „Wo“ in 12 px wie „VR“ und „PC“;
+  ohne `text-box` (Firefox) oben .1em und unten .2em Polster.
+- **Bilder und Leistung:** Bilder sind wieder sofort sichtbar und ab dem ersten Bild ganz im Rahmen (`object-fit: contain`
+  statt der Klasse `ld` aus 0.11.48, die sie bis zum Laden verbarg). Fehlende Bilder zeichnen die Ansicht gesammelt nach
+  400 ms neu statt je Bild. `famOf` merkt die Familie je System (Filter der Sammlung je Zeichnen etwa 9 ms schneller).
+
 ## 0.11.48
 
 - **Doppelte Einträge zusammenfassen (Entscheidung 17.12.2026):** `titles.amp` („&“ gleich „and“) für das Weglassen von

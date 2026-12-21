@@ -617,6 +617,29 @@ class TestCollection(unittest.TestCase):
         games["gog:880001"]["igdb"]["id"] = 176
         self.assertEqual(len(collection.view({"games": games})["games"]), 3)
 
+    def test_wish_dlc_parent_and_meta_pics(self):
+        """0.11.49: DLC der PC-Wunschliste mit Hauptspiel über den Namen (auch „Spiel: … Edition“ in der Sammlung) und
+        dessen Steam-Titelbild; VR-Wünsche ohne Steam-Bild bekommen die Bilder von IGDB."""
+        shot = "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3000777/ss_1.jpg"
+        col = {"games": {"steam:3000777": {"name": "Harbor Heist: Anniversary Edition", "store": "Steam", "id": "3000777",
+                                           "steam": {"screenshot": shot}},
+                         "steam:3000778": {"name": "Lantern", "store": "Steam", "id": "3000778"}}}
+        rows = [{"key": "dlc:harbor-heist-night-shift", "name": "Harbor Heist: Night Shift", "kind": "dlc"},
+                {"key": "dlc:lantern-keepers-x", "name": "Lantern Keepers - Extra", "kind": "dlc"},
+                {"key": "moon-rover", "name": "Moon Rover", "kind": ""},
+                {"key": "dlc:moon-rover-soundtrack", "name": "Moon Rover Soundtrack", "kind": "dlc"}]
+        from app import pcwish
+        pcwish.dlc_parents(rows, col, {})
+        self.assertEqual(rows[0]["of"], {"name": "Harbor Heist: Anniversary Edition", "in": "sammlung"})
+        self.assertTrue(rows[0]["of_pic"].endswith("/apps/3000777/header.jpg"))
+        self.assertNotIn("of", rows[1])            # „Lantern“ ist nicht „Lantern Keepers“
+        self.assertEqual(rows[3]["of"], {"name": "Moon Rover", "in": "wunsch"})
+        self.assertNotIn("of_pic", rows[3])
+        inf = library.info({"name": "Quest Only", "igdb": {"id": 9, "img": {"c": "co1abc", "s": ["sc9xyz"]}}})
+        self.assertEqual([(p["q"], p["k"], p["name"]) for p in inf["pics"]], [("IGDB", "szene", True), ("IGDB", "huelle", True)])
+        self.assertNotIn("pics", library.info({"name": "Mit Steam", "steam_appid": "3000777",
+                                               "sdet": {"app": "3000777", "ok": True, "screenshot": shot}, "igdb": {"id": 9, "img": {"c": "co1abc"}}}))
+
     def test_pictures_without_steam(self):
         """0.11.17: Bilder aus IGDB, libretro-thumbnails und GameTDB nur ohne belegtes Steam-Bild; Reihenfolge, Adressen,
         Ausweichadresse, Kennzeichnung bei Zuordnung über den Namen; VR-Titel ohne Steam bekommen keins."""
@@ -654,7 +677,8 @@ class TestCollection(unittest.TestCase):
         self.assertNotIn("pics", rows["name:wii:pixel party"])
         self.assertNotIn("pic", rows["steam:3000501"])   # Steam geht vor
         self.assertEqual(rows["gog:lantern"]["pic"]["k"], "huelle")
-        self.assertNotIn("pic", rows["pcvr:meta-only"])
+        # 0.11.49: auch VR-Titel ohne Steam bekommen die Bilder von IGDB (vorher bewusst ohne), über den Namen zugeordnet
+        self.assertEqual((rows["pcvr:meta-only"]["pic"]["q"], rows["pcvr:meta-only"]["pic"]["name"]), ("IGDB", True))
         slim = server.slim(rk)
         self.assertNotIn("pics", slim)
         self.assertEqual((slim["pic"]["q"], slim["hd"]), ("libretro", 1))
