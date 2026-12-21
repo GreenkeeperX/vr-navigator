@@ -20,6 +20,7 @@ NEUIGKEITEN = [
     ("0.11.51", "21.12.2026", [
         "Kacheln: Passen nicht alle Genres in die Zeile, steht „+n weitere“ da (die übrigen im Tooltip); aufgeklappt stehen alle.",
         "Hoverkarte: alle Genres, nicht nur so viele, wie in eine Zeile passen.",
+        "Plakat: Zusatzangaben wie Switch 2, GameShare, ohne Deutsch, VR, Geheimtipp und Mein Stand stehen oben rechts im Bild, wie im eShopKompass.",
     ]),
     ("0.11.50", "21.12.2026", [
         "Abgleich je Quelle: Neben dem letzten Versuch steht bei einem Problem, wann die Quelle zuletzt erfolgreich war. So siehst du, seit wann Daten fehlen.",

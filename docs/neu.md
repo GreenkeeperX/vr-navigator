@@ -7,6 +7,10 @@ Neueste Version zuerst. Bis 0.10.28 standen diese Einträge oben in der README; 
 - **Genres in Kacheln und Hoverkarte:** Die Kacheln schnitten die Genres nach einer Zeile stumm ab (`.gtags.fit` ohne
   `fitTags`, das nur Tabellenzeilen kannte). `fitTags` kürzt jetzt auch `.gt-g .gtags.fit` auf „+n weitere“ mit den
   übrigen im Tooltip. Die Hoverkarte der Sammlung zeigt alle Genres umbrechend (`gHoverCard`), wie die der Wunschliste.
+- **Zusatzangaben im Plakat:** Das Plakat der Sammlung zeigte keine Marken am Namen, auch nicht die der Switch-Spiele
+  (Switch 2, S2-Upgrade, Spielmodi, GameShare, ohne Deutsch). Sie stehen jetzt wie im eShopKompass oben rechts im Bild,
+  jede auf einer festen Fläche in Kartenfarbe (`.gt-k`, `.gt-kb`; `gBadges(g, true)`, `kBadges(g, true)` als Liste,
+  ohne den Hinweis „aus: Paket“, der in den Einzelheiten steht).
 
 ## 0.11.50
 
