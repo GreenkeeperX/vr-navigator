@@ -479,6 +479,12 @@ button.gx-n:hover{text-decoration:underline}
 .poster .gt-t{position:absolute;inset:auto 0 0 0;padding:24px 10px 8px;background:linear-gradient(transparent,rgb(0 0 0/.85));color:#fff;z-index:2}
 .poster .gt-t .hint{color:rgb(255 255 255/.75)}
 .poster .gtile.open .gt-b{outline:2px solid var(--brand)}
+/* 0.11.52 wie im eShopKompass: Zusatzangaben (Mein Stand, VR, Switch 2, GameShare, ohne Deutsch …) oben rechts im Bild;
+   jede Marke auf einer festen Fläche in Kartenfarbe, ihre eigene Tönung liegt darüber */
+.poster .gt-k{position:absolute;top:6px;left:6px;right:6px;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px;z-index:3;pointer-events:none}
+.poster .gt-k:empty{display:none}
+.poster .gt-kb{display:inline-flex;background:var(--card);border-radius:4px;box-shadow:0 1px 3px rgb(0 0 0/.35)}
+.poster .gt-kb>*{margin:0}
 @media (max-width:620px){.gtiles,.gtiles.poster{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.gt-t{padding:6px 8px 8px}.gview{margin-left:0}
   .ghero.big{flex-direction:column}.ghero.big>.gmedia{flex:0 0 auto;padding:10px 10px 0}}
 .gd .gds button.link{color:inherit;text-decoration:none}     /* 0.11.18: unauffällig wie die Links daneben */

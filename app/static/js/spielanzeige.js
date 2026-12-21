@@ -338,15 +338,15 @@ function kPackShort(title, pack){
   return out && out.length < pack.length ? out : pack;
 }
 // Marken hinter dem Namen wie dort: Switch 2, fehlende Spielmodi, GameShare, ohne Deutsch, „aus: Paket“
-function kBadges(g){
+function kBadges(g, list){
   const k = g.kv, b = [];
   if(k.s2 && k.s2 !== "edition") b.push(`<span class="lgt de" title="${k.s2 === "upgrade" ? "Mit Upgrade-Paket für die Switch 2, das du hast" : "Spiel für die Switch 2"}">${k.s2 === "upgrade" ? "S2-Upgrade" : "Switch 2"}</span>`);
   const ms = (k.modes || []).map(m => m.n), miss = ["tv", "tabletop", "handheld"].filter(m => !ms.includes(m));
   if(ms.length && miss.length) b.push(`<span class="lgt de" title="${esc(`Spielbar: ${ms.map(m => K_MODE[m]).join(", ")}. Nicht: ${miss.map(m => K_MODE[m]).join(", ")}`)}">${miss.length === 1 ? `ohne ${K_MODE[miss[0]]}` : `nur ${ms.map(m => K_MODE[m]).join(", ")}`}</span>`);
   if(k.gs) b.push(`<span class="lgt gsh" title="${esc(`GameShare laut Nintendo: ${[k.gs.local && "lokal", k.gs.online && "online über GameChat"].filter(Boolean).join(" und ")}. Freunde spielen mit, ohne das Spiel zu haben`)}">GameShare</span>`);
   if(g.langs?.length && !g.langs.includes("german")) b.push(`<span class="lgt no" title="${esc("Laut Nintendo Europa ohne Deutsch. Sprachen: " + kLangs(g.langs))}">ohne Deutsch</span>`);
-  if(k.via) b.push(`<small class="hint gvia" title="${esc("Hast du im Paket " + k.via)}">aus: ${esc(kPackShort(g.name, String(k.via)))}</small>`);
-  return b.join("");
+  if(k.via && !list) b.push(`<small class="hint gvia" title="${esc("Hast du im Paket " + k.via)}">aus: ${esc(kPackShort(g.name, String(k.via)))}</small>`);
+  return list ? b : b.join("");
 }
 /* Switch (0.8.23, Entscheidung 28.10.2026): eine Spalte „max. Spieler“ hinter Genre statt Konsole, Lokal, Online und Koop;
    die vier stehen im Tooltip und in den Einzelheiten, der Filter „Wie spielen“ bleibt */
@@ -424,8 +424,10 @@ function gmeHtml(g){
   const m = mine(g), st = G_ST.find(x => x[0] === m.s);
   return st || m.fav || m.ign ? `<span class="gme">${st ? mIcon(m.s, `Mein Stand: ${st[1]}`) : ""}${m.fav ? mIcon("fav", "Favorit") : ""}${m.ign ? mIcon("ign", "Ignoriert: wird nie vorgeschlagen") : ""}</span>` : "";
 }
-function gBadges(g){
+function gBadges(g, wrap){
   const b = [], m = mine(g), st = G_ST.find(x => x[0] === m.s);
+  // 0.11.52 wie im eShopKompass: im Plakat oben rechts im Bild, je Marke auf fester Fläche (wrap)
+  const out = () => wrap ? b.filter(Boolean).map(x => `<span class="gt-kb">${x}</span>`).join("") : b.join("");
   b.push(gmeHtml(g));
   if(g.lib){
     const r = g.lib;
@@ -434,9 +436,9 @@ function gBadges(g){
     b.push(wheelBadge(r.wheel));
     b.push(xpMark(g.xp));
     if(r.steam_appid && !r.steam_sure) b.push(`<span class="b warn" title="${esc(r.steam_doubt ? "Steam-ID passt wohl nicht: " + r.steam_doubt : "Steam-ID nur nach dem Namen zugeordnet")}">Steam-ID prüfen</span>`);
-    return b.join("");
+    return out();
   }
-  if(kOn(g)) return b.join("") + kBadges(g);
+  if(kOn(g)) return wrap ? (b.push(...kBadges(g, true)), out()) : b.join("") + kBadges(g);
   // VR am PC (0.8.7): Steam, VR-Titel im Tool oder VR-Prüfung im Store; nennt nur der Name VR, ist es ein Hinweis (ab 0.8.20 türkis gestrichelt)
   if(g.vr) b.push(g.vr_guess ? `<span class="b vrq" title="Nur ein Hinweis: der Name nennt VR, Steam und das Tool sagen nichts dazu">VR</span>`
     : `<span class="b vrb" title="${esc(g.from_vr ? `Dein VR-Titel (${g.store}); Playnite kennt ihn nicht` : `VR laut ${g.vr_src || "Steam"}`)}">VR</span>`);
@@ -460,7 +462,7 @@ function gBadges(g){
     if(g.flags.includes("hack")) b.push(`<span class="b">Hack</span>`);
     if(g.gone) b.push(`<span class="b warn" title="Stand in der letzten Retro-Liste nicht mehr">nicht mehr in der Liste</span>`);
   }
-  return b.join("");
+  return out();
 }
 /* Liste herunterladen und Titel kopieren (0.8.7): genau die gefilterte und sortierte Liste mit den gezeigten
    Spalten; aufgeklappte Spiele bekommen ihre Einzelheiten als letzte Spalte */
@@ -535,7 +537,8 @@ function gHoverCard(g){
   if(g.hd && g.desc === undefined && !HC_LOAD.has(g.key)){ HC_LOAD.add(g.key); loadDetails([g.key]).then(hcRefresh); }
   const m = mine(g), st = G_ST.find(x => x[0] === m.s);
   const facts = cols.filter(c => c.k !== "genre" && c.k !== "op").map(c => { const v = c.cell(g); return v ? `<span class="fl">${esc(c.l)}</span><span>${v}</span>` : ""; }).join("");
-  const gen = cols.find(c => c.k === "genre" || c.k === "op")?.cell(g) || "";
+  // 0.11.51: in der Hoverkarte alle Genres (umbrechend), nicht nur so viele, wie in eine Zeile passen
+  const gen = (cols.find(c => c.k === "genre" || c.k === "op")?.cell(g) || "").replace('class="gtags fit"', 'class="gtags"');
   const stand = [st && `${mIcon(st[0])} ${st[1]}`, m.fav && `${mIcon("fav")} Favorit`, m.ign && `${mIcon("ign")} ignoriert`].filter(Boolean).join(" · ");
   const desc = g.desc ? g.desc.slice(0, 900) : "";      // 0.11.22: gekürzt wird nach Zeilen (CSS), nicht nach Zeichen
   return `${p ? `<div class="hc-i">${picImg(Object.assign({}, p, {t: p.t}), "", "")}<span class="gm-cap${p.name ? " gxc" : ""}">${picCap(p)}</span></div>` : ""}
@@ -607,7 +610,7 @@ function gTiles(list, cols, poster, head){
     const open = (V.gAll ? !V.gShut.has(g.key) : V.gOpen === g.key) && V.pickOpen !== g.key, u = firstShot(g);
     const facts = [...main.map(f => f(g)), st && st.cell(g) ? `<span class="tl">${st.cell(g)}</span>` : ""].filter(Boolean).join("");
     return `<div class="gtile${open ? " open" : ""}"><button class="gt-b" data-act="gopen" data-s="${esc(g.key)}" data-hc="${esc(g.key)}" aria-expanded="${open}" aria-label="${esc(g.name)} · Einzelheiten">
-      <span class="gt-i">${u ? picImg(u, "", "") : ""}${pfMark(g)}</span>
+      <span class="gt-i">${u ? picImg(u, "", "") : ""}${pfMark(g)}${poster ? `<span class="gt-k">${gBadges(g, true)}</span>` : ""}</span>
       <span class="gt-t"><span class="gt-n">${esc(g.name)}</span><span class="gt-f">${facts}</span>${!poster && gen ? `<span class="gt-g">${gen.cell(g)}</span>` : ""}</span></button></div>` +
       (open ? `<div class="gt-d">${head || ""}${gRow(g, cols)}</div>` : "");     // 0.11.22: Kopfzeile nur beim aufgeklappten Spiel
   }).join("") + `</div>`;
@@ -618,7 +621,8 @@ function gHero(g, cols, big){
   if(g.hd && g.desc === undefined) needDetail(g.key);
   const p = firstShot(g);
   const facts = cols.filter(c => !["genre", "op"].includes(c.k)).map(c => { const v = c.cell(g); return v ? `<span class="tl"><span class="hint">${esc(c.l)}</span> ${v}</span>` : ""; }).join("");
-  const gen = cols.find(c => c.k === "genre" || c.k === "op")?.cell(g) || "";
+  // 0.11.51: in der Hoverkarte alle Genres (umbrechend), nicht nur so viele, wie in eine Zeile passen
+  const gen = (cols.find(c => c.k === "genre" || c.k === "op")?.cell(g) || "").replace('class="gtags fit"', 'class="gtags"');
   const d = g.desc || "", desc = d ? (d.length > (big ? 420 : 200) ? d.slice(0, big ? 400 : 190).replace(/\s+\S*$/, "") + " …" : d) : "";
   const open = V.gOpen === g.key;
   const img = big ? gMedia(g, true) : `<button class="gx-i" data-act="gopen" data-s="${esc(g.key)}" aria-label="${esc(g.name)} · Einzelheiten">${p ? picImg(p, "", "") : ""}${pfMark(g)}</button>`;
@@ -919,7 +923,8 @@ function nexusHtml(g){
    alle stehen in den Einzelheiten */
 function fitTags(){
   // Erst alles lesen, dann alles schreiben (0.8.14): sonst rechnet der Browser je Blase das Layout neu
-  const ts = [...document.querySelectorAll(".gr .gtags.fit")];
+  // 0.11.51: auch die Genres der Kacheln („+n weitere“ statt stumm abgeschnitten)
+  const ts = [...document.querySelectorAll(".gr .gtags.fit, .gt-g .gtags.fit")];
   if(!ts.length) return;
   for(const t of ts){ t.querySelector(".gmore")?.remove(); for(const c of t.children) c.hidden = false; }
   const probe = document.createElement("span");
