@@ -107,11 +107,15 @@ still nichts zu übernehmen:
   `CUSA01234_00` (PS4); Kennungen wie `NPWR01234_00` sind Trophäenlisten von PS3 oder PS Vita und
   stehen unter „PS3 / Vita“, weil Playnite die Plattform dort nicht nennt. Die Vorschau sagt es
   in einfachen Sätzen (0.7.2): „Für die Sammlung: 6 Spiele (PS1 1, PS2 2 …), alle neu. Deine anderen
-  … Spiele bleiben, wie sie sind. VR-Titel: keine darin“; VR-Titel zählen für den Reiter VR und die Wunschliste. Ein neuer Export ersetzt nur die Systeme, die in ihm vorkommen: ein
+  … Spiele bleiben, wie sie sind. VR-Titel: keine darin“; VR-Titel zählen für den Reiter VR und die Wunschliste. Ein neuer Export betrifft nur die Systeme, die in ihm vorkommen: ein
   Export nur der Nintendo-Bibliothek lässt die PC-Spiele stehen. Unter VR (deine VR-Titel)
   bleiben Spiele nur für Konsolen weiter draußen. Ab 0.10.11 (Entscheidung 02.11.2026) nimmt die Sammlung aus
   Playnite keine PlayStation-Spiele mehr, auch wenn der Export sie enthält: sie kommen später aus dem ROM-Ordner
   (Retro-Liste). Schon übernommene fallen beim nächsten Abgleich weg; die Vorschau nennt ihre Zahl.
+  Ab 0.11.53 vergleicht die Vorschau den Export mit dem vorigen: neu, nicht mehr enthalten, Launcher gewechselt, Angaben
+  geändert. Übernehmen füllt Lücken und löscht nichts; was fehlt, steht danach unter „Zu erledigen“ mit „behalten“ und
+  „entfernen“. War ein Launcher in Playnite nicht verbunden, steht nur ein Hinweis da. Darunter vergleicht der Prüfbericht
+  je Launcher den letzten Export mit dem Steam-Konto und der gg.deals-Sammlung.
 - **gg.deals-Wunschliste (CSV)** mit einer Spalte Name und Links auf die geteilte Liste.
 - **Datei des Meta-Lesezeichens** oder kopierter Text der Bestellseite.
 - **Meinungen (JSON)** aus einer Recherche auf Reddit und im Web: je Titel Kurzfazit, bessere

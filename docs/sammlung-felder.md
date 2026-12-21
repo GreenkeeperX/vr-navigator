@@ -25,7 +25,7 @@ neuer Schlüssel, wie bisher.
 
 **Aus Quellen und Importen** (der Abgleich oder ein Import schreibt sie neu, verloren geht dabei nichts Eigenes):
 `name`, `store`, `store_guess`, `id`, `src`, `system`, `mp`, `players`, `genres`, `released`, `added`, `dev`, `pub`,
-`score`, `score_src`, `critic`, `stores`, ab 0.10.34 `playnite_solo` (Playnite, Steam-Konto, gg.deals, eShopKompass); `files`, `regions`, `langs`,
+`score`, `score_src`, `critic`, `stores`, ab 0.10.34 `playnite_solo`, ab 0.11.53 `pn_gone` (Tag, seit dem es im Playnite-Export fehlt) (Playnite, Steam-Konto, gg.deals, eShopKompass); `files`, `regions`, `langs`,
 `lang_guess`, `flags`, `size`, `tid`, `serial`, `dumps`, `gone` (Retro-Liste); `lr` (libretro), `igdb` (ab 0.11.17 mit `img`: Hülle `c`, Spielszenen `s` als IGDB-Bildkennungen), `igdb_n` (ab 0.11.46: IGDB über den Namen bei fremder Steam-ID), `gog` (ab 0.11.46: GOG-Szenen `s` als [klein, groß], Hintergrund `bg`), `sgdb` (ab 0.11.47: SteamGridDB-ID `id`, Banner `g` und Heldenbild `h` als [klein, groß], ohne Treffer `none`), `rev`, `steam`,
 `stag`, `play`, `pcgw`, `nexus`, `tdb` (GameTDB), `deku`, `wiki`; `pl`, `mc`, `oc`, `hours`, `usk`, `desc`, `desc_lang`,
 `kv`, `ext_mine` (eShopKompass); `mark` und `info` (Altlast, nur noch weitergereicht).
@@ -59,12 +59,15 @@ beim Aufbau der Ansicht ohne Speichern: Flat2VR-Ports und UEVR-Profile, Geheimti
 dauerhafte Eingabe: „Stand übernehmen“ löscht die Spiele, „behalten“ löscht die Marke `gone`; beides ändert die
 Sammlung selbst und bleibt so.
 
+Ab 0.11.53 gilt dasselbe für `pn_gone` (Playnite, `POST /api/playnite/gone`): „entfernen“ löscht die Spiele, „behalten“ die Marke.
+
 ## Befund: Recherchen gingen verloren (behoben in 0.11.0)
 
 `collection.replace` (neuer Playnite-Export) und die Abgleiche, die Einträge neu bauen (`sync_pcvr`, `sync_steam`),
 übernahmen nur eine feste Liste von Feldern (`rev`, `steam`, `igdb` …), nicht `r_wheel` und `r_vrmod`. Ein neuer
 Playnite-Export löschte also die übernommenen Recherchen zu Lenkrad und VR-Mods (nachgestellt mit erfundenen Daten). Mit
-der eigenen Datei für Nutzereingaben kann das nicht mehr passieren: Kein Import und kein Abgleich schreibt sie.
+der eigenen Datei für Nutzereingaben kann das nicht mehr passieren: Kein Import und kein Abgleich schreibt sie. Ab 0.11.53 ersetzt
+`playnite.merge` die Funktion `collection.replace`; wechselt ein Spiel den Schlüssel, trägt `collection.adopt` die Eingaben mit.
 
 ## Ablage ab 0.11.0
 

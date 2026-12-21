@@ -193,7 +193,8 @@ def import_playnite(data, text, dry=True):
         t = data["titles"][k]
         t["steam_sure"] = bool(t.get("steam_sure") or e["steam_sure"])
         titles.note_origin(t, "playnite", e["label"] if e["label"] != "PC" else "")
-        t["owned"]["pc"] = {"src": "playnite", "label": e["label"], "at": titles.now_iso()}
+        if (t["owned"].get("pc") or {}).get("src") != "steam":      # 0.11.53: das Steam-Konto weiß es genauer
+            t["owned"]["pc"] = {"src": "playnite", "label": e["label"], "at": titles.now_iso()}
     if not dry:
         data["imports"]["playnite"] = {"at": titles.now_iso(), "n": len(entries), "new": new}
     return _summary(data, entries, dry, new)

@@ -59,3 +59,11 @@ Geblieben ist der Vergleich mit den anderen Namen, wenn mit dem Titel aus der ei
 Die Marke `alt` an alten Einträgen stört nicht und wird nicht mehr gelesen. Geprüft mit `grep -rn "alternative_names\|\"alt\"\|pick(res, name, True)"`
 über `app/` und `tests/`; die Tests laufen unverändert durch. Treffer, die 0.11.46 so schon gefunden hat, bleiben bis zur
 nächsten regulären Neusuche stehen.
+
+## 0.11.53
+
+| Entfernt | Seit | Wer griff zu | Warum | Ersatz |
+|---|---|---|---|---|
+| `collection.replace` (neuer Playnite-Export ersetzt alle Playnite-Spiele der enthaltenen Systeme) | 0.5.x | `server.import_collection`, Tests | Ein unvollständiger Export löschte Spiele samt Abgerufenem | `playnite.merge` (löscht nichts, markiert Fehlendes) |
+
+Geprüft mit `grep -rn "collection.replace("` über `app/` und `tests/`.

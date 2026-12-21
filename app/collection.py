@@ -311,33 +311,6 @@ def drop_ps(col):
     return len(gone)
 
 
-def replace(col, games, src="playnite"):
-    """Neue Liste übernehmen, Abgerufenes je Spiel behalten. Ersetzt werden nur die Systeme, die
-    in der neuen Liste vorkommen: ein Export nur der PlayStation-Bibliothek lässt die PC-Spiele
-    stehen, ebenso die Spiele aus der Retro-Liste. Gibt die Zahl der neuen Spiele zurück."""
-    old = col.get("games") or {}
-    systems = {g.get("system") or "PC" for g in games.values()}
-    # Spiele aus der Retro-Liste, dem eShopKompass und VR-Titel am PC (0.8.9) gehören nicht zum Playnite-Export und
-    # bleiben immer stehen
-    games = dict({k: g for k, g in old.items() if ((g.get("system") or "PC") not in systems or g.get("src") in ("retro", ESHOP, PCVR, VRONLY, STEAMACCT, GGCOLL))
-                  and k not in games}, **games)
-    new = 0
-    for k, g in games.items():
-        o = old.get(k)
-        if o is None:
-            new += 1
-            continue
-        for f in ("rev", "steam", "mark", "igdb", "pcgw", "nexus", "stag", "tdb", "deku", "wiki", "igdb_n", "gog", "sgdb"):
-            if f in o:
-                g[f] = o[f]
-    col["games"] = games
-    drop_ps(col)
-    col["at"] = titles.now_iso()
-    col["n"] = len(games)
-    col["src"] = src
-    return new
-
-
 ESHOP = "eshop"
 ESHOP_MAX = 5000
 PCVR = "pcvr"           # 0.8.9: deine VR-Titel am PC, die Playnite nicht kennt
@@ -845,6 +818,19 @@ def steam_names(games, data=None):
             for n in [(g.get("steam") or {}).get("name")] if n and not doubtful(g, data)}
 
 
+def adopt(col, data, old, new):
+    """Dasselbe Spiel unter neuem Schlüssel (0.11.53): Entscheidungen, Recherchen und Mein Stand (data["marks"]) ziehen mit,
+    der alte Eintrag geht. Danach eingaben.save für den neuen Schlüssel aufrufen."""
+    a, b = col["games"].pop(old), col["games"][new]
+    for f in (*eingaben.FIELDS, "mark"):
+        if f in a and f not in b:
+            b[f] = a[f]
+    marks = (data or {}).get("marks") or {}
+    if old in marks:
+        marks.setdefault(new, marks[old])
+        del marks[old]
+
+
 def sync_gg(col, data):
     """Spiele aus deiner gg.deals-Sammlung (data["gg_coll"], Lesezeichen „Seite lesen“, 0.9.9) unter „gg:<Slug>“, wenn
     weder Playnite noch das Steam-Konto noch die VR-Titel am PC sie unter demselben Namen führen. gg.deals führt
@@ -868,8 +854,22 @@ def sync_gg(col, data):
                                     "id": it["slug"], "src": GGCOLL, "mp": [], "players": 0, "genres": [], "released": "",
                                     "added": "", "dev": "", "pub": ""}
     gone = [k for k, g in games.items() if g.get("src") == GGCOLL and k not in want]
+    # 0.11.53: führt es jetzt Playnite, das Steam-Konto oder ein VR-Titel, gehen Entscheidungen und Mein Stand dorthin
+    marks = data.get("marks") or {}
+    mine = [k for k in gone if k in marks or any(f in games[k] for f in eingaben.FIELDS)]
+    by = {}
+    for k, g in games.items() if mine else ():
+        if g.get("src") not in (GGCOLL, "retro", ESHOP) and (g.get("system") or "PC") == "PC":
+            by.setdefault(titles.norm(g.get("name") or ""), k)
+            if (g.get("steam") or {}).get("name") and not doubtful(g, data):
+                by.setdefault(titles.norm(g["steam"]["name"]), k)
+    moved = [(k, by[n]) for k in mine for n in [titles.norm(games[k]["name"])] if n in by]
+    for a, b in moved:
+        adopt(col, data, a, b)
+    if moved:
+        eingaben.save(col, [b for _, b in moved])
     for k in gone:
-        del games[k]
+        games.pop(k, None)
     new = 0
     for k, g in want.items():
         o = games.get(k)

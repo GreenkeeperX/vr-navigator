@@ -153,9 +153,6 @@ Bestätigen und Einlesen von Hand. Als Nächstes:
 
 ## Danach
 
-- Nächster Schritt (Entscheidung 22.12.2026): Playnite-Export als Abgleich mit Vorschau. Neu, weggefallen und geändert
-  gegenüber dem letzten Export; Playnite ergänzt nur Lücken und löscht nichts von allein, Weggefallenes steht unter „Zu
-  erledigen“, dazu ein Prüfbericht je Launcher.
 - Zurückgestellt (21.12.2026): Zuordnungen über die VR-Titel hinaus prüfen. Ab 0.11.50 prüft der Abgleich auch
   bestätigte Steam-IDs der VR-Titel auf VR und legt Zweifel unter „Steam-ID prüfen“ vor. Weiter ginge: Kennungen der
   ganzen PC-Sammlung mit Store-Titel, Entwickler und Jahr vergleichen, ein Feld `zuordnungshinweis` in den

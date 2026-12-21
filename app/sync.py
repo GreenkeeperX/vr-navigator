@@ -959,7 +959,7 @@ def _steam_account(settings, log, budget):
     owned = wished = None
     if key:
         text = src.get(f"{STEAM_API}/IPlayerService/GetOwnedGames/v1/?steamid={sid}&include_appinfo=1"
-                       f"&include_played_free_games=1&key={key}",
+                       f"&include_played_free_games=1&skip_unvetted_apps=false&key={key}",
                        shown=f"{STEAM_API}/IPlayerService/GetOwnedGames/v1/?steamid=…")
         try:
             owned = accounts.steam_owned(text) if text else None
@@ -3197,7 +3197,11 @@ def run(only=None, boot=False, by_hand=False, fast=False):
                 col = store.load_json(collection.FILE, collection.EMPTY)
                 new, gone = collection.sync_pcvr(col, store.load_data())
                 snew, sgone = collection.sync_steam(col, store.load_data())
-                collection.sync_gg(col, store.load_data())       # 0.9.9: kennt Playnite oder Steam ein Spiel jetzt, fällt es weg
+                cur = store.load_data()
+                marks = dict(cur["marks"])
+                collection.sync_gg(col, cur)                      # 0.9.9: kennt Playnite oder Steam ein Spiel jetzt, fällt es weg
+                if cur["marks"] != marks:                         # 0.11.53: Mein Stand ist mitgezogen
+                    store.save_data(cur)
                 collection.drop_ps(col)                           # 0.10.11: PlayStation nicht aus Playnite
                 # 0.11.26: was VR-Titel und Sammlung für dasselbe Spiel (Steam-ID) schon haben, nicht zweimal abrufen
                 shared = _share(col)
@@ -3578,7 +3582,7 @@ def _diagnose():
     kind, val = accounts.steam_id_input(settings["steam_id"])
     if kind == "id":
         if settings["steam_key"]:
-            probe("Steam-Konto, Besitz", f"{STEAM_API}/IPlayerService/GetOwnedGames/v1/?steamid={val}&include_appinfo=1&key={settings['steam_key']}",
+            probe("Steam-Konto, Besitz", f"{STEAM_API}/IPlayerService/GetOwnedGames/v1/?steamid={val}&include_appinfo=1&skip_unvetted_apps=false&key={settings['steam_key']}",
                   lambda text: f"{len(accounts.steam_owned(text))} Spiele", shown=f"{STEAM_API}/IPlayerService/GetOwnedGames/v1/")
         probe("Steam-Konto, Wunschliste", f"{STEAM_API}/IWishlistService/GetWishlist/v1/?steamid={val}",
               lambda text: f"{len(accounts.steam_wishlist(text))} Apps")

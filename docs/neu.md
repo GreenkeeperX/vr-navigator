@@ -2,6 +2,24 @@
 
 Neueste Version zuerst. Bis 0.10.28 standen diese Einträge oben in der README; sie sind hier unverändert gesammelt.
 
+## 0.11.53
+
+- **Playnite-Export als Abgleich (Entscheidung 22.12.2026):** `app/playnite.py` vergleicht einen Export mit dem vorigen
+  (`compare`): neu, nicht mehr enthalten, umgezogen (gleicher Name und gleiches System unter anderem Schlüssel), geändert.
+  Der vorige Stand liegt klein in `collection.json` unter `playnite` (Name, Laden, System je Schlüssel). Beim ersten Mal
+  gelten die Playnite-Spiele der Sammlung als voriger Export, denn bis 0.11.52 ersetzte jeder Export den davor.
+- **Nichts wird gelöscht:** `merge` ersetzt `collection.replace`. Neue Angaben von Playnite gelten für Playnites eigene
+  Felder, ein leeres Feld im Export löscht keines. Fehlende Spiele bekommen `pn_gone` und stehen unter „Zu erledigen“
+  (`gone_list`, `POST /api/playnite/gone` mit `keep` oder `drop`). Steht ein fehlendes Spiel im Steam-Konto, bleibt es ohne
+  Rückfrage. Fehlen von einem Launcher mit mindestens `ABSENT_MIN` Spielen mehr als die Hälfte, warnt die Vorschau nur.
+- **Entscheidungen ziehen mit:** `collection.adopt` nimmt Nutzereingaben und Mein Stand zum neuen Schlüssel mit, auch
+  wenn ein Spiel aus der gg.deals-Sammlung jetzt über Playnite oder das Steam-Konto kommt (`sync_gg`).
+- **Prüfbericht je Launcher:** `checks` stellt den letzten Export dem Steam-Konto (App-ID) und der gg.deals-Sammlung (Name)
+  gegenüber; nur zum Nachsehen.
+- **Steam-Konto vollständiger:** `GetOwnedGames` mit `skip_unvetted_apps=false`. Ohne den Zusatz lässt Steam Spiele weg, die es
+  noch nicht für alle Profilfunktionen freigegeben hat.
+- **Besitz:** Ein Playnite-Import überschreibt die Angabe aus dem Steam-Konto an VR-Titeln nicht mehr.
+
 ## 0.11.52
 
 - **Vermutete Steam-IDs belegen:** Nennt der Playnite-Export keine Quelle, schließt das Tool aus der Nummer auf Steam. Bis

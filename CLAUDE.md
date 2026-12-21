@@ -108,6 +108,9 @@ pflegen. In die Versionsnotiz kommen nur veröffentlichungsfähige Änderungen a
   `vr:<Titel>` (`VRONLY`, System VR), zusammen mit `pcvr:` in `FROM_VR`, VR-Marke über `_vr_mark`;
   ab 0.11.28 wer abruft (`steam_fetched`), `share` auch über `from_vr` und nach den Strängen (`sync._share`);
   ab 0.11.29 füllt `_vr_fill` Lücken eines Spiels aus `library.info` des VR-Titels, der Reiter VR nimmt die Zeile des Spiels
+- `app/playnite.py`: ab 0.11.53 Playnite-Export als Abgleich ohne Netz: Vergleich mit dem vorigen Export (`compare`, Stand in
+  `collection.json` unter `playnite`), Übernehmen ohne Löschen (`merge`), Fehlendes unter „Zu erledigen“ (`gone_list`, `settle`),
+  Prüfbericht je Launcher (`checks`); Entscheidungen ziehen mit `collection.adopt` an einen neuen Schlüssel
 - `app/bilder.py`: ab 0.11.17 Bilder ohne Steam, ohne Netz: Adressen bei IGDB (`igdb_ids`, `_igdb`), libretro-thumbnails
   (`libretro`, Name der Fassung aus `lr.n`) und GameTDB (`gametdb`, Spiel-ID aus `tdb.id`), zusammen in `pics`; in der Zeile
   `pic` (erstes Bild) und `pics` (Feld der Einzelheiten); die Oberfläche nimmt `picsOf`
