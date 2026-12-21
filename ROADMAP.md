@@ -204,6 +204,33 @@ Bestätigen und Einlesen von Hand. Als Nächstes:
   bestätigten Angaben die Korrektur unter „Zu erledigen“ anbieten. Mit zwei erfundenen
   App-IDs prüfen, dass Store-Link, Preis und nächster Rechercheauftrag zur VR-Fassung gehören
   und die andere Fassung in der PC-Sammlung getrennt bleibt.
+  - **Erweiterung auf die gesamte PC-Sammlung (21.12.2026, mittlere Priorität).**
+    Beim regulären Abgleich auch bestehende Kennungen je Laden mit dem Store-Titel,
+    der Ausgabe und, soweit bekannt, Entwickler und Erscheinungsjahr vergleichen.
+    Abweichungen bei Schreibweise oder Sprache allein reichen nicht. Fehlgeschlagene
+    Abrufe im Quellenzustand anzeigen und beim nächsten erfolgreichen Abruf neu prüfen.
+  - **Rechercheaufträge und Import.** In `app/aufgaben.py` und `app/imports.py` die
+    Aufträge und JSON-Beispiele für Lenkrad, VR-Mods, UEVR und Meinungen um das
+    optionale Feld `zuordnungshinweis` je Antwort bzw. Titel ergänzen. Bei einem
+    belegten Widerspruch kurz angeben, welche Zuordnung fraglich ist, wenn möglich
+    mit passender Ausgabe und vorgeschlagener Kennung. Belege in den vorhandenen
+    `quellen` im jeweiligen Format angeben. Ursprüngliche `id`, `meta_id` und
+    `steam_appid` unverändert zurückgeben. Ohne Auffälligkeit das Feld weglassen.
+    Bisherige Dateien bleiben gültig. Den Hinweis in der Vorschau separat zeigen
+    und erst bei Übernahme als Prüfpunkt speichern, auch wenn „unklar“ offen bleibt.
+    Der Hinweis ändert weder Kennungen noch Urteile anderer Kategorien.
+  - **Zu erledigen → Spielzuordnungen prüfen.** Hinweise aus Abgleich und Recherche
+    zum selben Konflikt bündeln. Herkunft, bisherige und vorgeschlagene Zuordnung,
+    Grund und Quellen nebeneinander zeigen. „Korrigieren“, „Zuordnung stimmt“ und
+    „Später prüfen“ anbieten. Nur nach Bestätigung ändern. Entscheidungen beim
+    erneuten Import derselben Quelle (auch Playnite) berücksichtigen, bei neuen
+    widersprüchlichen Belegen erneut vorlegen.
+  - **Abnahme mit erfundenen Daten.** Vorschau ohne Schreibzugriff, alte und neue
+    Antwortformate und wiederholten Import prüfen. Beim Kennungswechsel eigene
+    Angaben und Rechercheergebnisse samt Quellen erhalten, bei bereits belegtem
+    Zielschlüssel Konflikte vor dem Zusammenführen zeigen. Nach erneutem Import
+    und Abgleich stimmen Store-Link und nächster Auftrag, es gibt keine Dublette
+    und keine fremde Fassung hat Angaben übernommen.
 
 - Offen (20.12.2026) – Platzhalternamen `Meta <ID>` bei bestehenden Titeln ersetzen, sobald
   für dieselbe Meta-ID ein verlässlicher Store-Name vorliegt. Eigene Namen, Notizen und
