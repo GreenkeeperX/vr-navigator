@@ -7,7 +7,7 @@ Vorbild und Unterbau ist der [eShopKompass](https://github.com/GreenkeeperX/esho
 Python ohne Zusatzpakete, Daten als JSON-Dateien, Oberfläche in reinem JavaScript, gehärteter
 Docker-Container.
 
-**Stand 0.11.71:** Wunschliste (VR mit Abgleich gegen die Wunschlisten der Läden, PC als Spiegel der
+**Stand 0.11.72:** Wunschliste (VR mit Abgleich gegen die Wunschlisten der Läden, PC als Spiegel der
 gg.deals-Wunschliste), Jetzt (was gerade nah am Tief ist), Sammlung über alle Systeme mit Retro-Liste aus dem
 ROM-Ordner, Mein Stand, Filter und Vorschläge, Konten (Steam, gg.deals, Sharenite), Live-Preise von QuestStoreDB
 (Meta), Steam und gg.deals, Messwerte (Spieler, Updates, Crossbuy, Wertungen) und daraus das Urteil „wo kaufen“; in der Sammlung Spielszenen
@@ -101,7 +101,8 @@ In seinen Einstellungen sieht ein Gast nur die Ansicht, das Freischalten, Versio
 ### Ein Gerät, alle Tools
 
 Freiwillig: Pokédex, eShopKompass und VR-Navigator können sich eine Geräteliste teilen (ab 0.11.71). Dann schaltest du ein Gerät einmal frei, und
-es gilt überall; entfernen, ein- und ausschalten ebenso. Wer in einem Tool ändern darf, darf es damit in allen.
+es gilt überall; entfernen ebenso. Wer in einem Tool ändern darf, darf es damit in allen. An und aus ist der Gast-Modus je Tool (ab 0.11.72),
+geschaltet von jedem Tool aus. Wo du noch nie geschaltet hast, geht er mit an, sobald er irgendwo an ist.
 
 1. Einmal ein Volume anlegen (Portainer: Volumes, Add volume), Name `geraete`.
 2. In jedem Stack zwei Stellen ergänzen, dann mit „Re-pull image“ aktualisieren:
@@ -122,7 +123,8 @@ volumes:
 
 Ein neues Gerät schaltest du danach in irgendeinem Tool frei; der Browser läuft einmal kurz durch die übrigen. Jeder Name und jede
 IP-Adresse zählt im Browser für sich: Öffnest du ein Tool unter einer neuen Adresse, klicke auf „Gast“ und dann auf „In einem anderen
-Tool schon freigeschaltet“. Von da an ist die Adresse bekannt. Fällt der Ordner weg, gilt in jedem Tool die letzte Kopie der Liste weiter.
+Tool schon freigeschaltet“. Von da an ist die Adresse bekannt. Das alles steht zum Nachschlagen auch im
+Kasten „Gast-Modus“ unter „Wie ging das noch mal?“. Fällt der Ordner weg, gilt in jedem Tool die letzte Kopie der Liste weiter.
 
 Sind alle Geräte verloren, den Container neu starten; im Protokoll steht ein neuer Startcode. Dasselbe hilft, wenn
 die Liste der Geräte beschädigt ist: Dann bleibt das Tool gesperrt. Der Schutz gilt gegen
