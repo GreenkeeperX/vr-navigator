@@ -182,6 +182,11 @@ def info(t):
     return {f: inf[f] for f in INFO if f in inf}
 
 
+def _locked(apps, appid):
+    a = (apps or {}).get(str(appid or "")) or {}
+    return bool(a.get("name") and a.get("de") is False)
+
+
 def row(key, t, at=None, hist=None, data=None):
     sheet = t.get("sheet") or None
     gap = None
@@ -223,6 +228,8 @@ def row(key, t, at=None, hist=None, data=None):
     return {
         "key": key, "name": t["name"], "meta_id": t.get("meta_id") or "",
         "steam_appid": t.get("steam_appid") or "", "steam_sure": bool(t.get("steam_sure")), "steam_soon": steam_soon(t, today),
+        # 0.11.61: in Deutschland gesperrt (der US-Store zeigt die App, der deutsche nicht)
+        "steam_locked": _locked((data or {}).get("steam_apps"), t.get("steam_appid")),
         "steam_doubt": t.get("steam_doubt") or "", "bundle": titles.is_bundle(t),
         "where": _where(t), "pc_label": (o.get("pc") or {}).get("label") or "",
         "meta_price": (o.get("meta") or {}).get("price"),

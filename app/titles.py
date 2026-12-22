@@ -673,7 +673,7 @@ def steam_verdict(t, info):
         return None, ""
     name = info.get("name") or ""
     if not name:
-        return False, "Steam zeigt die App im deutschen Store nicht"
+        return False, "Steam zeigt die App nicht" + (", auch nicht im US-Store" if "de" in info else " im deutschen Store")
     if not info.get("vr"):
         return False, f"laut Steam ohne VR: {name}"
     # 0.11.57: Hat die Recherche genau diese App genannt, ist der andere Name geklärt
@@ -782,7 +782,7 @@ def title_year(t):
 def opinion_old(op, now=None, released=""):
     """Meinung zu einem Mehrspieler-Titel wieder fällig (0.10.17, ab 0.11.50 nach dem Alter des Spiels, recheck_due)?
     Dann kommt er wieder in den Auftrag."""
-    mp = {op.get(f) for f in ("mehrspieler", "mehrspieler_quest", "mehrspieler_pc")} - {None, "", "keiner"}
+    mp = {op.get(f) for f in ("mehrspieler", "mehrspieler_quest", "mehrspieler_pc")} - {None, "", "keiner", "freunde"}
     if not mp:
         return False
     return recheck_due(op.get("at"), released, (now or datetime.now(timezone.utc)).isoformat(timespec="seconds"))

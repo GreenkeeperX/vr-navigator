@@ -283,7 +283,8 @@ Launcher: am PC der Launcher, bei Konsolen unter „Alle“ das System.
   `minmax(180px,1.5fr)`, Wertung 70, Rezensionen 98, Spielzeit 66, max. Spieler 96, Aktiv 56, Update 62, Jahr 44 px;
   den Rest nimmt Genre, sonst Recherche oder Wo.
 - Kacheln und Plakat (`gTiles`, `wTiles`): Der Streifen des Plakats (`.gt-t`) und die Marken im Bild (`.gt-kb` in `.gt-k`,
-  oben rechts) decken ab 0.11.59 45 Prozent dunkel (`rgb(14 16 18/.45)`, Unschärfe 3 px) mit Schriftschatten; darauf gelten
+  oben rechts) sind durchscheinend dunkel mit Schriftschatten, ab 0.11.61 der Streifen zu 50 Prozent (`rgb(14 16 18/.5)`,
+  Unschärfe 3 px), Marken und Wertung im Bild zu 60 (Unschärfe 8 px); darauf gelten
   immer die Farben der dunklen Ansicht (`.gt-k,.gt-r` an der Regel `:root[data-theme=dark]`). Die Wertung (`gtRate`, `.gt-r`)
   steht unten rechts, im Plakat auf der Grundlinie der Angaben, in den Kacheln als Marke im Bild, und nicht zusätzlich in
   der Angabenzeile. Kacheln lassen die Prüfhinweise weg (`gBadges(g, true, true)`); am Handy höchstens zwei Marken.
@@ -401,9 +402,10 @@ Launcher: am PC der Launcher, bei Konsolen unter „Alle“ das System.
   selbst lädt; eine offene Zeile weiter unten wird mitgezeichnet.
 - „Zu erledigen“, Gruppe „PC-Wunsch: Steam-ID“ (0.8.24, `pcwish_ids`): übernommene ID nach der Grundform mit Link zur
   Steam-Seite und „passt“, „falsch“; sonst Vorschläge mit Link und „dieses“, dazu „keins“. In der Wunschliste PC am
-  Namen „Steam-ID ungeprüft“ (`.b.warn`, Steam-Name im Tooltip), solange nicht bestätigt.
+  Namen „Steam-ID ungeprüft“ (`.b.warn`, Steam-Name im Tooltip), solange nicht bestätigt. Ab 0.11.61 neutral „Steam: nicht in DE“ (`lockMark`), wenn nur der
+  US-Store das Spiel zeigt.
 - Recherche unter dem Titel (ab 0.10.17): in der Kopfzeile dazu „Quest-Fassung aktueller“ / „Steam-Fassung aktueller“
-  / „gleicher Stand“ und bei getrennten Lobbys „Mehrspieler Quest …, PC …“; aufgeklappt die Zeilen Technik Quest,
+  / „gleicher Stand“ und bei getrennten Lobbys „Mehrspieler Quest …, PC …“, ab 0.11.61 auch „Mehrspieler nur mit Freunden“; aufgeklappt die Zeilen Technik Quest,
   Technik PC, Aktueller, Umfang und Deutsch. In „Meinung fehlt“ steht bei aufzufrischenden Titeln „Mehrspieler zuletzt
   recherchiert am …“.
 - „Zu erledigen“, Gruppe „Meinung fehlt“ (0.9.2, `todo` mit kind `opinion`): VR-Wünsche ohne Recherche, die zuletzt gewünschten oben (in dieser Reihenfolge nimmt sie der Auftrag), je Titel

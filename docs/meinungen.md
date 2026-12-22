@@ -47,8 +47,8 @@ kennt (Meta-ID, Steam-App-ID oder Name). Gespeichert wird nur im Datenordner, ni
 | Feld | Inhalt |
 |---|---|
 | `fazit` | zwei bis drei Sätze, wie das Spiel ankommt |
-| `fassung`, `fassung_grund` | `quest`, `pc` oder `gleich`, mit Grund (Grafik, Inhalte, Updates) |
-| `mehrspieler`, `mehrspieler_stand` | `lebendig`, `ruhig`, `tot` oder `keiner`, mit Stand |
+| `fassung`, `fassung_grund` | `quest`, `pc` oder `gleich`, mit Grund (Grafik, Inhalte, Updates); ab 0.11.61 immer auszufüllen |
+| `mehrspieler`, `mehrspieler_stand` | `lebendig`, `ruhig`, `tot`, ab 0.11.61 `freunde` (nur per Einladung oder Code) oder `keiner`, mit Stand; ab 0.11.61 immer auszufüllen, ohne Spielerzahlen als Schätzung, die mit „Geschätzt:“ beginnt und ihre Anhaltspunkte nennt |
 | `pflege` | letzte größere Updates, Entwickler aktiv |
 | `crossbuy`, `crossbuy_grund` | `true`, `false` oder weglassen; gilt nur, wo du Crossbuy nicht selbst gesetzt hast, und steht dann violett da. Belegt durch Store-Seite, VRDB oder einen Test, nie durch die eigene Tabelle |
 | `crossplay`, `crossplay_grund` | `true`, `false` oder weglassen: spielen Quest und PC zusammen (gleiche Lobby), mit Grund |

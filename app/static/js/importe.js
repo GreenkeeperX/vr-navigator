@@ -5,12 +5,12 @@
    aufklappbar; alles mit „Recherche“ und Stand gekennzeichnet */
 const FASSUNG = {quest: "Quest-Fassung besser", pc: "PC-Fassung besser", gleich: "Fassungen gleichwertig"};
 const AKT = {quest: "Quest-Fassung aktueller", pc: "Steam-Fassung aktueller", gleich: "gleicher Stand"};
-const MP = {lebendig: "Mehrspieler lebendig", ruhig: "Mehrspieler ruhig", tot: "Mehrspieler tot", keiner: "kein Mehrspieler"};
+const MP = {lebendig: "Mehrspieler lebendig", ruhig: "Mehrspieler ruhig", tot: "Mehrspieler tot", freunde: "Mehrspieler nur mit Freunden", keiner: "kein Mehrspieler"};
 function opinionHtml(r){
   const o = r.opinion;
   if(!o) return "";
   // Crossplay: Quest und PC spielen zusammen (nicht Crossbuy, das ist der gemeinsame Kauf im Meta Store)
-  const MPX = {lebendig: "lebendig", ruhig: "ruhig", tot: "tot", keiner: "keiner"};
+  const MPX = {lebendig: "lebendig", ruhig: "ruhig", tot: "tot", freunde: "nur Freunde", keiner: "keiner"};
   const split = o.mehrspieler_quest || o.mehrspieler_pc ? `Mehrspieler Quest ${MPX[o.mehrspieler_quest] || "?"}, PC ${MPX[o.mehrspieler_pc] || "?"}` : "";
   const head = [o.fassung && FASSUNG[o.fassung], split || (o.mehrspieler && MP[o.mehrspieler]), o.aktueller && AKT[o.aktueller],
     o.crossplay === true ? "Crossplay Quest/PC" : o.crossplay === false ? "kein Crossplay Quest/PC" : "",

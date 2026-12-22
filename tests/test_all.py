@@ -209,6 +209,10 @@ class TestWiedervorlage(unittest.TestCase):
         self.assertTrue(titles.opinion_old(op, then, released="2024-10-01"))       # jung: nach einem Jahr
         self.assertFalse(titles.opinion_old(op, then, released="2019"))            # alt: erst nach drei Jahren
         self.assertFalse(titles.opinion_old(dict(op, mehrspieler="keiner"), then))
+        self.assertFalse(titles.opinion_old(dict(op, mehrspieler="freunde"), then))      # 0.11.61: ohne offene Lobbys
+        o = imports.parse_opinions({"app": imports.OPINION_MARK, "titles": [{"name": "Orbit Golf", "fassung": "gleich", "mehrspieler": "Freunde"}]})[0]
+        self.assertEqual((o["mehrspieler"], imports.opinion_open(o)), ("freunde", []))
+        self.assertEqual(imports.opinion_open({"fassung": "quest", "mehrspieler_pc": "tot"}), [])
         t = {"steam_appid": "5", "sdet": {"app": "5", "year": "2019", "date": "3 Mar, 2019"}, "igdb": {"app": "6", "date": "2020-01-01"}}
         self.assertEqual(titles.title_year(t), "2019")                             # IGDB zu einer anderen App zählt nicht
         self.assertEqual(titles.title_year({"igdb": {"date": "2020-05-02"}}), "2020-05-02")
@@ -426,6 +430,8 @@ class TestImports(unittest.TestCase):
         res = imports.import_auto(d, text, dry=True)
         self.assertEqual((res["n"], res["what"]), (2, "Meinungen"))
         self.assertIn("Nebula Drift", res["note"])
+        # 0.11.61: was Fassung oder Mehrspieler offen lässt, steht schon in der Vorschau
+        self.assertIn("Ohne klares Ergebnis (2): Comet Chase (Fassung und Mehrspieler), Nebula Drift (Fassung und Mehrspieler)", res["note"])
         self.assertEqual((res["attach"], res["unknown"]), (True, 1))  # 0.10.18: Meldung ohne „neu angelegt“
         self.assertEqual((res["had"], [e["had"] for e in res["entries"]]), (0, [False, False]))  # 0.10.20
         self.assertNotIn("opinion", d["titles"][a])
@@ -553,7 +559,7 @@ class TestImports(unittest.TestCase):
         self.assertIn('"app": "vr-navigator-meinungen", "stand": "2026-10-28"', task)
         self.assertIn("crossplay", task)
         # 0.10.19: jeder Absatz in einer Zeile, kein Umbruch mitten im Satz
-        self.assertTrue(task.startswith("Recherchiere") and task.split("\n")[0].endswith("bleibt leer."))
+        self.assertTrue(task.startswith("Recherchiere") and task.split("\n")[0].endswith("„Geschätzt:“ und nennst sie."))
         self.assertIn("\nCrossbuy heißt: ein Kauf im Meta Store gilt für Quest und PC-VR. Steam gehört nie dazu; gemeinsames Spielen von Quest und PC ist Crossplay, kein Crossbuy.\n", task)
         d["titles"][a]["added"], d["titles"][b]["added"] = "2026-01-05", "2026-10-27"
         self.assertIn("Rally Moth", imports.opinion_task(d, limit=1))
@@ -4220,6 +4226,34 @@ class TestSync(unittest.TestCase):
         store.save_data(d)
         server.edit_title({"key": gk, "steam_sure": True})
         self.assertTrue(store.load_data()["titles"][gk]["steam_sure"])
+
+    def test_locked_in_germany(self):
+        """0.11.61: Zeigt der deutsche Store eine App nicht, klärt der US-Store Name und VR, auch für früher von Hand
+        bestätigte Apps; der Titel sagt dann „nicht in DE“. Zeigt sie keiner, bleibt die Frage. Je App nur einmal."""
+        d = empty()
+        a, _ = titles.upsert(d, "Orbit Golf", steam_appid="3000040")
+        b, _ = titles.upsert(d, "Comet Chase", steam_appid="3000030")
+        c, _ = titles.upsert(d, "Star Ride", steam_appid="3000050")
+        for k in (a, b, c):
+            d["titles"][k]["owned"] = {"pc": {"src": "playnite", "label": "Steam"}}
+        d["titles"][c].update(steam_sure=True, steam_hand=True)
+        d["steam_apps"] = {"3000050": {"name": "", "vr": False, "at": "2026-12-01"}}
+        store.save_data(d)
+        gone = lambda i: json.dumps({str(i): {"success": False}})
+        sources.fetch = net = FakeNet({
+            "all_apps": qsdb_list(), "/on_sale/": qsdb_list(), "storesearch": json.dumps({"items": []}),
+            "appids=3000040&cc=de&l=german": gone(3000040), "appids=3000040&cc=us": steam_app_json(3000040, "Orbit Golf", True),
+            "appids=3000030&cc=de&l=german": gone(3000030), "appids=3000030&cc=us": gone(3000030),
+            "appids=3000050&cc=de&l=german": gone(3000050), "appids=3000050&cc=us": steam_app_json(3000050, "Star Ride", True)})
+        sync.run()
+        d = store.load_data()
+        self.assertTrue(d["titles"][a]["steam_sure"])
+        self.assertEqual(d["titles"][b]["steam_doubt"], "Steam zeigt die App nicht, auch nicht im US-Store")
+        self.assertEqual([x["key"] for x in titles.todo(d) if x["kind"] == "steam"], [b])
+        self.assertEqual({k: library.row(k, d["titles"][k], data=d)["steam_locked"] for k in (a, b, c)}, {a: True, b: False, c: True})
+        net.calls.clear()
+        sync.run()
+        self.assertFalse(any("cc=us" in u for u in net.calls))
 
     def test_assign_other_shop(self):
         """0.11.58: Für Meta-Käufe sucht das Tool die Steam-Fassung (nur mit VR), für PC-Käufe die Quest-Fassung unter
