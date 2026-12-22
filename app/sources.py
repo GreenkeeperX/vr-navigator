@@ -13,10 +13,14 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.11.69"
+VERSION = "0.11.70"
 
 # Nur redaktionelle Hinweise zur Bedienung. Keine Laufzeitdaten übernehmen.
 NEUIGKEITEN = [
+    ("0.11.70", "22.12.2026", [
+        "Die Einstellungen eines Gasts sind jetzt aufgebaut wie deine: Jede Karte klappt ganz ein, sagt auch zugeklappt das Wichtigste und merkt sich ihren Stand.",
+        "Ein Klick auf „Gast“ in der Kopfzeile führt direkt zum Feld für den Code. Bei der Ansicht ist markiert, welche Farben gerade gelten.",
+    ]),
     ("0.11.69", "22.12.2026", [
         "Einstellungen neu geordnet, bald gleich in allen drei Tools: Status, Zu erledigen, Einlesen, Abgleich, Sicherung, Gast-Modus. Jede Karte lässt sich ganz einklappen und nennt auch zugeklappt das Wichtigste; das merkt sich der Browser.",
         "„Betrieb“ heißt „Status“ und steht oben: Gesamtstatus mit Gründen, belegter und freier Platz in einer Zeile. Ist der Bildspeicher voll, führt der Hinweis direkt zur Obergrenze.",

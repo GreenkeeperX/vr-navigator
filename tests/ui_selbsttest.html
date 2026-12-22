@@ -120,6 +120,12 @@ f.addEventListener("load", () => {
         const feld = () => d.querySelector("#zugang input[name=code]");
         for(let i = 0; i < 50 && !feld(); i++) await new Promise(r => setTimeout(r, 100));
         if(w.eval("V.tab") !== "settings" || !feld()) throw new Error("Die Marke führt nicht zum Freischalten");
+        if(!d.getElementById("gast").open) res.errors.push("Die Marke öffnet „Gerät freischalten“ nicht");
+        const karten = [...d.querySelectorAll("#main > details.card")].map(x => x.id).join(" ");
+        if(karten !== "ansicht gast stand") res.errors.push("Einstellungen als Gast: Reihenfolge " + karten);
+        d.querySelector("#thmWahl [data-v=dark]").click();
+        if(d.getElementById("thmName").textContent !== "Dunkel" || d.querySelector("#thmWahl .on").dataset.v !== "dark") res.errors.push("Die gewählten Farben sind nicht markiert");
+        d.querySelector("#thmWahl [data-v=system]").click();
         feld().value = "ABCD"; w.eval("render()");
         if(feld()?.value !== "ABCD") res.errors.push("Halb getippter Code geht beim Neuzeichnen verloren");
         done();
