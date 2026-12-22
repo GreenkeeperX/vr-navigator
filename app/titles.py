@@ -219,9 +219,11 @@ def merge(data, keep, gone):
         a["wish_src"] = ws
     if b.get("wish_keep"):
         a["wish_keep"] = True
-    for f in ("own_no", "steam_none", "steam_res"):                                # 0.11.55: „gehört mir nicht“, keine Steam-Fassung
+    for f in ("own_no", "steam_none", "steam_res", "meta_none"):                   # 0.11.55: „gehört mir nicht“, keine Steam-Fassung
         if b.get(f) and not a.get(f):
             a[f] = b[f]
+    if a.get("meta_id"):
+        a.pop("meta_none", None)
     if b.get("own_seen"):                                             # 0.11.54: „geprüft“ beim Besitz
         a["own_seen"] = {**b["own_seen"], **(a.get("own_seen") or {})}
     if a.get("crossbuy") is None and b.get("crossbuy") is not None:
@@ -490,6 +492,11 @@ def set_ids(data, key, meta_id=None, steam_appid=None):
                     merge(data, key, k2)
         old = t.get(field) or ""
         t[field] = val
+        if field == "meta_id" and val:
+            for f in ("meta_near", "meta_none"):
+                t.pop(f, None)
+            if not old:
+                t["meta_at"] = now_iso()           # 0.11.58: wie steam_at, eine ältere Meinung kennt diese Fassung nicht
         if field == "steam_appid":
             t["steam_sure"] = bool(val)
             if val:
@@ -522,10 +529,41 @@ def without_vr(name):
     return " ".join(w for w in b.split() if w not in _VR_WORT) or b
 
 
+_QUEST_ENDE = re.compile(r"\s+(?:oculus\s+|meta\s+)?quest\s+edition$")
+
+
 def _kern(name):
-    """Wörter eines Namens ohne VR-Zusatz, Klammer und Fassung am Ende: „Zeta VR: Deluxe Edition“ ist „Zeta“."""
-    words = [w for w in base_norm(name).split() if w not in _VR_WORT]
-    return _FASSUNG.sub("", " ".join(words)).split()
+    """Wörter eines Namens ohne VR-Zusatz, Klammer und Fassung am Ende: „Zeta VR: Deluxe Edition“ ist „Zeta“. Ab 0.11.58
+    auch „Zeta – The Complete Edition“ und „Zeta: Quest Edition“; „&“ ist „and“."""
+    words = [w for w in base_norm(str(name or "").replace("&", " and ")).split() if w not in _VR_WORT]
+    text = _QUEST_ENDE.sub("", " ".join(words))
+    kern = _FASSUNG.sub("", text)
+    if kern != text and kern.endswith(" the"):
+        kern = kern[:-4]
+    return kern.split()
+
+
+def named(t):
+    """Prüft, ob ein Name aus einem Laden genau einem der Namen des Titels entspricht („&“ gleich „and“, ab 0.11.58)."""
+    mine = {norm(x) for x in store_names(t)} | {amp(x) for x in store_names(t)}
+    return lambda name: norm(name) in mine or amp(name) in mine
+
+
+def head(name):
+    """Der Teil eines Namens vor Doppelpunkt oder Gedankenstrich, sonst leer: „Zeta: VR gegen PC“ heißt im anderen Laden
+    manchmal nur „Zeta“ (0.11.58)."""
+    m = re.match(r"\s*(.+?)(?::\s|\s[-–—]\s)", str(name or ""))
+    return m.group(1).strip() if m and len(norm(m.group(1))) >= 4 else ""
+
+
+# Zahl direkt nach dem gemeinsamen Anfang: ein anderer Teil der Reihe, keine andere Fassung
+_TEIL = re.compile(r"^(?:\d+|ii|iii|iv|vi|vii|viii)$")
+
+
+def _anfang(a, b):
+    """Ist ein Name (Wörter nach _kern) der Anfang des anderen, mindestens zwei Wörter, und kein anderer Teil der Reihe?"""
+    short, long_ = sorted((a, b), key=len)
+    return len(short) >= 2 and long_[:len(short)] == short and not _TEIL.match((long_[len(short):] or ("",))[0])
 
 
 def steam_candidates(t, hits):
@@ -541,17 +579,47 @@ def steam_candidates(t, hits):
         c = tuple(_kern(h["name"]))
         if c in mine:
             same.append(h)
-        elif any(len(min(c, m, key=len)) >= 2 and c[:len(m)] == m[:len(c)] for m in mine):
+        elif any(_anfang(c, m) for m in mine):
             near.append(h)
     sure = [h for h in same if _VR_WORT & set(norm(h["name"]).split())]
     return sure[0] if len(sure) == 1 else None, (same or near)[:4]
 
 
+def meta_candidates(t, cards):
+    """0.11.58: Treffer der Suche bei QuestStoreDB, die unter etwas anderem Namen die Quest-Fassung sein können. Liefert
+    (sicher, Vorschläge) als Kacheln aus prices.qsdb_cards. Sicher ist genau ein Treffer mit gleichem Kern („Zeta VR“ und
+    „Zeta: Definitive Edition“; dort ist alles VR), Vorschlag einer, dessen Name mit dem anderen beginnt („Zeta Rally“ und
+    „Zeta Rally DX“) oder nur aus dem Teil vor dem Doppelpunkt besteht."""
+    mine = [k for k in dict.fromkeys(tuple(_kern(x)) for x in store_names(t)) if k]
+    heads = {tuple(_kern(head(x))) for x in store_names(t)} - {()}
+    same, near = [], []
+    for c in {c["meta_id"]: c for c in cards}.values():
+        k = tuple(_kern(c["name"]))
+        if not k or "demo" in k or "/add-on/" in c["path"] or "/bundle/" in c["path"] and not is_bundle(t):
+            continue
+        if k in mine:
+            same.append(c)
+        elif k in heads or any(_anfang(k, m) for m in mine):
+            near.append(c)
+    return same[0] if len(same) == 1 else None, (same or near)[:4]
+
+
 def pc_open(t):
     """0.11.55: Fehlt einem Wunsch wohl nur die Steam-ID? Ja, wenn die Steam-Suche ähnliche VR-Apps fand (steam_near) oder in
-    der alten Tabelle ein PC-Preis stand. „keine“ (steam_none) schließt das ab."""
-    return bool(t.get("wish") and not t.get("steam_appid") and not t.get("steam_none") and not t.get("contains")
-                and (t.get("steam_near") or (t.get("sheet") or {}).get("gg")))
+    der alten Tabelle ein PC-Preis stand. „keine“ (steam_none) schließt das ab. Ab 0.11.58 mit Vorschlag auch für Titel, die
+    du nur bei Meta gekauft hast."""
+    if t.get("steam_appid") or t.get("steam_none") or t.get("contains"):
+        return False
+    near = bool(t.get("steam_near"))
+    return near or bool((t.get("sheet") or {}).get("gg")) if t.get("wish") else near and bool((t.get("owned") or {}).get("meta"))
+
+
+def meta_open(t):
+    """Fehlt einem Titel die Meta-ID, und ist das eine Frage wert (Liste „Ohne Meta-ID“)? Ja bei Meta-Käufen, bei Titeln
+    ohne jede Kennung und ab 0.11.58, wenn QuestStoreDB einen ähnlichen Namen kennt (meta_near)."""
+    if t.get("meta_id") or t.get("contains") or t.get("meta_none") or not t.get("meta_miss"):
+        return False
+    return bool((t.get("owned") or {}).get("meta") or not t.get("steam_appid") or t.get("meta_near"))
 
 
 def no_steam(t, on=True, why=""):
@@ -560,6 +628,14 @@ def no_steam(t, on=True, why=""):
         t["steam_none"] = {"why": why, "at": now_iso()}
     else:
         t.pop("steam_none", None)
+
+
+def no_meta(t, on=True, why=""):
+    """„keine“ (0.11.58): Diesen Titel gibt es nicht für die Quest; die Frage unter „Ohne Meta-ID“ kommt nicht wieder."""
+    if on:
+        t["meta_none"] = {"why": why, "at": now_iso()}
+    else:
+        t.pop("meta_none", None)
 
 
 def names_match(t, other):
@@ -730,12 +806,13 @@ def todo(data):
             out.append({"key": k, "name": t["name"], "kind": "pcver", "cands": near, "meta_id": t.get("meta_id") or "",
                         "why": "bei Steam unter ähnlichem Namen gefunden" if near else
                         "in der alten Tabelle stand ein PC-Preis, die Steam-Suche findet das Spiel aber nicht"})
-        if t.get("meta_miss") and not t.get("meta_id") and not t.get("contains") and not t.get("meta_none") and \
-                ((t.get("owned") or {}).get("meta") or not t.get("steam_appid")):
-            why = "bei QuestStoreDB nicht gefunden, gesucht als " + ", ".join(f"„{x}“" for x in store_names(t)[:4])
-            if is_bundle(t):
+        if meta_open(t):
+            near = t.get("meta_near") or []
+            why = "bei QuestStoreDB unter ähnlichem Namen gefunden" if near else \
+                "bei QuestStoreDB nicht gefunden, gesucht als " + ", ".join(f"„{x}“" for x in store_names(t)[:4])
+            if is_bundle(t) and not near:
                 why = "Bundle: " + why + ". Trag die enthaltenen Spiele einzeln ein oder die Meta-ID des Bundles"
-            out.append({"key": k, "name": t["name"], "kind": "meta", "why": why,
+            out.append({"key": k, "name": t["name"], "kind": "meta", "why": why, "cands": near,
                         "owned_meta": bool((t.get("owned") or {}).get("meta"))})
         # 0.10.25: auch deine VR-Sammlung, solange du nur eine Fassung hast (lohnt die andere zusätzlich?)
         own = t.get("owned") or {}
@@ -743,12 +820,14 @@ def todo(data):
         if lib and own.get("pc") and not t.get("meta_id"):
             lib = False         # 0.11.30: am PC gekauft, keine Quest-Fassung bekannt: kein Zweitkauf möglich
         # 0.11.55: Steam-Fassung erst nach der Recherche gefunden: „nur bei Meta“ und die Wahl der Fassung stimmen dann nicht
-        late = bool(t.get("opinion")) and (t.get("steam_at") or "") > (t["opinion"].get("at") or "")
+        since = (t.get("opinion") or {}).get("at") or ""
+        late = "" if not t.get("opinion") else "Steam" if (t.get("steam_at") or "") > since else \
+            "Quest" if t.get("steam_appid") and (t.get("meta_at") or "") > since else ""
         if (t.get("wish") or lib) and not t.get("contains") and (not t.get("opinion") or late or opinion_old(t["opinion"], released=title_year(t))):
             out.append({"key": k, "name": t["name"], "kind": "opinion", "meta_id": t.get("meta_id") or "",
                         "steam_appid": t.get("steam_appid") or "", "old": bool(t.get("opinion")),
                         "owned": "" if not lib else "Meta" if own.get("meta") else own["pc"].get("label") or "PC",
-                        "why": "Steam-Fassung erst nach der Recherche gefunden" if late else f"Mehrspieler zuletzt recherchiert am {(t['opinion'].get('at') or '')[:10]}" if t.get("opinion") else "noch keine Meinung recherchiert"})
+                        "why": f"{late}-Fassung erst nach der Recherche gefunden" if late else f"Mehrspieler zuletzt recherchiert am {(t['opinion'].get('at') or '')[:10]}" if t.get("opinion") else "noch keine Meinung recherchiert"})
     return sorted(out, key=lambda x: (x["kind"] != "steam", norm(x["name"])))
 
 

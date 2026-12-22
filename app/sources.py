@@ -13,10 +13,16 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.11.57"
+VERSION = "0.11.58"
 
 # Nur redaktionelle Hinweise zur Bedienung. Keine Laufzeitdaten übernehmen.
 NEUIGKEITEN = [
+    ("0.11.58", "22.12.2026", [
+        "Gekauft nur bei Meta: Das Tool sucht jetzt auch für diese Titel die Steam-Fassung und nimmt nur Spiele, die laut Steam VR können.",
+        "Quest-Fassungen unter etwas anderem Namen („Definitive Edition“, „DX“, „and“ statt „&“) findet die Suche; unsichere stehen als Vorschlag unter „Ohne Meta-ID“, mit „dieses“ und „keine“.",
+        "Eine Recherche-Antwort darf eine fehlende Fassung auch dann nachtragen, wenn das Tool gerade nicht danach fragt. Ältere Meinungen zu diesem Titel kommen danach wieder in den Auftrag.",
+        "Reißt die Verbindung zum Server kurz ab (WLAN, VPN), lädt die Oberfläche ihre Daten bis zu zweimal neu, statt gleich „Sammlung nicht lesbar“ zu zeigen.",
+    ]),
     ("0.11.57", "22.12.2026", [
         "„Steam-ID prüfen“ zeigt beide Seiten: links deinen Titel mit der Seite im Meta Store, rechts den Namen und die Seite bei Steam. Auch „Derselbe Titel?“, „Steam-Fassung finden“ und „Ohne Meta-ID“ verlinken das Gegenstück.",
         "Eine Steam-ID aus einer Recherche fragt das Tool nicht noch einmal ab, nur weil das Spiel bei Steam anders heißt.",

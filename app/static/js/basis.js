@@ -84,10 +84,23 @@ function copyNow(text){
   toast("Kopiert");
 }
 
+// 0.11.58: Reißt die Verbindung ab (WLAN, VPN, Namensauflösung), liest die Oberfläche bis zu zweimal neu, statt gleich einen
+// Fehler zu zeigen. Nur beim Lesen: ein POST könnte schon angekommen sein
+const API_WAIT = [700, 2500];
+async function apiText(path, opt, again){
+  for(let i = 0; ; i++){
+    try{ const r = await fetch(path, opt); return [r, await r.text()]; }
+    catch(e){
+      if(!again || i >= API_WAIT.length) throw new Error("Server nicht erreichbar, die Verbindung brach ab");
+      await new Promise(done => setTimeout(done, API_WAIT[i]));
+    }
+  }
+}
 async function api(path, body){
   const opt = body === undefined ? {} : {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)};
-  const r = await fetch(path, opt);
-  const j = await r.json().catch(() => ({}));
+  const [r, text] = await apiText(path, opt, body === undefined);
+  let j = {};
+  try{ j = JSON.parse(text); }catch(e){ /* keine JSON-Antwort: der Status unten sagt genug */ }
   if(!r.ok) throw new Error(j.error || `Fehler ${r.status}`);
   return j;
 }

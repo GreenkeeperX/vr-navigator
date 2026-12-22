@@ -360,6 +360,13 @@ document.addEventListener("click", async ev => {
       toast(v ? `Steam ${v} gehört jetzt zu „${x.name || "Titel"}“, Preise kommen mit dem nächsten Abgleich` : `„${x.name || "Titel"}“: keine Fassung bei Steam`,
         v ? null : () => act("/api/title", {key: k, steam_none: false}));
   }
+  else if(a === "metaver"){
+    // 0.11.58: Quest-Fassung unter anderem Namen übernehmen oder „keine“
+    const k = el.dataset.k, x = (S.todo || []).find(y => y.key === k && y.kind === "meta") || {};
+    if(await quick(() => { S.todo = S.todo.filter(y => y !== x); }, "/api/title", v ? {key: k, meta_id: v} : {key: k, meta_none: true}))
+      toast(v ? `Die Quest-Fassung gehört jetzt zu „${x.name || "Titel"}“, Preise kommen mit dem nächsten Abgleich` : `„${x.name || "Titel"}“: keine Fassung für die Quest`,
+        v ? null : () => act("/api/title", {key: k, meta_none: false}));
+  }
   else if(a === "deign"){
     const k = el.dataset.k, ign = el.dataset.v === "1", sy = el.dataset.sys || "";
     const x = (S.retro_de || []).find(y => y.key === k) || C?.games?.find?.(y => y.key === k) || {};

@@ -483,6 +483,8 @@ def edit_title(body):
                 t.pop("steam_hand", None)
         if isinstance(body.get("steam_none"), bool):
             titles.no_steam(t, body["steam_none"], "von Hand")        # 0.11.55: „keine“ unter „Steam-Fassung finden“
+        if isinstance(body.get("meta_none"), bool):
+            titles.no_meta(t, body["meta_none"], "von Hand")          # 0.11.58: „keine“ unter „Ohne Meta-ID“
         if body.get("steam_sure") is True and t.get("steam_appid"):
             # „passt“ unter „Zu erledigen“: die Steam-ID gilt als geprüft
             t["steam_sure"] = True

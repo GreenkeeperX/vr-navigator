@@ -2,6 +2,22 @@
 
 Neueste Version zuerst. Bis 0.10.28 standen diese Einträge oben in der README; sie sind hier unverändert gesammelt.
 
+## 0.11.58
+
+- **Fehlende Fassung finden (Entscheidung 22.12.2026):** Die Steam-Suche lief nur für Wünsche; bei Titeln, die nur bei Meta gekauft
+  sind, blieb die Steam-Fassung unbekannt. `_assign` sucht sie jetzt mit (`ASSIGN_STEAM`, 15 Anfragen je Lauf) und übernimmt
+  auch bei gleichem Namen nur Apps, die laut Steam VR können. Ähnliche Namen stehen unter „Steam-Fassung finden“.
+- **Quest-Fassung unter anderem Namen:** `titles.meta_candidates` nimmt genau einen Treffer mit gleichem Kern („Zeta VR“ und
+  „Zeta: Definitive Edition“, „… Quest Edition“) von selbst. Beginnt nur der eine Name mit dem anderen („Zeta Rally DX“) oder
+  steht im Meta Store nur der Teil vor dem Doppelpunkt, wird es ein Vorschlag (`meta_near`) unter „Ohne Meta-ID“, mit „dieses“
+  und „keine“ (`meta_none`). Eine Zahl nach dem gemeinsamen Anfang gilt als anderer Teil der Reihe, auch bei Steam. „&“ ist
+  „and“. `SEARCH_V` 4: alles ohne Treffer wird einmal neu gesucht.
+- **Antworten tragen Fehlendes nach:** `meta` und `pcver` nehmen eine Kennung auch für Titel an, nach denen das Tool nicht
+  fragt, solange dort keine steht. Eine Steam-ID daraus gilt vom Namen her als geklärt (`steam_res`). Wie `steam_at` merkt
+  `meta_at`, wann die Quest-Fassung dazukam; eine ältere Meinung wird dann neu recherchiert.
+- **Kurze Netzaussetzer:** Die Oberfläche liest nach einem Verbindungsabbruch nach 0,7 und 2,5 Sekunden noch einmal, erst dann
+  erscheint der Fehler. Ein abgerissener Download zählt mit; Speichern (POST) wird nie wiederholt.
+
 ## 0.11.57
 
 - **Gegenstück sichtbar (Rückmeldung 22.12.2026):** „Steam-ID prüfen“ nannte nur den Namen und die Steam-App; womit sie zu
