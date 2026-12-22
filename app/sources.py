@@ -13,10 +13,13 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.11.59"
+VERSION = "0.11.60"
 
 # Nur redaktionelle Hinweise zur Bedienung. Keine Laufzeitdaten übernehmen.
 NEUIGKEITEN = [
+    ("0.11.60", "22.12.2026", [
+        "„Auftrag kopieren“ sieht unter „Meinung fehlt“ jetzt so aus wie bei allen anderen Listen unter „Zu erledigen“.",
+    ]),
     ("0.11.59", "22.12.2026", [
         "Plakat: Der Streifen unter dem Namen und die Zusatzangaben oben rechts sind durchsichtiger, vom Bild ist mehr zu sehen.",
         "Kacheln und Plakat zeigen die Wertung in ihrer Farbe unten rechts, auch in „Jetzt“ und auf der Wunschliste.",

@@ -2,6 +2,12 @@
 
 Neueste Version zuerst. Bis 0.10.28 standen diese Einträge oben in der README; sie sind hier unverändert gesammelt.
 
+## 0.11.60
+
+- **„Auftrag kopieren“ überall gleich (Entscheidung 22.12.2026):** Unter „Meinung fehlt“ war der Knopf gefüllt wie eine
+  Hauptaktion (`button.primary`, älter als die Aufträge der übrigen Listen), sonst umrandet. Jetzt ist er überall umrandet;
+  gefüllt bleibt in den Einstellungen „Aktualisieren“.
+
 ## 0.11.59
 
 - **Plakat durchsichtiger (Entscheidung 22.12.2026):** Der Streifen unter dem Namen deckt noch 45 statt 60 Prozent und ist

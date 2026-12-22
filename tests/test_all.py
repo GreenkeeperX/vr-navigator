@@ -6398,6 +6398,13 @@ class TestUi(unittest.TestCase):
         self.assertEqual(tokens(auto.group(1)), tokens(chosen.group(1)))
         self.assertIn('localStorage.getItem("vn.theme")', self.read("index.html"))
 
+    def test_task_buttons_look_alike(self):
+        # 0.11.60: „Auftrag kopieren“ ist in jeder Liste unter „Zu erledigen“ derselbe umrandete Knopf
+        import re
+        tags = re.findall(r'<button[^>]*data-act="(?:opcopy|todotask)"', ui_js())
+        self.assertEqual(len(tags), 2)
+        self.assertFalse([t for t in tags if "class=" in t])
+
     def test_colors_have_one_meaning(self):
         # Farbregeln aus docs/oberflaeche.md: Rabatt blau (deal), Tiefstpreis Gold mit ★ (best),
         # prüfen violett (warn); grün nicht für Rabatte
