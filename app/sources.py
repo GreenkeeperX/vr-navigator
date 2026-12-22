@@ -13,10 +13,15 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.11.56"
+VERSION = "0.11.57"
 
 # Nur redaktionelle Hinweise zur Bedienung. Keine Laufzeitdaten übernehmen.
 NEUIGKEITEN = [
+    ("0.11.57", "22.12.2026", [
+        "„Steam-ID prüfen“ zeigt beide Seiten: links deinen Titel mit der Seite im Meta Store, rechts den Namen und die Seite bei Steam. Auch „Derselbe Titel?“, „Steam-Fassung finden“ und „Ohne Meta-ID“ verlinken das Gegenstück.",
+        "Eine Steam-ID aus einer Recherche fragt das Tool nicht noch einmal ab, nur weil das Spiel bei Steam anders heißt.",
+        "Gleiche Spiele mit „VR“ mitten im Namen („Star Ride VR 2“ und „Star Ride 2“) erkennt das Tool jetzt als Paar, und die Suche nach der Quest-Fassung findet sie.",
+    ]),
     ("0.11.56", "22.12.2026", [
         "Einlesen: Eine gewählte Datei prüft das Tool sofort, ohne Klick auf „Vorschau“. Solange es rechnet, steht dort „prüft …“, und die Vorschau ist schneller da.",
         "Eingefügter Text im Importfeld geht nicht mehr verloren, wenn sich die Seite neu zeichnet.",

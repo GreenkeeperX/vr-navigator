@@ -41,7 +41,7 @@ MAX_SEARCH = 30
 MAX_ERRORS = 5
 NEAR_APPS = 20               # Apps mit ähnlichem Namen je Lauf auf VR prüfen (0.11.55)
 MISS_DAYS = 7               # nicht gefundene Titel erst nach so vielen Tagen erneut suchen
-SEARCH_V = 2                # Stand der Suche; ändert sie sich, gelten alte Fehlschläge nicht mehr
+SEARCH_V = 3                # Stand der Suche; ändert sie sich, gelten alte Fehlschläge nicht mehr
 REST_H = ruhe.DEFAULT_H     # Ruhezeit nach Sperre oder Prüfseite, ab 0.11.0 je Server (ruhe.hours, RUHE_STUNDEN)
 NET_RETRY = 5.0             # Pause vor dem zweiten Versuch nach einem Netzfehler
 BOOT_GAP_MIN = 30           # Lauf nach dem Start nur, wenn der letzte länger her ist
@@ -525,7 +525,13 @@ def _pick(cards, t):
             return hit[0]
     names = {titles.norm(x) for x in titles.store_names(t)}
     same = [c for c in cards if titles.norm(c["name"]) in names]
-    return same[0] if len(same) == 1 else None
+    if same:
+        return same[0] if len(same) == 1 else None
+    # 0.11.57: „Star Ride VR 2“ bei Steam heißt im Meta Store „Star Ride 2“. Trägt schon ein anderer Titel die ID, bleibt es
+    # bei einem Vorschlag unter „Derselbe Titel?“ (loose, siehe _assign)
+    names = {titles.without_vr(x) for x in titles.store_names(t)}
+    same = [c for c in cards if titles.without_vr(c["name"]) in names]
+    return dict(same[0], loose=True) if len(same) == 1 else None
 
 
 def _search(src, t, url, pick, budget):
@@ -533,7 +539,10 @@ def _search(src, t, url, pick, budget):
     (Treffer, Zahl der Suchen, ohne Treffer). ohne Treffer ist False, wenn eine Anfrage scheiterte
     oder das Budget nicht für alle Namen reichte; dann gilt die Suche nicht als fehlgeschlagen."""
     n = 0
-    for name in titles.store_names(t):
+    names = titles.store_names(t)
+    seen = {titles.norm(x) for x in names}
+    names += [x for x in dict.fromkeys(map(titles.without_vr, names)) if x not in seen]      # 0.11.57: auch ohne „VR“
+    for name in names:
         if n >= budget or src.stopped:
             return None, n, False
         n += 1
@@ -603,6 +612,8 @@ def _qsdb(targets, upd, log):
                 return f"{prices.QSDB}/all_apps/?" + urllib.parse.urlencode({"release_status": "all", "q": name})
             hit, n, miss = _search(src, t, url, lambda text: _pick(prices.qsdb_cards(text), t), MAX_SEARCH - searches)
             searches += n
+            if hit and hit.get("loose") and any(x.get("meta_id") == hit["meta_id"] for x in store.load_data()["titles"].values()):
+                hit, miss = None, True          # 0.11.57: gehört schon zu einem anderen Titel, siehe „Derselbe Titel?“
             if not hit:
                 if miss:
                     upd.setdefault(k, {})["meta_miss"] = stamp
@@ -2943,6 +2954,9 @@ def _assign(log, budget, rest):
         for k, hit in hits.items():
             t = data["titles"].get(k)
             if not t or t.get("meta_id"):
+                continue
+            if hit.get("loose") and any(x.get("meta_id") == hit["meta_id"] for x in data["titles"].values()):
+                t["meta_miss"] = stamp
                 continue
             n = len(data["titles"])
             k = titles.set_ids(data, k, meta_id=hit["meta_id"])

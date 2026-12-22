@@ -219,7 +219,7 @@ def merge(data, keep, gone):
         a["wish_src"] = ws
     if b.get("wish_keep"):
         a["wish_keep"] = True
-    for f in ("own_no", "steam_none"):                                # 0.11.55: „gehört mir nicht“, keine Steam-Fassung
+    for f in ("own_no", "steam_none", "steam_res"):                                # 0.11.55: „gehört mir nicht“, keine Steam-Fassung
         if b.get(f) and not a.get(f):
             a[f] = b[f]
     if b.get("own_seen"):                                             # 0.11.54: „geprüft“ beim Besitz
@@ -448,11 +448,15 @@ def suggestions(data):
     VR-Zusatz, einer nur mit Meta-, der andere nur mit Steam- oder PC-Seite. Verglichen werden
     auch die Namen aus VRDB- und QuestStoreDB-Links (store_names) und alles ohne Leerzeichen
     („Sky-Glider“ ist „SkyGlider“), so findet ein Tabellentitel
-    mit abweichendem Namen seinen Meta-Kauf. Abgelehnte Paare (data["not_same"]) kommen nicht wieder."""
+    mit abweichendem Namen seinen Meta-Kauf. Ab 0.11.57 zählt VR auch mitten im Namen und eine andere Fassung am Ende nicht
+    („Star Ride VR 2“ und „Star Ride 2“); links: Store-Seite je Titel. Abgelehnte Paare (data["not_same"]) kommen nicht wieder."""
     rejected = {tuple(sorted(p)) for p in data.get("not_same") or [] if isinstance(p, list) and len(p) == 2}
     by_base = {}
     for k, t in data["titles"].items():
-        for b in dict.fromkeys(base_norm(x).replace(" ", "") for x in store_names(t)):
+        names = store_names(t)
+        for b in dict.fromkeys([base_norm(x).replace(" ", "") for x in names] + ["".join(_kern(x)) for x in names]):
+            if not b:
+                continue
             by_base.setdefault(b, []).append(k)
     out, seen = [], set()
     for keys in by_base.values():
@@ -465,7 +469,8 @@ def suggestions(data):
                 seen.add(pair)
                 if (ta.get("meta_id") and tb.get("meta_id")) or (ta.get("steam_appid") and tb.get("steam_appid")):
                     continue          # zwei Kennungen derselben Art: sicher verschiedene Einträge
-                out.append({"a": a, "b": b, "a_name": ta["name"], "b_name": tb["name"]})
+                out.append({"a": a, "b": b, "a_name": ta["name"], "b_name": tb["name"],
+                            "a_links": shop_links(ta), "b_links": shop_links(tb)})
     return out
 
 
@@ -509,6 +514,12 @@ def is_bundle(t):
 
 
 _VR_WORT = frozenset(("vr", "xr", "mr"))
+
+
+def without_vr(name):
+    """Name ohne VR-Zusatz an beliebiger Stelle (0.11.57): „Star Ride VR 2“ ist „Star Ride 2“."""
+    b = base_norm(name)
+    return " ".join(w for w in b.split() if w not in _VR_WORT) or b
 
 
 def _kern(name):
@@ -557,7 +568,7 @@ def names_match(t, other):
     if not b:
         return False
     mine = {base_norm(x) for x in store_names(t)}
-    if b in mine:
+    if b in mine or without_vr(other) in {without_vr(x) for x in store_names(t)}:
         return True
     # 0.8.12: ohne Leerzeichen gleich („MoonRover VR“ zu „Moon Rover“), oder alle Wörter des kürzeren Namens (mindestens
     # drei, gleiche Zahlen) stehen in derselben Reihenfolge im längeren („Harbor Heist: Night Run“ zu „Harbor Heist: The
@@ -589,7 +600,8 @@ def steam_verdict(t, info):
         return False, "Steam zeigt die App im deutschen Store nicht"
     if not info.get("vr"):
         return False, f"laut Steam ohne VR: {name}"
-    if not names_match(t, name):
+    # 0.11.57: Hat die Recherche genau diese App genannt, ist der andere Name geklärt
+    if not names_match(t, name) and not (t.get("steam_res") and t["steam_res"] == t.get("steam_appid")):
         return False, f"Name bei Steam: {name}"
     return True, ""
 
@@ -711,6 +723,7 @@ def todo(data):
         # 0.11.56: Ist die App bei Steam noch nicht erschienen, steht VR dort oft noch nicht; gefragt wird nach dem Erscheinen
         if t.get("steam_appid") and not t.get("steam_sure") and t.get("steam_doubt") and not library.steam_soon(t, today):
             out.append({"key": k, "name": t["name"], "kind": "steam", "steam_appid": t["steam_appid"],
+                        "steam": ((data.get("steam_apps") or {}).get(t["steam_appid"]) or {}).get("name") or "",
                         "why": t["steam_doubt"]})
         if pc_open(t):
             near = t.get("steam_near") or []
@@ -761,6 +774,16 @@ def meta_url(t):
         slug = m.group(1).lower()
     slug = slug or _slug(t.get("name")) or "spiel"
     return f"https://www.meta.com/de-de/experiences/{slug}/{mid}/"
+
+
+def shop_links(t):
+    """Store-Seiten des Titels (0.11.57), damit beim Vergleichen beide Seiten einen Klick weit weg sind."""
+    out = []
+    if t.get("meta_id"):
+        out.append({"label": "Meta", "url": meta_url(t)})
+    if t.get("steam_appid"):
+        out.append({"label": "Steam", "url": f"https://store.steampowered.com/app/{t['steam_appid']}/"})
+    return out
 
 
 def search_links(t):
