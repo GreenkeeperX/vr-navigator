@@ -13,10 +13,16 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.11.60"
+VERSION = "0.11.61"
 
 # Nur redaktionelle Hinweise zur Bedienung. Keine Laufzeitdaten übernehmen.
 NEUIGKEITEN = [
+    ("0.11.61", "22.12.2026", [
+        "Meinungen nennen immer ein Ergebnis zu Fassung und Mehrspieler: Der Auftrag verlangt es, und ohne Spielerzahlen steht dort eine begründete Schätzung („Geschätzt:“). Neu ist „Mehrspieler nur mit Freunden“ für Spiele ohne offene Lobbys.",
+        "Die Vorschau beim Einlesen nennt Meinungen ohne klares Ergebnis, bevor du sie übernimmst.",
+        "Zeigt der deutsche Steam-Store ein Spiel nicht, fragt das Tool den US-Store, statt dich zu fragen. Solche Titel tragen die Marke „Steam: nicht in DE“.",
+        "Kacheln und Plakat: Die Zusatzangaben und die Wertung im Bild haben wieder einen dichteren Grund, der Streifen unter dem Namen deckt minimal mehr.",
+    ]),
     ("0.11.60", "22.12.2026", [
         "„Auftrag kopieren“ sieht unter „Meinung fehlt“ jetzt so aus wie bei allen anderen Listen unter „Zu erledigen“.",
     ]),

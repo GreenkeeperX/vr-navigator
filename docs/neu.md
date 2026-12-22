@@ -2,6 +2,20 @@
 
 Neueste Version zuerst. Bis 0.10.28 standen diese Einträge oben in der README; sie sind hier unverändert gesammelt.
 
+## 0.11.61
+
+- **Meinungen ohne Lücke (Entscheidung 22.12.2026):** Der Auftrag ließ `mehrspieler` leer, wenn keine Spielerzahlen zu finden
+  waren; für die Quest gibt es aber nie öffentliche Zahlen. `fassung` und `mehrspieler` sind jetzt immer auszufüllen, ohne direkten
+  Beleg aus genannten Anhaltspunkten, die Begründung beginnt dann mit „Geschätzt:“. Alle übrigen Felder bleiben ohne Beleg leer.
+- **`freunde`:** eigener Wert für Mehrspieler nur per Einladung oder Code. Er passte vorher in keine Stufe. Solche Titel kommen
+  nicht wegen der Lobbys zur Wiedervorlage (`titles.opinion_old`) und zählen nicht in „wo kaufen“.
+- **Vorschau:** `imports.opinion_open` nennt vor dem Übernehmen, welche Meinung Fassung oder Mehrspieler offen lässt.
+- **In Deutschland gesperrte Spiele:** Fehlt eine App im deutschen Store, fragt `_app_checks` einmal den US-Store (`cc=us`) und merkt
+  sich `de: false`. Name und VR sind damit geklärt, die Frage „Steam zeigt die App im deutschen Store nicht“ entfällt; auch früher
+  bestätigte Apps werden einmal nachgefragt. Die Marke „Steam: nicht in DE“ sagt, dass es dort keinen Preis gibt.
+- **Plakat nachgestellt (Entscheidung 22.12.2026):** Zusatzangaben und Wertung im Bild (`.gt-kb`, `.gt-i .gt-r`) decken wieder 60
+  Prozent wie der Streifen bis 0.11.58, der Streifen selbst 50 statt 45 Prozent.
+
 ## 0.11.60
 
 - **„Auftrag kopieren“ überall gleich (Entscheidung 22.12.2026):** Unter „Meinung fehlt“ war der Knopf gefüllt wie eine

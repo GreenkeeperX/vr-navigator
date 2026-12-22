@@ -216,7 +216,9 @@ function langBadge(g){
   return `<span class="${g.lang_guess ? "gxc" : ""}" title="Sprachen ${g.de?.langs ? `laut No-Intro (über den Produktcode: ${esc(g.de.rel)})` : g.lang_dat ? "laut No-Intro (deine Datei steht genau so in der Fassungsliste)" : "laut Dateiname"}: ${esc(g.langs.join(", "))}${g.lang_guess ? " (nur aus der Region geschätzt)" : ""}${g.de?.st === "none" ? "; eine deutsche Fassung ist nicht bekannt" : ""}">${esc(LANG_SHORT[l] || l.toUpperCase())}</span>`;
 }
 const FASS_SHORT = {quest: "Quest besser", pc: "PC besser", gleich: "gleichwertig"};
-const MP_SHORT = {lebendig: "lebendig", ruhig: "ruhig", tot: "tot", keiner: "keiner"};
+const MP_SHORT = {lebendig: "lebendig", ruhig: "ruhig", tot: "tot", freunde: "nur Freunde", keiner: "keiner"};
+// 0.11.61: Steam-Fassung in Deutschland gesperrt (library.row, steam_locked)
+const lockMark = () => `<span class="b" title="Der deutsche Steam-Store zeigt das Spiel nicht, der US-Store schon: in Deutschland dort nicht zu kaufen">Steam: nicht in DE</span>`;
 const short = s => s.replace(/^vor /, "").replace(" Tagen", " T.").replace(" Monaten", " Mon.").replace(" Jahren", " J.");
 /* Spalten je Reiter: eine Spalte erscheint nur, wenn ein Spiel im Reiter dafür einen Wert hat. d0 -1:
    erster Klick absteigend (mehr ist besser) */
@@ -439,6 +441,7 @@ function gBadges(g, wrap, tile){
     b.push(wheelBadge(r.wheel));
     b.push(xpMark(g.xp));
     if(r.steam_appid && !r.steam_sure && !tile) b.push(`<span class="b warn" title="${esc(r.steam_doubt ? "Steam-ID passt wohl nicht: " + r.steam_doubt : "Steam-ID nur nach dem Namen zugeordnet")}">Steam-ID prüfen</span>`);
+    if(r.steam_locked && !tile) b.push(lockMark());
     return out();
   }
   if(kOn(g)) return wrap ? (b.push(...kBadges(g, true)), out()) : b.join("") + kBadges(g);

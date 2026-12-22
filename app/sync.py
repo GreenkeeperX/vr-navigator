@@ -1014,10 +1014,12 @@ def self_check(results, prev, applied):
 
 def _app_checks(src, appids, apps, budget, stamp):
     """Fragt für unbekannte App-IDs die Store-Seite, ob die App VR kann (höchstens budget["apps"]
-    je Lauf). Ergebnis in apps (Name, VR); Apps, die Steam nicht mehr zeigt, gelten als ohne VR."""
+    je Lauf). Ergebnis in apps (Name, VR); Apps, die Steam nicht mehr zeigt, gelten als ohne VR.
+    0.11.61: Zeigt der deutsche Store die App nicht, folgt eine Frage an den US-Store: so sind in Deutschland gesperrte
+    Spiele geklärt (de False) und stehen nicht mehr als Frage unter „Steam-ID prüfen“."""
     n = 0
     for a in appids:
-        if a in apps:
+        if a in apps and (apps[a].get("name") or "de" in apps[a]):
             continue
         if budget["apps"] <= 0 or src.stopped:
             break
@@ -1031,7 +1033,16 @@ def _app_checks(src, appids, apps, budget, stamp):
             info = accounts.steam_app(text, a)
         except ValueError:
             continue
-        apps[a] = {"name": (info or {}).get("name", ""), "vr": bool(info and info["vr"]), "at": stamp}
+        locked = not (info or {}).get("name")
+        if locked:
+            text = src.get(f"{STEAM}/api/appdetails?appids={a}&cc=us&l=english")
+            if text is None:
+                continue
+            try:
+                info = accounts.steam_app(text, a)
+            except ValueError:
+                continue
+        apps[a] = dict({"name": (info or {}).get("name", ""), "vr": bool(info and info["vr"]), "at": stamp}, **({"de": False} if locked else {}))
     return n
 
 
@@ -2949,14 +2960,17 @@ def _assign(log, budget, rest):
     firm = {k: t["steam_appid"] for k, t in data["titles"].items()
             if t.get("steam_appid") and t.get("steam_sure") and not t.get("steam_hand")}
     apps = dict(data.get("steam_apps") or {})
+    # 0.11.61: von Hand bestätigte Apps, die der deutsche Store nicht zeigte, einmal im US-Store nachfragen
+    locked = [t["steam_appid"] for t in data["titles"].values() if t.get("steam_appid") in apps
+              and not apps[t["steam_appid"]].get("name") and "de" not in apps[t["steam_appid"]]]
     checked, pc_upd = 0, {}
     # 0.11.58: gekauft nur bei Meta und ohne Steam-ID: gibt es das Spiel auch bei Steam? (Wünsche sucht _steam)
     pc = {k: t for k, t in sorted(data["titles"].items(), key=lambda x: titles.norm(x[1]["name"]))
           if k not in targets and (t.get("owned") or {}).get("meta") and not (t.get("owned") or {}).get("pc")
           and not t.get("steam_appid") and not t.get("steam_none") and not t.get("contains") and not titles.is_bundle(t)}
-    if (unsure or firm or pc) and not rest.get("steam"):
+    if (unsure or firm or pc or locked) and not rest.get("steam"):
         steam = _Source("Steam", log)
-        checked = _app_checks(steam, list(dict.fromkeys(list(unsure.values()) + list(firm.values()))), apps, budget, stamp)
+        checked = _app_checks(steam, list(dict.fromkeys([*unsure.values(), *firm.values(), *locked])), apps, budget, stamp)
         if pc and not steam.stopped:
             _steam_ids(steam, pc, pc_upd, log, ASSIGN_STEAM, apps, budget, only_vr=True)
         if steam.blocked:

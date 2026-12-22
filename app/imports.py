@@ -657,7 +657,8 @@ OPINION_TEXT = {"fazit": 600, "fassung_grund": 400, "mehrspieler_stand": 300, "p
                 "technik_quest": 300, "technik_pc": 300, "aktueller_grund": 300, "deutsch_grund": 200, "umfang": 300,
                 # 0.10.25: bei gekauften Titeln, ob sich die Fassung im anderen Laden zusätzlich lohnt
                 "zweitkauf_grund": 300}
-_MP_ENUM = ("lebendig", "ruhig", "tot", "keiner", "")
+# freunde (0.11.61): Mehrspieler nur per Einladung oder Code, es gibt keine offenen Lobbys, die leer sein könnten
+_MP_ENUM = ("lebendig", "ruhig", "tot", "freunde", "keiner", "")
 OPINION_ENUM = {"fassung": ("quest", "pc", "gleich", ""), "mehrspieler": _MP_ENUM,
                 "aktueller": ("quest", "pc", "gleich", ""), "mehrspieler_quest": _MP_ENUM, "mehrspieler_pc": _MP_ENUM}
 # Crossbuy heißt: ein Kauf im Meta Store gilt für Quest und für PC-VR (Meta Link, Air Link) im
@@ -707,6 +708,12 @@ def parse_opinions(obj):
     return out
 
 
+def opinion_open(o):
+    """Was eine Meinung offen lässt (0.11.61): die bessere Fassung, der Mehrspieler; leer, wenn beides beantwortet ist."""
+    return [w for w, fs in (("Fassung", ("fassung",)), ("Mehrspieler", ("mehrspieler", "mehrspieler_quest", "mehrspieler_pc")))
+            if not any(o.get(f) for f in fs)]
+
+
 def import_opinions(data, text, dry=True):
     """Meinungen zu Titeln, die das Tool kennt (Kennung oder Name). Neue Titel legt die Datei
     nicht an. Crossbuy aus der Recherche gilt nur, wo du ihn nicht selbst gesetzt hast."""
@@ -736,6 +743,10 @@ def import_opinions(data, text, dry=True):
     dropped = [o["name"] for o in items if o.get("crossbuy_dropped")]
     if dropped:
         notes.append(f"Crossbuy ohne Beleg verworfen ({len(dropped)}): Begründung nennt Steam, Crossplay oder deine Zuordnung")
+    # 0.11.61: Welcher Titel nennt keine bessere Fassung oder nichts zum Mehrspieler? Steht in der Vorschau, vor dem Übernehmen
+    open_ = [f"{o['name']} ({' und '.join(x)})" for o in items if (x := opinion_open(o))]
+    if open_:
+        notes.append(f"Ohne klares Ergebnis ({len(open_)}): " + ", ".join(open_[:20]) + (" …" if len(open_) > 20 else ""))
     if unknown:
         notes.append(f"Nicht zugeordnet ({len(unknown)}): " + ", ".join(unknown[:20]) + (" …" if len(unknown) > 20 else ""))
     if notes:
@@ -798,7 +809,9 @@ Felder je Titel:
 OPINION_INTRO = ("Recherchiere für jeden der folgenden VR-Titel, wie er ankommt und ob die Fassung im Meta Store (Quest, "
                  "mit Crossbuy auch PC-VR über die Meta-App) oder bei Steam (PC-VR) die bessere Wahl ist. Quellen: Reddit "
                  "(r/OculusQuest, r/virtualreality, r/SteamVR), Foren, Tests, Store-Seiten und Patchnotes; bevorzugt aus den "
-                 "letzten zwölf Monaten. Nichts erfinden: was sich nicht belegen lässt, bleibt leer.")
+                 "letzten zwölf Monaten. Nichts erfinden: was sich nicht belegen lässt, bleibt leer. Nur fassung und mehrspieler "
+                 "bekommen immer ein Ergebnis: Fehlt ein direkter Beleg, schließt du aus den Anhaltspunkten, die du gelesen hast, "
+                 "beginnst die Begründung mit „Geschätzt:“ und nennst sie.")
 OPINION_REVIEW = ("Titel mit „bisher“ wurden schon einmal recherchiert. Nimm dieses Ergebnis als Ausgangspunkt: Prüfe, ob es noch "
                   "stimmt, und suche gezielt nach dem, was sich seit „stand“ geändert hat (Lobbys, Updates, Technik, Crossbuy). "
                   "Übernimm nichts ungeprüft. Gib trotzdem alle Felder vollständig an, denn die Antwort ersetzt die alte Meinung.")
@@ -808,9 +821,11 @@ OPINION_CROSSBUY = ("Crossbuy heißt: ein Kauf im Meta Store gilt für Quest und
 
 OPINION_FIELDS = (
     "fazit: zwei bis drei Sätze, wie das Spiel ankommt",
-    "fassung: quest, pc oder gleich; fassung_grund: warum (Grafik, Inhalte, Updates, Mods)",
-    "mehrspieler: lebendig, ruhig, tot oder keiner; mehrspieler_stand: wie voll die Lobbys sind, mit Zeitraum",
-    "mehrspieler_quest, mehrspieler_pc: dasselbe je Plattform (lebendig, ruhig, tot oder keiner), wenn Quest und PC getrennte Lobbys haben; sonst leer",
+    "fassung: quest, pc oder gleich, immer ausfüllen (gleich, wenn nichts für eine Seite spricht); fassung_grund: warum (Grafik, Inhalte, Updates, Mods)",
+    "mehrspieler: lebendig, ruhig, tot, freunde (nur per Einladung oder Code, keine offenen Lobbys) oder keiner, immer ausfüllen; "
+    "mehrspieler_stand: wie voll die Lobbys sind, mit Zeitraum. Für die Quest gibt es keine öffentlichen Spielerzahlen; Anhaltspunkte "
+    "sind Steam Charts, Angaben des Studios, Berichte über leere Lobbys, Veranstaltungen, Zahl neuer Rezensionen und Updates",
+    "mehrspieler_quest, mehrspieler_pc: dasselbe je Plattform (lebendig, ruhig, tot, freunde oder keiner), wenn Quest und PC getrennte Lobbys haben; sonst leer",
     "technik_quest: wie es auf der Quest 3 läuft (Auflösung, Bildrate, Quest-3-Verbesserungen, Ladezeiten); technik_pc: wie es am PC läuft (Grafik, Einstellungen, Probleme über Link oder Air Link)",
     "aktueller: quest, pc oder gleich, welche Fassung den neueren Inhalt und Patchstand hat; aktueller_grund: was fehlt oder später kam, auch ob die PC-Fassung im Meta Store der bei Steam nachläuft",
     "pflege: letzte größere Updates, ist der Entwickler aktiv",

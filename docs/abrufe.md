@@ -140,13 +140,13 @@ bekommen. Eingetragen wird erst nach dem Lesen, unter der Sperre auf `data.json`
 | Steam, Profilname auflösen | `api.steampowered.com/ISteamUser/ResolveVanityURL/v1/` (mit Schlüssel) | nur bei Profilnamen statt Zahl | SteamID |
 | Steam, Besitz | `api.steampowered.com/IPlayerService/GetOwnedGames/v1/` (mit Schlüssel; ab 0.11.53 mit `skip_unvetted_apps=false`, sonst lässt Steam vor allem kleine Spiele weg) | jeder Lauf | App-ID und Name je Spiel, ab 0.9.3 Spielzeit (`playtime_forever`) und zuletzt gespielt (`rtime_last_played`), abgelegt unter `steam_play` in `data.json` (`{App-ID: [Minuten, Tag, Name]}`, der Name ab 0.9.7; jeder Lauf ersetzt sie ganz). Ab 0.9.7 kommen daraus Spiele ohne Playnite-Eintrag in die Sammlung (`collection.sync_steam`, Herkunft `steamacct`) |
 | Steam, Wunschliste | `api.steampowered.com/IWishlistService/GetWishlist/v1/` | jeder Lauf | App-IDs |
-| Steam, VR-Prüfung | `store.steampowered.com/api/appdetails?appids=<ID>&cc=de&l=german` | je unbekannter App einmal, 40 je Lauf | Name, Kategorien (VR Support, VR Supported, VR Only) |
+| Steam, VR-Prüfung | `store.steampowered.com/api/appdetails?appids=<ID>&cc=de&l=german` | je unbekannter App einmal, 40 je Lauf; ab 0.11.61 einmal mit `cc=us&l=english`, wenn der deutsche Store sie nicht zeigt | Name, Kategorien (VR Support, VR Supported, VR Only) |
 | gg.deals-Wunschliste | der geteilte Link, `?page=N` | jeder Lauf, höchstens 10 Seiten; nach einer Sperre (Cloudflare) per Lesezeichen, nach 7 Tagen (`GG_RETRY_DAYS`) oder beim Speichern des Links ein neuer Versuch (`sync.json`, `manual`) | Links auf `/game/<name>/` mit Namen |
 | Steam-Suche für unbekannte Namen aus dem Lesezeichen | `store.steampowered.com/api/storesearch/` | aus `data["gg_unknown"]`, dasselbe Kontingent | App-ID bei genau gleichem Namen |
 | Steam-Suche für unbekannte gg.deals-Namen | `store.steampowered.com/api/storesearch/` | 15 je Lauf, je Name höchstens alle 7 Tage | App-ID bei genau gleichem Namen |
 | Sharenite | `sharenite.link/profiles/<Profil>/games?sort=name_asc`, dann mit `tag_ids[]` der VR-Schlagwörter | höchstens alle 20 Stunden (von Hand immer) | Name, Laden und Schlagwörter je Spiel; ohne VR-Filter die ganze Liste (100 je Seite, höchstens 40 Seiten) |
 
-Ergebnis der VR-Prüfung: `data["steam_apps"]` (`{App-ID: {name, vr, at}}`), versuchte
+Ergebnis der VR-Prüfung: `data["steam_apps"]` (`{App-ID: {name, vr, at}}`, ab 0.11.61 `de: false`, wenn nur der US-Store sie zeigt oder keiner), versuchte
 gg.deals-Namen: `data["gg_tried"]`. Wunschlisten setzen je Titel `wish_src` (`{Quelle: Zeit}`,
 Quellen `meta`, `steam`, `gg`, `hand`); von Hand genommene Quellen stehen in `wish_off`.
 Gekaufte Spiele aus Steam tragen `owned.pc.src = "steam"`, aus Sharenite `"sharenite"` mit dem
