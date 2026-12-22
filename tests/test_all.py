@@ -7499,5 +7499,8 @@ class TestRepo(unittest.TestCase):
         self.assertEqual(hits, [])
 
 
+from tests.gemeinsame_geraete import GemeinsameGeraete  # noqa: E402,F401
+
+
 if __name__ == "__main__":
     unittest.main()

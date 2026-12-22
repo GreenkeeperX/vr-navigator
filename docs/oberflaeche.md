@@ -447,6 +447,10 @@ Knopf dazu, der den Server ändert, gehört er hinter `Zugang.gast()` oder in di
 `aendern` in `tests/ui_selbsttest.html`. Lehnt der Server etwas ab, zeigt `api` die Meldung; Fehler deshalb mit `failed(e)` zeigen,
 sonst erscheinen zwei.
 
+Mit gemeinsamer Geräteliste (ab 0.11.71, Baustein Stand 4) nennt der Kasten die Tools, für die sie gilt, und führt zur Seite `/anmelden`
+(`app/anmelden.html`, eigenes kleines Aussehen, in allen Tools gleich): Übersicht der Adressen, „Überall anmelden“, Rückfrage bei einer
+neuen Adresse. Gäste sehen dort und unter „Gerät freischalten“ den Knopf „In einem anderen Tool schon freigeschaltet“.
+
 „Weiteres Gerät freischalten“ zeigt Code, QR-Code (`js/qr.js`, ohne Bibliothek) und Link (ab 0.11.67). Der Link `#freischalten=…`
 fragt nach, bevor er freischaltet, und verschwindet beim Öffnen aus der Adresszeile; unter `localhost` steht nur der Code.
 

@@ -25,8 +25,12 @@ services:
     #   ESHOP_LINK: "http://server.home.arpa:8787"
     volumes:
       - vr-daten:/data
+      # Gast-Modus, eine Geräteliste für alle Tools (siehe README, vorher Volume „geraete“ anlegen):
+      # - geraete:/geraete
     labels:
       - "com.centurylinklabs.watchtower.enable=true"
 
 volumes:
   vr-daten:
+  # geraete:
+  #   external: true

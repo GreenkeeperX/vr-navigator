@@ -615,7 +615,7 @@ Konsolenfassung). Am Spiel bleibt unter `wiki` der Treffer (`q`, `via`, `t`, `de
 - `ruhe.json` (0.11.0): ruhende Server (`hosts`: Ende, Grund, Quelle) und die letzten 50 Sperren (`history`).
 - `sicherung.json` (0.11.0): letzte Sicherung (`last`), letzter Wiederherstellungstest (`check`), letztes Einspielen
   (`restored`); die Sicherungen selbst in `sicherungen/` (siehe README, Abschnitt Sicherung).
-- `zugang.json` (0.11.66): ob der Gast-Modus an ist, und die freigeschalteten Geräte (Name, Tage, Prüfsumme der Kennung),
+- `zugang.json` (0.11.66, ab 0.11.71 mit gemeinsamer Geräteliste die Kopie von `/geraete/geraete.json`): ob der Gast-Modus an ist, und die freigeschalteten Geräte (Name, Tage, Prüfsumme der Kennung),
   höchstens 20; nicht in der Sicherung.
 - `settings.json`: Zeitplan, Konten und Schlüssel (gg.deals, Steam, IGDB, Nexus Mods, ab 0.9.0 IsThereAnyDeal).
 - `retro_dat.json`: die Fassungen je System aus den Listen oben, mit Tag des Abrufs; wird neu

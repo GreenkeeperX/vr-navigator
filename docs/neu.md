@@ -2,6 +2,14 @@
 
 Neueste Version zuerst. Bis 0.10.28 standen diese Einträge oben in der README; sie sind hier unverändert gesammelt.
 
+## 0.11.71
+
+- **Gemeinsame Geräteliste (Baustein „Zugang“, Stand 4),** freiwillig: Ist in allen drei Containern derselbe Ordner unter `/geraete`
+  eingehängt, gelten An, Aus, Geräte und Kurzcodes überall (`geraete.json`, Regeln in `app/zugang.py`). `zugang.json` ist dann die Kopie.
+- **Seite `/anmelden`** (`app/anmelden.html`): führt den Browser der Reihe nach durch die Tools, denn er hält je Name und IP-Adresse
+  einen eigenen Schlüssel. Nicht erreichbare Adressen lässt sie aus. Eine neue Adresse bestätigt ein schon freigeschalteter Browser.
+- Bisherige Geräte ziehen beim ersten Start um; stand derselbe Browser mehrfach in der Liste, wird daraus beim Anmelden ein Eintrag.
+
 ## 0.11.70
 
 - **Einstellungen eines Gasts wie die eigenen,** gleich in allen drei Tools: Ansicht (offen, nennt die gewählten Farben), Gerät
