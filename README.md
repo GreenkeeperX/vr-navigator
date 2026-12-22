@@ -7,7 +7,7 @@ Vorbild und Unterbau ist der [eShopKompass](https://github.com/GreenkeeperX/esho
 Python ohne Zusatzpakete, Daten als JSON-Dateien, Oberfläche in reinem JavaScript, gehärteter
 Docker-Container.
 
-**Stand 0.11.68:** Wunschliste (VR mit Abgleich gegen die Wunschlisten der Läden, PC als Spiegel der
+**Stand 0.11.69:** Wunschliste (VR mit Abgleich gegen die Wunschlisten der Läden, PC als Spiegel der
 gg.deals-Wunschliste), Jetzt (was gerade nah am Tief ist), Sammlung über alle Systeme mit Retro-Liste aus dem
 ROM-Ordner, Mein Stand, Filter und Vorschläge, Konten (Steam, gg.deals, Sharenite), Live-Preise von QuestStoreDB
 (Meta), Steam und gg.deals, Messwerte (Spieler, Updates, Crossbuy, Wertungen) und daraus das Urteil „wo kaufen“; in der Sammlung Spielszenen
@@ -47,7 +47,7 @@ kann, steht unter „Zu erledigen“. Alles Weitere (Zusammenführen, Herkunft, 
 - **Jetzt**: Wunschtitel, die gerade nah am Tief sind, VR und PC.
 - **Wunschliste**: VR mit Urteil „wo kaufen“ (Meta oder Steam), PC mit Preisen je Laden.
 - **Sammlung**: alle Spiele je System mit Spalten, Filtern, Suche, Mein Stand und Vorschlägen.
-- **Einstellungen**: Zu erledigen, Einlesen, Abgleich, Sicherung, die Statuskarte „Betrieb“ und der [Gast-Modus](#gast-modus).
+- **Einstellungen**: Status, Zu erledigen, Einlesen, Abgleich, Sicherung und der [Gast-Modus](#gast-modus).
 - **Schnellsuche** (ab 0.11.4): <kbd>Strg</kbd>+<kbd>K</kbd> oder <kbd>/</kbd> (oder die Lupe oben) sucht von überall
   über Sammlung und beide Wunschlisten und führt mit <kbd>Enter</kbd> zu den Einzelheiten.
 
@@ -115,13 +115,13 @@ Versehen und Neugier im eigenen Netz: Ohne HTTPS geht die Kennung eines Geräts 
 - Abrufe laufen über `sources.request`: ehrliche Kennung, nur öffentliche Ziele, Grenzen für
   Zeit und Größe, Pausen zwischen zwei Abrufen, nach 403, 429 oder Prüfseite 24 Stunden Ruhe für den ganzen Server
   (ab 0.11.0, `RUHE_STUNDEN` ändert die Länge).
-- **Statuskarte „Betrieb“** (ab 0.11.2, unten in den Einstellungen): zugeklappt nur der Gesamtstatus („alles in
-  Ordnung“, Hinweise violett, Probleme rot mit Grund), aufgeklappt Quellen, ruhende Server, die letzten Läufe und
-  Sperren, letzte Sicherung, letzter Wiederherstellungstest, Daten, Speicher, freier Platz und Version. Der
+- **Status** (ab 0.11.69 oben in den Einstellungen, vorher „Betrieb“): zugeklappt der Gesamtstatus („alles in
+  Ordnung“, Hinweise violett, Probleme rot mit Grund) und der Platz, aufgeklappt Version, Abgleich, letzte Sicherung,
+  letzter Wiederherstellungstest, Speicher und Speicherplatz. Ruhende Server, Sperren und die letzten Läufe stehen beim Abgleich. Der
   **Leistungstest** dort läuft nur auf Klick und nie während eines Abgleichs, in einem eigenen Prozess mit erfundenen
   Daten in einem temporären Ordner, ohne Netz; deine Daten bleiben unberührt (`docs/leistung.md`).
 - **Bilder** (ab 0.11.19): Der Abgleich speichert Spielbilder nach und nach im Ordner `bilder/` des Datenordners
-  (bis zu 1000 je Lauf; es bleiben immer 10 GB frei, eine eigene Obergrenze ist in „Betrieb“ möglich; wie viele noch fehlen, steht dort unter „Abgleich je Quelle“), nur von den Bildservern von Steam, IGDB, libretro, GameTDB und ab 0.11.41 Nintendo (Switch-Spiele aus dem eShopKompass).
+  (bis zu 1000 je Lauf; es bleiben immer 10 GB frei, eine eigene Obergrenze ist unter „Status“, „Speicherplatz“ möglich; wie viele noch fehlen, steht unter „Abgleich“, „Quellen“), nur von den Bildservern von Steam, IGDB, libretro, GameTDB und ab 0.11.41 Nintendo (Switch-Spiele aus dem eShopKompass).
   Sie gehören nicht in die Sicherung und kommen nach einem Verlust von selbst wieder.
 - `AUTO_SYNC=0` schaltet den Zeitplan ab (etwa für einen zweiten Testcontainer).
 - **Switch-Sammlung aus dem eShopKompass** (ab 0.7.3, Entscheidung 27.10.2026): Mit `ESHOP_URL`

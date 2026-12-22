@@ -188,6 +188,15 @@ details.grp>summary{cursor:pointer;padding:4px 0;font-weight:600}
 details.grp>summary .n{color:var(--muted);font-weight:400;margin-left:4px}
 details.grp>.list{margin-top:6px}
 .card h2 .n{color:var(--muted);font-size:13px;font-weight:400;margin-left:4px}
+/* Karten der Einstellungen (0.11.69): ganz klappbar, der Pfeil steht vor der Überschrift */
+.card.fold>summary{cursor:pointer;list-style:none;display:flex;gap:8px;align-items:baseline}
+.card.fold>summary::-webkit-details-marker{display:none}
+.card.fold>summary::before{content:"";flex:none;width:0;height:0;border:5px solid transparent;border-left:8px solid var(--muted);border-right:0;transition:transform .12s}
+.card.fold[open]>summary::before{transform:rotate(90deg)}
+.card.fold>summary>h2{margin:0}
+.card.fold[open]>summary{margin-bottom:6px}
+.card.fold .nb{white-space:nowrap}
+.jump a b{font-size:12px}
 /* Klappteile in einer Karte: fette Zeile, daneben grau das Nötigste, auch im zugeklappten Zustand */
 details.op{margin-top:6px;font-size:14px}
 details.op>summary{cursor:pointer}

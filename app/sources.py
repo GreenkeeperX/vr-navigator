@@ -13,10 +13,16 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.11.68"
+VERSION = "0.11.69"
 
 # Nur redaktionelle Hinweise zur Bedienung. Keine Laufzeitdaten übernehmen.
 NEUIGKEITEN = [
+    ("0.11.69", "22.12.2026", [
+        "Einstellungen neu geordnet, bald gleich in allen drei Tools: Status, Zu erledigen, Einlesen, Abgleich, Sicherung, Gast-Modus. Jede Karte lässt sich ganz einklappen und nennt auch zugeklappt das Wichtigste; das merkt sich der Browser.",
+        "„Betrieb“ heißt „Status“ und steht oben: Gesamtstatus mit Gründen, belegter und freier Platz in einer Zeile. Ist der Bildspeicher voll, führt der Hinweis direkt zur Obergrenze.",
+        "Die Listen unter „Zu erledigen“ sind zu und zeigen ihre Zahl. Die Sprungleiste nennt, wie viel offen ist und welche Quellen ein Problem haben.",
+        "Quellen, ruhende Server und letzte Läufe stehen zusammen beim Abgleich; Quellen mit Problem zuerst.",
+    ]),
     ("0.11.68", "22.12.2026", [
         "Gast-Modus: Ist die Liste der freigeschalteten Geräte beschädigt, bleibt das Tool jetzt gesperrt. Vorher durfte dann jeder wieder ändern. Hinein geht es mit dem Startcode.",
     ]),

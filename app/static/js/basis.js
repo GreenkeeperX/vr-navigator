@@ -136,7 +136,8 @@ function setTheme(k){
 /* ---------------------------------------------------------------- Klappen
    Offen als Vorgabe (mit shut zu); gemerkt wird nur die Abweichung davon, je Browser. Während
    einer Suche ist jede Gruppe offen, damit kein Treffer versteckt bleibt. */
-const isOpen = (k, shut) => V.q.trim() ? true : k in V.folds ? !V.folds[k] : !shut;
+const searching = () => !!V.q.trim() && V.tab !== "settings";      // die Suche gilt nicht in den Einstellungen
+const isOpen = (k, shut) => searching() ? true : k in V.folds ? !V.folds[k] : !shut;
 const foldAttr = (k, shut) => `data-kc="${esc(k)}"${shut ? ` data-shut="1"` : ""} ${isOpen(k, shut) ? "open" : ""}`;
 function grp(k, title, n, body, shut){
   return `<details class="grp" ${foldAttr(k, shut)}><summary>${title}<span class="n">${esc(n)}</span></summary>${body}</details>`;
@@ -252,7 +253,7 @@ function banners(){
   const resting = Object.entries(src).filter(([, x]) => x.until && new Date(x.until) > new Date());
   if(resting.length) out.push(`${resting.map(([k, x]) => `${SRC_NAME[k] || k} ruht nach einer Sperre bis ${esc(whenDay(new Date(x.until)) + clock(new Date(x.until)))}`).join(", ")}. Bis dahin gelten die zuletzt gelesenen Preise.`);
   if((sy.warnings || []).length) out.push(`Selbstprüfung nach dem letzten Abgleich: ${sy.warnings.map(esc).join(" · ")}.`);
-  if(src.bilder?.full) out.push(`Bildspeicher voll (${esc(src.bilder.msg || "")}): ${num(src.bilder.left || 0)} Bilder werden vorerst weiter direkt von der Quelle geladen. Platz schaffen oder die Obergrenze unter <button class="link" data-act="tab" data-v="settings">Einstellungen, Betrieb</button> ändern.`);
+  if(src.bilder?.full) out.push(`Bildspeicher voll (${esc(src.bilder.msg || "")}): ${num(src.bilder.left || 0)} Bilder werden vorerst weiter direkt von der Quelle geladen. Platz schaffen oder die Obergrenze unter <button class="link" data-act="golists" data-v="bt-disk">Einstellungen, Status</button> ändern.`);
   const failed = Object.entries(src).filter(([k, x]) => !x.ok && !x.until);
   if(failed.length) out.push(`Letzter Abgleich mit Fehlern: ${failed.map(([k, x]) => `${SRC_NAME[k] || k} (${esc(x.msg || "Fehler")})`).join(", ")}.`);
   return out.map(t => `<div class="banner">${t} ${logLink}</div>`).join("");
@@ -304,9 +305,10 @@ function keepImgs(el, html){
 }
 /* Zeichnet neu. Mit anchor (id einer Karte) bleibt diese Karte an ihrer Stelle im Fenster,
    damit die Seite beim Einlesen einer Datei oder einer Vorschau nicht springt. */
+let GAST_AN = false;
 function render(anchor){
   const a = anchor && $(anchor), top = a ? a.getBoundingClientRect().top : null;
-  if(S.zugang) Zugang.setze(S.zugang);        // steht nur in /api/state, nicht in der Antwort auf eine Änderung
+  if(S.zugang){ Zugang.setze(S.zugang); GAST_AN = !!S.zugang.an; }        // steht nur in /api/state, nicht in der Antwort auf eine Änderung
   renderNav();
   saveView();
   const zg = $("zugang");         // schon geladen: beim Neuzeichnen behalten, mit Kurzcode und halb Getipptem

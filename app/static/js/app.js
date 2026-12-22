@@ -63,7 +63,7 @@ async function metaHandOver(){
     toast(res.n ? `${res.what || "Meta-Käufe"}: ${res.n} gelesen, ${res.ggc ? res.ggc.added ?? res.new : res.new} neu` : "Nichts erkannt. Bitte die Seite neu laden und noch einmal versuchen");
   }catch(e){ V.prev.meta = {error: e.message}; }
   render();
-  $("imp-meta")?.scrollIntoView({block: "start"});
+  openTo("imp-meta");
 }
 /* Offene Seite hält sich selbst aktuell: jede Minute den Stand prüfen */
 setInterval(async () => {
@@ -227,14 +227,14 @@ document.addEventListener("click", async ev => {
   else if(a === "qclear"){ V.q = ""; render(); $("q")?.focus(); }
   else if(a === "foldall"){ $("main").querySelectorAll("details[data-kc]").forEach(d => { d.open = !!v; keepFold(d); }); saveView(); }
   else if(a === "golists"){
-    V.tab = "settings"; render();
-    const c = $("todo"); c?.scrollIntoView({block: "start"});
+    V.tab = "settings";
+    if(v === "bt-disk" && !V.betrieb) await loadBetrieb();      // den Teil gibt es erst, wenn der Zustand da ist
+    render();
+    openTo(v || "todo");
   }
   else if(a === "jump"){
     ev.preventDefault();
-    const c = $(v), d = c?.matches("details") ? c : null;
-    if(d) d.open = true;
-    c?.scrollIntoView({block: "start"});
+    openTo(v);
   }
   else if(a === "pickrestore") $("restoreFile").click();
   else if(a === "edit") openEdit(el.dataset.k);
@@ -280,7 +280,7 @@ document.addEventListener("click", async ev => {
   else if(a === "copy") copyNow(v === "diag" ? (V.diag || []).join("\n") : logText());
   else if(a === "showlog"){
     V.tab = "settings"; V.folds.logbox = false; render();
-    $("logfold")?.scrollIntoView({block: "start"});
+    openTo("logfold");
   }
   else if(a === "unwish"){
     const k = el.dataset.k, name = (S.wishlist.find(r => r.key === k) || {}).name || "Titel";
@@ -594,7 +594,7 @@ document.addEventListener("submit", async ev => {
 // einer Suche ist alles offen; das zählt nicht als Wahl.
 function keepFold(d){
   const k = d.dataset?.kc;
-  if(!k || V.q.trim()) return;
+  if(!k || searching()) return;
   if(d.open === !d.dataset.shut) delete V.folds[k]; else V.folds[k] = !d.open;
 }
 document.addEventListener("toggle", ev => {
