@@ -76,8 +76,24 @@ setInterval(async () => {
 }, 60000);
 // Schickt eine Änderung, zeichnet neu und gibt die Antwort zurück (mit undo, wo es eins gibt)
 async function act(path, body, errEl){
+  quickNr++;          // was quickFresh gerade noch holt, ist mit dieser Änderung veraltet
   try{ const r = await api(path, body); S = r; render(); return r; }
   catch(e){ if(errEl) errEl.textContent = e.message; else alert(e.message); return null; }
+}
+/* 0.11.55: Eine Entscheidung unter „Zu erledigen“ wirkt sofort: hide nimmt die Zeile heraus, der Server speichert nur und
+   antwortet knapp. Den ganzen Zustand (einige Sekunden bei großer Sammlung) holt die Seite erst nach der letzten Entscheidung. */
+let quickOpen = 0, quickNr = 0, quickT = 0;
+async function quick(hide, path, body){
+  hide(); render();
+  quickOpen++; quickNr++; clearTimeout(quickT);
+  let r = null;
+  try{ r = await api(path, Object.assign({}, body, {lite: true})); }catch(e){ toast(e.message); }
+  if(--quickOpen === 0) quickT = setTimeout(quickFresh, r ? 1500 : 0);
+  return r;
+}
+async function quickFresh(){
+  const nr = quickNr;
+  try{ const st = await api("/api/state"); if(nr === quickNr){ S = st; render(); } }catch(e){ toast(e.message); }
 }
 const undoTo = res => res?.undo ? () => act("/api/title/restore", {titles: res.undo}).then(r => r && toast("Zurückgenommen")) : null;
 
@@ -322,13 +338,21 @@ document.addEventListener("click", async ev => {
   }
   else if(a === "lists"){
     const keys = el.dataset.keys.split(",").filter(Boolean);
-    const res = await act("/api/wishes", {kind: v, keys});
+    const res = await quick(() => { S.lists = (S.lists || []).filter(x => !keys.includes(x.key)); }, "/api/wishes", {kind: v, keys});
     if(res) toast(`${res.changed} ${res.changed === 1 ? "Titel" : "Titel"} ${{keep: "als Wunsch behalten", drop: "von der Wunschliste genommen", wish: "wieder gewünscht"}[v]}`, undoTo(res));
   }
   else if(a === "ownok"){
-    // 0.11.54: Besitz nachgesehen; die Meldung verschwindet, am Besitz ändert sich nichts
-    const res = await act("/api/besitz", {keys: el.dataset.keys.split(",").filter(Boolean)});
-    if(res) toast(res.changed === 1 ? "Als geprüft gemerkt" : `${res.changed} Titel als geprüft gemerkt`, undoTo(res));
+    // 0.11.54: Besitz nachgesehen; „gehört mir“ blendet die Meldung aus, ab 0.11.55 nimmt „gehört mir nicht“ den Besitz heraus
+    const keys = el.dataset.keys.split(",").filter(Boolean);
+    const res = await quick(() => { S.own_check.doubt = S.own_check.doubt.filter(x => !keys.includes(x.key)); }, "/api/besitz", {keys, mine: v !== "no"});
+    if(res) toast(`${res.changed === 1 ? "Ein Titel" : `${res.changed} Titel`}: ${v === "no" ? "gehört dir nicht" : res.changed === 1 ? "gehört dir" : "gehören dir"}`, undoTo(res));
+  }
+  else if(a === "pcver"){
+    // 0.11.55: Steam-Fassung unter anderem Namen übernehmen oder „keine“
+    const k = el.dataset.k, x = (S.todo || []).find(y => y.key === k && y.kind === "pcver") || {};
+    if(await quick(() => { S.todo = S.todo.filter(y => y !== x); }, "/api/title", v ? {key: k, steam_appid: v} : {key: k, steam_none: true}))
+      toast(v ? `Steam ${v} gehört jetzt zu „${x.name || "Titel"}“, Preise kommen mit dem nächsten Abgleich` : `„${x.name || "Titel"}“: keine Fassung bei Steam`,
+        v ? null : () => act("/api/title", {key: k, steam_none: false}));
   }
   else if(a === "deign"){
     const k = el.dataset.k, ign = el.dataset.v === "1", sy = el.dataset.sys || "";

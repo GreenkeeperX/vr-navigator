@@ -2,7 +2,7 @@
 import re
 from datetime import datetime, timedelta, timezone
 
-from . import bilder, lists, pcwish, platz, prices, store, titles, trend, wheel
+from . import bilder, lists, muster, pcwish, platz, prices, store, titles, trend, wheel
 
 STALE_H = 48        # ältere Live-Preise markiert die Oberfläche als veraltet
 
@@ -18,6 +18,14 @@ def _where(t):
 MP_RANK = {"lebendig": 3, "ruhig": 2, "tot": 1}
 
 
+def steam_soon(t, today):
+    """0.11.55: „Bald verfügbar“ oder der Tag, wenn Steam die App zeigt, aber noch nicht verkauft; sonst "". Steam nennt dann
+    keinen Preis, was sonst „kostenlos“ heißt."""
+    d = str((t.get("sdet") or {}).get("date") or "")
+    price = ((t.get("live") or {}).get("steam") or {}).get("price")
+    return d if t.get("steam_appid") and not price and muster.unreleased(d, today) else ""
+
+
 def _live(t, at=None):
     """Live-Preise je Quelle, mit Kennzeichen „veraltet“. Ein Meta-Angebot, dessen Ende
     vorbei ist, gilt wieder zum Normalpreis, auch wenn noch kein neuer Abruf lief."""
@@ -25,7 +33,7 @@ def _live(t, at=None):
     today, old = at.strftime("%Y-%m-%d"), (at - timedelta(hours=STALE_H)).isoformat(timespec="seconds")
     out = {}
     for src, v in (t.get("live") or {}).items():
-        if not isinstance(v, dict):
+        if not isinstance(v, dict) or (src == "steam" and steam_soon(t, today)):
             continue
         v = dict(v, stale=(v.get("at") or "") < old)
         if src == "meta":
@@ -214,7 +222,7 @@ def row(key, t, at=None, hist=None, data=None):
     play = ((data or {}).get("steam_play") or {}).get(str(t.get("steam_appid") or ""))
     return {
         "key": key, "name": t["name"], "meta_id": t.get("meta_id") or "",
-        "steam_appid": t.get("steam_appid") or "", "steam_sure": bool(t.get("steam_sure")),
+        "steam_appid": t.get("steam_appid") or "", "steam_sure": bool(t.get("steam_sure")), "steam_soon": steam_soon(t, today),
         "steam_doubt": t.get("steam_doubt") or "", "bundle": titles.is_bundle(t),
         "where": _where(t), "pc_label": (o.get("pc") or {}).get("label") or "",
         "meta_price": (o.get("meta") or {}).get("price"),
@@ -333,13 +341,13 @@ def where_buy(r):
     if r["where"] or not r["wish"]:
         return None
     L, m = r["live"], r["measured"]
-    has_m, has_s = bool(r["meta_id"] or L.get("meta")), bool(r["steam_appid"] or r["pc_best"])
+    has_m, has_s = bool(r["meta_id"] or L.get("meta")), bool(r["steam_appid"] and not r["steam_soon"] or r["pc_best"])
     why = []
 
     def add(shop, text, w=1, guess=False):
         why.append({"shop": shop, "text": text, "w": w / 2 if guess else w, "guess": guess})
     if has_m != has_s:
-        add("meta" if has_m else "steam", "bei Steam nicht gefunden" if has_m else "bei Meta nicht gefunden", 9)
+        add("meta" if has_m else "steam", ("bei Steam noch nicht erschienen" if r["steam_soon"] else "bei Steam nicht gefunden") if has_m else "bei Meta nicht gefunden", 9)
     if r["crossbuy"] is True:
         add("meta", "Crossbuy: ein Kauf für Quest und PC", 2, r["crossbuy_src"] == "Recherche")
     pl = m.get("players") or {}

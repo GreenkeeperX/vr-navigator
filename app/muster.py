@@ -26,6 +26,13 @@ _DE_MON = {"jan": 1, "feb": 2, "mär": 3, "mar": 3, "mrz": 3, "apr": 4, "mai": 5
            "sep": 9, "okt": 10, "oct": 10, "nov": 11, "dez": 12, "dec": 12}
 
 
+def unreleased(s, today):
+    """0.11.55: Steht die App bei Steam noch aus? s: Erscheinungstag aus den Steam-Details. Erschienenes trägt dort immer einen
+    ganzen Tag; „Bald verfügbar“, „Q1 2027“ oder ein Tag in der Zukunft heißen: noch nicht zu kaufen."""
+    d = steam_date(s)
+    return d > today if d else bool(str(s or "").strip())
+
+
 def steam_date(s):
     """Erscheinungstag aus den Steam-Details: „30. Apr. 2018“, „3. März 2021“, „Apr 30, 2018“ oder ISO. Sonst ""."""
     s = str(s or "").strip()

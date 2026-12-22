@@ -14,7 +14,7 @@ import json
 import re
 from datetime import datetime, timezone
 
-from . import collection, titles
+from . import besitz, collection, titles
 
 # Kategorien im Steam-Store: VR Support, VR Supported, VR Only
 VR_CATEGORIES = {31, 53, 54}
@@ -162,6 +162,7 @@ def apply_steam(data, owned, wished, apps, stamp=None):
             continue
         t = data["titles"][k]
         titles.note_origin(t, "steam")
+        besitz.confirm(t, "pc")
         if not (t.get("owned") or {}).get("pc"):
             t.setdefault("owned", {})["pc"] = {"src": "steam", "label": "Steam", "at": stamp}
             if new:
@@ -296,6 +297,8 @@ def apply_sharenite(data, games, stamp=None):
         t = data["titles"][k]
         titles.note_origin(t, "sharenite", g["source"])
         pc = (t.get("owned") or {}).get("pc")
+        if besitz.denied(t, "pc"):
+            continue                       # 0.11.55: „gehört mir nicht“
         if not pc or pc.get("src") in ("playnite", "sharenite"):
             t.setdefault("owned", {})["pc"] = {"src": "sharenite", "label": g["source"] or "PC", "at": stamp}
     return known, new

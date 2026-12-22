@@ -13,10 +13,17 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.11.54"
+VERSION = "0.11.55"
 
 # Nur redaktionelle Hinweise zur Bedienung. Keine Laufzeitdaten übernehmen.
 NEUIGKEITEN = [
+    ("0.11.55", "22.12.2026", [
+        "Steam-Fassungen unter leicht anderem Namen („… VR“, andere Ausgabe) erkennt das Tool jetzt selbst oder schlägt sie unter „Zu erledigen“, „Steam-Fassung finden“ vor.",
+        "Noch nicht erschienene Spiele bei Steam gelten nicht mehr als kostenlos; statt 0 € steht dort „kommt noch“.",
+        "„Besitz: Quellen widersprechen sich“: „gehört mir“ blendet die Meldung aus, „gehört mir nicht“ nimmt den Besitz dauerhaft heraus. Jede Zeile hat jetzt auch einen Link zu gg.deals.",
+        "In diesen Listen verschwindet eine erledigte Zeile sofort, statt erst nach einigen Sekunden.",
+        "Taucht eine Steam-Fassung erst nach der Recherche auf, kommt die Meinung zu diesem Spiel noch einmal in den Auftrag.",
+    ]),
     ("0.11.54", "22.12.2026", [
         "„Besitz: Quellen widersprechen sich“: Je Spiel führen Links direkt zur Seite bei Steam, Meta und gg.deals, oben stehen Steam-Lizenzen, Meta-Bestellungen und gg.deals-Sammlung.",
         "„geprüft“ blendet eine Meldung zum Besitz aus, einzeln oder für alle; am Besitz ändert sich nichts.",

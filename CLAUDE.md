@@ -82,11 +82,11 @@ pflegen. In die Versionsnotiz kommen nur veröffentlichungsfähige Änderungen a
 - `app/accounts.py`: Konten ohne Netz lesen und eintragen (Steam Web API, gg.deals-Wunschliste,
   Sharenite)
 - `app/besitz.py`: ab 0.10.2 Besitz mit zweiter Quelle (Steam-Konto, Sharenite, gg.deals-Sammlung, Meta-Käufe),
-  Widersprüche für „Zu erledigen“ (`check`, ab 0.11.54 mit Prüf-Links; „geprüft“ über `settle`, `own_seen` am Titel), ohne Netz
+  Widersprüche für „Zu erledigen“ (`check`, ab 0.11.54 mit Prüf-Links; „gehört mir“ und ab 0.11.55 „gehört mir nicht“ über `settle`, `own_seen` und `own_no` am Titel), ohne Netz
 - `app/sync.py`: Abgleich je Quelle (erst Konten, dann Zuordnung, ab 0.10.21 dann Stränge (ab 0.10.22 elf) gleichzeitig mit Pausen je Server, `HOSTS`), Zeitplan, Einstellungen, Verbindungstest (siehe
   `docs/abrufe.md`)
 - `app/titles.py`: Namen vergleichen, Kennungen aus Links, Titel finden, anlegen, zusammenführen,
-  Vorschläge für ähnliche Namen, Steam-ID prüfen, Liste „Zu erledigen“ (`todo`), Suchlinks
+  Vorschläge für ähnliche Namen, Steam-ID prüfen, ab 0.11.55 Steam-Fassung unter ähnlichem Namen (`steam_candidates`, `pc_open`), Liste „Zu erledigen“ (`todo`), Suchlinks
 - `app/imports.py`: Vergleichstabelle, Playnite-CSV, gg.deals-Wunschliste (CSV), ab 0.9.9 gg.deals-Sammlung
   (Lesezeichen, Launcher je Karte, `import_ggcoll`), Meta-Bestellungen
   und Meta-Wunschliste (Lesezeichen-JSON oder Text), Meinungen (`docs/meinungen.md`),
