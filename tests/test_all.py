@@ -22,7 +22,7 @@ from unittest import mock
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 os.environ["DATA_DIR"] = tempfile.mkdtemp()
 
-from app import accounts, aufgaben, betrieb, bildspeicher, collection, eingaben, imports, leistung, library, lists, playnite, prices, retro, ruhe, server, sicherung, sources, store, sync, titles, wheel  # noqa: E402
+from app import accounts, aufgaben, betrieb, bildspeicher, collection, eingaben, imports, leistung, library, lists, playnite, prices, retro, ruhe, server, sicherung, sources, store, sync, titles, wheel, zugang  # noqa: E402
 
 STATIC = Path(__file__).resolve().parents[1] / "app" / "static"
 
@@ -6485,6 +6485,14 @@ class TestUi(unittest.TestCase):
         """Alle Reiter bei 390 px in Chromium: nichts scrollt seitlich, kein Skriptfehler, jedes
         Bedienelement hat einen Namen, Klappen und Suche wirken. Ohne Chromium übersprungen, in
         GitHub Actions ein Fehler."""
+        self.selbsttest()
+
+    def test_als_gast(self):
+        """0.11.66: Dieselben Ansichten als Gast, ohne Skriptfehler und ohne eine abgelehnte Anfrage."""
+        with mock.patch.object(zugang, "_lesen", lambda: {"an": True, "geraete": []}):
+            self.selbsttest(gast=True)
+
+    def selbsttest(self, gast=False):
         import glob
         import html
         import re
@@ -6596,18 +6604,24 @@ class TestUi(unittest.TestCase):
         with open(os.path.join(os.path.dirname(__file__), "ui_selbsttest.html"), encoding="utf-8") as f:
             probe_page = f.read().encode()
 
+        codes = []
+
         class Handler(server.Handler):
             def do_GET(self):
-                if self.path == "/selbsttest":
+                if self.path.split("?")[0] == "/selbsttest":
                     self._send(200, probe_page, "text/html; charset=utf-8")
                     return
                 return server.Handler.do_GET(self)
+
+            def send_response(self, code, message=None):
+                codes.append((code, self.path))
+                server.Handler.send_response(self, code, message)
         srv = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
         threading.Thread(target=srv.serve_forever, daemon=True).start()
         try:
             out = subprocess.run([browser, "--headless", "--no-sandbox", "--disable-gpu", "--virtual-time-budget=120000",
                                   "--window-size=800,900", "--dump-dom",
-                                  f"http://127.0.0.1:{srv.server_address[1]}/selbsttest"],
+                                  f"http://127.0.0.1:{srv.server_address[1]}/selbsttest{'?gast' if gast else ''}"],
                                  capture_output=True, text=True, timeout=180)
         finally:
             srv.shutdown()
@@ -6627,6 +6641,9 @@ class TestUi(unittest.TestCase):
         self.assertEqual(views["wish"]["open"], [True, False])        # im Besitz startet zu
         self.assertEqual(views["wish:suche"]["open"], [True, True])   # Suche öffnet alles
         self.assertEqual(views["wish:zu"]["open"], [False, False])
+        self.assertEqual([c for c in codes if c[0] == 403], [])
+        if gast:
+            return
         self.assertTrue(views["settings"]["open"] and not any(views["settings:zu"]["open"]))
         self.assertTrue(views["now"]["nav"], "Reiterleiste am Handy ohne weichen Rand")
         # 0.10.27: „ohne Puzzle“ nimmt genau die Puzzle-Spiele heraus; „ab 2019, vor 2021“ lässt 2019 und 2020, ohne Jahr nichts
@@ -6636,6 +6653,169 @@ class TestUi(unittest.TestCase):
         self.assertGreater(f["noYear"], 0)
         self.assertEqual(sorted(set(f["years"])), ["2019", "2020"])
         self.assertEqual(f["label"], "ohne Puzzle, erschienen ab 2019, vor 2021")
+
+
+class TestGast(unittest.TestCase):
+    """0.11.66: Gast-Modus (app/zugang.py): Einschalten mit Startcode, Geräte, Kurzcode, und was ein Gast darf."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        patch = mock.patch.object(store, "DATA_DIR", tmp.name)
+        patch.start()
+        self.addCleanup(patch.stop)
+        self.dir = tmp.name
+        zugang._kurz.clear()
+        zugang._falsch.clear()
+        data = store.load_data()
+        imports.IMPORTERS["sheet"](data, SHEET, dry=False)
+        imports.IMPORTERS["playnite"](data, PLAYNITE, dry=False)
+        self.key = next(k for k, t in data["titles"].items() if t.get("wish"))
+        data["titles"][self.key]["origin"] = {"meta": {"detail": "Bestellung 4711", "at": "2026-10-01"}}
+        titles.upsert(data, "Comet Chase", steam_appid="3000030")
+        data["marks"]["steam:1"] = {"fav": True}
+        data["imports"]["metawish"] = {"at": "2026-10-02T10:00:00+00:00", "page": "/erfunden/seite"}
+        store.save_data(data)
+        col = json.loads(json.dumps(collection.EMPTY))
+        col["games"].update(collection.parse(COLLECTION))
+        store.save_json(collection.FILE, col)
+        store.save_json("settings.json", {"steam_id": "erfundene-id", "gg_key": "erfundener-schluessel-1234", "hours": 7, "sharenite": "https://share.example/erfunden"})
+        store.save_json("sync.json", {"started": "2026-12-01T10:00:00+00:00", "finished": "2026-12-01T10:05:00+00:00", "ok": False, "log": ["10:00:00 Protokollzeile"],
+                                      "warnings": ["Warnung"], "sources": {"steam": {"ok": False, "msg": "Meldung", "at": "2026-12-01T10:01:00+00:00", "ok_at": "2026-11-30T10:01:00+00:00"},
+                                                                           "igdb": {"ok": False, "msg": "Meldung"}}})
+        srv = ThreadingHTTPServer(("127.0.0.1", 0), server.Handler)
+        self.port = srv.server_port
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        self.addCleanup(srv.server_close)
+        self.addCleanup(srv.shutdown)
+
+    def ruf(self, weg, rumpf=None, cookie="", **mehr):
+        """(Status, Kopfzeilen, Antwort als JSON)"""
+        import http.client
+        c = http.client.HTTPConnection("127.0.0.1", self.port, timeout=20)
+        kopf = {**({"Cookie": cookie} if cookie else {}), **mehr}
+        if rumpf is None:
+            c.request("GET", weg, headers=kopf)
+        else:
+            c.request("POST", weg, body=json.dumps(rumpf), headers={"Content-Type": "application/json", **kopf})
+        r = c.getresponse()
+        text = r.read()
+        c.close()
+        return r.status, r.headers, json.loads(text) if text and "json" in (r.headers.get("Content-Type") or "") else text
+
+    def aktion(self, status=200, cookie="", **rumpf):
+        code, kopf, body = self.ruf("/api/zugang", rumpf, cookie)
+        self.assertEqual(code, status, body)
+        return body, (kopf.get("Set-Cookie") or "").split(";")[0]
+
+    def einschalten(self):
+        antwort, cookie = self.aktion(aktion="einschalten", code=zugang.startcode(), name="Erstes Gerät")
+        self.assertTrue(antwort["an"] and antwort["admin"] and cookie.startswith("vr_geraet="))
+        return cookie
+
+    def dateien(self):
+        out = {}
+        for n in sorted(os.listdir(self.dir)):
+            if os.path.isfile(os.path.join(self.dir, n)):
+                with open(os.path.join(self.dir, n), "rb") as f:
+                    out[n] = f.read()
+        return out
+
+    def test_aus_ist_alles_wie_vorher(self):
+        st = self.ruf("/api/state")[2]
+        self.assertEqual(st["zugang"], {"an": False, "admin": True})
+        self.assertEqual(st["settings"]["steam_id"], "erfundene-id")
+        self.assertEqual({k: v for k, v in st.items() if k != "zugang"}, json.loads(json.dumps(server.state())))
+        self.assertEqual(self.ruf("/api/mark", {"key": "steam:2", "k": "fav", "v": True})[0], 200)
+        self.assertEqual(self.ruf("/api/export")[0], 200)
+        self.assertNotIn(zugang.DATEI, os.listdir(self.dir))
+
+    def test_jeder_weg_hat_genau_eine_klasse(self):
+        """Ein neuer Weg muss eingeordnet werden; ohne Eintrag wäre er für Gäste gesperrt, aber niemand hätte es entschieden."""
+        with open(server.__file__, encoding="utf-8") as f:
+            lesen, schreiben = f.read().split("def do_GET(self)")[1].split("def do_POST(self)")
+        wege = lambda text: set(re.findall(r'"(/api/[a-z0-9_/]+)"', text))
+        self.assertEqual(wege(lesen), server.GAST_FREI | server.ADMIN_LESEN)
+        self.assertEqual(wege(schreiben), server.GAST_FREI_POST | server.ADMIN_POST)
+        self.assertFalse(server.GAST_FREI & server.ADMIN_LESEN or server.GAST_FREI_POST & server.ADMIN_POST)
+
+    def test_gast_aendert_nichts(self):
+        admin = self.einschalten()
+        server.state()                      # der erste Blick zieht die Nutzereingaben einmalig um (eingaben.json)
+        vorher = self.dateien()
+        for weg in sorted(server.ADMIN_POST):
+            code, _, body = self.ruf(weg, {"key": self.key, "wish": False, "text": "x", "dry": False})
+            self.assertEqual((code, body["gast"]), (403, "admin"), weg)
+        for weg in sorted(server.ADMIN_LESEN):
+            code, _, body = self.ruf(weg)
+            self.assertEqual((code, set(body)), (403, {"error", "gast"}), weg)
+        for weg in sorted(server.GAST_FREI):
+            self.assertEqual(self.ruf(weg + ("?vr=" + urllib.parse.quote(self.key) if weg == "/api/verlauf" else ""))[0], 200, weg)
+        self.assertEqual(self.ruf("/api/details", {"keys": ["steam:1"]})[0], 200)
+        for weg in ("/", "/healthz", "/js/zugang.js"):
+            self.assertEqual(self.ruf(weg)[0], 200, weg)
+        self.assertEqual(self.dateien(), vorher)
+        self.assertEqual(self.ruf("/api/mark", {"key": "steam:2", "k": "fav", "v": True}, admin)[0], 200)
+        self.assertEqual(self.ruf("/api/export", cookie=admin)[0], 200)
+
+    def test_gast_bekommt_keine_eigenen_angaben(self):
+        admin = self.einschalten()
+        st = self.ruf("/api/state")[2]
+        alles = self.ruf("/api/state", cookie=admin)[2]
+        self.assertEqual(st["zugang"], {"an": True, "admin": False})
+        self.assertEqual(st["settings"], {"auto": True, "hours": 7, "steam_wish": True})
+        self.assertEqual({k: st[k] for k in server.GAST_LEER}, server.GAST_LEER)
+        self.assertEqual(set(st), set(alles))                       # dieselben Felder, die Oberfläche braucht keinen Sonderweg
+        self.assertEqual(st["sync"]["sources"], {"steam": {"ok": True, "ok_at": "2026-11-30T10:01:00+00:00"}})
+        self.assertEqual(st["sync"], self.ruf("/api/status")[2])
+        self.assertEqual([r["key"] for r in st["wishlist"]], [r["key"] for r in alles["wishlist"]])
+        self.assertEqual(st["marks"], {"steam:1": {"fav": True}})
+        for text in (st, self.ruf("/api/status")[2], self.ruf("/api/collection")[2]):
+            for geheim in ("erfunden", "4711", "Protokollzeile", "Meldung", "Warnung", "1234"):
+                self.assertNotIn(geheim, json.dumps(text))
+        self.assertIn("4711", json.dumps(alles))
+        self.assertTrue(alles["todo"] and alles["settings"]["steam_id"])
+
+    def test_etag_je_ansicht(self):
+        """Gast und freigeschaltetes Gerät bekommen nie die gemerkte Antwort des anderen; der Cookie kommt auch mit 304."""
+        admin = self.einschalten()
+        gast_tag, admin_tag = self.ruf("/api/state")[1]["ETag"], self.ruf("/api/state", cookie=admin)[1]["ETag"]
+        self.assertNotEqual(gast_tag, admin_tag)
+        self.assertEqual(self.ruf("/api/state", **{"If-None-Match": gast_tag})[0], 304)
+        self.assertEqual(self.ruf("/api/state", **{"If-None-Match": admin_tag})[0], 200)
+        d = store.load_json(zugang.DATEI, {})
+        d["geraete"][0]["zuletzt"] = "2026-01-01T00:00:00+00:00"
+        store.save_json(zugang.DATEI, d)
+        code, kopf, _ = self.ruf("/api/state", cookie=admin, **{"If-None-Match": admin_tag})
+        self.assertEqual((code, (kopf["Set-Cookie"] or "").split(";")[0]), (304, admin))
+
+    def test_geraete_und_codes(self):
+        admin = self.einschalten()
+        kurz = self.aktion(cookie=admin, aktion="code")[0]
+        self.aktion(400, aktion="code")                        # ein Gast bekommt keinen Code
+        antwort, zweites = self.aktion(aktion="freischalten", code=kurz["code"].lower().replace("-", " "), name="  Zweites   Gerät ")
+        self.assertEqual([g["name"] for g in antwort["geraete"]], ["Erstes Gerät", "Zweites Gerät"])
+        self.assertEqual(self.ruf("/api/export", cookie=zweites)[0], 200)
+        self.aktion(400, aktion="freischalten", code=kurz["code"])                   # gilt einmal
+        self.aktion(cookie=admin, aktion="entfernen", id=antwort["geraet"])
+        self.assertEqual(self.ruf("/api/export", cookie=zweites)[0], 403)
+        for _ in range(zugang.VERSUCHE):
+            self.aktion(400, aktion="freischalten", code="FALSCH22")
+        self.assertIn("Zu viele", self.aktion(400, aktion="freischalten", code=zugang.startcode())[0]["error"])
+        zugang._falsch.clear()
+        self.assertTrue(self.aktion(aktion="freischalten", code=zugang.startcode())[0]["admin"])     # alle Geräte verloren
+        self.aktion(400, aktion="ausschalten")
+        self.aktion(cookie=admin, aktion="ausschalten")
+        self.assertEqual(self.ruf("/api/export")[0], 200)
+        with open(os.path.join(self.dir, zugang.DATEI), encoding="utf-8") as f:
+            self.assertNotIn(admin.split("=")[1], f.read())                          # nur die Prüfsumme
+        for weg in ("/api/export", "/api/abgleich"):
+            self.assertNotIn("geraete", json.dumps(self.ruf(weg)[2]))                # die Sicherung kennt die Geräte nicht
+
+    def test_grosser_rumpf_bekommt_eine_antwort(self):
+        """Der Rumpf eines abgelehnten Speicherns ist gelesen: der Browser bekommt die Antwort, keinen Abbruch."""
+        self.einschalten()
+        self.assertEqual(self.ruf("/api/import", {"text": "x" * 600_000})[0], 403)
 
 
 class TestBetrieb(unittest.TestCase):

@@ -55,6 +55,7 @@ const META_IN = location.hash.startsWith("#meta=") ? (() => { try{ return decode
 if(META_IN !== null) history.replaceState(null, "", location.pathname + location.search);
 async function metaHandOver(){
   V.tab = "settings"; V.folds["imp-meta"] = false;
+  if(Zugang.gast()){ render(); Zugang.abgelehnt("Käufe und Wunschliste übernehmen geht nur in einem freigeschalteten Browser."); return; }
   try{
     const res = await api("/api/import", {kind: "meta", text: META_IN, dry: false});
     S = res.state || S;
@@ -78,7 +79,7 @@ setInterval(async () => {
 async function act(path, body, errEl){
   quickNr++;          // was quickFresh gerade noch holt, ist mit dieser Änderung veraltet
   try{ const r = await api(path, body); S = r; render(); return r; }
-  catch(e){ if(errEl) errEl.textContent = e.message; else alert(e.message); return null; }
+  catch(e){ if(errEl) errEl.textContent = e.message; else failed(e, alert); return null; }
 }
 /* 0.11.55: Eine Entscheidung unter „Zu erledigen“ wirkt sofort: hide nimmt die Zeile heraus, der Server speichert nur und
    antwortet knapp. Den ganzen Zustand (einige Sekunden bei großer Sammlung) holt die Seite erst nach der letzten Entscheidung. */
@@ -87,13 +88,13 @@ async function quick(hide, path, body){
   hide(); render();
   quickOpen++; quickNr++; clearTimeout(quickT);
   let r = null;
-  try{ r = await api(path, Object.assign({}, body, {lite: true})); }catch(e){ toast(e.message); }
+  try{ r = await api(path, Object.assign({}, body, {lite: true})); }catch(e){ failed(e); }
   if(--quickOpen === 0) quickT = setTimeout(quickFresh, r ? 1500 : 0);
   return r;
 }
 async function quickFresh(){
   const nr = quickNr;
-  try{ const st = await api("/api/state"); if(nr === quickNr){ S = st; render(); } }catch(e){ toast(e.message); }
+  try{ const st = await api("/api/state"); if(nr === quickNr){ S = st; render(); } }catch(e){ failed(e); }
 }
 const undoTo = res => res?.undo ? () => act("/api/title/restore", {titles: res.undo}).then(r => r && toast("Zurückgenommen")) : null;
 
@@ -110,6 +111,7 @@ document.addEventListener("error", ev => {
 // ganz zeigen statt beschneiden, dahinter eine unscharfe Fassung desselben Bilds
 document.addEventListener("load", ev => { if(ev.target instanceof HTMLImageElement) imgFit(ev.target); }, true);
 document.addEventListener("click", async ev => {
+  if(ev.target.closest("#zg-marke")){ ev.preventDefault(); V.tab = "settings"; render(); scrollTo(0, 0); return; }      // Marke „Gast“ in der Kopfzeile
   const el = ev.target.closest("[data-act]");
   if(!el) return;
   const a = el.dataset.act, v = el.dataset.v;
@@ -124,6 +126,7 @@ document.addEventListener("click", async ev => {
   else if(a === "lf"){ V.lf[v] = !V.lf[v]; render(); }
   else if(a === "legend"){ V.legend = !V.legend; render(); }
   else if(a === "qs") qsOpen();
+  else if(a === "versions") showVersions();
   else if(a === "addopen"){ V.add = !V.add; render(); if(V.add) document.querySelector("form[data-form=add] input")?.focus(); }
   else if(a === "gopen"){
     // Aufgeklappt rückt das Fenster nach, bis die Einzelheiten ganz zu sehen sind (wie im eShopKompass)
@@ -174,7 +177,7 @@ document.addEventListener("click", async ev => {
     // zeichnen; so zuckt die Tabelle beim Klicken nicht
     const g = !V.d.me && !V.d.mix && V.tab === "find" && game;
     if(!g || !patchMarks(g)) render();
-    api("/api/mark", {key, k, v: val}).then(r => { S.marks = r.marks; }).catch(e => { toast(e.message); load(); });
+    api("/api/mark", {key, k, v: val}).then(r => { S.marks = r.marks; }).catch(e => { failed(e); load(); });
   }
   else if(a === "tshut") el.closest(".gt-d")?.previousElementSibling?.querySelector(".gt-b")?.click();
   else if(a === "tsort"){
@@ -253,7 +256,7 @@ document.addEventListener("click", async ev => {
   else if(a === "spneu"){ V.speicher = null; loadSpeicher(true); render(); }
   else if(a === "leistung"){
     try{ V.betrieb = await api("/api/leistung", {}); V.betriebAt = Date.now(); toast("Leistungstest läuft; das Ergebnis steht gleich unter Leistungstest"); setTimeout(() => loadBetrieb(true), 3000); }
-    catch(e){ toast(e.message); }
+    catch(e){ failed(e); }
     render();
   }
   else if(a === "diag"){
@@ -294,7 +297,7 @@ document.addEventListener("click", async ev => {
       S.playnite.gone = res.gone; if(res.collection) C = res.collection;
       const who = x ? `„${x.name}“` : `${res.changed} Spiele`;
       toast(v === "drop" ? `${who} aus der Sammlung entfernt` : `${who} behalten`);
-    }catch(e){ toast(e.message); }
+    }catch(e){ failed(e); }
     render();
   }
   else if(a === "retrogone"){
@@ -302,7 +305,7 @@ document.addEventListener("click", async ev => {
       const res = await api("/api/retro/gone", {action: v});
       C = res.collection; if(S.imports.retro) S.imports.retro.gone = 0;
       toast(v === "drop" ? `${res.changed} Spiele aus der Sammlung entfernt` : `${res.changed} Spiele behalten`);
-    }catch(e){ toast(e.message); }
+    }catch(e){ failed(e); }
     render();
   }
   else if(a === "pcid"){
@@ -311,7 +314,7 @@ document.addEventListener("click", async ev => {
       const res = await api("/api/pcwish/id", {key: k, appid: el.dataset.v});
       S.pcwish = res.pcwish; S.pcwish_ids = res.pcwish_ids;
       toast(el.dataset.v ? `Steam-ID für „${x.name}“ übernommen; Preise und Spielinfos kommen mit dem nächsten Abgleich` : `Vorschläge für „${x.name}“ verworfen`);
-    }catch(e){ toast(e.message); }
+    }catch(e){ failed(e); }
     render();
   }
   else if(a === "nearok" || a === "nearno"){
@@ -320,7 +323,7 @@ document.addEventListener("click", async ev => {
       const res = await api("/api/retro/near", {key: k, ok: a === "nearok"});
       patchC(res); S.retro_near = res.retro_near;
       toast(a === "nearok" ? `„${x.name}“ gilt jetzt als „${x.near}“` : `Vorschlag für „${x.name}“ verworfen`);
-    }catch(e){ toast(e.message); }
+    }catch(e){ failed(e); }
     render();
   }
   else if(a === "scolok" || a === "scolno"){
@@ -330,7 +333,7 @@ document.addEventListener("click", async ev => {
     try{
       await set(ok);
       toast(ok ? `Steam ${x.steam_appid} gehört jetzt zu „${x.name}“` : `Steam ${x.steam_appid} gehört nicht zu „${x.name}“`, () => set(null));
-    }catch(e){ toast(e.message); }
+    }catch(e){ failed(e); }
   }
   else if(a === "f2ok" || a === "f2no"){
     // 0.11.9: ähnlicher Name zu einem VR-Port oder UEVR-Profil; Rückgängig nimmt die Entscheidung zurück
@@ -340,7 +343,7 @@ document.addEventListener("click", async ev => {
     try{
       await set(ok);
       toast(ok ? `„${x.src}“ gehört jetzt zu „${x.name}“` : `Vorschlag „${x.src}“ für „${x.name}“ verworfen`, () => set(null));
-    }catch(e){ toast(e.message); }
+    }catch(e){ failed(e); }
   }
   else if(a === "lists"){
     const keys = el.dataset.keys.split(",").filter(Boolean);
@@ -377,7 +380,7 @@ document.addEventListener("click", async ev => {
       toast(!ign ? `„${x.name || "Spiel"}“ zeigt wieder „DE fehlt“` : k ? `„DE fehlt“ bei „${x.name || "Spiel"}“ ignoriert`
         : `${res.changed} ${res.changed === 1 ? "Spiel" : "Spiele"}${sy ? ` (${sy})` : ""} ignoriert`,
         ign ? () => api("/api/retro/de", {keys, ign: false}).then(r => { patchC(r); S.retro_de = r.retro_de; render(); }) : null);
-    }catch(e){ toast(e.message); }
+    }catch(e){ failed(e); }
     render();
   }
   else if(a === "vrlink"){
@@ -387,7 +390,7 @@ document.addEventListener("click", async ev => {
     try{
       await set(ok);
       toast(ok ? "VR-Titel und Spiel wieder verbunden" : "VR-Titel und Spiel getrennt", () => set(!ok));
-    }catch(e){ toast(e.message); }
+    }catch(e){ failed(e); }
     return;
   }
   else if(a === "gview"){ V.gview = v; saveView(); render(); return; }
@@ -539,7 +542,7 @@ document.addEventListener("change", async ev => {
       try{
         const r = await api("/api/restore", Object.assign({dry: false}, body));
         S = r; C = null; render(); toast("Sicherung eingelesen, vorheriger Stand gesichert");
-      }catch(e){ alert(e.message); }
+      }catch(e){ failed(e, alert); }
     }
     return;
   }

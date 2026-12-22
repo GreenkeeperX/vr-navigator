@@ -101,9 +101,14 @@ async function api(path, body){
   const [r, text] = await apiText(path, opt, body === undefined);
   let j = {};
   try{ j = JSON.parse(text); }catch(e){ /* keine JSON-Antwort: der Status unten sagt genug */ }
-  if(!r.ok) throw new Error(j.error || `Fehler ${r.status}`);
+  if(!r.ok){
+    // Gast-Modus (0.11.66): eine Meldung für alle Wege; wer den Fehler fängt, zeigt mit `gast` keine zweite (failed)
+    if(j.gast) Zugang.abgelehnt(j.error);
+    throw Object.assign(new Error(j.error || `Fehler ${r.status}`), {gast: j.gast});
+  }
   return j;
 }
+const failed = (e, show = toast) => { if(!e.gast) show(e.message); };
 
 /* ---------------------------------------------------------------- Ansicht hell/dunkel */
 // Runder Knopf mit dem Zeichen der Wahl (halber Kreis System, Sonne, Mond), ein Klick öffnet das Menü
@@ -142,7 +147,7 @@ const foldAll = `<span class="foldall"><button class="link" data-act="foldall" d
 function renderNav(){
   const c = S.counts, sug = S.suggestions.length + (S.todo || []).length + (S.lists || []).length + (S.retro_near || []).length + (S.retro_de || []).length + (S.pcwish_ids || []).length + (S.own_check?.doubt || []).length + (S.f2vr_near || []).length + (S.steamcol || []).length + (S.playnite?.gone || []).length;
   const sy = S.sync || {};
-  const set = sy.running ? "läuft" : Object.values(sy.sources || {}).some(x => !x.ok) ? "Fehler" : sug ? `${sug} offen` : "";
+  const set = Zugang.gast() ? "" : sy.running ? "läuft" : Object.values(sy.sources || {}).some(x => !x.ok) ? "Fehler" : sug ? `${sug} offen` : "";
   const cnt = {now: c.now || "", wish: c.wish + (S.pcwish?.rows || []).filter(r => !pcIsVr(r)).length || "", find: (S.imports.collection?.n || 0) + (c.owned || 0) || "", settings: set};
   $("nav").innerHTML = TABS.map(([k, l]) =>
     `<button data-act="tab" data-v="${k}" class="${V.tab === k ? "on" : ""}">${l}${cnt[k] !== "" ? `<span class="cnt">${esc(cnt[k])}</span>` : ""}</button>`).join("");
@@ -237,6 +242,7 @@ $("versionSeen").addEventListener("click", () => {
 /* Hinweise über den Ansichten: kein Abgleich, ruhende Quelle, Selbstprüfung, Fehler */
 const SRC_NAME = {qsdb: "QuestStoreDB", steam: "Steam", gg: "gg.deals", steamacc: "Steam-Konto", ggwish: "gg.deals-Wunschliste", sharenite: "Sharenite", reviews: "Steam-Rezensionen", details: "Steam-Details", rating: "Steam-Wertungen", players: "Steam-Spieler", vrdb: "VRDB", retro: "Retro-Fassungen", gametdb: "GameTDB", deku: "DekuDeals", wiki: "Wikidata", igdb: "IGDB", pcgw: "PCGamingWiki", flat2vr: "Flat2VR, UEVR und VRMods-List", nexus: "Nexus Mods", wheel: "Sim-Racing", eshop: "eShopKompass", gog: "GOG", itad: "IsThereAnyDeal", pcinfo: "PC-Wunschliste, Spielinfos", vrinfo: "VR-Titel, Spielinfos", bilder: "Bilder"};
 function banners(){
+  if(Zugang.gast()) return "";        // Hinweise zum Abgleich: nur für Geräte, die etwas daran ändern können
   const sy = S.sync || {}, out = [];
   const logLink = `<button class="link" data-act="showlog">Protokoll öffnen</button>`;
   if(sy.running) return "";
@@ -300,10 +306,13 @@ function keepImgs(el, html){
    damit die Seite beim Einlesen einer Datei oder einer Vorschau nicht springt. */
 function render(anchor){
   const a = anchor && $(anchor), top = a ? a.getBoundingClientRect().top : null;
+  if(S.zugang) Zugang.setze(S.zugang);        // steht nur in /api/state, nicht in der Antwort auf eine Änderung
   renderNav();
   saveView();
+  const zg = $("zugang");         // schon geladen: beim Neuzeichnen behalten, mit Kurzcode und halb Getipptem
   keepImgs($("main"), V.tab === "now" ? banners() + nowView()
     : V.tab === "find" ? findView() : V.tab === "settings" ? settingsView() : banners() + wishView());
+  if(zg) $("zugang")?.replaceWith(zg); else Zugang.kasten($("zugang"));
   findHash();
   showLog();
   moreOnScroll();

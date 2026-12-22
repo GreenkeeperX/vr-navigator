@@ -13,10 +13,15 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.11.65"
+VERSION = "0.11.66"
 
 # Nur redaktionelle Hinweise zur Bedienung. Keine Laufzeitdaten übernehmen.
 NEUIGKEITEN = [
+    ("0.11.66", "22.12.2026", [
+        "Gast-Modus: Eingeschaltet können nur noch freigeschaltete Geräte etwas ändern. Alle anderen sehen Wunschlisten, Preise und Sammlung, suchen, filtern und lassen sich Spiele vorschlagen wie bisher.",
+        "Konten, Schlüssel, Herkunft der Käufe, „Zu erledigen“, Protokolle und Sicherung bekommen Gäste nicht zu sehen.",
+        "Einschalten: Einstellungen, Kasten „Gast-Modus“, mit dem Startcode aus dem Protokoll des Containers. Ohne Einschalten bleibt alles wie vorher.",
+    ]),
     ("0.11.65", "22.12.2026", [
         "Antworten auf Aufträge lassen sich in beliebiger Reihenfolge einlesen: Behandelt eine Meinung eine Fassung schon, fragt das Tool nicht erneut, wenn deren Kennung erst danach dazukommt.",
     ]),

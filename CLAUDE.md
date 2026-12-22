@@ -51,6 +51,7 @@ Bei Änderungen mit dem passenden Einstieg beginnen. Symbole wie `vrBestOffer`, 
 | Einstellungen, Abgleichstatus und Aufgaben | `einstellungen.js` | `TestSync`, `TestAufgaben` |
 | Import, Lesezeichen und Titel bearbeiten | `importe.js`; Benutzeraktionen in `app.js` | `TestImports`, `TestServer` |
 | Schnellsuche (Strg+K, „/“) | `schnellsuche.js`; Ziele wie `todoGo` in `einstellungen.js` | `TestUi.test_mobile_selftest` |
+| Gast-Modus und Freischaltung | `zugang.js`; `app/zugang.py`, Klassen der Wege in `app/server.py` | `TestGast`, `TestUi.test_als_gast` |
 | Start, Klicks und Formularereignisse | `app.js` | `TestUi.test_mobile_selftest` |
 
 Gezielt starten, etwa mit `python3 -m unittest tests.test_all.TestCollection`. Bei Änderungen an
@@ -153,6 +154,10 @@ pflegen. In die Versionsnotiz kommen nur veröffentlichungsfähige Änderungen a
 - `app/lists.py`: Wunschliste abgleichen (gekauft und noch gewünscht, im Tool entfernt, nur
   aus der Tabelle), Aktionen für ganze Gruppen, lange nicht gelesene Lesezeichen-Listen
 - `app/library.py`: Zeilen für Jetzt, Wunschliste und den Reiter VR der Sammlung, ab 0.10.2 Pakete gegen Einzelpreise (`bundle_deals`)
+- `app/zugang.py` und `app/static/js/zugang.js`: ab 0.11.66 Gast-Modus, gemeinsamer Baustein von Pokédex, eShopKompass und
+  VR-Navigator (Stand im Kopf beider Dateien; wer sie ändert, erhöht ihn und zieht die anderen nach). Welcher Weg für Gäste offen
+  ist, steht in `app/server.py` (`GAST_FREI`, `ADMIN_POST` …), was sie im Zustand bekommen, in `state_for`; jeder neue Weg gehört in
+  genau eine Klasse (Test `TestGast`)
 - `app/server.py`: Webserver und JSON-Schnittstelle; ab 0.11.1 HTTP/1.1, ETag für Sammlung und Zustand, Sammlung
   ohne Beschreibung (`slim`, `POST /api/details`), Zeilen nach einer Entscheidung (`decided`, `colview_patch`)
 - `app/static/`: Oberfläche, reines JavaScript ohne Build. `index.html` bestimmt die Ladereihenfolge

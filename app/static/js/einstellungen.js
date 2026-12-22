@@ -152,7 +152,18 @@ function todoDownload(id){
 const originPlain = r => (r?.origin || []).map(o => `${o.label}${o.detail ? ", " + o.detail : ""}${o.at ? " (" + day(o.at) + ")" : ""}${o.guess ? " (vermutet)" : ""}`).join(" · ");
 // Letzte Zeile des Protokolls ohne Uhrzeit, etwa „fertig, 58 Titel aktualisiert“
 const lastLine = sy => { const l = sy.log || []; return {end: (l[l.length - 1] || "").replace(/^\d\d:\d\d:\d\d /, "")}; };
+/* Einstellungen für Gäste (0.11.66): eine eigene kleine Seite. Was hier fehlt, schickt der Server ihnen gar nicht */
+function guestSettings(){
+  const src = S.sync?.sources || {};
+  const rows = SOURCES.filter(([k]) => src[k]?.ok_at).map(([k]) => `<tr><td>${esc(SRC_NAME[k] || k)}</td><td class="hint">${when(src[k].ok_at)}</td></tr>`).join("");
+  return box("gast", "Gerät freischalten", "", `<div id="zugang"></div>`)
+    + box("ansicht", "Ansicht", "", `<div class="bar slim">${THEMES.map(([k, ic, l]) => `<button type="button" data-act="thmset" data-v="${k}">${ic}&nbsp;${l}</button>`).join("")}</div>
+      <p class="hint">Hell oder dunkel, Filter, Sortierung und Ansicht der Listen merkt sich nur dieser Browser.</p>`)
+    + box("stand", "Version und Quellen", "", `<p>VR-Navigator ${esc(S.version)} <button type="button" class="link" data-act="versions">Was ist neu?</button></p>
+      ${rows ? `<p class="hint">Wann das Tool jede Quelle zuletzt gelesen hat:</p><div class="scroll"><table class="mini-t"><tbody>${rows}</tbody></table></div>` : `<p class="hint">Noch kein Abgleich gelaufen.</p>`}`);
+}
 function settingsView(){
+  if(Zugang.gast()) return guestSettings();
   const sy = S.sync || {}, se = S.settings || {}, src = sy.sources || {}, sug = S.suggestions.length;
   const hours = se.hours || 6, last = sy.started ? new Date(sy.started) : null;
   const next = last && se.auto ? new Date(+last + hours * 3600000) : null;
@@ -169,7 +180,7 @@ function settingsView(){
   const oc = S.own_check || {doubt: []}, own = oc.doubt || [];
   const rs = S.research || {}, rwh = rs.wheel || [], ruv = rs.uevr || [], f2n = S.f2vr_near || [], scol = S.steamcol || [], png = S.playnite?.gone || [];
   const open = sug + todo.length + lists.length + near.length + rown.length + rde.length + pcIds.length + own.length + rwh.length + f2n.length + scol.length + png.length;
-  const jumps = [(open || rs.vrmod_n || ruv.length) && ["todo", "Zu erledigen"], ["importe", "Einlesen"], ["abgleich", "Abgleich"], ["sicherung", "Sicherung"], ["betrieb", "Betrieb"]].filter(Boolean);
+  const jumps = [(open || rs.vrmod_n || ruv.length) && ["todo", "Zu erledigen"], ["importe", "Einlesen"], ["abgleich", "Abgleich"], ["sicherung", "Sicherung"], ["betrieb", "Betrieb"], ["gast", "Gast-Modus"]].filter(Boolean);
   // 0.11.57: die Store-Seiten beider Seiten, damit klar ist, was mit was zu vergleichen ist
   const shopA = (ls, names = {}) => { const xs = (ls || []).filter(l => (l.label === "Meta" || l.label === "Steam") && safeUrl(l.url));
     return xs.length ? `<span class="hint">(${xs.map(l => `<a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer" title="Seite im ${l.label === "Meta" ? "Meta Store" : "Steam-Store"} öffnen">${esc(names[l.label] || l.label)}</a>`).join(", ")})</span>` : ""; };
@@ -333,7 +344,7 @@ function settingsView(){
      <a class="btn" href="/api/export" download="vr-navigator-sicherung.json">Sicherung herunterladen</a>
      <button data-act="pickrestore">Sicherung einlesen</button><input type="file" id="restoreFile" accept=".json,application/json" data-file="restore" hidden aria-label="Sicherung wählen"></div>`);
   return banners() + `<div class="jump" role="navigation" aria-label="Abschnitte">${jumps.map(([id, l]) => `<a href="#${id}" data-act="jump" data-v="${id}">${l}</a>`).join("")}${foldAll}</div>` +
-    sugCard + importe + abgleich + sicherung + betriebCard();
+    sugCard + importe + abgleich + sicherung + betriebCard() + box("gast", "Gast-Modus", "", `<div id="zugang"></div>`);
 }
 /* Wunschliste abgleichen: das Tool führt deine Wünsche, die Wunschlisten der Läden sind Spiegel.
    Je Gruppe eine Aktion für alle, je Titel dieselbe einzeln; Links führen zur Liste im Laden,
