@@ -7,7 +7,7 @@ Vorbild und Unterbau ist der [eShopKompass](https://github.com/GreenkeeperX/esho
 Python ohne Zusatzpakete, Daten als JSON-Dateien, Oberfläche in reinem JavaScript, gehärteter
 Docker-Container.
 
-**Stand 0.11.66:** Wunschliste (VR mit Abgleich gegen die Wunschlisten der Läden, PC als Spiegel der
+**Stand 0.11.67:** Wunschliste (VR mit Abgleich gegen die Wunschlisten der Läden, PC als Spiegel der
 gg.deals-Wunschliste), Jetzt (was gerade nah am Tief ist), Sammlung über alle Systeme mit Retro-Liste aus dem
 ROM-Ordner, Mein Stand, Filter und Vorschläge, Konten (Steam, gg.deals, Sharenite), Live-Preise von QuestStoreDB
 (Meta), Steam und gg.deals, Messwerte (Spieler, Updates, Crossbuy, Wertungen) und daraus das Urteil „wo kaufen“; in der Sammlung Spielszenen
@@ -91,8 +91,8 @@ sich Spiele vorschlagen.
 1. Startcode holen: Er steht im Protokoll des Containers in der Zeile „Gast-Modus: Startcode …“ (gilt einmal, bei
    jedem Start neu).
 2. Einstellungen, Kasten „Gast-Modus“: Code eingeben und einschalten. Dieser Browser ist das erste freigeschaltete Gerät.
-3. Weitere Geräte: dort „Weiteres Gerät freischalten“, am neuen Gerät auf „Gast“ in der Kopfzeile klicken und den
-   Kurzcode eingeben (zehn Minuten gültig). Entfernen geht in derselben Liste.
+3. Weitere Geräte: dort „Weiteres Gerät freischalten“, am neuen Gerät den QR-Code mit der Kamera öffnen, oder auf „Gast“ in
+   der Kopfzeile klicken und den Kurzcode eingeben (zehn Minuten gültig, einmal). Entfernen geht in derselben Liste.
 
 Konten, Schlüssel, Importe, die Herkunft der Titel (Kaufdatum, Bestellung), „Zu erledigen“, Protokolle und Sicherung
 schickt der Server Gästen nicht. Das Lesezeichen „Meta-Käufe lesen“ übernimmt nur in einem freigeschalteten Browser.

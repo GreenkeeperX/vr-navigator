@@ -154,7 +154,7 @@ pflegen. In die Versionsnotiz kommen nur veröffentlichungsfähige Änderungen a
 - `app/lists.py`: Wunschliste abgleichen (gekauft und noch gewünscht, im Tool entfernt, nur
   aus der Tabelle), Aktionen für ganze Gruppen, lange nicht gelesene Lesezeichen-Listen
 - `app/library.py`: Zeilen für Jetzt, Wunschliste und den Reiter VR der Sammlung, ab 0.10.2 Pakete gegen Einzelpreise (`bundle_deals`)
-- `app/zugang.py` und `app/static/js/zugang.js`: ab 0.11.66 Gast-Modus, gemeinsamer Baustein von Pokédex, eShopKompass und
+- `app/zugang.py`, `app/static/js/zugang.js` und `app/static/js/qr.js` (QR-Codes, ab 0.11.67): ab 0.11.66 Gast-Modus, gemeinsamer Baustein von Pokédex, eShopKompass und
   VR-Navigator (Stand im Kopf beider Dateien; wer sie ändert, erhöht ihn und zieht die anderen nach). Welcher Weg für Gäste offen
   ist, steht in `app/server.py` (`GAST_FREI`, `ADMIN_POST` …), was sie im Zustand bekommen, in `state_for`; jeder neue Weg gehört in
   genau eine Klasse (Test `TestGast`)
