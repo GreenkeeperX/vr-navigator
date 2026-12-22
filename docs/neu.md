@@ -2,6 +2,11 @@
 
 Neueste Version zuerst. Bis 0.10.28 standen diese Einträge oben in der README; sie sind hier unverändert gesammelt.
 
+## 0.11.73
+
+- **Kasten „Gast-Modus“:** Abstand zwischen der Tabelle der Geräte und der Tabelle der Tools. „Weiteres Gerät freischalten“ ist nicht mehr hell
+  gefüllt (Regel in `docs/oberflaeche.md`, Baustein „Zugang“, Stand 6).
+
 ## 0.11.72
 
 - **Gast-Modus je Tool (Baustein „Zugang“, Stand 5):** Mit gemeinsamer Geräteliste gelten die Geräte weiter überall, An und Aus aber je

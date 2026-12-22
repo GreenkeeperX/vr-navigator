@@ -76,6 +76,9 @@ Gefüllte Knöpfe (primär, gewählt: `button.primary`, `.chips button.on`, `.se
 `.bar .tools>button.on`, `label.btn`) nutzen alle `--accent`, im Dunkeln so hell wie `--ink`, also
 gleich hell. Gewählte Knöpfe sind nicht fett, sonst wächst der Knopf und die Reihe springt; fett
 bleiben nur Reiter (wie im eShopKompass) und die Einträge im Ansichtsmenü (untereinander, ohne Springen).
+Hell gefüllt (`button.primary`) ist nur der eine Knopf, für den ein Kasten, Formular oder Dialog da ist: „Aktualisieren“, „Speichern“,
+„Gast-Modus einschalten“, „Verstanden“. Höchstens einer je Kasten. Was dort nur selten gebraucht wird, etwa „Weiteres Gerät freischalten“, bleibt
+umrandet (Entscheidung 22.12.2026).
 
 Switch-Spiele aus dem eShopKompass (0.7.3) zeigen ihre Angaben wie dort ohne Violett (geprüft hat
 der eShopKompass); die Wertung ist Metacritic, sonst OpenCritic, ohne „%“. Mein Stand steht in den
