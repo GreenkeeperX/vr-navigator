@@ -181,7 +181,9 @@ def parse_playnite(text, data=None):
 
 
 def import_playnite(data, text, dry=True):
-    entries = parse_playnite(text, data)
+    # 0.11.56: gelöschte Titel und Spiele ohne VR legt ein Export nicht wieder an
+    entries = [e for e in parse_playnite(text, data)
+               if not titles.dropped(data, e["name"]) or titles.find(data, "", e["steam_appid"], e["name"]) is not None]
     new = 0
     for e in entries:
         k = titles.find(data, "", e["steam_appid"], e["name"])

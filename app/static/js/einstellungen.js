@@ -105,7 +105,7 @@ function sub(k, title, info, body, shut, id){
 }
 /* „Zu erledigen“ herunterladen und als Auftrag (0.10.24): je Liste eine CSV-Datei mit dem, was dort steht; wo eine
    Recherche helfen kann, dazu ein Auftrag wie bei den Meinungen (Text aus aufgaben.py, Antwort unter Einlesen) */
-const TODO_TASK = {steamtodo: "steam", metatodo: "meta", pcids: "pcid", sug: "sug", retronear: "near", retroown: "own", wheel: "wheel", vrmod: "vrmod", uevr: "uevr", steamcol: "steamcol", f2vrnear: "f2vr", genre: "genre", pcver: "pcver"};
+const TODO_TASK = {steamtodo: "steam", metatodo: "meta", pcids: "pcid", sug: "sug", retronear: "near", retroown: "own", wheel: "wheel", vrmod: "vrmod", uevr: "uevr", steamcol: "steamcol", f2vrnear: "f2vr", pcver: "pcver"};
 function todoReg(id, title, head, rows){ (V.todoCsv = V.todoCsv || {})[id] = {title, head, rows}; }
 function todoTools(id){
   const t = TODO_TASK[id], task = t && S.todo_tasks?.[t], reg = V.todoCsv?.[id];
@@ -154,9 +154,9 @@ function settingsView(){
   const todo = S.todo || [], lists = S.lists || [], near = S.retro_near || [], rown = S.retro_own || [], rde = S.retro_de || [], pcIds = S.pcwish_ids || [];
   // Besitz mit zweiter Quelle (0.10.2): Widersprüche nur gemeldet, der Besitz bleibt
   const oc = S.own_check || {doubt: []}, own = oc.doubt || [];
-  const rs = S.research || {}, rwh = rs.wheel || [], ruv = rs.uevr || [], f2n = S.f2vr_near || [], scol = S.steamcol || [], png = S.playnite?.gone || [], rge = rs.genre || [];
+  const rs = S.research || {}, rwh = rs.wheel || [], ruv = rs.uevr || [], f2n = S.f2vr_near || [], scol = S.steamcol || [], png = S.playnite?.gone || [];
   const open = sug + todo.length + lists.length + near.length + rown.length + rde.length + pcIds.length + own.length + rwh.length + f2n.length + scol.length + png.length;
-  const jumps = [(open || rs.vrmod_n || ruv.length || rge.length) && ["todo", "Zu erledigen"], ["importe", "Einlesen"], ["abgleich", "Abgleich"], ["sicherung", "Sicherung"], ["betrieb", "Betrieb"]].filter(Boolean);
+  const jumps = [(open || rs.vrmod_n || ruv.length) && ["todo", "Zu erledigen"], ["importe", "Einlesen"], ["abgleich", "Abgleich"], ["sicherung", "Sicherung"], ["betrieb", "Betrieb"]].filter(Boolean);
   const sugList = `<p class="hint">Diese Paare heißen fast gleich, einer stammt aus Meta, der andere vom PC. Zusammenführen heißt: ein Eintrag mit beiden Seiten, unter dem Namen, den du anklickst. Der andere Name bleibt für spätere Importe bekannt, und unter „bearbeiten“ kannst du jederzeit umbenennen.</p>
     <div class="list">${S.suggestions.map(x => `<div class="item"><span class="nm">${todoGo(x.a_name, x.a, "vr")} ↔ ${todoGo(x.b_name, x.b, "vr")}</span>
       <span class="row2">Zusammenführen als
@@ -186,7 +186,8 @@ function settingsView(){
     <div class="list">${metaTodo.map(x => `<div class="item"><span class="nm">${todoGo(x.name, x.key, "vr")}</span>
       <span class="row2"><span class="hint">${esc(x.why)}${x.row?.origin?.length ? `. Herkunft: ${originText(x.row)}` : ""}</span>
         <a href="https://queststoredb.com/all_apps/?release_status=all&amp;q=${encodeURIComponent(x.name)}" target="_blank" rel="noopener noreferrer">suchen</a>
-        <button class="link" data-act="edit" data-k="${esc(x.key)}">bearbeiten</button></span></div>`).join("")}</div>`;
+        <button class="link" data-act="edit" data-k="${esc(x.key)}">bearbeiten</button>
+        ${x.owned_meta ? "" : `<button data-act="flat" data-k="${esc(x.key)}" title="Aus der VR-Liste nehmen; in der PC-Sammlung bleibt das Spiel">kein VR-Spiel</button>`}</span></div>`).join("")}</div>`;
   // Meinung fehlt (0.9.2): Wünsche ohne Recherche; der Auftrag geht an eine Claude-Routine, die Antwort kommt über Einlesen zurück
   const opList = `<p class="hint">Für diese VR-Wünsche fehlt noch die Recherche, ob Meta oder Steam die bessere Wahl ist, ab 0.10.25 auch für deine VR-Sammlung, solange du nur eine Fassung hast (lohnt die andere zusätzlich?). Der Auftrag nimmt erst die Wünsche, dann die Sammlung; Mehrspieler-Titel kommen wieder (die Lobbys ändern sich): junge Spiele nach einem Jahr, ab zwei Jahren nach zwei, ab fünf Jahren nach drei Jahren. „Auftrag kopieren“ nimmt bis zu ${S.opinion_batch || 25} davon mit Kennungen und dem verlangten Aufbau; füg ihn in deine Claude-Routine oder einen Chat ein und lies die Antwort unter Einlesen, „Datei oder Text“ ein. Danach verschwinden die Titel von hier.</p>
     <div class="bar"><button class="primary" data-act="opcopy" title="Die zuletzt gewünschten zuerst; nach dem Einlesen der Antwort kommen die nächsten">Auftrag kopieren${opTodo.length > S.opinion_batch ? ` (${S.opinion_batch} von ${opTodo.length})` : ""}</button></div>
@@ -263,7 +264,6 @@ function settingsView(){
   todoReg("wheel", "Lenkrad prüfen", ["Name", "Steam-Schlagwörter"], rwh.map(x => [x.name, x.tags]));
   todoReg("pngone", "Playnite: nicht mehr im Export", ["Name", "System", "Launcher", "Fehlt seit"], png.map(x => [x.name, x.sys, x.store, x.at]));
   todoReg("steamcol", "Steam-ID der Sammlung", ["Name", "Steam-ID", "Name bei Steam", "Steam-Seite"], scol.map(x => [x.name, x.steam_appid, x.steam, `https://store.steampowered.com/app/${x.steam_appid}/`]));
-  todoReg("genre", "Genre prüfen", ["Name", "System", "Launcher", "Bisher"], rge.map(x => [x.name, x.sys, x.store, x.g]));
   todoReg("uevr", "UEVR Qualität prüfen", ["Name", "Profile im UEVR Hub", "Art"], ruv.map(x => [x.name, x.n, x.again ? "erneut prüfen" : "neu"]));
   todoReg("retroown", "Retro Genre weicht ab", ["Name", "System", "Dein Genre", "Andere"], rown.map(x => [x.name, x.system, x.diff[0].own, x.diff.map(d => d.other).join("; ")]));
   // Zahlen, die etwas zu tun bedeuten, violett und fett (0.7.4, wie im eShopKompass „offen“)
@@ -274,11 +274,8 @@ function settingsView(){
   // 0.11.5: UEVR-Profile ohne aktuelle Recherche zur Qualität
   const uevrList = `<p class="hint">Für diese Spiele gibt es im UEVR Hub Profile; ob das Spiel damit gut läuft, sagt der Hub nicht. Die Recherche prüft es (uevr-profiles.com, Reddit, PCGamingWiki): „gut“ und „spielbar“ zeigen die Marke „VR per Mod“ violett, „schlecht“ nimmt den Hinweis weg. Mit einem neueren Profil im Hub kommt ein Spiel gleich wieder, sonst je nach Alter des Spiels nach einem, zwei oder drei Jahren.</p>
     <div class="list">${ruv.map(x => `<div class="item"><span class="nm">${todoGo(x.name, x.key, "g", "PC")}</span><span class="row2"><span class="hint">${x.n === 1 ? "1 Profil" : `${x.n} Profile`}${x.again ? ", erneut prüfen" : ""}</span></span></div>`).join("")}</div>`;
-  // 0.11.52: kein Genre, oder nur Playnite nennt eines
-  const genreList = `<p class="hint">Für diese Spiele nennt keine Quelle ein Genre, oder nur Playnite. Die Recherche wählt je Spiel ein bis drei Genres aus der Liste des Tools; was Playnite auch sagt, gilt dann als bestätigt, der Rest steht violett da. Geprüfte kommen nicht wieder, „unklar“ erst nach einem bis drei Jahren.</p>
-    <div class="list">${rge.slice(0, 300).map(x => `<div class="item"><span class="nm">${todoGo(x.name, x.key, "g", x.sys)} <span class="hint">(${esc([x.sys !== "PC" && x.sys, x.store].filter(Boolean).join(", ") || "PC")})</span></span><span class="row2"><span class="hint">${x.g ? `nur Playnite: ${esc(x.g)}` : "kein Genre"}</span></span></div>`).join("")}</div>${rge.length > 300 ? `<p class="hint">… und ${num(rge.length - 300)} weitere</p>` : ""}`;
   const vrmodList = `<p class="hint">${num(rs.vrmod_n || 0)} Spiele deiner Sammlung am PC haben keine VR-Fassung und laut PCGamingWiki keinen VR-Mod. Die Recherche prüft je Auftrag ${rs.vrmod_batch || 100} davon, die besser bewerteten zuerst, ob es einen Mod gibt (UEVR, Flat2VR, Luke Ross …). Geprüfte kommen nicht wieder; Treffer zeigt die Sammlung als „VR per Mod“ (violett), auch im Filter VR-Mod.</p>`;
-  const sugCard = open || rs.vrmod_n || ruv.length || rge.length ? box("todo", "Zu erledigen", open ? `${tn(open)} offen` : "", `
+  const sugCard = open || rs.vrmod_n || ruv.length ? box("todo", "Zu erledigen", open ? `${tn(open)} offen` : "", `
     <p class="hint">Was das Tool nicht selbst klären konnte. Alles andere ordnet es bei jedem Abgleich von allein zu. Jede Liste lässt sich herunterladen; wo eine Recherche helfen kann, gibt es dazu einen Auftrag wie bei den Meinungen.</p>
     <div class="bar slim"><button data-act="tododl" data-v="all" title="Alle Listen in einer CSV-Datei">alles herunterladen</button></div>
     ${listsHtml()}
@@ -297,7 +294,6 @@ function settingsView(){
     ${rown.length ? sub("retroown", "Retro: Genre weicht von deiner Liste ab", tn(rown.length), withTools("retroown", ownList)) : ""}
     ${rwh.length ? sub("wheel", "Sim-Racing: Lenkrad prüfen", tn(rwh.length), withTools("wheel", wheelList)) : ""}
     ${ruv.length ? sub("uevr", "Recherche: UEVR-Qualität", `${num(ruv.length)} ungeprüft`, withTools("uevr", uevrList), true) : ""}
-    ${rge.length ? sub("genre", "Recherche: Genre", `${num(rge.length)} ohne Beleg`, withTools("genre", genreList), true) : ""}
     ${rs.vrmod_n ? sub("vrmod", "Recherche: VR-Mods", `${num(rs.vrmod_n)} ungeprüft`, withTools("vrmod", vrmodList), true) : ""}`) : "";
   const ll = lastLine(sy);
   const logInfo = sy.running ? "läuft" : !sy.started ? "noch keins" : `${when(sy.started)}${sy.ok === false ? `, <span class="err">mit Fehlern</span>` : ""}${ll.end ? " · " + esc(ll.end) : ""}`;

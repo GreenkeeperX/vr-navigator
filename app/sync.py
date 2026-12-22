@@ -3220,6 +3220,10 @@ def run(only=None, boot=False, by_hand=False, fast=False):
         try:
             with store.lock:
                 col = store.load_json(collection.FILE, collection.EMPTY)
+                cur = store.load_data()
+                flat = collection.drop_flat(col, cur)             # 0.11.56: kein VR-Spiel, bleibt nur PC-Spiel
+                if flat:
+                    store.save_data(cur)
                 new, gone = collection.sync_pcvr(col, store.load_data())
                 snew, sgone = collection.sync_steam(col, store.load_data())
                 cur = store.load_data()
@@ -3231,6 +3235,8 @@ def run(only=None, boot=False, by_hand=False, fast=False):
                 # 0.11.26: was VR-Titel und Sammlung für dasselbe Spiel (Steam-ID) schon haben, nicht zweimal abrufen
                 shared = _share(col)
                 store.save_json(collection.FILE, col)
+            if flat:
+                log(f"VR-Titel: kein VR-Spiel, nur noch in der PC-Sammlung ({len(flat)}): {_few(flat)}")
             if new or gone:
                 log(f"Sammlung: VR-Titel am PC ohne Playnite-Eintrag {new} neu" + (f", {gone} entfallen" if gone else ""))
             if snew or sgone:

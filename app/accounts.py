@@ -287,7 +287,7 @@ def apply_sharenite(data, games, stamp=None):
             if pc and pc.get("src") == "sharenite" and collection.store_of(pc.get("label")) == "PlayStation":
                 del data["titles"][k]["owned"]["pc"]
             continue
-        if k is None and not g["vr"]:
+        if k is None and (not g["vr"] or titles.dropped(data, g["name"])):       # 0.11.56: gelöscht oder kein VR-Spiel
             continue
         if k is None:
             k, _ = titles.upsert(data, g["name"])

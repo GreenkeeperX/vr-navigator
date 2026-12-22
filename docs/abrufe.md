@@ -165,7 +165,8 @@ der Meta-Version (`meta_ver.seen`).
 Ergebnis je Titel: `steam_sure` oder `steam_doubt` (Grund), `meta_id` mit `links.qsdb`, gelernte
 Namen in `aliases`, von Hand verworfene Steam-Apps in `steam_wrong`, nachgesehener Besitz in `own_seen` (Laden: Kennung, ab 0.11.54),
 „gehört mir nicht“ in `own_no`, Vorschläge der Steam-Suche in `steam_near` (je Lauf höchstens `NEAR_APPS` Apps auf VR geprüft),
-„keine Steam-Fassung“ in `steam_none` (alle ab 0.11.55). Die Liste „Zu erledigen“
+„keine Steam-Fassung“ in `steam_none` (alle ab 0.11.55), gelöschte VR-Titel mit Namen und Grund in `no_vr` (`data.json`, ab
+0.11.56; Sharenite und Playnite legen sie nicht wieder an). Die Liste „Zu erledigen“
 rechnet `titles.todo` jedes Mal aus `data.json` aus. Eine Sperre in diesem Schritt lässt die
 Quelle wie sonst 24 Stunden ruhen.
 

@@ -274,10 +274,7 @@ def _state_core():
                           "vrmod_n": len(aufgaben.items("vrmod", data, games=games)), "vrmod_batch": aufgaben.BATCHES["vrmod"],
                           # 0.11.5: UEVR-Profile ohne (aktuelle) Recherche zur Qualität
                           "uevr": [{"key": x["id"], "name": x["name"], "n": x["profile"], "again": bool(x.get("bisher"))}
-                                   for x in aufgaben.items("uevr", data, games=games)],
-                          # 0.11.52: Spiele ohne belegtes Genre
-                          "genre": [{"key": x["id"], "name": x["name"], "sys": x.get("system") or "PC", "store": x.get("laden") or "", "g": x.get("bisher") or ""}
-                                    for x in aufgaben.items("genre", data, games=games)]})
+                                   for x in aufgaben.items("uevr", data, games=games)]})
 
 
 def answer(body, **more):
@@ -505,6 +502,7 @@ def new_title(body):
         k, _ = titles.upsert(data, name, titles.meta_id_from(link), titles.steam_id_from(link))
         t = data["titles"][k]
         titles.note_origin(t, "hand")
+        titles.undrop(data, t)
         kind = titles.link_kind(link)
         if kind in ("vrdb", "qsdb"):
             t["links"][kind] = link
@@ -526,7 +524,8 @@ def _is_todo(text):
 def import_todo(text, dry):
     """Antwort auf einen Auftrag aus „Zu erledigen“ (0.10.24): erst Vorschau, dann übernehmen. Die Retro-Listen und die
     PC-Wunschliste liegen in eigenen Dateien; sie ändert act mit denselben Schritten wie die Knöpfe."""
-    with store.lock:
+    # Die Vorschau ändert nichts (0.11.56): sie wartet nicht auf einen Abgleich und nimmt die schon gerechnete Sammlung
+    with store.lock if not dry else _NO_LOCK:
         data = store.load_data()
         col = store.load_json(collection.FILE, collection.EMPTY)
         pw = store.load_json(pcwish.FILE, pcwish.EMPTY)
@@ -555,14 +554,17 @@ def import_todo(text, dry):
                 nid, first = key.split("|", 1)
                 keys = next((x["keys"] for x in f2near if x["id"] == nid and x["keys"][0] == first), [])
                 user.extend(collection.settle_f2vr(col, keys, nid, bool(val)))
-            elif kind in ("wheel", "vrmod", "uevr", "genre") and key in (col.get("games") or {}):
+            elif kind in ("wheel", "vrmod", "uevr") and key in (col.get("games") or {}):
                 col["games"][key]["r_" + kind] = val
                 user.append(key)
-        games = collection.view(col, data)["games"]
+        games = collection_view()["games"] if dry else collection.view(col, data)["games"]
         f2near = collection.f2vr_near(col)
         res = aufgaben.apply(text, data, retro.near_list(col), retro.own_list(col), pcwish.id_todo(pw), dry=dry, act=act, games=games,
                              f2near=f2near, steamcol=collection.steam_todo(col, data))
         if not dry:
+            flat = collection.drop_flat(col, data) if res["todo"] in ("steam", "meta") else []
+            if flat:
+                res["note"] = f"Kein VR-Spiel, nur noch in der PC-Sammlung ({len(flat)}): " + ", ".join(flat[:20])
             store.save_data(data)
             if user:
                 eingaben.save(col, user)    # erst die kleine Datei: der Haken beim Speichern der Sammlung liest sie
@@ -583,6 +585,7 @@ def restore_titles(recs):
         data = store.load_data()
         for k, t in recs.items():
             data["titles"][str(k)[:200]] = t
+            titles.undrop(data, t)
         store.save_data(data)
     return state()
 
@@ -763,7 +766,7 @@ class Handler(BaseHTTPRequestHandler):
         self._consumed = False          # dieselbe Verbindung trägt mehrere Anfragen (HTTP/1.1)
         if self._foreign():
             return
-        if path not in ("/api/details", "/api/leistung", "/api/diag"):
+        if path not in ("/api/details", "/api/leistung", "/api/diag", "/api/import"):
             _wrote()                    # 0.11.31: nach einer eigenen Änderung rechnet der nächste Abruf frisch
         try:
             # Importe und Sicherungen dürfen größer sein (Playnite-Export: einige MB)
@@ -774,6 +777,8 @@ class Handler(BaseHTTPRequestHandler):
                 if kind not in ("auto", "retro", "todo") and kind not in imports.IMPORTERS:
                     raise ValueError("unbekannte Art des Imports")
                 dry = body.get("dry") is not False
+                if not dry:
+                    _wrote()                # 0.11.56: eine Vorschau ändert nichts, der Zwischenspeicher bleibt gültig
                 text = str(body.get("text") or "")
                 if kind == "auto" and retro.looks_like(text):
                     kind = "retro"
@@ -967,7 +972,7 @@ class Handler(BaseHTTPRequestHandler):
                 with store.lock:
                     data = store.load_data()
                     key = str(body.get("key") or "")
-                    old = data["titles"].pop(key, None)
+                    old = titles.drop(data, key, _text(body.get("why"), 100) or "von Hand gelöscht")      # 0.11.56: gemerkt
                     store.save_data(data)
                 self._send(200, dict(state(), undo={key: old} if old else None))
             elif path == "/api/title/restore":

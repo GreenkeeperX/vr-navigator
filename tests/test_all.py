@@ -2672,33 +2672,57 @@ class TestAufgaben(unittest.TestCase):
         self.assertEqual(res["entries"][0]["what"], "unklar, kommt später wieder")
         self.assertEqual((seen[0][2]["ok"], seen[0][2]["unklar"]), (False, True))
 
-    def test_genre(self):
-        """0.11.52: Genre fehlt oder steht nur bei Playnite; die Antwort nimmt nur Genres der Liste."""
-        games = [{"key": "steam:1", "name": "Quiet Garden", "system": "PC", "store": "Steam", "year": "2021", "genres": [], "srcs": ["Playnite", "Steam"]},
-                 {"key": "itch:2", "name": "Lantern Hollow", "system": "PC", "genres": ["Puzzle"], "srcs": ["Playnite"]},
-                 {"key": "steam:3", "name": "Comet Chase", "system": "PC", "genres": ["Action"], "gc": ["Action"], "srcs": ["Playnite", "Steam"]},
-                 {"key": "eshop:4", "name": "Moon Rover", "system": "Switch", "eshop": True, "genres": []},
-                 {"key": "steam:5", "name": "Orbit Golf", "system": "PC", "genres": [], "genre_r": {"g": [], "at": titles.now_iso()}}]
-        rows = aufgaben.items("genre", empty(), games=games)
-        self.assertEqual(rows, [{"id": "itch:2", "name": "Lantern Hollow", "bisher": "Puzzle"},
-                                {"id": "steam:1", "name": "Quiet Garden", "jahr": "2021", "laden": "Steam"}])
-        text = aufgaben.task("genre", rows)
-        self.assertIn("Plattformer", text)
-        self.assertNotIn("{genres}", text)
-        self.assertNotIn(aufgaben.REVIEW, text)          # nur eine unbestätigte Angabe, keine frühere Recherche
-        seen = []
-        act = lambda kind, key, val: seen.append((key, val["g"], val.get("unklar")))
-        res = aufgaben.apply(self.ans("genre", {"id": "itch:2", "antwort": "puzzle, Abenteuer, Quatsch"}, {"id": "steam:1", "antwort": ["Simulation"]}),
-                             empty(), games=games, dry=False, act=act)
-        self.assertEqual([e["what"] for e in res["entries"]], ["Genre: Puzzle, Abenteuer", "Genre: Simulation"])
-        aufgaben.apply(self.ans("genre", {"id": "itch:2", "antwort": "kein Spiel"}, {"id": "steam:1", "antwort": "unklar"}),
-                       empty(), games=games, dry=False, act=act)
-        self.assertEqual(seen, [("itch:2", ["Puzzle", "Abenteuer"], None), ("steam:1", ["Simulation"], None), ("itch:2", [], None), ("steam:1", [], True)])
-        res = aufgaben.apply(self.ans("genre", {"id": "itch:2", "antwort": "Quatsch"}), empty(), games=games)
-        self.assertEqual((res["n"], len(res["skipped"])), (0, 1))
+    def test_research_genre_kept(self):
+        """0.11.56: kein Auftrag „Genre“ mehr; eine früher übernommene Antwort (0.11.52) gilt weiter."""
+        self.assertNotIn("genre", aufgaben.TITLES)
+        with self.assertRaises(ValueError):
+            aufgaben.apply(self.ans("genre", {"id": "itch:2", "antwort": "Puzzle"}), empty(), games=[])
         r = {"genres": ["Puzzle", "Action"], "srcs": ["Playnite"]}
         collection.merge_research(r, {"g": ["Puzzle", "Abenteuer"]})
         self.assertEqual((r["genres"], r["gc"], r["srcs"]), (["Puzzle", "Abenteuer"], ["Puzzle"], ["Playnite", "Recherche"]))
+
+    def test_flat_titles(self):
+        """0.11.56: ein Spiel ohne VR verlässt die VR-Liste, bleibt in der PC-Sammlung und kommt nicht wieder."""
+        d = empty()
+        a, _ = titles.upsert(d, "Quiet Garden", "", "3000601")
+        b, _ = titles.upsert(d, "Star Forge", "", "3000602")
+        c, _ = titles.upsert(d, "Desk Racer", "", "3000603")
+        w, _ = titles.upsert(d, "Moon Diver", "", "3000604")
+        for k in (a, b, c, w):
+            d["titles"][k]["owned"] = {"pc": {"src": "sharenite", "label": "Steam"}}
+            titles.set_ids(d, k, steam_appid="")
+        d["titles"][w]["wish"] = True
+        flat = {"ok": True, "vr": False}
+        col = {"games": {"steam:3000601": {"name": "Quiet Garden", "store": "Steam", "id": "3000601", "steam": flat},
+                         "steam:3000602": {"name": "Star Forge", "store": "Steam", "id": "3000602", "steam": dict(flat, vr=True)},
+                         "steam:3000603": {"name": "Ganz anderes Spiel", "store": "Steam", "id": "3000603", "steam": flat},
+                         "steam:3000604": {"name": "Moon Diver", "store": "Steam", "id": "3000604", "steam": flat}}}
+        self.assertEqual(collection.flat_titles(col, d), [])          # ob es eine Quest-Fassung gibt, ist noch offen
+        for k in (a, b, c, w):
+            d["titles"][k]["meta_miss"] = "2026-12-01T00:00:00+00:00"
+        old = dict(d["titles"][a])
+        self.assertEqual(collection.drop_flat(col, d), ["Quiet Garden"])
+        self.assertEqual(sorted(d["titles"]), sorted([b, c, w]))      # VR laut Steam, fremde App und Wunsch bleiben
+        self.assertIn("steam:3000601", col["games"])
+        game = [{"name": "Quiet Garden", "vr": True, "source": "Steam", "console": False}]
+        self.assertEqual(accounts.apply_sharenite(d, game), (0, []))
+        self.assertIsNone(titles.find(d, "", "", "Quiet Garden"))
+        titles.undrop(d, old)
+        self.assertEqual(accounts.apply_sharenite(d, game), (0, ["Quiet Garden"]))
+        # Antwort „kein VR“ aus dem Auftrag, etwa für ein Spiel aus einem anderen Laden
+        res = aufgaben.apply(self.ans("meta", {"id": c, "antwort": "kein VR", "grund": "nur am Bildschirm"}), d, dry=False)
+        self.assertEqual(res["entries"][0]["what"], "kein VR-Spiel, verlässt die VR-Liste")
+        self.assertNotIn(c, d["titles"])
+        self.assertEqual(d["no_vr"]["desk racer"]["why"], "nur am Bildschirm")
+
+    def test_steam_doubt_waits_for_release(self):
+        """0.11.56: Vor dem Erscheinen steht VR bei Steam oft noch nicht da; der Titel kommt erst danach in die Liste."""
+        d = empty()
+        a, _ = titles.upsert(d, "Star Forge", "5555555555555501", "3000611")
+        d["titles"][a].update(steam_sure=False, steam_doubt="laut Steam ohne VR: Star Forge", sdet={"ok": True, "date": "Bald verfügbar"})
+        self.assertEqual([x for x in titles.todo(d) if x["kind"] == "steam"], [])
+        d["titles"][a]["sdet"]["date"] = "3. Nov. 2026"
+        self.assertEqual([x["key"] for x in titles.todo(d) if x["kind"] == "steam"], [a])
 
     def test_uevr_ueber_den_server(self):
         """Antwort einlesen: erst Vorschau, dann in eingaben.json; die Sammlung zeigt sie, der Auftrag lässt das Spiel aus."""
@@ -3123,20 +3147,19 @@ class TestServer(unittest.TestCase):
         self.assertEqual([x["key"] for x in st["steamcol"]], ["steam:3700910"])
         self.assertIn("Stiller Hof", st["todo_tasks"]["steamcol"])
         self.assertIn("p:glass-tower-vr|steam:1", st["todo_tasks"]["f2vr"])
-        self.assertEqual(st["todo_batches"]["genre"], 100)
-        self.assertIn("steam:1", [x["key"] for x in st["research"]["genre"]])
+        self.assertNotIn("genre", st["research"])
         p = json.loads(self.call("/api/steamcol", {"key": "steam:3700910", "ok": True})[1])
         self.assertEqual(p["steamcol"], [])
         self.assertEqual(store.load_json(eingaben.FILE, {})["games"]["steam:3700910"]["steam_ok"], {"id": "3700910", "ok": True})
         self.assertEqual(json.loads(self.call("/api/state")[1])["steamcol"], [])
         self.assertEqual(len(json.loads(self.call("/api/steamcol", {"key": "steam:3700910", "ok": None})[1])["steamcol"]), 1)
         self.assertEqual(self.call("/api/steamcol", {"key": "steam:9", "ok": True})[0], 400)
-        for kind, key, ans in (("steamcol", "steam:3700910", "falsch"), ("f2vr", "p:glass-tower-vr|steam:1", "passt"), ("genre", "steam:1", "Puzzle")):
+        for kind, key, ans in (("steamcol", "steam:3700910", "falsch"), ("f2vr", "p:glass-tower-vr|steam:1", "passt")):
             server.import_todo(json.dumps({"app": aufgaben.MARK, "liste": kind, "antworten": [{"id": key, "antwort": ans}]}), dry=False)
         st = json.loads(self.call("/api/state")[1])
         self.assertEqual((st["steamcol"], st["f2vr_near"]), ([], []))
         rows = {r["key"]: r for r in json.loads(self.call("/api/collection")[1])["games"]}
-        self.assertEqual((rows["steam:1"]["genres"], rows["steam:1"]["f2vr"][0]["name"]), (["Puzzle"], "Glass Tower VR"))
+        self.assertEqual(rows["steam:1"]["f2vr"][0]["name"], "Glass Tower VR")
         self.assertTrue(rows["steam:3700910"]["store_doubt"])
 
     def test_playnite_gone(self):

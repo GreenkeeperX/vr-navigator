@@ -276,6 +276,29 @@ def upsert(data, name, meta_id="", steam_appid=""):
     return k, False
 
 
+# ------------------------------------------------------------------ Aus der VR-Liste
+
+def drop(data, key, why=""):
+    """Titel löschen und merken (0.11.56): Sharenite und Playnite legen ihn beim nächsten Lesen sonst wieder an, etwa ein
+    Spiel ohne VR. Unter no_vr steht je Grundform des Namens, warum und wann. Liefert den alten Eintrag oder None."""
+    t = data["titles"].pop(key, None)
+    if t:
+        for x in [t["name"], *(t.get("aliases") or [])]:
+            data.setdefault("no_vr", {})[norm(x)] = {"name": t["name"], "why": str(why or "")[:400], "at": now_iso()}
+    return t
+
+
+def dropped(data, name):
+    """Hast du einen Titel dieses Namens gelöscht oder ist er kein VR-Spiel?"""
+    return norm(name) in (data.get("no_vr") or {})
+
+
+def undrop(data, t):
+    """Titel wieder zulassen: „Rückgängig“ oder von Hand neu angelegt."""
+    for x in [t["name"], *(t.get("aliases") or [])]:
+        (data.get("no_vr") or {}).pop(norm(x), None)
+
+
 # ------------------------------------------------------------------ Herkunft
 
 ORIGINS = {"sheet": "Vergleichstabelle", "playnite": "Playnite-Export", "meta": "Meta-Käufe",
@@ -682,9 +705,11 @@ def todo(data):
     nicht bestätigt hat, und Titel, die QuestStoreDB unter keinem ihrer Namen fand (Meta-Käufe
     ohne Meta-ID und Titel ganz ohne Kennung). Ab 0.9.2 dazu Wünsche ohne recherchierte Meinung
     (kind "opinion"), für den Auftrag an die Recherche (imports.opinion_task)."""
-    out = []
+    from . import library
+    out, today = [], now_iso()[:10]
     for k, t in data["titles"].items():
-        if t.get("steam_appid") and not t.get("steam_sure") and t.get("steam_doubt"):
+        # 0.11.56: Ist die App bei Steam noch nicht erschienen, steht VR dort oft noch nicht; gefragt wird nach dem Erscheinen
+        if t.get("steam_appid") and not t.get("steam_sure") and t.get("steam_doubt") and not library.steam_soon(t, today):
             out.append({"key": k, "name": t["name"], "kind": "steam", "steam_appid": t["steam_appid"],
                         "why": t["steam_doubt"]})
         if pc_open(t):
