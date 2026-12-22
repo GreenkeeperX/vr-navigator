@@ -2,6 +2,18 @@
 
 Neueste Version zuerst. Bis 0.10.28 standen diese Einträge oben in der README; sie sind hier unverändert gesammelt.
 
+## 0.11.63
+
+- **Plakat ohne Springen (Entscheidung 22.12.2026):** Das Bild war im Plakat (16:10) höher als in der Kachel (16:9) und saß mittig;
+  beim Umschalten rutschte es. Es liegt jetzt oben an und ist genau so groß wie in der Kachel, mit demselben Rand. Die übrige Höhe
+  liegt unter dem Streifen, dahinter steht das unscharfe Bild (`imgFit` setzt `.cvp` im Plakat immer). Der eShopKompass (1.7.59)
+  macht es genauso, die Plakate sind in beiden Tools gleich hoch.
+- **Rabatt im Plakat lesbar:** Im hellen Design stand er dunkelblau auf dem dunklen Streifen, jetzt hellblau wie im eShopKompass.
+- **Stand der Bilder (Wunsch 22.12.2026):** Unter „Abgleich je Quelle“ nennt die Zeile der Bilder, wie viele lokal liegen, wie viele
+  fehlen und wie viele Läufe das etwa noch dauert, dazu den Stand je Art (erstes Bild je Spiel, weitere kleine, große). Der laufende
+  Abgleich und das Protokoll nennen den Rest ebenfalls (`bildspeicher.fortschritt`, in `sync.json` am Eintrag `bilder` als `teile`,
+  `left` und `runs`). Die Zahlen erscheinen nach dem ersten Abgleich mit dieser Version.
+
 ## 0.11.62
 
 - **Wertung in den Kacheln wieder unter dem Bild (Entscheidung 22.12.2026):** 0.11.59 hatte sie zusammen mit dem Plakat ins Bild

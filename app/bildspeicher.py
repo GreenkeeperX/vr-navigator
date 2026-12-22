@@ -146,6 +146,20 @@ def offen(rows, now=None):
     return [u for u in wanted(rows) if kennung(u) not in have and (miss.get(u) or "") < cut]
 
 
+def fortschritt(rows, now=None):
+    """Stand je Art (0.11.63): [[gesamt, offen], …] in der Reihenfolge von ARTEN. Bilder, die es bei der Quelle nicht
+    gibt, zählen nicht mit."""
+    now = now or datetime.now(timezone.utc)
+    have, miss = vorhanden(), store.load_json(FILE, {}).get("miss") or {}
+    cut = (now - timedelta(days=MISS_TAGE)).isoformat(timespec="seconds")
+    out = []
+    for part in _teile(rows):
+        da = sum(1 for u in part if kennung(u) in have)
+        weg = sum(1 for u in part if (miss.get(u) or "") >= cut and kennung(u) not in have)
+        out.append([len(part) - weg, len(part) - weg - da])
+    return out
+
+
 def fehlt(urls, stamp, da=()):
     """Bei der Quelle nicht vorhanden (404 oder kein Bild): erst nach MISS_TAGE wieder versuchen. da: inzwischen
     gespeicherte Adressen, die nicht mehr als fehlend gelten (ab 0.11.32)."""

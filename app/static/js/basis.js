@@ -270,9 +270,9 @@ function imgFit(im){
   im.classList.add("ld");
   const p = im.parentElement, w = im.clientWidth, h = im.clientHeight;
   if(!p || !w || !h) return;
-  const box = w / h;
-  if(Math.abs(r - box) / box < .08) return;     // passt (bis 8 % Abweichung): füllen wie bisher
-  im.classList.add("cv");
+  const box = w / h, fits = Math.abs(r - box) / box < .08;     // passt (bis 8 % Abweichung): füllen wie bisher
+  if(fits && !im.closest(".poster")) return;     // 0.11.63: im Plakat steht hinter dem Streifen immer das unscharfe Bild
+  im.classList.toggle("cv", !fits);
   p.classList.add("cvp");
   p.style.setProperty("--cvbg", `url(${JSON.stringify(im.currentSrc || im.src)})`);
 }

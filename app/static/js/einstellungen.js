@@ -16,7 +16,17 @@ function srcRow(k, l, x){
   const okAt = x.ok_at ? when(x.ok_at) : "unbekannt";
   const wann = x.ok ? `<span title="Letzter Versuch, zuletzt erfolgreich ${okAt}">${when(x.at)}</span>`
     : `${when(x.at)}<br>zuletzt erfolgreich ${okAt}`;
-  return td(st, wann, `${x.requests ?? 0} Abrufe${x.errors ? `, ${x.errors} Fehler` : ""}${!x.ok && x.msg ? ` · ${esc(x.msg)}` : ""}`);
+  return td(st, wann, `${x.requests ?? 0} Abrufe${x.errors ? `, ${x.errors} Fehler` : ""}${!x.ok && x.msg ? ` · ${esc(x.msg)}` : ""}`) + (k === "bilder" ? bildStand(x) : "");
+}
+/* Wie weit die Bilder lokal liegen (0.11.63): gespeichert von gesamt, Rest, geschätzte Läufe, dazu je Art; eigene Zeile
+   über die ganze Breite, sonst wird sie am Handy eine schmale Spalte */
+function bildStand(x){
+  if(!x.teile) return "";
+  const all = x.teile.reduce((a, t) => a + t[0], 0), left = x.teile.reduce((a, t) => a + t[1], 0);
+  if(!all) return "";
+  const names = ["erstes Bild je Spiel", "weitere kleine", "große"];
+  return `<tr class="srcx"><td colspan="4" class="hint">${left ? `${num(all - left)} von ${num(all)} Bildern lokal, ${num(left)} offen${x.full ? "" : x.runs > 1 ? `, noch etwa ${num(x.runs)} Läufe` : ", noch ein Lauf"}` : `alle ${num(all)} Bilder lokal`}`
+    + (left ? `<br>${x.teile.map(([n, o], i) => n ? `${names[i]}: ${o ? `${num(n - o)} von ${num(n)}` : "fertig"}` : "").filter(Boolean).join(" · ")}` : "") + "</td></tr>";
 }
 /* Statuskarte „Betrieb“ (0.11.2, V-5): zugeklappt nur der Gesamtstatus, aufgeklappt Quellen, ruhende Server, Läufe,
    Sicherung, Wiederherstellungstest, Daten, Speicher, Platz und der Leistungstest. Lädt beim Öffnen der Einstellungen

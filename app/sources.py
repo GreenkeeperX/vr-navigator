@@ -13,10 +13,15 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.11.62"
+VERSION = "0.11.63"
 
 # Nur redaktionelle Hinweise zur Bedienung. Keine Laufzeitdaten übernehmen.
 NEUIGKEITEN = [
+    ("0.11.63", "22.12.2026", [
+        "Plakat: Das Bild ist genau so groß wie in den Kacheln und springt beim Umschalten nicht mehr. Der Streifen verdeckt etwas weniger davon.",
+        "Plakat: Der Rabatt ist auch im hellen Design gut lesbar.",
+        "Einstellungen, Abgleich je Quelle: Bei den Bildern steht, wie viele schon lokal liegen, wie viele noch fehlen und wie viele Läufe das etwa dauert.",
+    ]),
     ("0.11.62", "22.12.2026", [
         "Kacheln: Die Wertung steht wieder unter dem Bild bei den Angaben. Im Plakat bleibt sie unten rechts.",
     ]),

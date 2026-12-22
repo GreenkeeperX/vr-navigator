@@ -365,6 +365,7 @@ details.op .ux{color:var(--warn)}
 @media (hover:hover){
   .gr:not(.nph):not(.open):hover{background:var(--hov);box-shadow:-10px 0 0 var(--hov),10px 0 0 var(--hov)}
   .vl tbody tr:hover,.mini-t tbody tr:hover{background:var(--hov)}
+.mini-t tr:has(+ .srcx) td{border-bottom:0;padding-bottom:0}.mini-t .srcx td{padding-top:0}     /* 0.11.63: Stand der Bilder unter seiner Quelle */
 }
 .gr.nph{position:sticky;top:var(--stick,0px);z-index:3;background:var(--card);padding-top:4px;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);align-items:end;border-bottom:1px solid var(--line)}
 .gr.nph .sth{cursor:pointer;user-select:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -473,8 +474,11 @@ button.gx-n:hover{text-decoration:underline}
 .ghero.big>.gmedia .gm-info{flex:0 0 auto}
 .ghero.big .gx-t{padding:14px 16px;gap:8px}
 .ghero.big button.gx-n{font-size:22px}
-.poster .gt-b{position:relative;aspect-ratio:16/10;border:0}
+/* 0.11.63 (Entscheidung 22.12.2026): Das Bild ist im Plakat so groß wie in den Kacheln und liegt oben an, damit es beim Umschalten
+   nicht springt; die übrige Höhe füllt hinter dem Streifen das unscharfe Bild (.cvp) */
+.poster .gt-b{position:relative;aspect-ratio:16/10}
 .poster .gt-i{position:absolute;inset:0;aspect-ratio:auto}
+.poster .gt-i>img,.poster .gt-i>img.cv{position:absolute;inset:0 0 auto;height:auto;aspect-ratio:16/9}
 .poster .gt-t{position:absolute;inset:auto 0 0 0;padding:7px 10px 8px;background:rgb(14 16 18/.5);backdrop-filter:blur(3px) saturate(1.15);text-shadow:0 1px 2px rgb(0 0 0/.6);color:#fff;z-index:2}   /* 0.11.59: weniger dunkel und unscharf, das Bild scheint durch; der Schatten hält die Schrift lesbar */
 .poster .gt-n{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}   /* ganzer Name in der Hoverkarte */
 .poster .gt-t .hint{color:rgb(255 255 255/.75)}
@@ -724,6 +728,7 @@ kbd{font:inherit;font-size:.9em;border:1px solid var(--line);border-bottom-width
 .vmods{display:flex;flex-direction:column;gap:2px}.vmods .vml{display:block}.vmore summary{cursor:pointer;color:var(--muted);font-size:12px;list-style:none}.vmore summary::-webkit-details-marker{display:none}.vmore[open] summary{margin-bottom:2px}.vmore summary::before{content:"▸ "}.vmore[open] summary::before{content:"▾ "}     /* 0.11.24: als aufklappbar erkennbar */
 /* 0.11.34: Preise im Plakat (Jetzt, Wunschliste) auf dem dunklen Verlauf lesbar: Aufpreis hellrot, am Tief hellgrün */
 .poster .gt-t .over{color:#ffb0b0}
+.poster .gt-t .deal{color:#a9d4ff}     /* 0.11.63: im hellen Design war der Rabatt dunkelblau auf dunklem Grund */
 .poster .gt-t .g-buy{color:#8fe3a6}
 .poster .gt-t .g-buy.gxc,.poster .gt-t .gxc{color:#c3abff}
 .poster .gt-t small{color:rgb(255 255 255/.8)}

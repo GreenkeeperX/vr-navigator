@@ -3007,12 +3007,19 @@ class TestServer(unittest.TestCase):
                 raise sources.FetchError(url, 404)
             return jpg
         with mock.patch.object(sources, "fetch", fake), mock.patch.object(sync, "BILDER_MAX", 3), mock.patch.object(sync, "sleep", lambda s: None):
-            r = sync._bilder(lambda m: None)
+            logs = []
+            with mock.patch.object(sync, "BILDER_LAUF", 1), mock.patch.object(sync, "progress") as step:
+                r = sync._bilder(logs.append)
             self.assertEqual((r["saved"], r["ok"]), (2, True))
+            # 0.11.63: Stand je Art [gesamt, offen], das fehlende Bild zählt nicht mit
+            self.assertEqual((r["teile"], r["left"], r["runs"]), ([[1, 0], [1, 0], [2, 2]], 2, 2))
+            self.assertIn("2 folgen in den nächsten Läufen (noch etwa 2 Läufe)", logs[-1])
+            self.assertTrue(step.call_args[0][0].endswith(", 5 offen, davon jetzt"))
             self.assertEqual(asked, [cdn + "header.jpg", cdn + "ss_1.600x338.jpg", cdn + "ss_2.600x338.jpg"])
             asked.clear()
             sync._bilder(lambda m: None)            # der Fehlversuch wartet, weiter mit den großen
             self.assertEqual(asked, [cdn + "ss_1.1920x1080.jpg", cdn + "ss_2.1920x1080.jpg"])
+            self.assertEqual(sync._bilder(lambda m: None)["teile"], [[1, 0], [1, 0], [2, 0]])
         self.assertEqual(bildspeicher.stand()["n"], 4)
         self.assertEqual(self.call("/api/betrieb")[0], 200)
         # /bild: gespeichert aus dem Ordner, sonst Weiterleitung, fremde Server nicht
