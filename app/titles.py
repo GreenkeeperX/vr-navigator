@@ -788,6 +788,18 @@ def opinion_old(op, now=None, released=""):
     return recheck_due(op.get("at"), released, (now or datetime.now(timezone.utc)).isoformat(timespec="seconds"))
 
 
+def opinion_knows(o, vid):
+    """Behandelt die Meinung diese Fassung schon (0.11.65)? Dann ist sie nicht überholt, nur weil die Kennung erst nach ihr
+    eingetragen wurde. Kennungen aus der Antwort (ids), bei älteren Meinungen aus den Adressen der Quellen."""
+    vid = str(vid or "")
+    if not vid:
+        return False
+    if vid in (o.get("ids") or []):
+        return True
+    urls = [str(q.get("url") if isinstance(q, dict) else q or "") for q in o.get("quellen") or []]
+    return any(vid in re.split(r"[^0-9]+", u) for u in urls)
+
+
 def todo(data):
     """Was das Tool nicht selbst klären konnte, je Titel mit Grund: Steam-IDs, die die Prüfung
     nicht bestätigt hat, und Titel, die QuestStoreDB unter keinem ihrer Namen fand (Meta-Käufe
@@ -823,8 +835,9 @@ def todo(data):
         since = (t.get("opinion") or {}).get("at") or ""
         # 0.11.64: Mit Crossbuy gilt dein Meta-Kauf schon am PC; eine später gefundene Steam-Fassung ändert die Meinung nicht
         cross = lib and own.get("meta") and (t.get("opinion") or {}).get("crossbuy") is True
-        late = "" if not t.get("opinion") else "Steam" if (t.get("steam_at") or "") > since and not cross else \
-            "Quest" if t.get("steam_appid") and (t.get("meta_at") or "") > since else ""
+        late = "" if not t.get("opinion") else "Steam" if (t.get("steam_at") or "") > since and not cross \
+            and not opinion_knows(t["opinion"], t.get("steam_appid")) else \
+            "Quest" if t.get("steam_appid") and (t.get("meta_at") or "") > since and not opinion_knows(t["opinion"], t.get("meta_id")) else ""
         if (t.get("wish") or lib) and not t.get("contains") and (not t.get("opinion") or late or opinion_old(t["opinion"], released=title_year(t))):
             out.append({"key": k, "name": t["name"], "kind": "opinion", "meta_id": t.get("meta_id") or "",
                         "steam_appid": t.get("steam_appid") or "", "old": bool(t.get("opinion")),

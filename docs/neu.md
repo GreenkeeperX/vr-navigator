@@ -2,6 +2,12 @@
 
 Neueste Version zuerst. Bis 0.10.28 standen diese Einträge oben in der README; sie sind hier unverändert gesammelt.
 
+## 0.11.65
+
+- **Antworten in beliebiger Reihenfolge einlesen:** Kam eine Meta- oder Steam-Kennung nach der Meinung
+  dazu, galt die Meinung als überholt, auch wenn sie diese Fassung schon behandelte. Jetzt merkt sie sich ihre Kennungen (`ids`);
+  bei älteren Meinungen zählen die Adressen ihrer Quellen (`titles.opinion_knows`).
+
 ## 0.11.64
 
 - **Plakat mit gleich hohen Streifen (Entscheidung 22.12.2026):** Der Name steht in einer Zeile und endet bei Bedarf mit „…“; ganz
