@@ -821,7 +821,9 @@ def todo(data):
             lib = False         # 0.11.30: am PC gekauft, keine Quest-Fassung bekannt: kein Zweitkauf möglich
         # 0.11.55: Steam-Fassung erst nach der Recherche gefunden: „nur bei Meta“ und die Wahl der Fassung stimmen dann nicht
         since = (t.get("opinion") or {}).get("at") or ""
-        late = "" if not t.get("opinion") else "Steam" if (t.get("steam_at") or "") > since else \
+        # 0.11.64: Mit Crossbuy gilt dein Meta-Kauf schon am PC; eine später gefundene Steam-Fassung ändert die Meinung nicht
+        cross = lib and own.get("meta") and (t.get("opinion") or {}).get("crossbuy") is True
+        late = "" if not t.get("opinion") else "Steam" if (t.get("steam_at") or "") > since and not cross else \
             "Quest" if t.get("steam_appid") and (t.get("meta_at") or "") > since else ""
         if (t.get("wish") or lib) and not t.get("contains") and (not t.get("opinion") or late or opinion_old(t["opinion"], released=title_year(t))):
             out.append({"key": k, "name": t["name"], "kind": "opinion", "meta_id": t.get("meta_id") or "",

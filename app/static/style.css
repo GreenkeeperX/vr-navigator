@@ -480,7 +480,8 @@ button.gx-n:hover{text-decoration:underline}
 .poster .gt-i{position:absolute;inset:0;aspect-ratio:auto}
 .poster .gt-i>img,.poster .gt-i>img.cv{position:absolute;inset:0 0 auto;height:auto;aspect-ratio:16/9}
 .poster .gt-t{position:absolute;inset:auto 0 0 0;padding:7px 10px 8px;background:rgb(14 16 18/.5);backdrop-filter:blur(3px) saturate(1.15);text-shadow:0 1px 2px rgb(0 0 0/.6);color:#fff;z-index:2}   /* 0.11.59: weniger dunkel und unscharf, das Bild scheint durch; der Schatten hält die Schrift lesbar */
-.poster .gt-n{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}   /* ganzer Name in der Hoverkarte */
+/* 0.11.64 (Entscheidung 22.12.2026): Name einzeilig mit „…“, damit alle Streifen gleich hoch sind; ganz in Hoverkarte und Einzelheiten */
+.poster .gt-n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .poster .gt-t .hint{color:rgb(255 255 255/.75)}
 .poster .gtile.open .gt-b{outline:2px solid var(--brand)}
 /* 0.11.59 (Entscheidung 22.12.2026): Zusatzangaben (Mein Stand, VR, Crossplay, Geheimtipp, Switch 2, GameShare …) oben rechts im Bild, im Plakat und in den
@@ -494,6 +495,7 @@ button.gx-n:hover{text-decoration:underline}
 .gt-kb{display:inline-flex}
 .gt-kb>*{margin:0}
 .gt-kb .b,.gt-kb .lgt{background:none}
+.gt-kb .b.shop{color:var(--ink)}
 .gt-kb .b.gemb{color:var(--go)}   /* 0.11.61: auf dem Bild volles Grün statt des gedämpften */
 .gt-kb .lgt.de{border-color:transparent;color:var(--ink-hi)}
 .gt-r{font-weight:700;font-variant-numeric:tabular-nums}
@@ -501,8 +503,9 @@ button.gx-n:hover{text-decoration:underline}
 .gt-r .galt{color:var(--ink)}
 .poster .gt-t{grid-template-columns:minmax(0,1fr) auto;column-gap:8px}
 .poster .gt-n{grid-column:1/-1}
-.poster .gt-f{align-self:end;align-self:last baseline}
-.poster .gt-r{align-self:end;align-self:last baseline;font-size:15px;line-height:1.2}
+.poster .gt-f{align-self:end;align-self:baseline;height:1.5em;line-height:1.5;gap:2px 8px;overflow:hidden}   /* eine Zeile: was nicht passt, steht in der Hoverkarte */
+.poster .gt-f .tl{white-space:nowrap}
+.poster .gt-r{align-self:end;align-self:baseline;font-size:15px;line-height:1.2}
 @media (max-width:620px){.gtiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.gt-t{padding:6px 8px 8px}.gview{margin-left:0}
   /* 0.11.59: am Handy bleibt im Plakat Platz für Name, erste Angabe und Wertung, oben für zwei Marken */
   .poster .gt-t{padding:6px 8px;gap:2px}.poster .gt-n{font-size:13px}.poster .gt-f>.tl+.tl{display:none}.poster .gt-r{font-size:14px}

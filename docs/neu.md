@@ -2,6 +2,15 @@
 
 Neueste Version zuerst. Bis 0.10.28 standen diese Einträge oben in der README; sie sind hier unverändert gesammelt.
 
+## 0.11.64
+
+- **Plakat mit gleich hohen Streifen (Entscheidung 22.12.2026):** Der Name steht in einer Zeile und endet bei Bedarf mit „…“; ganz
+  steht er in Hoverkarte und Einzelheiten. Auch die Angaben darunter bleiben in einer Zeile. Damit Preis und Abstand zum Tief
+  hineinpassen, stehen in Jetzt und Wunschliste der günstigste Laden und die Art (VR, PC) oben rechts im Bild (`wMarks`).
+- **„Auftrag kopieren“ neben „herunterladen“:** Bei „Meinung fehlt“ stand der Knopf in einer eigenen Zeile darunter (`todoTools`).
+- **Weniger erneute Recherchen:** Findet das Tool zu einem im Meta Store gekauften Titel mit Crossbuy später eine Steam-Fassung,
+  bleibt die Meinung gültig, denn der Kauf gilt schon am PC (`titles.todo`).
+
 ## 0.11.63
 
 - **Plakat ohne Springen (Entscheidung 22.12.2026):** Das Bild war im Plakat (16:10) höher als in der Kachel (16:9) und saß mittig;

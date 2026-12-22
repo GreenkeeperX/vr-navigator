@@ -2443,6 +2443,12 @@ class TestSteamFassung(unittest.TestCase):
         # Die Meinung kennt die Steam-Fassung noch nicht: neu recherchieren
         self.assertEqual([(x["key"], x["why"]) for x in left if x["kind"] == "opinion"], [(b, "Steam-Fassung erst nach der Recherche gefunden")])
         self.assertEqual((d["titles"][b]["steam_sure"], d["titles"][b]["steam_res"]), (False, "3000502"))
+        # 0.11.64: gekauft im Meta Store mit Crossbuy: der Kauf gilt schon am PC, keine neue Recherche
+        d["titles"][b].update(wish=False, owned={"meta": {"src": "meta"}})
+        ask = lambda: [x["key"] for x in titles.todo(d) if x["kind"] == "opinion"]
+        self.assertEqual(ask(), [b])
+        d["titles"][b]["opinion"]["crossbuy"] = True
+        self.assertEqual(ask(), [])
 
     def test_other_version(self):
         """0.11.58: Eine Antwort trägt eine Fassung auch nach, wenn das Tool nicht danach fragt; Quest-Fassungen unter ähnlichem
