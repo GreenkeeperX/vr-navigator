@@ -2,6 +2,11 @@
 
 Neueste Version zuerst. Bis 0.10.28 standen diese Einträge oben in der README; sie sind hier unverändert gesammelt.
 
+## 0.11.74
+
+- **Anmeldung über https und http gemischt (Baustein „Zugang“, Stand 7):** Von einer https-Seite aus sperrt der Browser jede Anfrage an
+  http-Adressen. Ob ein Tool unter seiner IP-Adresse antwortet, fragt dann der Server (`/healthz`, nur bekannte Adressen, 3 s).
+
 ## 0.11.73
 
 - **Kasten „Gast-Modus“:** Abstand zwischen der Tabelle der Geräte und der Tabelle der Tools. „Weiteres Gerät freischalten“ ist nicht mehr hell
