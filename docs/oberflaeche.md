@@ -193,8 +193,8 @@ Launcher: am PC der Launcher, bei Konsolen unter „Alle“ das System.
   VR in der Sammlung; ein gemerkter Reiter „Bibliothek“ öffnet ihn). Am Reiter eine graue Zahl oder ein
   Wort („läuft“, „Fehler“, „1 prüfen“). Am Handy blendet die Leiste rechts weich aus, solange
   weitere Reiter folgen.
-- Einstellungen in der Reihenfolge der Daten: Sprungleiste oben (bleibt beim Scrollen stehen),
-  „Zu erledigen“ (nur wenn etwas offen ist), Einlesen (Konten und Schlüssel, Lesezeichen, ein
+- Einstellungen, Ordnung ab 0.11.69 gleich in allen drei Tools: Sprungleiste oben (bleibt beim Scrollen stehen, mit Zahlen:
+  Hinweise und Offenes violett, Probleme rot), Status, „Zu erledigen“ (nur wenn etwas offen ist, Listen zu, mit Zahl), Einlesen (Konten und Schlüssel, Lesezeichen, ein
   Feld für jede Datei), Abgleich (oben „automatisch alle … Stunden“, speichert sofort; Quellen,
   „Aktualisieren“, „Beschleunigt auffüllen“ (0.8.6, Lauf von Hand mit fünffachen Grenzen), „Verbindung testen“, klappbar Verbindungstest und Protokoll) und Sicherung
   (drei Knöpfe wie im eShopKompass: Abgleichsdaten herunterladen, Sicherung herunterladen,
@@ -203,11 +203,12 @@ Launcher: am PC der Launcher, bei Konsolen unter „Alle“ das System.
   Zustand farbig, Zeit, Abrufe und Meldung); Knöpfe in der Zeile `.bar.slim` sind so hoch wie
   im eShopKompass.
   Das Protokoll ist zu, außer der letzte Lauf hatte Fehler.
-- Ab 0.11.2 als letzte Karte „Betrieb“ (V-5): eine Klappe „Zustand“, deren Zeile den Gesamtstatus nennt („alles in
-  Ordnung“ grün, „n Hinweise“ violett, „n Probleme“ rot, dahinter die Gründe). Zu ist die Vorgabe, nur bei einem
-  Hinweis oder Problem offen. Darin eine kurze Tabelle (Version, Sicherung, Wiederherstellungstest, Daten, Speicher,
-  Platz) und Klappen für Quellen, ruhende Server, Läufe, Sperren, Dateien und den Leistungstest. Kein Datenalter als
-  Spalte oder Marke (Entscheidung 24.11.2026).
+- Karten der Einstellungen (0.11.69, `card`, `.card.fold`): ganz klappbar, die Kopfzeile nennt auch zugeklappt das Wichtigste
+  (Offenes, Stand, letzte Sicherung, Gast-Modus an oder aus). Zu von Haus aus: Status und Gast-Modus.
+- „Status“ (0.11.2 bis 0.11.68 „Betrieb“, unten): Kopfzeile mit Gesamtstatus („alles in Ordnung“ grün, „n Hinweise“ violett,
+  „n Probleme“ rot, dahinter die Gründe) und belegtem und freiem Platz. Darin eine kurze Tabelle (Version, letzter und nächster
+  Abgleich, Sicherung, Wiederherstellungstest, Arbeitsspeicher), Speicherplatz (`bt-disk`) und Leistungstest. Ruhende Server,
+  Sperren und Läufe stehen beim Abgleich (`runsSubs`). Kein Datenalter als Spalte oder Marke (Entscheidung 24.11.2026).
 - Werkzeugzeile: Suche mit eigenem ×, Esc leert sie ebenso; dahinter „Sortieren“ als Auswahl,
   Menüs (`details.menu` mit `data-menu`, nicht `data-kc`) mit Häkchen und „?“ für die Legende.
   Ein Menü zur Zeit; ein Klick daneben oder Esc schließt es; am Handy klappt es über die volle

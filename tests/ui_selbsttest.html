@@ -135,6 +135,15 @@ f.addEventListener("load", () => {
       const pb = [...w.document.querySelectorAll("#imp-file button")].find(b => /Vorschau|prüft/.test(b.textContent));
       if(!pb?.disabled || !/prüft/.test(pb.textContent)) res.errors.push("Vorschau zeigt nicht, dass geprüft wird");
       w.eval(`V.busy = {}; V.txt = {}; V.tab = "find"; render()`);
+      // 0.11.69: Reihenfolge der Karten; ein Sprung klappt das Ziel und alles darum auf, auch nach dem Neuzeichnen
+      w.eval(`V.folds = {}; V.tab = "settings"; render()`);
+      res.karten = [...w.document.querySelectorAll("#main>.card.fold")].map(x => x.id);
+      if([...w.document.querySelectorAll("#todo details.sub")].some(x => x.open)) res.errors.push("Listen unter „Zu erledigen“ starten offen");
+      await w.eval("loadBetrieb(true)");
+      w.eval(`openTo("bt-disk"); render()`);
+      if(!w.document.getElementById("status").open || !w.document.getElementById("bt-disk").open) res.errors.push("Sprung zum Speicherplatz klappt nicht auf");
+      if(!/belegt/.test(w.document.querySelector("#status>summary").textContent)) res.errors.push("Status nennt zugeklappt keinen Speicherplatz");
+      w.eval(`V.folds = {}; V.tab = "find"; render()`);
       // 0.10.27: Genres ausschließen und Erscheinungsjahr „ab“ (einschließlich) und „vor“ (ausschließlich)
       res.filter = w.eval(`(() => { const all = dFilter(Object.assign({}, D0)), no = dFilter(Object.assign({}, D0, {gnot: ["Puzzle"]})),
         yr = dFilter(Object.assign({}, D0, {y0: 2019, y1: 2021}));

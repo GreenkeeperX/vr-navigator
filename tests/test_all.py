@@ -6646,6 +6646,7 @@ class TestUi(unittest.TestCase):
         if gast:
             return
         self.assertTrue(views["settings"]["open"] and not any(views["settings:zu"]["open"]))
+        self.assertEqual(res["karten"], ["status", "todo", "importe", "abgleich", "sicherung", "gast"])       # 0.11.69
         self.assertTrue(views["now"]["nav"], "Reiterleiste am Handy ohne weichen Rand")
         # 0.10.27: „ohne Puzzle“ nimmt genau die Puzzle-Spiele heraus; „ab 2019, vor 2021“ lässt 2019 und 2020, ohne Jahr nichts
         f = res["filter"]

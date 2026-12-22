@@ -2,6 +2,20 @@
 
 Neueste Version zuerst. Bis 0.10.28 standen diese Einträge oben in der README; sie sind hier unverändert gesammelt.
 
+## 0.11.69
+
+- **Einstellungen in fester Ordnung (Entscheidung 22.12.2026),** gleich für VR-Navigator, eShopKompass und Pokédex: Status, Zu erledigen (nur
+  wenn etwas offen ist), Eigenes des Tools (hier Einlesen), Abgleich, Sicherung, Gast-Modus. Jede Karte ist ein `details` (`card`,
+  `.card.fold`) mit Angaben in der Kopfzeile, gemerkt wie alle Klappen; Vorgabe zu: Status und Gast-Modus.
+- **„Betrieb“ heißt „Status“** und steht oben. Zugeklappt nennt die Zeile Gesamtstatus, Gründe, belegten und freien Platz. Darin Version,
+  Abgleich, Sicherung, Wiederherstellungstest, Arbeitsspeicher, Speicherplatz (mit der Obergrenze für Bilder) und Leistungstest.
+- **Quellen nur noch einmal:** Tabelle, ruhende Server mit den letzten Sperren und die letzten Läufe stehen beim Abgleich (`runsSubs`);
+  Quellen mit Problem zuerst, noch nicht gelaufene zuletzt.
+- **„Zu erledigen“:** alle Listen sind zu und nennen ihre Zahl. Die Sprungleiste zeigt Hinweise (violett) und Probleme (rot) des Status,
+  Offenes und Quellen mit Problem. Ein Sprung klappt das Ziel und alles darum auf (`openTo`).
+- Der Hinweis „Bildspeicher voll“ über den Ansichten führt direkt zur Obergrenze; auch die Klappzeile „Speicherplatz“ nennt ihn.
+- Die Suche der Listen öffnet die Klappen der Einstellungen nicht mehr (`searching`).
+
 ## 0.11.68
 
 - **Gast-Modus im Zweifel gesperrt:** War `zugang.json` nicht lesbar, legte der Speicher sie beiseite und las die Vorgabe, also „aus“; jeder
