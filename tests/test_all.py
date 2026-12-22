@@ -2724,6 +2724,42 @@ class TestAufgaben(unittest.TestCase):
         d["titles"][a]["sdet"]["date"] = "3. Nov. 2026"
         self.assertEqual([x["key"] for x in titles.todo(d) if x["kind"] == "steam"], [a])
 
+    def test_steam_answer_is_not_asked_again(self):
+        """0.11.57: Nennt die Recherche eine andere Steam-App, fragt der nächste Abgleich nicht wegen des Namens noch einmal;
+        ohne VR schon. Der Auftrag nennt die Seite im Meta Store als Gegenstück."""
+        d = empty()
+        a, _ = titles.upsert(d, "Star Forge", "5555555555555501", "3000611")
+        d["titles"][a].update(steam_sure=False, steam_doubt="Name bei Steam: Star Forge Arena")
+        d["steam_apps"] = {"3000611": {"name": "Star Forge Arena", "vr": True}}
+        x = next(x for x in titles.todo(d) if x["kind"] == "steam")
+        self.assertEqual(x["steam"], "Star Forge Arena")
+        task = aufgaben.items("steam", d)[0]
+        self.assertEqual((task["meta_id"], task["meta_seite"]),
+                         ("5555555555555501", "https://www.meta.com/de-de/experiences/star-forge/5555555555555501/"))
+        aufgaben.apply(self.ans("steam", {"id": a, "antwort": "3000612", "grund": "umbenannt"}), d, dry=False)
+        t = d["titles"][a]
+        self.assertEqual((t["steam_appid"], t["steam_sure"], t["steam_res"]), ("3000612", False, "3000612"))
+        self.assertEqual(titles.steam_verdict(t, {"name": "The Forge Legacy", "vr": True}), (True, ""))
+        self.assertFalse(titles.steam_verdict(t, {"name": "The Forge Legacy", "vr": False})[0])
+        self.assertFalse(titles.steam_verdict(dict(t, steam_appid="3000613"), {"name": "The Forge Legacy", "vr": True})[0])
+
+    def test_vr_inside_the_name(self):
+        """0.11.57: „Star Ride VR 2“ (Steam) und „Star Ride 2“ (Meta) sind ein Paar; die Suche bei QuestStoreDB findet es auch
+        ohne „VR“, übernimmt aber keine ID, die schon ein anderer Titel trägt."""
+        d = empty()
+        m, _ = titles.upsert(d, "Star Ride 2", "4444444444444444")
+        s, _ = titles.upsert(d, "Star Ride® VR 2", "", "3000620")
+        titles.upsert(d, "Star Ride® VR 3", "", "3000621")
+        sug = titles.suggestions(d)
+        self.assertEqual([(x["a"], x["b"]) for x in sug], [(m, s)])
+        self.assertEqual(([x["label"] for x in sug[0]["a_links"]], [x["url"] for x in sug[0]["b_links"]]),
+                         (["Meta"], ["https://store.steampowered.com/app/3000620/"]))
+        self.assertTrue(titles.names_match(d["titles"][m], "Star Ride® VR 2"))
+        self.assertFalse(titles.names_match(d["titles"][m], "Star Ride® VR 3"))
+        cards = [{"name": "Star Ride 2", "meta_id": "4444444444444444"}, {"name": "Star Ride", "meta_id": "4444444444444445"}]
+        self.assertEqual(sync._pick(cards, d["titles"][s])["loose"], True)
+        self.assertIsNone(sync._pick(cards * 2, d["titles"][s]))
+
     def test_uevr_ueber_den_server(self):
         """Antwort einlesen: erst Vorschau, dann in eingaben.json; die Sammlung zeigt sie, der Auftrag lässt das Spiel aus."""
         from app import flat2vr

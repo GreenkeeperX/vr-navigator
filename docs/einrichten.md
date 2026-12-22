@@ -249,7 +249,7 @@ Jeder Abgleich ordnet auch Titel zu, die nicht auf der Wunschliste stehen, etwa 
 
 Was offen bleibt, steht in den Einstellungen unter „Zu erledigen“: „Derselbe Titel?“,
 Steam-IDs, die die Prüfung nicht bestätigt hat („passt“ oder „falsch“; eine falsche App schlägt
-die Suche nicht wieder vor), Titel, die QuestStoreDB nicht fand, und Retro-Spiele mit ähnlichem
+die Suche nicht wieder vor; ab 0.11.57 stehen dort die Seite im Meta Store und die Steam-App nebeneinander), Titel, die QuestStoreDB nicht fand, und Retro-Spiele mit ähnlichem
 Namen in der Fassungsliste. Bundles sind dort als solche markiert. Ab 0.9.2 dazu „Meinung fehlt“:
 VR-Wünsche ohne Recherche. „Auftrag kopieren“ gibt einen fertigen Auftrag mit Namen, Meta- und
 Steam-ID und dem verlangten Aufbau aus; du fügst ihn in eine Claude-Routine oder einen Chat ein und

@@ -2,6 +2,19 @@
 
 Neueste Version zuerst. Bis 0.10.28 standen diese Einträge oben in der README; sie sind hier unverändert gesammelt.
 
+## 0.11.57
+
+- **Gegenstück sichtbar (Rückmeldung 22.12.2026):** „Steam-ID prüfen“ nannte nur den Namen und die Steam-App; womit sie zu
+  vergleichen ist, blieb offen. Jetzt stehen beide Seiten nebeneinander: der Titel mit seiner Seite im Meta Store (ohne
+  Meta-ID die Herkunft) und die App mit dem Namen, den Steam nennt. „Derselbe Titel?“ verlinkt beide Seiten, „Steam-Fassung
+  finden“ die Meta-Seite, „Ohne Meta-ID“ die Steam-Seite. Die Aufträge nennen die Meta-Seite als `meta_seite`, bei Paaren `seiten`.
+- **Beantwortet bleibt beantwortet:** Nannte eine Recherche eine andere Steam-App, prüfte der nächste Abgleich deren Namen
+  und fragte bei einem umbenannten Spiel gleich wieder. `steam_res` am Titel merkt die recherchierte App; geprüft wird sie nur noch auf VR.
+- **„VR“ mitten im Namen:** `titles.without_vr` lässt VR an jeder Stelle weg. „Derselbe Titel?“ findet damit „Star Ride VR 2“ und
+  „Star Ride 2“, auch mit einer anderen Fassung am Ende („Deluxe Edition“). Die Suche bei QuestStoreDB fragt zusätzlich ohne
+  „VR“ (nur bei Namen, in denen es steht) und nimmt einen Treffer, wenn genau einer passt. Trägt schon ein anderer Titel die Meta-ID,
+  bleibt es beim Vorschlag. Frühere Fehlschläge gelten nicht mehr (`SEARCH_V` 3), die Suchen verteilen sich wie bisher über mehrere Abgleiche.
+
 ## 0.11.56
 
 - **Vorschau auf einen Klick (Hinweis 22.12.2026):** Der Server prüft eine Datei mehrere Sekunden. Zeichnete sich die Seite

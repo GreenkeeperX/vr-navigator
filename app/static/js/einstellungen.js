@@ -157,16 +157,19 @@ function settingsView(){
   const rs = S.research || {}, rwh = rs.wheel || [], ruv = rs.uevr || [], f2n = S.f2vr_near || [], scol = S.steamcol || [], png = S.playnite?.gone || [];
   const open = sug + todo.length + lists.length + near.length + rown.length + rde.length + pcIds.length + own.length + rwh.length + f2n.length + scol.length + png.length;
   const jumps = [(open || rs.vrmod_n || ruv.length) && ["todo", "Zu erledigen"], ["importe", "Einlesen"], ["abgleich", "Abgleich"], ["sicherung", "Sicherung"], ["betrieb", "Betrieb"]].filter(Boolean);
+  // 0.11.57: die Store-Seiten beider Seiten, damit klar ist, was mit was zu vergleichen ist
+  const shopA = (ls, names = {}) => { const xs = (ls || []).filter(l => (l.label === "Meta" || l.label === "Steam") && safeUrl(l.url));
+    return xs.length ? `<span class="hint">(${xs.map(l => `<a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer" title="Seite im ${l.label === "Meta" ? "Meta Store" : "Steam-Store"} öffnen">${esc(names[l.label] || l.label)}</a>`).join(", ")})</span>` : ""; };
   const sugList = `<p class="hint">Diese Paare heißen fast gleich, einer stammt aus Meta, der andere vom PC. Zusammenführen heißt: ein Eintrag mit beiden Seiten, unter dem Namen, den du anklickst. Der andere Name bleibt für spätere Importe bekannt, und unter „bearbeiten“ kannst du jederzeit umbenennen.</p>
-    <div class="list">${S.suggestions.map(x => `<div class="item"><span class="nm">${todoGo(x.a_name, x.a, "vr")} ↔ ${todoGo(x.b_name, x.b, "vr")}</span>
+    <div class="list">${S.suggestions.map(x => `<div class="item"><span class="nm">${todoGo(x.a_name, x.a, "vr")} ${shopA(x.a_links)} ↔ ${todoGo(x.b_name, x.b, "vr")} ${shopA(x.b_links)}</span>
       <span class="row2">Zusammenführen als
         <button data-act="merge" data-a="${esc(x.a)}" data-b="${esc(x.b)}" title="Ein Eintrag mit diesem Namen">„${esc(x.a_name)}“</button>
         <button data-act="merge" data-a="${esc(x.b)}" data-b="${esc(x.a)}" title="Ein Eintrag mit diesem Namen">„${esc(x.b_name)}“</button>
         oder <button data-act="notsame" data-a="${esc(x.a)}" data-b="${esc(x.b)}">Verschieden</button></span></div>`).join("")}</div>`;
   const steamTodo = todo.filter(x => x.kind === "steam"), metaTodo = todo.filter(x => x.kind === "meta"), pcVer = todo.filter(x => x.kind === "pcver"), opTodo = todo.filter(x => x.kind === "opinion").sort((x, y) => !x.owned - !y.owned || (y.row?.added || "").localeCompare(x.row?.added || ""));
-  const steamList = `<p class="hint">Diese Steam-IDs hat die Prüfung im Steam-Store nicht bestätigt: Sie stammen nur aus einem Namen, oder Steam zeigt die App ohne VR. „passt“ behält die ID für immer.</p>
-    <div class="list">${steamTodo.map(x => `<div class="item"><span class="nm">${todoGo(x.name, x.key, "vr")} <a href="https://store.steampowered.com/app/${esc(x.steam_appid)}/" target="_blank" rel="noopener noreferrer">Steam ${esc(x.steam_appid)}</a></span>
-      <span class="row2"><span class="hint">${esc(x.why)}</span>
+  const steamList = `<p class="hint">Gehört die Steam-Seite zum selben Spiel wie dein Titel? Links steht der Titel mit seiner Seite im Meta Store, rechts die Steam-App, die das Tool dazu fand. Der Name dort lautet anders, oder Steam nennt kein VR. „passt“, wenn es dasselbe Spiel in VR ist; „falsch“ entfernt die Steam-ID.</p>
+    <div class="list">${steamTodo.map(x => `<div class="item"><span class="nm">${todoGo(x.name, x.key, "vr")} ${x.row?.meta_id ? shopA((x.row.links || []).filter(l => l.label === "Meta"), {Meta: "Meta Store"}) : `<span class="hint">(${x.row?.origin?.length ? "aus " + esc([...new Set(x.row.origin.map(o => o.label))].join(", ")) : "ohne Meta-Fassung"})</span>`} ↔ <a href="https://store.steampowered.com/app/${esc(x.steam_appid)}/" target="_blank" rel="noopener noreferrer">${x.steam ? `„${esc(x.steam)}“ bei Steam` : `Steam ${esc(x.steam_appid)}`}</a></span>
+      <span class="row2"><span class="hint">${esc(/^Name bei Steam/.test(x.why) ? "anderer Name bei Steam" : /^laut Steam ohne VR/.test(x.why) ? "laut Steam ohne VR" : x.why)}</span>
         <button data-act="steamok" data-k="${esc(x.key)}" title="Die App gehört zu diesem Titel">passt</button>
         <button data-act="steamwrong" data-k="${esc(x.key)}" title="Steam-ID entfernen; diese App schlägt das Tool nicht wieder vor">falsch</button></span></div>`).join("")}</div>`;
   // 0.11.53: fehlte im letzten Playnite-Export; gelöscht wird erst auf Klick
@@ -183,7 +186,7 @@ function settingsView(){
         <button data-act="scolok" data-k="${esc(x.key)}" title="Dasselbe Spiel; Steams Angaben gelten">passt</button>
         <button data-act="scolno" data-k="${esc(x.key)}" title="Ein anderes Spiel; Steams Angaben bleiben draußen">falsch</button></span></div>`).join("")}</div>`;
   const metaList = `<p class="hint">QuestStoreDB fand diese Titel unter keinem ihrer Namen. Unter „bearbeiten“ kannst du einen Link oder die Meta-ID eintragen, dann holt das Tool den Rest.</p>
-    <div class="list">${metaTodo.map(x => `<div class="item"><span class="nm">${todoGo(x.name, x.key, "vr")}</span>
+    <div class="list">${metaTodo.map(x => `<div class="item"><span class="nm">${todoGo(x.name, x.key, "vr")} ${shopA((x.row?.links || []).filter(l => l.label === "Steam"))}</span>
       <span class="row2"><span class="hint">${esc(x.why)}${x.row?.origin?.length ? `. Herkunft: ${originText(x.row)}` : ""}</span>
         <a href="https://queststoredb.com/all_apps/?release_status=all&amp;q=${encodeURIComponent(x.name)}" target="_blank" rel="noopener noreferrer">suchen</a>
         <button class="link" data-act="edit" data-k="${esc(x.key)}">bearbeiten</button>
@@ -198,7 +201,7 @@ function settingsView(){
   const sLink = (id, name) => `<a href="https://store.steampowered.com/app/${esc(id)}/" target="_blank" rel="noopener noreferrer">${esc(name || "Steam " + id)}</a>`;
   // 0.11.55: Wünsche aus dem Meta Store, die es wohl auch bei Steam gibt, aber unter etwas anderem Namen
   const pcVerList = `<p class="hint">Diese Wünsche gibt es wohl auch bei Steam, das Tool fand dort aber keinen genau gleichen Namen. Ohne Steam-Fassung vergleicht es nur mit Meta. „dieses“ übernimmt die Fassung, „keine“ heißt: Bei Steam gibt es das Spiel nicht in VR. Ist nichts vorgeschlagen, hilft der Auftrag.</p>
-    <div class="list">${pcVer.map(x => `<div class="item"><span class="nm">${todoGo(x.name, x.key, "vr")}</span>
+    <div class="list">${pcVer.map(x => `<div class="item"><span class="nm">${todoGo(x.name, x.key, "vr")} ${shopA((x.row?.links || []).filter(l => l.label === "Meta"), {Meta: "Meta Store"})}</span>
       <span class="row2"><span class="hint">${esc(x.why)}${x.cands.length ? ":" : ""}</span> ${x.cands.map(c => `<span>${sLink(c.appid, c.name)} <button data-act="pcver" data-k="${esc(x.key)}" data-v="${esc(c.appid)}" title="Diese Steam-Fassung übernehmen">dieses</button></span>`).join(" ")}
         ${x.cands.length ? "" : `<a href="https://store.steampowered.com/search/?term=${encodeURIComponent(x.name)}" target="_blank" rel="noopener noreferrer">bei Steam suchen</a>`}
         <button data-act="pcver" data-k="${esc(x.key)}" data-v="" title="Keine VR-Fassung bei Steam; der Hinweis kommt nicht wieder">keine</button></span></div>`).join("")}</div>`;
@@ -254,7 +257,7 @@ function settingsView(){
   todoReg("sug", "Derselbe Titel", ["Name A", "Name B"], S.suggestions.map(x => [x.a_name, x.b_name]));
   todoReg("owndoubt", "Besitz widerspricht sich", ["Name", "Laden", "Grund", "Links"], own.map(x => [x.name, x.kind === "steam" ? "Steam" : "Meta", x.why, (x.links || []).map(l => l.url).join(" ")]));
   todoReg("pcver", "Steam-Fassung finden", ["Name", "Grund", "Vorschläge"], pcVer.map(x => [x.name, x.why, x.cands.map(c => `${c.name} (${c.appid})`).join("; ")]));
-  todoReg("steamtodo", "Steam-ID prüfen", ["Name", "Steam-ID", "Grund", "Steam-Seite"], steamTodo.map(x => [x.name, x.steam_appid, x.why, `https://store.steampowered.com/app/${x.steam_appid}/`]));
+  todoReg("steamtodo", "Steam-ID prüfen", ["Name", "Steam-ID", "Grund", "Steam-Seite", "Meta-Seite"], steamTodo.map(x => [x.name, x.steam_appid, x.why, `https://store.steampowered.com/app/${x.steam_appid}/`, (x.row?.links || []).find(l => l.label === "Meta")?.url || ""]));
   todoReg("metatodo", "Ohne Meta-ID", ["Name", "Grund", "Herkunft"], metaTodo.map(x => [x.name, x.why, originPlain(x.row)]));
   todoReg("optodo", "Meinung fehlt", ["Name", "Meta-ID", "Steam-ID", "Stand"], opTodo.map(x => [x.name, x.meta_id, x.steam_appid, x.owned ? `Sammlung (${x.owned}), ${x.why}` : x.why]));
   todoReg("pcids", "PC-Wunsch Steam-ID", ["Name", "Steam-IDs", "Art"], pcIds.map(x => [x.name, x.kind === "near" ? `${x.appid} ${x.steam || ""}`.trim() : x.cands.map(c => `${c.appid} ${c.name || ""}`.trim()).join(" | "), x.kind === "near" ? "übernommen, bestätigen" : "Vorschläge"]));

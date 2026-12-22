@@ -49,7 +49,8 @@ ASK = {
              "nicht am PC, antworte „kein VR“; dann verlässt es meine VR-Liste.",
              "die Meta-ID als Zahl, „keine“, „kein VR“ oder „unklar“"),
     "steam": ("Prüfe für jeden VR-Titel, ob die genannte Steam-App die VR-Fassung genau dieses Spiels ist "
-              "(store.steampowered.com/app/<ID>, steamdb.info). Gehört sie zu einem anderen Spiel oder zur Fassung "
+              "(store.steampowered.com/app/<ID>, steamdb.info). Vergleiche mit „meta_seite“, der Seite im Meta Store: Studio, "
+              "Beschreibung, Erscheinen und ob es das Original oder eine Neufassung ist. Gehört sie zu einem anderen Spiel oder zur Fassung "
               "ohne VR, nenne die richtige Steam-App-ID der VR-Fassung, wenn es eine gibt.",
               "„passt“, „falsch“ (keine VR-Fassung bei Steam), die richtige Steam-App-ID als Zahl oder „unklar“"),
     "pcid": ("Für diese PC-Spiele fand die Steam-Suche keinen genau gleichen Namen. Prüfe, welche der angebotenen "
@@ -151,6 +152,9 @@ def items(kind, data, near=None, own=None, pc_ids=None, games=None, f2near=None,
                 if titles.is_bundle(t):
                     e["bundle"] = True
             else:
+                # 0.11.57: das Gegenstück im Meta Store, sonst ist unklar, womit die Steam-App zu vergleichen ist
+                if t.get("meta_id"):
+                    e["meta_id"], e["meta_seite"] = t["meta_id"], titles.meta_url(t)
                 e["steam_appid"], e["hinweis"] = x["steam_appid"], x["why"]
             out.append(e)
         return out
@@ -164,7 +168,8 @@ def items(kind, data, near=None, own=None, pc_ids=None, games=None, f2near=None,
                  else [{"steam_appid": c["appid"], "name": c.get("name") or ""} for c in x["cands"]]}
                 for x in pc_ids or []]
     if kind == "sug":
-        return [{"id": f"{x['a']}|{x['b']}", "a": x["a_name"], "b": x["b_name"]} for x in titles.suggestions(data)]
+        return [{"id": f"{x['a']}|{x['b']}", "a": x["a_name"], "b": x["b_name"],
+                 **({"seiten": [y["url"] for y in x["a_links"] + x["b_links"]]} if x["a_links"] + x["b_links"] else {})} for x in titles.suggestions(data)]
     if kind == "near":
         return [{"id": x["key"], "name": x["name"], "system": x["system"], "aehnlich": x["near"]} for x in near or []]
     if kind == "own":
@@ -426,7 +431,9 @@ def apply(text, data, near=None, own=None, pc_ids=None, dry=True, act=None, game
                 titles.set_ids(data, a["id"], steam_appid="" if op == "wrong" else val)
                 if op == "other":
                     t = data["titles"].get(a["id"]) or t
-                    t["steam_sure"] = False      # die neue ID prüft der nächste Abgleich im Steam-Store
+                    # Die neue ID prüft der nächste Abgleich im Steam-Store, ab 0.11.57 nur noch auf VR: Heißt die App dort
+                    # anders, hat die Recherche das schon geklärt (steam_res)
+                    t["steam_sure"], t["steam_res"] = False, val
         elif kind == "pcver":
             t = data["titles"].get(a["id"])
             if t is None:
