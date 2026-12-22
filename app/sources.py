@@ -13,10 +13,15 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.11.58"
+VERSION = "0.11.59"
 
 # Nur redaktionelle Hinweise zur Bedienung. Keine Laufzeitdaten übernehmen.
 NEUIGKEITEN = [
+    ("0.11.59", "22.12.2026", [
+        "Plakat: Der Streifen unter dem Namen und die Zusatzangaben oben rechts sind durchsichtiger, vom Bild ist mehr zu sehen.",
+        "Kacheln und Plakat zeigen die Wertung in ihrer Farbe unten rechts, auch in „Jetzt“ und auf der Wunschliste.",
+        "Kacheln der Sammlung zeigen die Zusatzangaben (Mein Stand, VR, Geheimtipp, Switch 2 …) jetzt auch, oben rechts im Bild. Prüfhinweise wie „Steam-ID prüfen“ bleiben in Liste, Vorschau und Plakat.",
+    ]),
     ("0.11.58", "22.12.2026", [
         "Gekauft nur bei Meta: Das Tool sucht jetzt auch für diese Titel die Steam-Fassung und nimmt nur Spiele, die laut Steam VR können.",
         "Quest-Fassungen unter etwas anderem Namen („Definitive Edition“, „DX“, „and“ statt „&“) findet die Suche; unsichere stehen als Vorschlag unter „Ohne Meta-ID“, mit „dieses“ und „keine“.",

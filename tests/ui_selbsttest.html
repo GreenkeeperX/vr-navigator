@@ -299,6 +299,10 @@ f.addEventListener("load", () => {
           if(v !== "thumb"){
             const tile = w.document.querySelector(`.gtiles${v === "poster" ? ".poster" : ":not(.poster)"} .gtile .gt-i img`);
             if(!tile) res.errors.push(`${v} ohne Bild`);
+            // 0.11.59: Wertung unten rechts (Kacheln im Bild, Plakat im Streifen), nicht noch einmal in den Angaben; Marken im Bild
+            if(!w.document.querySelector(v === "poster" ? ".gt-t > .gt-r" : ".gt-i > .gt-r")) res.errors.push(`${v} ohne Wertung unten rechts`);
+            if([...w.document.querySelectorAll(".gt-f .hint")].some(x => x.textContent === "Wertung")) res.errors.push(`${v}: Wertung doppelt`);
+            if(!w.document.querySelector(".gt-i > .gt-k > .gt-kb")) res.errors.push(`${v} ohne Zusatzangaben im Bild`);
             tile?.closest(".gt-b").click();
             if(!w.document.querySelector(".gt-d .gr.open + .gd")) res.errors.push(`${v}: Klick klappt nicht auf`);
             if(!w.document.querySelector(".gt-d > .gr.nph.gtl-h + .gr.open")) res.errors.push(`${v}: aufgeklappt ohne Kopfzeile`);

@@ -282,6 +282,11 @@ Launcher: am PC der Launcher, bei Konsolen unter „Alle“ das System.
   Block; Reiter VR: Wertung, Rezensionen, Aktiv, Update, Crossbuy, Besitz, Recherche. Breiten überall gleich: Spiel
   `minmax(180px,1.5fr)`, Wertung 70, Rezensionen 98, Spielzeit 66, max. Spieler 96, Aktiv 56, Update 62, Jahr 44 px;
   den Rest nimmt Genre, sonst Recherche oder Wo.
+- Kacheln und Plakat (`gTiles`, `wTiles`): Der Streifen des Plakats (`.gt-t`) und die Marken im Bild (`.gt-kb` in `.gt-k`,
+  oben rechts) decken ab 0.11.59 45 Prozent dunkel (`rgb(14 16 18/.45)`, Unschärfe 3 px) mit Schriftschatten; darauf gelten
+  immer die Farben der dunklen Ansicht (`.gt-k,.gt-r` an der Regel `:root[data-theme=dark]`). Die Wertung (`gtRate`, `.gt-r`)
+  steht unten rechts, im Plakat auf der Grundlinie der Angaben, in den Kacheln als Marke im Bild, und nicht zusätzlich in
+  der Angabenzeile. Kacheln lassen die Prüfhinweise weg (`gBadges(g, true, true)`); am Handy höchstens zwei Marken.
 - „max. Spieler“ (`gMaxPl`, Switch `kMaxCell`): die Zahl; ohne Zahl grau „2+“ bei bekanntem Mehrspieler (ab 0.9.7
   wieder, 0.9.5 und 0.9.6 „–“; Entscheidung 01.11.2026), grau „1“ bei ausdrücklich von Steam oder
   IGDB belegtem Einzelspieler (`solo_src`, `plSolo`), violett bei einer Ersatzangabe aus Playnite.
