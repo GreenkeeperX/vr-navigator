@@ -13,10 +13,15 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.11.53"
+VERSION = "0.11.54"
 
 # Nur redaktionelle Hinweise zur Bedienung. Keine Laufzeitdaten übernehmen.
 NEUIGKEITEN = [
+    ("0.11.54", "22.12.2026", [
+        "„Besitz: Quellen widersprechen sich“: Je Spiel führen Links direkt zur Seite bei Steam, Meta und gg.deals, oben stehen Steam-Lizenzen, Meta-Bestellungen und gg.deals-Sammlung.",
+        "„geprüft“ blendet eine Meldung zum Besitz aus, einzeln oder für alle; am Besitz ändert sich nichts.",
+        "„Nur aus der alten Tabelle“ zeigt je Spiel Preise, Wertung, Kaufempfehlung und das Fazit der Recherche, dazu „wünschen“ und „kein Interesse“.",
+    ]),
     ("0.11.53", "22.12.2026", [
         "Playnite-Export als Abgleich: Die Vorschau zeigt gegenüber dem vorigen Export, was neu ist, was fehlt, was den Launcher gewechselt hat und welche Angaben anders sind.",
         "Ein Export löscht nichts mehr und füllt nur Lücken. Was fehlt, steht unter „Zu erledigen“, „Playnite: nicht mehr im Export“, mit „behalten“ und „entfernen“.",

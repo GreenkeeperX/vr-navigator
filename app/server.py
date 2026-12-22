@@ -941,6 +941,15 @@ class Handler(BaseHTTPRequestHandler):
                     n = lists.apply(data, str(body.get("kind") or ""), keys)
                     store.save_data(data)
                 self._send(200, dict(state(), changed=n, undo=old or None))
+            elif path == "/api/besitz":
+                # 0.11.54: „geprüft“ bei Quellen, die sich zum Besitz widersprechen
+                with store.lock:
+                    data = store.load_data()
+                    keys = [str(k) for k in (body.get("keys") or [])][:2000]
+                    old = {k: copy.deepcopy(data["titles"][k]) for k in keys if k in data["titles"]}
+                    n = besitz.settle(data, keys)
+                    store.save_data(data)
+                self._send(200, dict(state(), changed=n, undo=old or None))
             elif path == "/api/title/new":
                 self._send(200, new_title(body))
             elif path == "/api/title/delete":

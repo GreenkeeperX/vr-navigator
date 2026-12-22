@@ -323,7 +323,12 @@ document.addEventListener("click", async ev => {
   else if(a === "lists"){
     const keys = el.dataset.keys.split(",").filter(Boolean);
     const res = await act("/api/wishes", {kind: v, keys});
-    if(res) toast(`${res.changed} ${res.changed === 1 ? "Titel" : "Titel"} ${{keep: "behalten", drop: "von der Wunschliste genommen", wish: "wieder gewünscht"}[v]}`, undoTo(res));
+    if(res) toast(`${res.changed} ${res.changed === 1 ? "Titel" : "Titel"} ${{keep: "als Wunsch behalten", drop: "von der Wunschliste genommen", wish: "wieder gewünscht"}[v]}`, undoTo(res));
+  }
+  else if(a === "ownok"){
+    // 0.11.54: Besitz nachgesehen; die Meldung verschwindet, am Besitz ändert sich nichts
+    const res = await act("/api/besitz", {keys: el.dataset.keys.split(",").filter(Boolean)});
+    if(res) toast(res.changed === 1 ? "Als geprüft gemerkt" : `${res.changed} Titel als geprüft gemerkt`, undoTo(res));
   }
   else if(a === "deign"){
     const k = el.dataset.k, ign = el.dataset.v === "1", sy = el.dataset.sys || "";

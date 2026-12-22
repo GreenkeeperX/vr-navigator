@@ -163,7 +163,7 @@ der Meta-Version (`meta_ver.seen`).
 | QuestStoreDB, Suche für Titel außerhalb der Preisliste | `queststoredb.com/all_apps/?release_status=all&q=<Name>` | 15 Anfragen je Lauf, je Titel höchstens alle 7 Tage | Meta-ID, Pfad und Name |
 
 Ergebnis je Titel: `steam_sure` oder `steam_doubt` (Grund), `meta_id` mit `links.qsdb`, gelernte
-Namen in `aliases`, von Hand verworfene Steam-Apps in `steam_wrong`. Die Liste „Zu erledigen“
+Namen in `aliases`, von Hand verworfene Steam-Apps in `steam_wrong`, nachgesehener Besitz in `own_seen` (Laden: Kennung, ab 0.11.54). Die Liste „Zu erledigen“
 rechnet `titles.todo` jedes Mal aus `data.json` aus. Eine Sperre in diesem Schritt lässt die
 Quelle wie sonst 24 Stunden ruhen.
 

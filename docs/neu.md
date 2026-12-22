@@ -2,6 +2,17 @@
 
 Neueste Version zuerst. Bis 0.10.28 standen diese Einträge oben in der README; sie sind hier unverändert gesammelt.
 
+## 0.11.54
+
+- **Besitz direkt prüfen (Entscheidung 22.12.2026):** Jede Meldung unter „Besitz: Quellen widersprechen sich“ trägt Links zur
+  Seite im Laden und, wenn die gg.deals-Sammlung das Spiel nennt, zur Spielseite dort (`links` aus `besitz.check`). Über der
+  Liste stehen die Seiten mit allem auf einmal: Steam-Lizenzen, Meta-Bestellungen, gg.deals-Sammlung.
+- **„geprüft“:** `besitz.settle` (`POST /api/besitz`) merkt am Titel in `own_seen` je Laden die Kennung und blendet die Meldung
+  aus, bis sich die Kennung ändert. Der Besitz bleibt, wie er ist; „Rückgängig“ holt die Meldung zurück.
+- **Nur aus der alten Tabelle:** Die Liste zeigt je Spiel Preise, Wertung, „Wo“ und das Fazit der Recherche (`wishBrief`),
+  am Namen die Hoverkarte der Wunschliste. Die Knöpfe heißen „wünschen“ und „kein Interesse“ (bisher „behalten“ und
+  „entfernen“); was sie tun, ist gleich geblieben.
+
 ## 0.11.53
 
 - **Playnite-Export als Abgleich (Entscheidung 22.12.2026):** `app/playnite.py` vergleicht einen Export mit dem vorigen

@@ -1,3 +1,4 @@
+import copy
 import gzip
 import io
 import json
@@ -1689,6 +1690,17 @@ class TestLibrary(unittest.TestCase):
         self.assertEqual((r["steam"], r["meta"]), ({"both": 1, "one": 0}, {"both": 1, "one": 0}))
         self.assertEqual([(x["name"], x["kind"]) for x in r["doubt"]], [("Sky Garden", "meta"), ("Orbit Golf", "steam")])
         self.assertIn("im Steam-Konto nicht", r["doubt"][1]["why"])
+        # 0.11.54: Seiten zum Prüfen; „geprüft“ blendet aus, bis sich die Kennung ändert, der Besitz bleibt
+        self.assertEqual(r["doubt"][1]["links"], [{"label": "Steam", "url": "https://store.steampowered.com/app/3000040/"}])
+        self.assertEqual(r["doubt"][0]["links"], [{"label": "gg.deals", "url": "https://gg.deals/game/sky-garden/"}])
+        seen = copy.deepcopy(d)
+        self.assertEqual((besitz.settle(seen, [kb, ka, "fehlt"]), [x["kind"] for x in besitz.check(seen)["doubt"]]), (1, ["meta"]))
+        self.assertEqual(seen["titles"][kb]["owned"], d["titles"][kb]["owned"])
+        kd, _ = titles.upsert(seen, "Orbit Golf Zwei")
+        self.assertEqual(titles.merge(seen, kd, kb), kd)
+        self.assertEqual(seen["titles"][kd]["own_seen"], {"steam": "3000040"})
+        seen["titles"][kd].update(name="Orbit Golf", steam_appid="3000041")
+        self.assertEqual([x["kind"] for x in besitz.check(seen)["doubt"]], ["meta", "steam"])
         # ohne gelesene Meta-Käufe kein Widerspruch bei Meta
         del d["imports"]["meta"]
         self.assertEqual([x["kind"] for x in besitz.check(d)["doubt"]], ["steam"])
@@ -3266,6 +3278,20 @@ class TestServer(unittest.TestCase):
         res = json.loads(self.call("/api/title/restore", {"titles": res["undo"]})[1])
         self.assertIn(key, [r["key"] for r in res["wishlist"]])
         self.assertIn("lists", res)
+        # 0.11.54: „geprüft“ beim Besitz, mit Rückgängig
+        with store.lock:
+            d = store.load_data()
+            before = copy.deepcopy(d)
+            d["titles"][key].update(steam_appid="3000077", steam_sure=True)
+            d["steam_play"] = {"3000078": [1, "", "Anderes"]}
+            d["sharenite_seen"] = {"at": "", "names": {titles.norm("Weg und zurück"): "Steam"}}
+            store.save_data(d)
+        res = json.loads(self.call("/api/besitz", {"keys": [key]})[1])
+        self.assertEqual((res["changed"], [x for x in res["own_check"]["doubt"] if x["key"] == key]), (1, []))
+        res = json.loads(self.call("/api/title/restore", {"titles": res["undo"]})[1])
+        self.assertEqual([x["links"][0]["label"] for x in res["own_check"]["doubt"] if x["key"] == key], ["Steam"])
+        with store.lock:
+            store.save_data(before)
         # Zusammenführen: beide Einträge kommen zurück, wie sie waren
         self.call("/api/title/new", {"name": "Zwilling A"})
         st = json.loads(self.call("/api/title/new", {"name": "Zwilling B"})[1])

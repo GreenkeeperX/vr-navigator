@@ -202,9 +202,17 @@ function settingsView(){
         : `<span class="hint">Vorschläge:</span> ${x.cands.map(c => `${sLink(c.appid, c.name)} <button data-act="pcid" data-k="${esc(x.key)}" data-v="${esc(c.appid)}" title="Diese App übernehmen">dieses</button>`).join(" ")}`}
         <button data-act="pcid" data-k="${esc(x.key)}" data-v="" title="Keine davon; diese Vorschläge kommen nicht wieder">${x.kind === "near" ? "falsch" : "keins"}</button></span></div>`).join("")}</div>`;
   const ownSum = k => { const c = oc[k] || {}; return c.both || c.one ? `${k === "steam" ? "Steam" : "Meta"}: ${c.both || 0} von ${(c.both || 0) + (c.one || 0)} von einer zweiten Quelle bestätigt` : ""; };
-  const ownDoubt = `<p class="hint">Eine Quelle nennt diese Spiele als gekauft, die maßgebliche nicht (bei Steam das Steam-Konto, bei Meta die eingelesenen Meta-Käufe). Das Tool ändert am Besitz nichts, prüf es bei Gelegenheit. ${[ownSum("steam"), ownSum("meta")].filter(Boolean).join("; ")}.</p>
+  // 0.11.54: Prüf-Links: Lizenzen, Bestellungen und Sammlung auf je einer Seite, dazu die Spielseite je Zeile
+  const extA = (url, l, tip) => `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer"${tip ? ` title="${esc(tip)}"` : ""}>${esc(l)}</a>`;
+  const ownAll = [own.some(x => x.kind === "steam") && extA("https://store.steampowered.com/account/licenses/", "Steam-Lizenzen", "Alle Lizenzen deines Kontos, auch Geschenke und Schlüssel; mit Strg+F suchen"),
+    own.some(x => x.kind === "meta") && extA("https://www.meta.com/my/orders/?order_type=digital_products&timeFilter=ALL_TIME", "Meta-Bestellungen"),
+    oc.read?.gg && extA("https://gg.deals/collection/", "gg.deals-Sammlung")].filter(Boolean).join(" · ");
+  const ownDoubt = `<p class="hint">Eine Quelle nennt diese Spiele als gekauft, die maßgebliche nicht (bei Steam das Steam-Konto, bei Meta die eingelesenen Meta-Käufe). Das Tool ändert am Besitz nichts, prüf es bei Gelegenheit: Die Links führen zur Seite im Laden, dort siehst du angemeldet, ob du das Spiel hast. „geprüft“ blendet die Meldung aus. Alles auf einer Seite: ${ownAll}. ${[ownSum("steam"), ownSum("meta")].filter(Boolean).join("; ")}.</p>
+    <div class="bar"><button data-act="ownok" data-keys="${esc(own.map(x => x.key).join(","))}" title="Blendet alle Meldungen aus; am Besitz ändert sich nichts">alle ${own.length} geprüft</button></div>
     <div class="list">${own.map(x => `<div class="item"><span class="nm">${todoGo(x.name, x.key, "vr")} <span class="hint">(${x.kind === "steam" ? "Steam" : "Meta"})</span></span>
-      <span class="row2"><span class="hint">${esc(x.why)}</span></span></div>`).join("")}</div>`;
+      <span class="row2"><span class="hint">${esc(x.why)}</span>
+        ${(x.links || []).filter(l => safeUrl(l.url)).map(l => extA(l.url, l.label, `Spielseite bei ${l.label} öffnen`)).join(" ")}
+        <button data-act="ownok" data-keys="${esc(x.key)}" title="Meldung ausblenden; am Besitz ändert sich nichts">geprüft</button></span></div>`).join("")}</div>`;
   // Retro (0.8.4): Titel ohne Treffer in der Fassungsliste, dort aber ein ähnlicher
   const nearList = `<p class="hint">Diese Retro-Spiele stehen nicht unter ihrem Namen in der Fassungsliste (No-Intro oder Redump), dort aber ein ähnlicher Titel. Ist es dasselbe Spiel, prüft das Tool darüber, ob es eine Fassung mit Deutsch gab.</p>
     <div class="list">${near.map(x => `<div class="item"><span class="nm">${todoGo(x.name, x.key, "g", x.system)} <span class="hint">(${esc(x.system)})</span></span>
@@ -236,7 +244,7 @@ function settingsView(){
   V.todoCsv = {};
   listsHtml();      // meldet die Gruppen der Wunschliste an (todoReg)
   todoReg("sug", "Derselbe Titel", ["Name A", "Name B"], S.suggestions.map(x => [x.a_name, x.b_name]));
-  todoReg("owndoubt", "Besitz widerspricht sich", ["Name", "Laden", "Grund"], own.map(x => [x.name, x.kind === "steam" ? "Steam" : "Meta", x.why]));
+  todoReg("owndoubt", "Besitz widerspricht sich", ["Name", "Laden", "Grund", "Links"], own.map(x => [x.name, x.kind === "steam" ? "Steam" : "Meta", x.why, (x.links || []).map(l => l.url).join(" ")]));
   todoReg("steamtodo", "Steam-ID prüfen", ["Name", "Steam-ID", "Grund", "Steam-Seite"], steamTodo.map(x => [x.name, x.steam_appid, x.why, `https://store.steampowered.com/app/${x.steam_appid}/`]));
   todoReg("metatodo", "Ohne Meta-ID", ["Name", "Grund", "Herkunft"], metaTodo.map(x => [x.name, x.why, originPlain(x.row)]));
   todoReg("optodo", "Meinung fehlt", ["Name", "Meta-ID", "Steam-ID", "Stand"], opTodo.map(x => [x.name, x.meta_id, x.steam_appid, x.owned ? `Sammlung (${x.owned}), ${x.why}` : x.why]));
@@ -315,8 +323,16 @@ const LIST_GROUPS = [
     [["wish", "wieder wünschen"]]],
   ["missing", "Fehlt auf einer Laden-Wunschliste", "Gewünscht, aber in einem Laden, der den Titel führt, nicht auf deiner Wunschliste: Meta schickt dir dann keine Rabatt-Mail, Steam und gg.deals keinen Hinweis. „+ Meta“ und „+ gg.deals“ öffnen die Seite zum Eintragen; der nächste Abgleich (Meta: das nächste Lesezeichen) ordnet ihn dann zu. „so lassen“, wenn du nur die eine Fassung willst.",
     [["ok", "so lassen"]]],
-  ["table", "Nur aus der alten Tabelle", "Diese Wünsche stehen auf keiner Wunschliste, nur in deiner Vergleichstabelle. Am schnellsten: mit „+ Meta“ und „+ gg.deals“ dort eintragen, dann ordnet das Tool sie beim nächsten Lesen selbst zu. Oder „behalten“ (nur im Tool, von Hand) oder „entfernen“.",
-    [["keep", "behalten"], ["drop", "entfernen"]]]];
+  ["table", "Nur aus der alten Tabelle", "Mögliche Kandidaten aus deiner Vergleichstabelle, die auf keiner Wunschliste stehen. Entscheide je Spiel: „wünschen“ führt es als Wunsch im Tool weiter, „kein Interesse“ nimmt es heraus (lässt sich zurücknehmen). Für Rabatt-Hinweise der Läden trägst du es mit „+ Meta“ oder „+ gg.deals“ auch dort ein; das Tool ordnet es beim nächsten Lesen selbst zu.",
+    [["keep", "wünschen"], ["drop", "kein Interesse"]]]];
+/* 0.11.54: Kurz das Wichtigste zum Entscheiden: Preise jetzt, Wertung, Fassung und Fazit der Recherche */
+function wishBrief(key){
+  const r = (S.wishlist || []).find(x => x.key === key);
+  if(!r) return "";
+  const {score} = vrCells(r), f = (l, v) => v ? `<span><span class="hint">${l}</span> ${v}</span>` : "";
+  return `<span class="row2">${f("Meta", vrPrice(r, "meta"))}${f("PC", vrPrice(r, "steam"))}${f("Wertung", score)}${f("Wo", buyBadge(r))}</span>
+    ${r.opinion?.fazit ? `<span class="note">${esc(r.opinion.fazit)}</span>` : ""}`;
+}
 /* 0.10.15: Namen unter „Zu erledigen“ führen zu den Einzelheiten: VR-Titel auf die Wunschliste VR, sonst in die
    Sammlung, Reiter VR; PC-Wünsche auf die Wunschliste PC; Spiele der Sammlung (Retro) in ihr System. Gesucht wird
    nach dem Namen, damit die Zeile oben steht; „Suche leeren“ zeigt wieder alles. Ohne Ziel bleibt der Name Text. */
@@ -341,8 +357,8 @@ function listsHtml(){
     todoReg("lists-" + kind, title, ["Name", "Grund", "Links"], rows.map(x => [x.name, x.why, (x.links || []).map(l => l.url).join(" ")]));
     const bulk = acts.map(([a, l]) => `<button data-act="lists" data-v="${a}" data-keys="${esc(keys)}">alle ${rows.length} ${l}</button>`).join(" ") +
       ` <button data-act="tododl" data-v="lists-${kind}" title="Diese Liste als CSV-Datei, etwa für Excel oder LibreOffice">herunterladen</button>`;
-    const list = rows.map(x => `<div class="item"><span class="nm">${todoGo(x.name, x.key, "vr")}</span>
-      <span class="row2"><span class="hint">${esc(x.why)}</span>
+    const list = rows.map(x => `<div class="item"><span class="nm"${kind === "table" ? ` data-hc="vw:${esc(x.key)}"` : ""}>${todoGo(x.name, x.key, "vr")}</span>${kind === "table" ? wishBrief(x.key) : ""}
+      <span class="row2">${kind === "table" && x.why.startsWith("nur aus der alten Tabelle") ? "" : `<span class="hint">${esc(x.why)}</span>`}
         ${kind === "table" || kind === "missing" ? addLinks(x.links) : x.links.filter(l => safeUrl(l.url)).map(l => `<a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.label)}</a>`).join(" ")}
         ${acts.map(([a, l]) => `<button data-act="lists" data-v="${a}" data-keys="${esc(x.key)}">${l}</button>`).join(" ")}</span></div>`).join("");
     return sub("lists-" + kind, title, `<b class="warnc">${rows.length}</b>`, `<p class="hint">${hint}</p><div class="bar">${bulk}</div><div class="list">${list}</div>`, kind === "table" && rows.length > 20);
