@@ -284,10 +284,10 @@ Launcher: am PC der Launcher, bei Konsolen unter „Alle“ das System.
   den Rest nimmt Genre, sonst Recherche oder Wo.
 - Kacheln und Plakat (`gTiles`, `wTiles`): Der Streifen des Plakats (`.gt-t`) und die Marken im Bild (`.gt-kb` in `.gt-k`,
   oben rechts) sind durchscheinend dunkel mit Schriftschatten, ab 0.11.61 der Streifen zu 50 Prozent (`rgb(14 16 18/.5)`,
-  Unschärfe 3 px), Marken und Wertung im Bild zu 60 (Unschärfe 8 px); darauf gelten
+  Unschärfe 3 px), Marken im Bild zu 60 (Unschärfe 8 px); darauf gelten
   immer die Farben der dunklen Ansicht (`.gt-k,.gt-r` an der Regel `:root[data-theme=dark]`). Die Wertung (`gtRate`, `.gt-r`)
-  steht unten rechts, im Plakat auf der Grundlinie der Angaben, in den Kacheln als Marke im Bild, und nicht zusätzlich in
-  der Angabenzeile. Kacheln lassen die Prüfhinweise weg (`gBadges(g, true, true)`); am Handy höchstens zwei Marken.
+  steht nur im Plakat unten rechts, auf der Grundlinie der Angaben und nicht zusätzlich dort; in den Kacheln ab 0.11.62 wieder
+  unter dem Bild in der Angabenzeile. Kacheln lassen die Prüfhinweise weg (`gBadges(g, true, true)`); am Handy höchstens zwei Marken.
 - „max. Spieler“ (`gMaxPl`, Switch `kMaxCell`): die Zahl; ohne Zahl grau „2+“ bei bekanntem Mehrspieler (ab 0.9.7
   wieder, 0.9.5 und 0.9.6 „–“; Entscheidung 01.11.2026), grau „1“ bei ausdrücklich von Steam oder
   IGDB belegtem Einzelspieler (`solo_src`, `plSolo`), violett bei einer Ersatzangabe aus Playnite.

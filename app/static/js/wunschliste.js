@@ -738,10 +738,10 @@ function wTiles(items, cols, cls, head, poster, art){
   const h = gtlHead(head);
   return `<div class="glist box ${cls} gtl" style="--gcols:${cols}"><div class="gtiles${poster ? " poster" : ""}">` + items.map(({k, r, row}) => {
     const open = wOpen(k, r), p = wishPics(k, r)[0], g = k === "vw" ? vrG(r) : Object.assign({mp: [], genres: []}, r);
-    const sc = gtRate(k === "vw" ? vrCells(r).score : gSc(r));         // 0.11.59: Wertung unten rechts wie in der Sammlung
+    const sc = k === "vw" ? vrCells(r).score : gSc(r);         // 0.11.59: Wertung wie in der Sammlung, im Plakat unten rechts, in den Kacheln (0.11.62) unter dem Bild
     return `<div class="gtile${open ? " open" : ""}"><button class="gt-b" data-act="${k}open" data-s="${esc(r.key)}" ${wHc(k, r)} aria-expanded="${open}" aria-label="${esc(r.name)} · Einzelheiten">
-      <span class="gt-i">${p ? picImg(p, "", "") : ""}${pfMark(wishG(k))}${poster ? "" : sc}</span>
-      <span class="gt-t"><span class="gt-n">${esc(r.name)}</span><span class="gt-f">${wTileFacts(k, r, poster, art)}</span>${poster ? sc : ""}${!poster && g.genres?.length ? `<span class="gt-g">${gGenres(g, true)}</span>` : ""}</span></button></div>` +
+      <span class="gt-i">${p ? picImg(p, "", "") : ""}${pfMark(wishG(k))}</span>
+      <span class="gt-t"><span class="gt-n">${esc(r.name)}</span><span class="gt-f">${wTileFacts(k, r, poster, art)}${poster ? "" : wTl("Wertung", sc)}</span>${poster ? gtRate(sc) : ""}${!poster && g.genres?.length ? `<span class="gt-g">${gGenres(g, true)}</span>` : ""}</span></button></div>` +
       (open ? `<div class="gt-d">${h}${row(r)}</div>` : "");
   }).join("") + `</div></div>`;
 }

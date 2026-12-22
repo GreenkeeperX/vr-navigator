@@ -13,10 +13,13 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.11.61"
+VERSION = "0.11.62"
 
 # Nur redaktionelle Hinweise zur Bedienung. Keine Laufzeitdaten übernehmen.
 NEUIGKEITEN = [
+    ("0.11.62", "22.12.2026", [
+        "Kacheln: Die Wertung steht wieder unter dem Bild bei den Angaben. Im Plakat bleibt sie unten rechts.",
+    ]),
     ("0.11.61", "22.12.2026", [
         "Meinungen nennen immer ein Ergebnis zu Fassung und Mehrspieler: Der Auftrag verlangt es, und ohne Spielerzahlen steht dort eine begründete Schätzung („Geschätzt:“). Neu ist „Mehrspieler nur mit Freunden“ für Spiele ohne offene Lobbys.",
         "Die Vorschau beim Einlesen nennt Meinungen ohne klares Ergebnis, bevor du sie übernimmst.",
