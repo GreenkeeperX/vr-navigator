@@ -426,9 +426,10 @@ function gmeHtml(g){
   const m = mine(g), st = G_ST.find(x => x[0] === m.s);
   return st || m.fav || m.ign ? `<span class="gme">${st ? mIcon(m.s, `Mein Stand: ${st[1]}`) : ""}${m.fav ? mIcon("fav", "Favorit") : ""}${m.ign ? mIcon("ign", "Ignoriert: wird nie vorgeschlagen") : ""}</span>` : "";
 }
-function gBadges(g, wrap){
+function gBadges(g, wrap, tile){
   const b = [], m = mine(g), st = G_ST.find(x => x[0] === m.s);
-  // 0.11.52 wie im eShopKompass: im Plakat oben rechts im Bild, je Marke auf fester Fläche (wrap)
+  // 0.11.52 wie im eShopKompass: oben rechts im Bild, je Marke auf eigener Fläche (wrap); ab 0.11.59 auch in den Kacheln,
+  // dort ohne Prüfhinweise (tile)
   const out = () => wrap ? b.filter(Boolean).map(x => `<span class="gt-kb">${x}</span>`).join("") : b.join("");
   b.push(gmeHtml(g));
   if(g.lib){
@@ -437,7 +438,7 @@ function gBadges(g, wrap){
     if(r.bundle) b.push(`<span class="b" title="Paket aus mehreren Spielen">Bundle</span>`);
     b.push(wheelBadge(r.wheel));
     b.push(xpMark(g.xp));
-    if(r.steam_appid && !r.steam_sure) b.push(`<span class="b warn" title="${esc(r.steam_doubt ? "Steam-ID passt wohl nicht: " + r.steam_doubt : "Steam-ID nur nach dem Namen zugeordnet")}">Steam-ID prüfen</span>`);
+    if(r.steam_appid && !r.steam_sure && !tile) b.push(`<span class="b warn" title="${esc(r.steam_doubt ? "Steam-ID passt wohl nicht: " + r.steam_doubt : "Steam-ID nur nach dem Namen zugeordnet")}">Steam-ID prüfen</span>`);
     return out();
   }
   if(kOn(g)) return wrap ? (b.push(...kBadges(g, true)), out()) : b.join("") + kBadges(g);
@@ -462,7 +463,7 @@ function gBadges(g, wrap){
     if(deMiss(g)) b.push(`<span class="b warn" title="Es gab eine Fassung mit Deutsch: ${esc(g.de.alt)}${g.de.guess ? " (Deutsch nur aus der Region geschätzt)" : ""}; gefunden über ${{code: "den Produktcode", retool: "die Retool-Liste", name: "den gleichen Namen", alias: "den von dir bestätigten ähnlichen Namen"}[g.de.via] || "die Fassungsliste"}">DE fehlt</span>`);
     if(g.flags.includes("homebrew")) b.push(`<span class="b">Homebrew</span>`);
     if(g.flags.includes("hack")) b.push(`<span class="b">Hack</span>`);
-    if(g.gone) b.push(`<span class="b warn" title="Stand in der letzten Retro-Liste nicht mehr">nicht mehr in der Liste</span>`);
+    if(g.gone && !tile) b.push(`<span class="b warn" title="Stand in der letzten Retro-Liste nicht mehr">nicht mehr in der Liste</span>`);
   }
   return out();
 }
@@ -604,16 +605,19 @@ function gRow(g, cols, pick, thumb, inPick){
 }
 /* Kacheln und Plakat (0.11.16): je Spiel ein Knopf mit Bild; aufgeklappt folgt über die ganze Breite die Zeile mit
    ihren Einzelheiten wie in der Liste. Angaben: die ersten zwei Spalten außer Genre und Launcher, dann Launcher, Genre */
+const gtRate = v => v ? `<span class="gt-r">${v}</span>` : "";
 function gTiles(list, cols, poster, head){
   const cell = c => g => { const v = c.cell(g); return v ? `<span class="tl"><span class="hint">${esc(c.l)}</span> ${v}</span>` : ""; };
-  const main = cols.filter(c => !["genre", "store", "op"].includes(c.k)).slice(0, poster ? 1 : 2).map(cell);
+  // 0.11.59: die Wertung steht unten rechts, nicht noch einmal bei den Angaben
+  const rate = cols.find(c => ["sc", "kmc", "vsc"].includes(c.k));
+  const main = cols.filter(c => c !== rate && !["genre", "store", "op"].includes(c.k)).slice(0, poster || rate ? 1 : 2).map(cell);
   const st = cols.find(c => c.k === "store"), gen = cols.find(c => c.k === "genre");
   return `<div class="gtiles${poster ? " poster" : ""}">` + list.map(g => {
     const open = (V.gAll ? !V.gShut.has(g.key) : V.gOpen === g.key) && V.pickOpen !== g.key, u = firstShot(g);
-    const facts = [...main.map(f => f(g)), st && st.cell(g) ? `<span class="tl">${st.cell(g)}</span>` : ""].filter(Boolean).join("");
+    const facts = [...main.map(f => f(g)), st && st.cell(g) ? `<span class="tl">${st.cell(g)}</span>` : ""].filter(Boolean).join(""), sc = gtRate(rate?.cell(g));
     return `<div class="gtile${open ? " open" : ""}"><button class="gt-b" data-act="gopen" data-s="${esc(g.key)}" data-hc="${esc(g.key)}" aria-expanded="${open}" aria-label="${esc(g.name)} · Einzelheiten">
-      <span class="gt-i">${u ? picImg(u, "", "") : ""}${pfMark(g)}${poster ? `<span class="gt-k">${gBadges(g, true)}</span>` : ""}</span>
-      <span class="gt-t"><span class="gt-n">${esc(g.name)}</span><span class="gt-f">${facts}</span>${!poster && gen ? `<span class="gt-g">${gen.cell(g)}</span>` : ""}</span></button></div>` +
+      <span class="gt-i">${u ? picImg(u, "", "") : ""}${pfMark(g)}<span class="gt-k">${gBadges(g, true, !poster)}</span>${poster ? "" : sc}</span>
+      <span class="gt-t"><span class="gt-n">${esc(g.name)}</span><span class="gt-f">${facts}</span>${poster ? sc : ""}${!poster && gen ? `<span class="gt-g">${gen.cell(g)}</span>` : ""}</span></button></div>` +
       (open ? `<div class="gt-d">${head || ""}${gRow(g, cols)}</div>` : "");     // 0.11.22: Kopfzeile nur beim aufgeklappten Spiel
   }).join("") + `</div>`;
 }

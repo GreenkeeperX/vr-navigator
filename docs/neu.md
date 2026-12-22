@@ -2,6 +2,17 @@
 
 Neueste Version zuerst. Bis 0.10.28 standen diese Einträge oben in der README; sie sind hier unverändert gesammelt.
 
+## 0.11.59
+
+- **Plakat durchsichtiger (Entscheidung 22.12.2026):** Der Streifen unter dem Namen deckt noch 45 statt 60 Prozent und ist
+  schwächer unscharf, ein Schatten hält die Schrift lesbar. Die Zusatzangaben oben rechts haben denselben Grund statt der
+  Kartenfarbe; auf ihm gelten immer die Farben der dunklen Ansicht (`.gt-k,.gt-r` an der Regel `:root[data-theme=dark]`).
+- **Wertung unten rechts:** `gtRate` setzt die Wertung in ihrer Farbe in Kacheln und Plakat, in Sammlung, Jetzt und
+  Wunschliste. Im Plakat steht sie auf der Grundlinie der Angaben, in den Kacheln als Marke im Bild; in der Angabenzeile
+  entfällt sie dafür.
+- **Zusatzangaben in den Kacheln:** `gBadges` läuft auch dort, ohne die Prüfhinweise „Steam-ID prüfen“ und „nicht mehr in
+  der Liste“. Am Handy stehen höchstens zwei Marken im Bild, alle weiteren in Liste und Einzelheiten.
+
 ## 0.11.58
 
 - **Fehlende Fassung finden (Entscheidung 22.12.2026):** Die Steam-Suche lief nur für Wünsche; bei Titeln, die nur bei Meta gekauft

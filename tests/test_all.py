@@ -6391,7 +6391,7 @@ class TestUi(unittest.TestCase):
         import re
         css = self.read("style.css")
         auto = re.search(r"@media \(prefers-color-scheme: dark\)\{:root:not\(\[data-theme=light\]\)\{([^}]*)\}\}", css)
-        chosen = re.search(r":root\[data-theme=dark\]\{color-scheme:dark;([^}]*)\}", css)
+        chosen = re.search(r":root\[data-theme=dark\],\.gt-k,\.gt-r\{color-scheme:dark;([^}]*)\}", css)
         self.assertTrue(auto and chosen)
         tokens = lambda block: dict(re.findall(r"(--[\w-]+):\s*([^;]+);", block))
         self.assertGreater(len(tokens(auto.group(1))), 10)
@@ -6488,6 +6488,7 @@ class TestUi(unittest.TestCase):
             game = {"name": name, "store": "Steam", "id": i, "system": "PC"}
             if extra is not None:
                 game.update(extra, steam={"ok": True, "v": prices.DETAILS_V, "screenshot": shot(i)})
+                game["rev"] = {"n": 90, "pct": 97}          # 0.11.59: Wertung und „Geheimtipp“ in Kacheln und Plakat
                 if i == "3000212":
                     base = shot(i).rsplit("/", 1)[0] + "/"
                     game["steam"]["shots"] = prices.pack_shots([[base + f"ss_{n}.600x338.jpg", base + f"ss_{n}.1920x1080.jpg"] for n in (1, 2, 3)])

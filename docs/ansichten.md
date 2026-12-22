@@ -239,7 +239,9 @@ Aus der README ausgelagert (0.11.3), unverändert. Kurzfassung in der [README](.
   bekommt eine eigene. Zufallsspiel und Vorschläge zeigen Karten mit Bild statt Tabellenzeilen. Ab 0.11.51 stehen im Plakat der
   Sammlung die Zusatzangaben (Mein Stand, VR, Geheimtipp, Switch 2, GameShare, ohne Deutsch …) oben rechts im Bild, jede
   auf einer festen Fläche (wie im eShopKompass). Ab 0.11.52 ist das Plakat so breit wie die Kacheln, der Name steht auf
-  einem festen, leicht unscharfen Streifen (höchstens zwei Zeilen, ganz in der Hoverkarte).
+  einem festen, leicht unscharfen Streifen (höchstens zwei Zeilen, ganz in der Hoverkarte). Ab 0.11.59 sind Streifen und
+  Zusatzangaben durchsichtiger, die Zusatzangaben stehen auch in den Kacheln (ohne Prüfhinweise) und die Wertung steht in
+  Kacheln und Plakat farbig unten rechts, auch in Jetzt und Wunschliste.
   Ab 0.11.34 haben Jetzt und Wunschliste dieselben vier Ansichten, je Seite eigens gemerkt. Kacheln zeigen die Preise
   (VR: Meta, PC, überm Tief; PC: Preis, überm Tief, Wo), das Plakat den günstigsten Preis und überm Tief im Bild.
   Aufgeklappt steht darunter die Tabellenzeile mit den Einzelheiten, die Genres also unter der Spalte Genre. Hoverkarten
