@@ -611,16 +611,16 @@ function gRow(g, cols, pick, thumb, inPick){
 const gtRate = v => v ? `<span class="gt-r">${v}</span>` : "";
 function gTiles(list, cols, poster, head){
   const cell = c => g => { const v = c.cell(g); return v ? `<span class="tl"><span class="hint">${esc(c.l)}</span> ${v}</span>` : ""; };
-  // 0.11.59: die Wertung steht unten rechts, nicht noch einmal bei den Angaben
-  const rate = cols.find(c => ["sc", "kmc", "vsc"].includes(c.k));
-  const main = cols.filter(c => c !== rate && !["genre", "store", "op"].includes(c.k)).slice(0, poster || rate ? 1 : 2).map(cell);
+  // 0.11.59: im Plakat steht die Wertung unten rechts, nicht noch einmal bei den Angaben; in den Kacheln (ab 0.11.62 wieder) nur bei den Angaben
+  const rate = poster && cols.find(c => ["sc", "kmc", "vsc"].includes(c.k));
+  const main = cols.filter(c => c !== rate && !["genre", "store", "op"].includes(c.k)).slice(0, poster ? 1 : 2).map(cell);
   const st = cols.find(c => c.k === "store"), gen = cols.find(c => c.k === "genre");
   return `<div class="gtiles${poster ? " poster" : ""}">` + list.map(g => {
     const open = (V.gAll ? !V.gShut.has(g.key) : V.gOpen === g.key) && V.pickOpen !== g.key, u = firstShot(g);
-    const facts = [...main.map(f => f(g)), st && st.cell(g) ? `<span class="tl">${st.cell(g)}</span>` : ""].filter(Boolean).join(""), sc = gtRate(rate?.cell(g));
+    const facts = [...main.map(f => f(g)), st && st.cell(g) ? `<span class="tl">${st.cell(g)}</span>` : ""].filter(Boolean).join(""), sc = rate ? gtRate(rate.cell(g)) : "";
     return `<div class="gtile${open ? " open" : ""}"><button class="gt-b" data-act="gopen" data-s="${esc(g.key)}" data-hc="${esc(g.key)}" aria-expanded="${open}" aria-label="${esc(g.name)} · Einzelheiten">
-      <span class="gt-i">${u ? picImg(u, "", "") : ""}${pfMark(g)}<span class="gt-k">${gBadges(g, true, !poster)}</span>${poster ? "" : sc}</span>
-      <span class="gt-t"><span class="gt-n">${esc(g.name)}</span><span class="gt-f">${facts}</span>${poster ? sc : ""}${!poster && gen ? `<span class="gt-g">${gen.cell(g)}</span>` : ""}</span></button></div>` +
+      <span class="gt-i">${u ? picImg(u, "", "") : ""}${pfMark(g)}<span class="gt-k">${gBadges(g, true, !poster)}</span></span>
+      <span class="gt-t"><span class="gt-n">${esc(g.name)}</span><span class="gt-f">${facts}</span>${sc}${!poster && gen ? `<span class="gt-g">${gen.cell(g)}</span>` : ""}</span></button></div>` +
       (open ? `<div class="gt-d">${head || ""}${gRow(g, cols)}</div>` : "");     // 0.11.22: Kopfzeile nur beim aufgeklappten Spiel
   }).join("") + `</div>`;
 }

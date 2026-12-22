@@ -2,6 +2,12 @@
 
 Neueste Version zuerst. Bis 0.10.28 standen diese Einträge oben in der README; sie sind hier unverändert gesammelt.
 
+## 0.11.62
+
+- **Wertung in den Kacheln wieder unter dem Bild (Entscheidung 22.12.2026):** 0.11.59 hatte sie zusammen mit dem Plakat ins Bild
+  gesetzt; gewünscht waren dort nur die Zusatzangaben. Sie steht wieder als zweite Angabe, in Jetzt und Wunschliste nach den
+  Preisen. Das Plakat bleibt, wie es ist.
+
 ## 0.11.61
 
 - **Meinungen ohne Lücke (Entscheidung 22.12.2026):** Der Auftrag ließ `mehrspieler` leer, wenn keine Spielerzahlen zu finden
