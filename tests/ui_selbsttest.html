@@ -306,6 +306,12 @@ f.addEventListener("load", () => {
               if(v === "tiles") tileAt = at;
               else if(at !== tileAt) res.errors.push(`Plakat ${width}: Bild ${at} statt ${tileAt} wie in der Kachel`);
             }
+            // 0.11.64: Name und Angaben im Plakat in je einer Zeile, alle Streifen gleich hoch, auch mit sehr langem Namen
+            if(v === "poster"){
+              w.document.querySelector(".poster .gt-n").textContent = "Ein sehr langer Spielname, der niemals in eine Zeile passt ".repeat(3);
+              const hs = new Set([...w.document.querySelectorAll(".poster .gt-t")].map(x => Math.round(x.getBoundingClientRect().height)));
+              if(hs.size !== 1) res.errors.push(`Plakat ${width}: Streifen verschieden hoch (${[...hs]})`);
+            }
             // 0.11.59: Wertung im Plakat rechts im Streifen, nicht noch einmal in den Angaben; Marken im Bild. Ab 0.11.62 in den
             // Kacheln nur bei den Angaben unter dem Bild
             if(!w.document.querySelector(".gt-t > .gt-r") !== (v !== "poster")) res.errors.push(`${v}: Wertung im Streifen falsch`);
@@ -353,6 +359,8 @@ f.addEventListener("load", () => {
             if(v === "tiles" || v === "poster"){
               if(!w.document.querySelector(`.gtiles${v === "poster" ? ".poster" : ""} .gt-b .gt-i .pf`)) res.errors.push(`${page} ${v}: ohne Kacheln`);
               if(w.document.querySelector(".gt-b button, .gt-b a")) res.errors.push(`${page} ${v}: Knopf oder Link in der Kachel`);
+              const hs = new Set([...w.document.querySelectorAll(".poster .gt-t")].map(x => Math.round(x.getBoundingClientRect().height)));
+              if(hs.size > 1) res.errors.push(`${page} ${v}: Streifen verschieden hoch (${[...hs]})`);
               w.document.querySelector(".gt-b").click();
               if(!w.document.querySelector(".gt-d > .gr.nph.gtl-h + .gr.open + .gd")) res.errors.push(`${page} ${v}: Klick klappt nicht mit Kopfzeile und Einzelheiten auf`);
               w.eval(`V.pwOpen = V.vwOpen = null; render()`);

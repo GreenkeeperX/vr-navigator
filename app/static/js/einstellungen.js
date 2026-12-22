@@ -120,7 +120,10 @@ function todoReg(id, title, head, rows){ (V.todoCsv = V.todoCsv || {})[id] = {ti
 function todoTools(id){
   const t = TODO_TASK[id], task = t && S.todo_tasks?.[t], reg = V.todoCsv?.[id];
   const n = id === "vrmod" ? S.research?.vrmod_n || 0 : reg?.rows.length || 0, per = S.todo_batches?.[t] || S.todo_batch || 50;
-  return `<div class="bar slim">${reg ? `<button data-act="tododl" data-v="${id}" title="Diese Liste als CSV-Datei, etwa für Excel oder LibreOffice">herunterladen</button>` : ""}${task ? ` <button data-act="todotask" data-v="${t}" title="Auftrag für eine Claude-Routine oder einen Chat; die Antwort liest du unter Einlesen, „Datei oder Text“ ein und siehst erst eine Vorschau">Auftrag kopieren${n > per ? ` (${per} von ${num(n)})` : ""}</button>` : ""}</div>`;
+  // 0.11.64: der Auftrag der Meinungen in derselben Zeile wie „herunterladen“ (stand als eigene Zeile darunter)
+  const max = S.opinion_batch || 25, nOp = reg?.rows.length || 0;
+  const op = id === "optodo" ? ` <button data-act="opcopy" title="Die zuletzt gewünschten zuerst; nach dem Einlesen der Antwort kommen die nächsten">Auftrag kopieren${nOp > max ? ` (${max} von ${nOp})` : ""}</button>` : "";
+  return `<div class="bar slim">${reg ? `<button data-act="tododl" data-v="${id}" title="Diese Liste als CSV-Datei, etwa für Excel oder LibreOffice">herunterladen</button>` : ""}${task ? ` <button data-act="todotask" data-v="${t}" title="Auftrag für eine Claude-Routine oder einen Chat; die Antwort liest du unter Einlesen, „Datei oder Text“ ein und siehst erst eine Vorschau">Auftrag kopieren${n > per ? ` (${per} von ${num(n)})` : ""}</button>` : ""}${op}</div>`;
 }
 // Werkzeuge hinter den ersten Absatz der Liste
 const withTools = (id, html) => { const i = html.indexOf("</p>"); return i < 0 ? todoTools(id) + html : html.slice(0, i + 4) + todoTools(id) + html.slice(i + 4); };
@@ -205,7 +208,6 @@ function settingsView(){
         ${x.owned_meta || x.cands.length ? "" : `<button data-act="flat" data-k="${esc(x.key)}" title="Aus der VR-Liste nehmen; in der PC-Sammlung bleibt das Spiel">kein VR-Spiel</button>`}</span></div>`).join("")}</div>`;
   // Meinung fehlt (0.9.2): Wünsche ohne Recherche; der Auftrag geht an eine Claude-Routine, die Antwort kommt über Einlesen zurück
   const opList = `<p class="hint">Für diese VR-Wünsche fehlt noch die Recherche, ob Meta oder Steam die bessere Wahl ist, ab 0.10.25 auch für deine VR-Sammlung, solange du nur eine Fassung hast (lohnt die andere zusätzlich?). Der Auftrag nimmt erst die Wünsche, dann die Sammlung; Mehrspieler-Titel kommen wieder (die Lobbys ändern sich): junge Spiele nach einem Jahr, ab zwei Jahren nach zwei, ab fünf Jahren nach drei Jahren. „Auftrag kopieren“ nimmt bis zu ${S.opinion_batch || 25} davon mit Kennungen und dem verlangten Aufbau; füg ihn in deine Claude-Routine oder einen Chat ein und lies die Antwort unter Einlesen, „Datei oder Text“ ein. Danach verschwinden die Titel von hier.</p>
-    <div class="bar slim"><button data-act="opcopy" title="Die zuletzt gewünschten zuerst; nach dem Einlesen der Antwort kommen die nächsten">Auftrag kopieren${opTodo.length > S.opinion_batch ? ` (${S.opinion_batch} von ${opTodo.length})` : ""}</button></div>
     <div class="list">${opTodo.map(x => `<div class="item"><span class="nm">${todoGo(x.name, x.key, "vr")}</span>
       <span class="row2"><span class="hint">${[x.meta_id && "Meta", x.steam_appid && "Steam"].filter(Boolean).join(" und ") || "ohne Kennung"}${x.owned ? ` · Sammlung, gekauft bei ${esc(x.owned)}` : ""}${x.old ? ` · ${esc(x.why)}` : ""}</span>
         ${(x.row?.links || []).filter(l => l.label === "Reddit" || l.label === "Google").map(l => `<a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.label)}</a>`).join(" ")}</span></div>`).join("")}</div>`;

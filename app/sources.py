@@ -13,10 +13,16 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.11.63"
+VERSION = "0.11.64"
 
 # Nur redaktionelle Hinweise zur Bedienung. Keine Laufzeitdaten übernehmen.
 NEUIGKEITEN = [
+    ("0.11.64", "22.12.2026", [
+        "Plakat: Der Name steht in einer Zeile und endet bei Bedarf mit „…“. So sind alle Streifen gleich niedrig, und vom Bild bleibt mehr sichtbar.",
+        "Plakat in Jetzt und Wunschliste: Laden und Art (VR, PC) stehen oben rechts im Bild statt im Streifen.",
+        "Zu erledigen, Meinung fehlt: „Auftrag kopieren“ steht neben „herunterladen“ wie bei den anderen Listen.",
+        "Wird zu einem gekauften Crossbuy-Titel eine Steam-Fassung gefunden, fragt das Tool nicht mehr erneut nach der Meinung.",
+    ]),
     ("0.11.63", "22.12.2026", [
         "Plakat: Das Bild ist genau so groß wie in den Kacheln und springt beim Umschalten nicht mehr. Der Streifen verdeckt etwas weniger davon.",
         "Plakat: Der Rabatt ist auch im hellen Design gut lesbar.",

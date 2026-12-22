@@ -717,8 +717,16 @@ const wOpen = (k, r) => (k === "vw" ? V.vwOpen : V.pwOpen) === r.key;
 // Marken mit Preisverlauf sind Knöpfe; in einer Kachel (selbst ein Knopf) stehen sie als schlichte Marke
 const wNoBtn = h => (h || "").replace(/<button class="wo([^"]*)"[^>]*?title="([^"]*)"[^>]*>(.*?)<\/button>/g, '<span class="wo$1" title="$2">$3</span>');
 const wTl = (l, v) => v ? `<span class="tl">${l ? `<span class="hint">${l}</span> ` : ""}${v}</span>` : "";
+// Art (VR, PC) in „Jetzt, Alle“: in den Kacheln bei den Angaben, im Plakat ab 0.11.64 oben rechts im Bild wie die Marken der
+// Sammlung, davor beim VR-Wunsch der günstigste Laden; so passen Preis und Abstand zum Tief immer in eine Zeile
+const wArt = k => k === "vw" ? `<span class="b vrb">VR</span>` : `<span class="b pcb">PC</span>`;
+const vwShop = (r, now) => now ? now[1] === "meta" ? "Meta" : vrPcOffer(r)?.label || "Steam" : "";
+function wMarks(k, r, art){
+  const shop = k === "vw" ? vwShop(r, vrBestOffer(r)) : "", m = [shop && `<span class="b shop">${esc(shop)}</span>`, art && wArt(k)].filter(Boolean);
+  return m.length ? `<span class="gt-k">${m.map(x => `<span class="gt-kb">${x}</span>`).join("")}</span>` : "";
+}
 function wTileFacts(k, r, poster, art){
-  const mark = art ? (k === "vw" ? `<span class="b vrb">VR</span>` : `<span class="b pcb">PC</span>`) : "";
+  const mark = art && !poster ? wArt(k) : "";
   if(k === "pw"){
     const price = r.best != null ? `${r.cut ? `<span class="b deal">−${r.cut} %</span> ` : ""}<b>${eur(r.best)}</b>` : "";
     return wTl(poster ? "" : "Preis", price) + wTl("", pcLowHtml(r)) + (poster ? "" : wTl("", wNoBtn(pcWo(r)))) + (mark ? wTl("", mark) : "");
@@ -726,8 +734,7 @@ function wTileFacts(k, r, poster, art){
   const {gap} = vrCells(r), now = vrBestOffer(r);
   const deal = v => v?.discount ? `<span class="b deal">−${v.discount} %</span> ` : "";
   if(poster || art){
-    const shop = now && (now[1] === "meta" ? "Meta" : vrPcOffer(r)?.label || "Steam");
-    return wTl(poster ? "" : "Preis", now ? `${deal(r.live[now[1]])}<b>${eur(now[0])}</b> <small>${esc(shop)}</small>` : "") + wTl("", gap) + (poster ? "" : wTl("", wNoBtn(buyBadge(r)))) + (mark ? wTl("", mark) : "");
+    return wTl(poster ? "" : "Preis", now ? `${deal(r.live[now[1]])}<b>${eur(now[0])}</b>${poster ? "" : ` <small>${esc(vwShop(r, now))}</small>`}` : "") + wTl("", gap) + (poster ? "" : wTl("", wNoBtn(buyBadge(r)))) + (mark ? wTl("", mark) : "");
   }
   const m = r.live?.meta, pc = vrPcOffer(r), st = r.live?.steam;
   return wTl("Meta", m ? `${deal(m)}${eur(m.price)}` : "") + wTl("PC", pc ? `${eur(pc.price)} <small>${pc.label}</small>` : st ? `${deal(st)}${eur(st.price)}` : "") + wTl("", gap);
@@ -740,7 +747,7 @@ function wTiles(items, cols, cls, head, poster, art){
     const open = wOpen(k, r), p = wishPics(k, r)[0], g = k === "vw" ? vrG(r) : Object.assign({mp: [], genres: []}, r);
     const sc = k === "vw" ? vrCells(r).score : gSc(r);         // 0.11.59: Wertung wie in der Sammlung, im Plakat unten rechts, in den Kacheln (0.11.62) unter dem Bild
     return `<div class="gtile${open ? " open" : ""}"><button class="gt-b" data-act="${k}open" data-s="${esc(r.key)}" ${wHc(k, r)} aria-expanded="${open}" aria-label="${esc(r.name)} · Einzelheiten">
-      <span class="gt-i">${p ? picImg(p, "", "") : ""}${pfMark(wishG(k))}</span>
+      <span class="gt-i">${p ? picImg(p, "", "") : ""}${pfMark(wishG(k))}${poster ? wMarks(k, r, art) : ""}</span>
       <span class="gt-t"><span class="gt-n">${esc(r.name)}</span><span class="gt-f">${wTileFacts(k, r, poster, art)}${poster ? "" : wTl("Wertung", sc)}</span>${poster ? gtRate(sc) : ""}${!poster && g.genres?.length ? `<span class="gt-g">${gGenres(g, true)}</span>` : ""}</span></button></div>` +
       (open ? `<div class="gt-d">${h}${row(r)}</div>` : "");
   }).join("") + `</div></div>`;
