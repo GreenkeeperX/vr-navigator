@@ -287,7 +287,8 @@ Launcher: am PC der Launcher, bei Konsolen unter „Alle“ das System.
   Unschärfe 3 px), Marken im Bild zu 60 (Unschärfe 8 px); darauf gelten
   immer die Farben der dunklen Ansicht (`.gt-k,.gt-r` an der Regel `:root[data-theme=dark]`). Die Wertung (`gtRate`, `.gt-r`)
   steht nur im Plakat unten rechts, auf der Grundlinie der Angaben und nicht zusätzlich dort; in den Kacheln ab 0.11.62 wieder
-  unter dem Bild in der Angabenzeile. Kacheln lassen die Prüfhinweise weg (`gBadges(g, true, true)`); am Handy höchstens zwei Marken.
+  unter dem Bild in der Angabenzeile. Das Bild ist ab 0.11.63 im Plakat (16:10) so groß wie in der Kachel (16:9) und liegt oben an;
+  hinter dem Streifen füllt das unscharfe Bild den Rest. Kacheln lassen die Prüfhinweise weg (`gBadges(g, true, true)`); am Handy höchstens zwei Marken.
 - „max. Spieler“ (`gMaxPl`, Switch `kMaxCell`): die Zahl; ohne Zahl grau „2+“ bei bekanntem Mehrspieler (ab 0.9.7
   wieder, 0.9.5 und 0.9.6 „–“; Entscheidung 01.11.2026), grau „1“ bei ausdrücklich von Steam oder
   IGDB belegtem Einzelspieler (`solo_src`, `plSolo`), violett bei einer Ersatzangabe aus Playnite.

@@ -283,6 +283,7 @@ f.addEventListener("load", () => {
       if(!kept) res.errors.push("Neu zeichnen legt geladene Bilder neu an");
       for(const width of [390, 1366]){
         f.style.width = width + "px";
+        let tileAt = "";
         for(const v of ["thumb", "tiles", "poster"]){
           w.document.querySelector(`.gview button[data-v="${v}"]`).click();
           if(!w.document.querySelector(`.gview button[data-v="${v}"].on`)) res.errors.push(`Ansicht ${v} nicht gewählt`);
@@ -299,6 +300,12 @@ f.addEventListener("load", () => {
           if(v !== "thumb"){
             const tile = w.document.querySelector(`.gtiles${v === "poster" ? ".poster" : ":not(.poster)"} .gtile .gt-i img`);
             if(!tile) res.errors.push(`${v} ohne Bild`);
+            // 0.11.63: Das Bild sitzt im Plakat genau wie in der Kachel (oben, gleich groß), beim Umschalten springt nichts
+            else {
+              const a = tile.getBoundingClientRect(), b = tile.closest(".gt-b").getBoundingClientRect(), at = [a.x - b.x, a.y - b.y, a.width, a.height].map(Math.round).join();
+              if(v === "tiles") tileAt = at;
+              else if(at !== tileAt) res.errors.push(`Plakat ${width}: Bild ${at} statt ${tileAt} wie in der Kachel`);
+            }
             // 0.11.59: Wertung im Plakat rechts im Streifen, nicht noch einmal in den Angaben; Marken im Bild. Ab 0.11.62 in den
             // Kacheln nur bei den Angaben unter dem Bild
             if(!w.document.querySelector(".gt-t > .gt-r") !== (v !== "poster")) res.errors.push(`${v}: Wertung im Streifen falsch`);

@@ -110,6 +110,7 @@ ITAD_HIST = 40              # Spiele je Lauf, deren Verlauf je Laden einmal rüc
 ITAD_TITLES = 40            # PC-Wünsche ohne Steam-ID je Lauf, die IsThereAnyDeal nach dem Namen sucht (0.10.1)
 IGDB_PAUSE = 0.3            # IGDB erlaubt 4 Anfragen je Sekunde
 BILDER_MAX = 1000           # 0.11.19 (400), ab 0.11.20 1000: Bilder je Lauf, die lokal gespeichert werden (bildspeicher.py)
+BILDER_LAUF = BILDER_MAX       # 0.11.63: für „noch etwa n Läufe“, auch nach einem beschleunigten Lauf (FAST)
 BILDER_PAUSE = 0.5          # Pause je Bildserver (CDN von Steam, IGDB, libretro, GameTDB)
 DEKU_MAX = 30               # DekuDeals (0.10.14): Spiele je Lauf, je Spiel Suche und Seite
 DEKU_DAYS = 120             # ein Spiel nach so vielen Tagen neu
@@ -959,6 +960,10 @@ def apply(upd):
     sale = sum(1 for t in _targets(data).values()
                if any(((t.get("live") or {}).get(x) or {}).get("discount") for x in ("meta", "steam")))
     return {"jumps": jumps, "moves": moves, "coverage": _coverage(data), "sale": sale}
+
+
+def _tsd(n):
+    return f"{n:,}".replace(",", ".")
 
 
 def _runs(left, per, sep=" "):
@@ -3113,13 +3118,14 @@ def _bilder(log):
     grenze = int(load_settings().get("bilder_gb") or 0)
     if not todo:
         log(f"{label}: alle {bildspeicher.stand()['n']} gespeichert ({used} MB)" + (f", {gone} nicht mehr gebraucht und gelöscht" if gone else ""))
-        return {"at": titles.now_iso(), "requests": 0, "errors": 0, "ok": True, "msg": ""}
+        return {"at": titles.now_iso(), "requests": 0, "errors": 0, "ok": True, "msg": "", "left": 0, "teile": bildspeicher.fortschritt(rows)}
     room, why = bildspeicher.platz(grenze, used)
     if why:
         log(f"{label}: {why} ({used} MB gespeichert), {len(todo)} Bilder bleiben bei der Quelle")
-        return {"at": titles.now_iso(), "requests": 0, "errors": 0, "ok": True, "msg": why, "full": True, "left": len(todo)}
+        return {"at": titles.now_iso(), "requests": 0, "errors": 0, "ok": True, "msg": why, "full": True, "left": len(todo), "teile": bildspeicher.fortschritt(rows)}
     srcs, got, size, missing, full, saved = {}, 0, 0, [], False, []
     part = todo[:BILDER_MAX]
+    schritt = label + (f", {_tsd(len(todo))} offen, davon jetzt" if len(todo) > len(part) else "")      # 0.11.63
     for i, u in enumerate(part):
         if size >= room * (1 << 20):    # Platz für diesen Lauf aufgebraucht (Reserve oder eigene Obergrenze)
             full = True
@@ -3128,7 +3134,7 @@ def _bilder(log):
         src = srcs.setdefault(host, _Source(f"{label} ({host})", log, pause=BILDER_PAUSE))
         if src.stopped:
             continue
-        progress(label, i, len(part))
+        progress(schritt, i, len(part))
         body = src.get(u, shown=u.rsplit("/", 1)[-1][:60], absent=(404, 410), raw=True)
         if body is None:
             continue
@@ -3143,12 +3149,12 @@ def _bilder(log):
     why = (bildspeicher.platz(grenze)[1] or "Platz aufgebraucht") if full else ""
     log(f"{label}: {got} gespeichert ({round(size / (1 << 20), 1)} MB), zusammen {bildspeicher.stand()['n']} Bilder, "
         f"{bildspeicher.belegt_mb()} MB" + (f"; {len(missing)} bei der Quelle nicht vorhanden" if missing else "")
-        + (f"; {left} folgen in den nächsten Läufen" if left > 0 and not full else "")
+        + (f"; {_tsd(left)} folgen in den nächsten Läufen{_runs(left, BILDER_LAUF)}" if left > 0 and not full else "")
         + (f"; kein Platz mehr ({why}), {left} bleiben bei der Quelle" if full else "") + (f"; {gone} nicht mehr gebraucht und gelöscht" if gone else "")
         + f", {_took(start)}")
     res = {"at": titles.now_iso(), "requests": sum(x.n for x in srcs.values()), "errors": sum(x.errors for x in srcs.values()),
            "ok": not any(x.stopped for x in srcs.values()), "msg": ", ".join(f"{h}: {x.stopped}" for h, x in srcs.items() if x.stopped),
-           "saved": got, "left": max(0, left)}
+           "saved": got, "left": max(0, left), "runs": -(-max(0, left) // BILDER_LAUF), "teile": bildspeicher.fortschritt(rows)}
     if full:            # 0.11.20: Hinweis über den Ansichten und in der Statuskarte „Betrieb“
         res.update(full=True, msg=", ".join(x for x in (res["msg"], why) if x))     # ohne „blocked“: es ruht nur der gesperrte Server (ruhe.py), nicht die Quelle
     return res
