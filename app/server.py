@@ -793,6 +793,8 @@ class Handler(BaseHTTPRequestHandler):
                     self._send(404, {"error": "Bild fehlt bei der Quelle"}, cache="public, max-age=3600")
                 else:
                     self._send(302, b"", "text/plain", extra={"Location": u}, cache="public, max-age=86400")
+            elif path == "/anmelden":
+                self._send(200, zugang.SEITE, "text/html; charset=utf-8")
             elif path == "/healthz":
                 ok, why = health()
                 self._send(200 if ok else 503, {"ok": ok, "why": why, "version": sources.VERSION})
@@ -858,7 +860,7 @@ class Handler(BaseHTTPRequestHandler):
             big = path in ("/api/import", "/api/restore")
             body = self._body(50_000_000 if big else 1_000_000)
             if path == "/api/zugang":
-                antwort, self._cookie = zugang.anfrage(body, w, self.client_address[0])
+                antwort, self._cookie = zugang.anfrage(body, w, self.client_address[0], self.headers.get("Host") or "")
                 self._send(200, antwort)
             elif path == "/api/import":
                 kind = str(body.get("kind") or "")
