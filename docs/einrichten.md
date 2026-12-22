@@ -283,6 +283,8 @@ zusammenpasst, steht unter „Zu erledigen“, je Gruppe mit einer Aktion für a
   „+ gg.deals“ öffnen die Seite, auf der du ihn mit einem Klick einträgst (bei gg.deals die
   Spielseite oder die Suche); der nächste Abgleich ordnet ihn dann zu. „so lassen“, wenn du nur
   eine Fassung willst.
+- **Steam-Fassung finden** (eigene Liste, ab 0.11.55): Wünsche aus dem Meta Store, die es bei Steam wohl unter etwas anderem
+  Namen gibt. „dieses“ übernimmt den Vorschlag, „keine“ schließt den Punkt ab; ohne Vorschlag hilft der Auftrag.
 - **Nur aus der alten Tabelle:** der Wunsch steht auf keiner Wunschliste. Die Tabelle wird nicht
   mehr gepflegt. Je Titel siehst du Preise, Wertung und Fazit der Recherche; „wünschen“ führt ihn im
   Tool weiter (von Hand), „kein Interesse“ nimmt ihn weg. Mit denselben Links trägst du ihn auch im Laden ein. Hat das Tool die Meta-Wunschliste noch

@@ -10,8 +10,9 @@ widerspricht ihr. Widersprüche stehen in „Zu erledigen“ als Meldung, ohne F
 Sharenite und die gg.deals-Sammlung führen nicht jedes Spiel (Sharenite nur mit VR-Schlagwort), deshalb ist ihr
 Fehlen kein Widerspruch, nur „eine Quelle“. VRDB und QuestStoreDB kennen keinen Besitz.
 
-Ab 0.11.54 nennt jeder Widerspruch die Seiten, auf denen du ihn prüfst (`_links`), und „geprüft“ (`settle`) blendet ihn
-aus, solange der Titel dieselbe Kennung im Laden hat (`own_seen` am Titel).
+Ab 0.11.54 nennt jeder Widerspruch die Seiten, auf denen du ihn prüfst (`_links`), und „gehört mir“ (`settle`, bis 0.11.54
+„geprüft“) blendet ihn aus, solange der Titel dieselbe Kennung im Laden hat (`own_seen` am Titel). Ab 0.11.55 nimmt
+„gehört mir nicht“ den Besitz heraus (`own_no`).
 """
 import re
 import urllib.parse
@@ -40,14 +41,31 @@ def _gg(data):
     return out
 
 
+SIDE = {"steam": "pc", "meta": "meta"}      # Laden des Widerspruchs und Seite des Besitzes am Titel
+
+
+def denied(t, side):
+    """„gehört mir nicht“: Eine zweite Quelle trägt den Besitz auf dieser Seite nicht wieder ein."""
+    return bool((t.get("own_no") or {}).get(side))
+
+
+def confirm(t, side):
+    """Das Steam-Konto, ein Meta-Kauf oder du selbst sagt: gehört dir. Damit ist „gehört mir nicht“ überholt."""
+    if denied(t, side):
+        t["own_no"].pop(side)
+        if not t["own_no"]:
+            t.pop("own_no")
+
+
 def _ident(t, kind):
     """Kennung des Titels in dem Laden, um den es geht."""
     return str(t.get("steam_appid" if kind == "steam" else "meta_id") or "")
 
 
 def _links(t, kind, slug):
-    """Wo du den Besitz prüfst: die Seite im Laden (angemeldet steht dort, ob du das Spiel hast) und die Spielseite bei
-    gg.deals, wenn die Sammlung dort es nennt."""
+    """Wo du den Besitz prüfst: die Seite im Laden (angemeldet steht dort, ob du das Spiel hast) und immer gg.deals. Führt
+    deine Sammlung dort das Spiel nicht (slug leer), trägt der Link add: Spielseite oder Suche, um es dort aufzunehmen; gg.deals
+    erkennt den Besitz bei Steam nicht immer (0.11.55)."""
     out = []
     if kind == "steam":
         out.append({"label": "Steam", "url": f"https://store.steampowered.com/app/{t['steam_appid']}/"})
@@ -55,12 +73,17 @@ def _links(t, kind, slug):
         out.append({"label": "Meta", "url": titles.meta_url(t)})
     if slug:
         out.append({"label": "gg.deals", "url": f"https://gg.deals/game/{urllib.parse.quote(slug)}/"})
+    else:
+        gg = str((t.get("links") or {}).get("gg") or "")
+        out.append({"label": "gg.deals", "add": True, "url": gg if gg.startswith("https://gg.deals/") else
+                    "https://gg.deals/search/?title=" + urllib.parse.quote_plus(t["name"])})
     return out
 
 
-def settle(data, keys):
-    """„geprüft“: Diese Widersprüche kommen nicht wieder, solange der Titel dieselbe Kennung hat. Am Besitz ändert das
-    nichts. Liefert die Zahl der Titel."""
+def settle(data, keys, mine=True):
+    """Widersprüche entscheiden. mine („gehört mir“): Sie kommen nicht wieder, solange der Titel dieselbe Kennung hat; am
+    Besitz ändert das nichts. Sonst („gehört mir nicht“, 0.11.55): Der Besitz dort fällt weg, und own_no hält Sharenite und
+    Playnite davon ab, ihn wieder einzutragen (`denied`). Liefert die Zahl der Titel."""
     open_ = {}
     for x in check(data)["doubt"]:
         open_.setdefault(x["key"], []).append(x["kind"])
@@ -69,7 +92,12 @@ def settle(data, keys):
         kinds = open_.get(k)
         if kinds:
             t = data["titles"][k]
-            t["own_seen"] = dict(t.get("own_seen") or {}, **{kind: _ident(t, kind) for kind in kinds})
+            if mine:
+                t["own_seen"] = dict(t.get("own_seen") or {}, **{kind: _ident(t, kind) for kind in kinds})
+            else:
+                for side in {SIDE[kind] for kind in kinds}:
+                    (t.get("owned") or {}).pop(side, None)
+                    t["own_no"] = dict(t.get("own_no") or {}, **{side: titles.now_iso()})
             n += 1
     return n
 
@@ -88,6 +116,7 @@ def check(data):
         g = (gg or {}).get(n) or {}
         g_src, slug = g.get("stores") or [], g.get("slug") or ""
         seen = {kind for kind, ident in (t.get("own_seen") or {}).items() if ident == _ident(t, kind)}
+        seen |= {kind for kind, side in SIDE.items() if denied(t, side)}
         app = str(t.get("steam_appid") or "")
         # Steam
         others = [x for x, ok in (("Sharenite", s_src == "Steam"), ("gg.deals-Sammlung", "Steam" in g_src)) if ok]

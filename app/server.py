@@ -280,6 +280,12 @@ def _state_core():
                                     for x in aufgaben.items("genre", data, games=games)]})
 
 
+def answer(body, **more):
+    """Antwort auf eine Entscheidung (0.11.55): mit lite=true nur das Ergebnis, damit eine Liste unter „Zu erledigen“ zügig
+    abgearbeitet ist; den ganzen Zustand holt die Oberfläche danach einmal. Sonst wie bisher mit dem Zustand."""
+    return dict(more) if body.get("lite") is True else dict(state(), **more)
+
+
 def state():
     """Zustand für die Oberfläche. Der große Teil bleibt zwischengespeichert, bis sich eine Datei ändert, höchstens
     zehn Minuten (Preise gelten nach 48 Stunden als veraltet, Meta-Angebote enden); Abgleich und Einstellungen frisch."""
@@ -452,6 +458,7 @@ def edit_title(body):
             f = "owned_" + side
             if f in body:
                 if body[f]:
+                    besitz.confirm(t, side)
                     t["owned"].setdefault(side, {"src": "hand", "at": titles.now_iso(),
                                                  **({"label": "PC"} if side == "pc" else {})})
                 else:
@@ -477,13 +484,15 @@ def edit_title(body):
                 t["steam_hand"] = True
             else:
                 t.pop("steam_hand", None)
+        if isinstance(body.get("steam_none"), bool):
+            titles.no_steam(t, body["steam_none"], "von Hand")        # 0.11.55: „keine“ unter „Steam-Fassung finden“
         if body.get("steam_sure") is True and t.get("steam_appid"):
             # „passt“ unter „Zu erledigen“: die Steam-ID gilt als geprüft
             t["steam_sure"] = True
             t["steam_hand"] = True
             t.pop("steam_doubt", None)
         store.save_data(data)
-    return state()
+    return answer(body)
 
 
 def new_title(body):
@@ -940,16 +949,16 @@ class Handler(BaseHTTPRequestHandler):
                     old = {k: copy.deepcopy(data["titles"][k]) for k in keys if k in data["titles"]}
                     n = lists.apply(data, str(body.get("kind") or ""), keys)
                     store.save_data(data)
-                self._send(200, dict(state(), changed=n, undo=old or None))
+                self._send(200, answer(body, changed=n, undo=old or None))
             elif path == "/api/besitz":
-                # 0.11.54: „geprüft“ bei Quellen, die sich zum Besitz widersprechen
+                # Quellen widersprechen sich zum Besitz: „gehört mir“, ab 0.11.55 mit mine=false „gehört mir nicht“
                 with store.lock:
                     data = store.load_data()
                     keys = [str(k) for k in (body.get("keys") or [])][:2000]
                     old = {k: copy.deepcopy(data["titles"][k]) for k in keys if k in data["titles"]}
-                    n = besitz.settle(data, keys)
+                    n = besitz.settle(data, keys, body.get("mine") is not False)
                     store.save_data(data)
-                self._send(200, dict(state(), changed=n, undo=old or None))
+                self._send(200, answer(body, changed=n, undo=old or None))
             elif path == "/api/title/new":
                 self._send(200, new_title(body))
             elif path == "/api/title/delete":

@@ -2,6 +2,25 @@
 
 Neueste Version zuerst. Bis 0.10.28 standen diese Einträge oben in der README; sie sind hier unverändert gesammelt.
 
+## 0.11.55
+
+- **Übersehene Steam-Fassungen (Hinweis 22.12.2026):** Die Steam-Suche nahm nur genau gleiche Namen. `titles.steam_candidates`
+  vergleicht jetzt den Kern ohne VR-Zusatz, Klammer und Ausgabe: genau ein Treffer mit gleichem Kern und VR im Namen gilt,
+  alles andere wird Vorschlag (`steam_near`, höchstens 4), aber nur, wenn die App laut Steam VR kann. Unter „Zu erledigen“,
+  „Steam-Fassung finden“ stehen dazu Wünsche, bei denen die alte Tabelle einen PC-Preis nannte (`pc_open`). Auftrag `pcver`,
+  „keine“ als `steam_none`. Fehlschläge früherer Suchen ohne Vorschläge zählen nicht, der nächste Abgleich sucht neu.
+- **Nicht erschienen ist nicht kostenlos:** Steam nennt für beides keinen Preis. `library.steam_soon` liest den
+  Erscheinungstag (`muster.unreleased`): Steht dort kein ganzer Tag oder einer in der Zukunft, gibt es keinen Steam-Preis, „Wo“
+  empfiehlt Steam nicht mehr, und die 0 € fallen aus dem Preisverlauf.
+- **„gehört mir nicht“:** `besitz.settle` mit `mine=False` nimmt den Besitz heraus und merkt `own_no` am Titel. Sharenite und
+  Playnite tragen ihn dann nicht wieder ein; das Steam-Konto, ein Meta-Kauf oder die Angabe von Hand schon (`confirm`).
+  „geprüft“ heißt jetzt „gehört mir“. Jede Zeile führt auch zu gg.deals; fehlt das Spiel dort in der Sammlung, heißt der Link
+  „+ gg.deals“ und öffnet die Spielseite oder die Suche.
+- **Entscheidungen ohne Wartezeit:** Jeder Klick rechnete den ganzen Zustand neu, bei einer großen Sammlung mehrere
+  Sekunden. In den Listen Besitz, Wunschliste abgleichen und Steam-Fassung nimmt `quick` (`app.js`) die Zeile sofort heraus, der
+  Server antwortet mit `lite` nur knapp (`server.answer`), und der Zustand kommt einmal nach der letzten Entscheidung.
+- **Meinung nach neuer Fassung:** Kommt die Steam-ID erst nach der Recherche (`steam_at`), steht der Titel wieder im Auftrag.
+
 ## 0.11.54
 
 - **Besitz direkt prüfen (Entscheidung 22.12.2026):** Jede Meldung unter „Besitz: Quellen widersprechen sich“ trägt Links zur

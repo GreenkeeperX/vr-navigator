@@ -39,6 +39,7 @@ MAX_SALE_PAGES = 15
 MAX_PAGES = 60
 MAX_SEARCH = 30
 MAX_ERRORS = 5
+NEAR_APPS = 20               # Apps mit ähnlichem Namen je Lauf auf VR prüfen (0.11.55)
 MISS_DAYS = 7               # nicht gefundene Titel erst nach so vielen Tagen erneut suchen
 SEARCH_V = 2                # Stand der Suche; ändert sie sich, gelten alte Fehlschläge nicht mehr
 REST_H = ruhe.DEFAULT_H     # Ruhezeit nach Sperre oder Prüfseite, ab 0.11.0 je Server (ruhe.hours, RUHE_STUNDEN)
@@ -655,12 +656,13 @@ def _steam(targets, upd, log):
     stamp = titles.now_iso()
     start = time.monotonic()
     ids = {}
-    searches, later, hits, missed, waiting = 0, 0, [], [], []
+    searches, later, hits, missed, waiting, found_near = 0, 0, [], [], [], []
+    apps, budget = dict(store.load_data().get("steam_apps") or {}), {"apps": NEAR_APPS}
     for k, t in targets.items():
         if t.get("steam_appid"):
             ids[k] = t["steam_appid"]
             continue
-        if _missed(t, "steam_miss"):
+        if _missed(t, "steam_miss") and "steam_near" in t:          # 0.11.55: ältere Fehlschläge kannten keine Vorschläge
             waiting.append(t)
             continue
         if searches >= MAX_SEARCH or src.stopped:
@@ -668,27 +670,45 @@ def _steam(targets, upd, log):
             continue
         progress("Steam: Suche", searches, 0)
         names = {titles.norm(x) for x in titles.store_names(t)}
-        wrong = set(t.get("steam_wrong") or [])
+        wrong, near = set(t.get("steam_wrong") or []), {}
 
         def pick(text):
-            same = [i for i in prices.steam_search(text) if titles.norm(i["name"]) in names and i["appid"] not in wrong]
-            return same[0] if len(same) == 1 else None
+            got = prices.steam_search(text)
+            same = [i for i in got if titles.norm(i["name"]) in names and i["appid"] not in wrong]
+            if len(same) == 1:
+                return same[0]
+            hit, cands = titles.steam_candidates(t, got)
+            near.update({c["appid"]: c for c in cands})
+            return hit
         hit, n, miss = _search(src, t, lambda name: f"{STEAM}/api/storesearch/?"
                                + urllib.parse.urlencode({"term": name, "l": "german", "cc": "DE"}),
                                pick, MAX_SEARCH - searches)
         searches += n
         if hit:
             ids[k] = hit["appid"]
-            upd.setdefault(k, {})["steam_appid"] = hit["appid"]
+            u = upd.setdefault(k, {})
+            u["steam_appid"] = hit["appid"]
+            if titles.norm(hit["name"]) not in names:
+                u["names"] = (u.get("names") or []) + [hit["name"]]
             hits.append(t["name"])
         elif miss:
-            upd.setdefault(k, {})["steam_miss"] = stamp
+            # 0.11.55: ähnliche Namen als Vorschlag, nur Apps, die laut Steam VR können
+            cands = list(near.values())[:4]
+            _app_checks(src, [c["appid"] for c in cands], apps, budget, stamp)
+            if any(c["appid"] not in apps for c in cands):
+                later += 1
+                continue
+            cands = [c for c in cands if apps[c["appid"]]["vr"]]
+            upd.setdefault(k, {}).update(steam_miss=stamp, steam_near=cands)
             missed.append(t["name"])
+            if cands:
+                found_near.append(t["name"])
     if searches or waiting or later:
         # Viele Quest-Titel gibt es auf Steam nicht; ohne Treffer ist hier der Normalfall
         log(f"Steam, Suche: {searches} Anfragen, {len(hits)} App-IDs gefunden"
             + (f" ({_few(hits)})" if hits else "")
             + (f", ohne Treffer {len(missed)}" if missed else "")
+            + (f", davon mit ähnlichem Namen ({len(found_near)}): {_few(found_near)}" if found_near else "")
             + (f"; {len(waiting)} ohne Treffer in den letzten {MISS_DAYS} Tagen, nächste Suche ab {_retry_day(waiting, 'steam_miss')}"
                if waiting else "")
             + (f"; {later} folgen beim nächsten Abgleich" if later else ""))
@@ -838,6 +858,8 @@ def apply(upd):
             for f in ("meta_miss", "steam_miss"):
                 if u.get(f):
                     t[f] = u[f]
+            if "steam_near" in u and not t.get("steam_appid"):
+                t["steam_near"] = u["steam_near"]
             for x in u.get("names") or []:
                 # 0.11.50: „Meta <ID>“ bekommt den Namen aus dem Laden, wenn die Seite zu derselben Meta-ID gehört
                 same = not u.get("meta_id") or u["meta_id"] == t.get("meta_id")
@@ -852,7 +874,10 @@ def apply(upd):
                 titles.set_ids(data, k, **ids)
             _merge_history(hist, "meta", t.get("meta_id"), u.get("meta_hist"))
             _history(hist, "meta", t.get("meta_id"), (live.get("meta") or {}).get("price"), day)
-            _history(hist, "steam", t.get("steam_appid"), (live.get("steam") or {}).get("price"), day)
+            if library.steam_soon(t, day):
+                hist.get("steam", {}).pop(str(t["steam_appid"]), None)      # 0.11.55: 0 € vor dem Erscheinen ist kein Tief
+            else:
+                _history(hist, "steam", t.get("steam_appid"), (live.get("steam") or {}).get("price"), day)
             g = live.get("gg") or {}
             best = min([x for x in (g.get("retail"), g.get("keyshops")) if x is not None], default=None)
             _history(hist, "gg", t.get("steam_appid"), best, day)

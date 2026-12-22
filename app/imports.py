@@ -9,7 +9,7 @@ import io
 import json
 import re
 
-from . import collection, library, titles
+from . import besitz, collection, library, titles
 
 MAX_ROWS = 20000
 
@@ -193,7 +193,7 @@ def import_playnite(data, text, dry=True):
         t = data["titles"][k]
         t["steam_sure"] = bool(t.get("steam_sure") or e["steam_sure"])
         titles.note_origin(t, "playnite", e["label"] if e["label"] != "PC" else "")
-        if (t["owned"].get("pc") or {}).get("src") != "steam":      # 0.11.53: das Steam-Konto weiß es genauer
+        if (t["owned"].get("pc") or {}).get("src") != "steam" and not besitz.denied(t, "pc"):      # 0.11.53: das Steam-Konto weiß es genauer
             t["owned"]["pc"] = {"src": "playnite", "label": e["label"], "at": titles.now_iso()}
     if not dry:
         data["imports"]["playnite"] = {"at": titles.now_iso(), "n": len(entries), "new": new}
@@ -410,6 +410,7 @@ def import_meta(data, payload, dry=True):
             continue
         k, _ = titles.upsert(data, e["name"], e["meta_id"], "")
         t = data["titles"][k]
+        besitz.confirm(t, "meta")
         t["owned"]["meta"] = {"src": "meta", "at": titles.now_iso(), "price": e["price"]}
         titles.note_origin(t, "meta")
     if not dry:

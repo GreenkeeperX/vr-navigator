@@ -33,7 +33,8 @@ _URL = re.compile(r"^https://\S+$")
 TITLES = {"meta": "Ohne Meta-ID", "steam": "Steam-ID prüfen", "pcid": "PC-Wunsch: Steam-ID",
           "sug": "Derselbe Titel?", "near": "Retro: ähnlicher Name", "own": "Retro: Genre weicht von deiner Liste ab",
           "wheel": "Sim-Racing: Lenkrad prüfen", "vrmod": "VR-Mods prüfen", "uevr": "UEVR: Qualität prüfen",
-          "steamcol": "Steam-ID der Sammlung", "f2vr": "VR per Mod: ähnlicher Name", "genre": "Genre prüfen"}
+          "steamcol": "Steam-ID der Sammlung", "f2vr": "VR per Mod: ähnlicher Name", "genre": "Genre prüfen",
+          "pcver": "Steam-Fassung finden"}
 
 # Absätze je in einer Zeile, wie beim Meinungs-Auftrag (0.10.19)
 INTRO = ("Hilf mir, offene Punkte in meinem Spiele-Verzeichnis zu klären. Prüfe jeden Eintrag einzeln anhand von "
@@ -106,6 +107,12 @@ ASK = {
               "Soundtrack, Zugabe), antworte „kein Spiel“.",
               "ein bis drei Genres aus der Liste, mit Komma getrennt, „kein Spiel“ oder „unklar“"),
 }
+# 0.11.55: Wünsche aus dem Meta Store, denen wohl nur die Steam-ID fehlt
+ASK["pcver"] = ("Für diese VR-Titel kenne ich die Fassung im Meta Store, bei Steam fand die Suche keinen genau gleichen Namen. "
+                "Prüfe, ob es dasselbe Spiel bei Steam für PC-VR gibt, oft unter leicht anderem Namen („… VR“, „… XR“, eine "
+                "andere Ausgabe; store.steampowered.com/app/<ID>, steamdb.info, Seite des Studios). Steht unter „angeboten“ "
+                "etwas, prüfe das zuerst. Nicht gemeint sind Demos, Zusatzinhalte, Fassungen ohne VR, Vorgänger und Nachfolger.",
+                "die Steam-App-ID als Zahl, „keine“ (keine PC-VR-Fassung bei Steam) oder „unklar“")
 REVIEW = ("Einträge mit „bisher“ wurden schon einmal recherchiert. Nimm dieses Ergebnis als Ausgangspunkt: Öffne zuerst die "
           "alten Quellen, prüfe, ob es noch stimmt, und suche gezielt nach dem, was sich seit „stand“ geändert hat (neue "
           "Profile, Updates, Berichte). Übernimm es nicht ungeprüft. Sag im Grund, ob es bestätigt ist oder was sich geändert "
@@ -150,6 +157,10 @@ def items(kind, data, near=None, own=None, pc_ids=None, games=None, f2near=None,
                 e["steam_appid"], e["hinweis"] = x["steam_appid"], x["why"]
             out.append(e)
         return out
+    if kind == "pcver":
+        return [dict({"id": x["key"], "name": x["name"]}, **{k: v for k, v in (
+            ("meta_id", x["meta_id"]), ("angeboten", [{"steam_appid": c["appid"], "name": c["name"]} for c in x["cands"]])) if v})
+            for x in titles.todo(data) if x["kind"] == "pcver"]
     if kind == "pcid":
         return [{"id": x["key"], "name": x["name"],
                  "angeboten": [{"steam_appid": x["appid"], "name": x["steam"]}] if x["kind"] == "near"
@@ -331,6 +342,11 @@ def _decide(kind, a, row):
             return ("other", v), f"Steam {v} statt {row['steam_appid']}"
         if v == row["steam_appid"]:
             return ("ok", None), f"Steam {v} passt"
+    elif kind == "pcver":
+        if v.isdigit():
+            return ("id", v), f"Steam {v}"
+        if v in ("keine", "keins"):
+            return ("none", a["grund"]), "keine Fassung bei Steam"
     elif kind == "pcid":
         offered = [c["steam_appid"] for c in row["angeboten"]]
         if v in offered:
@@ -428,6 +444,14 @@ def apply(text, data, near=None, own=None, pc_ids=None, dry=True, act=None, game
                 if op == "other":
                     t = data["titles"].get(a["id"]) or t
                     t["steam_sure"] = False      # die neue ID prüft der nächste Abgleich im Steam-Store
+        elif kind == "pcver":
+            t = data["titles"].get(a["id"])
+            if t is None:
+                continue
+            if op == "id":
+                titles.set_ids(data, a["id"], steam_appid=val)      # ob die App VR kann, prüft der nächste Abgleich
+            else:
+                titles.no_steam(t, True, val or "laut Recherche nicht bei Steam")
         elif kind == "sug":
             ka, kb = a["id"].split("|", 1)
             if ka not in data["titles"] or kb not in data["titles"]:

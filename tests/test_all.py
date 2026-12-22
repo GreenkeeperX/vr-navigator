@@ -1691,7 +1691,8 @@ class TestLibrary(unittest.TestCase):
         self.assertEqual([(x["name"], x["kind"]) for x in r["doubt"]], [("Sky Garden", "meta"), ("Orbit Golf", "steam")])
         self.assertIn("im Steam-Konto nicht", r["doubt"][1]["why"])
         # 0.11.54: Seiten zum Prüfen; „geprüft“ blendet aus, bis sich die Kennung ändert, der Besitz bleibt
-        self.assertEqual(r["doubt"][1]["links"], [{"label": "Steam", "url": "https://store.steampowered.com/app/3000040/"}])
+        self.assertEqual(r["doubt"][1]["links"], [{"label": "Steam", "url": "https://store.steampowered.com/app/3000040/"},
+                                                   {"label": "gg.deals", "add": True, "url": "https://gg.deals/search/?title=Orbit+Golf"}])
         self.assertEqual(r["doubt"][0]["links"], [{"label": "gg.deals", "url": "https://gg.deals/game/sky-garden/"}])
         seen = copy.deepcopy(d)
         self.assertEqual((besitz.settle(seen, [kb, ka, "fehlt"]), [x["kind"] for x in besitz.check(seen)["doubt"]]), (1, ["meta"]))
@@ -2391,6 +2392,86 @@ class TestFlat2vr(unittest.TestCase):
         """Ohne die beiden Dateien bleibt die Sammlung wie bisher."""
         rows = collection.view(F2_COL)["games"]
         self.assertFalse(any("f2vr" in r or "uevr" in r for r in rows))
+
+
+class TestSteamFassung(unittest.TestCase):
+    """0.11.55: übersehene Steam-Fassungen, noch nicht erschienene Apps, „gehört mir nicht“."""
+
+    def test_candidates(self):
+        t = titles.new_title("Star Forge")
+        hit = lambda a, n: {"appid": a, "name": n}
+        # gleicher Kern und VR im Namen: sicher; ohne VR im Namen nur ein Vorschlag
+        self.assertEqual(titles.steam_candidates(t, [hit("1", "Star Forge XR"), hit("2", "Star Forge XR Song Pack")])[0], hit("1", "Star Forge XR"))
+        self.assertEqual(titles.steam_candidates(t, [hit("1", "Star Forge")]), (None, [hit("1", "Star Forge")]))
+        # Anfang gleich: Vorschlag; fremde Namen und Verworfenes nicht
+        more = [hit("3", "Star Forge - Immersive Edition"), hit("4", "Star Garden"), hit("5", "Star Forge VR")]
+        self.assertEqual(titles.steam_candidates(dict(t, steam_wrong=["5"]), more), (None, more[:1]))
+        self.assertEqual(titles.steam_candidates(titles.new_title("Zeta VR: Deluxe Edition"), [hit("6", "Zeta VR")])[0], hit("6", "Zeta VR"))
+        # ein einzelnes Wort als Anfang reicht nicht, zwei sichere Treffer entscheidet niemand allein
+        self.assertEqual(titles.steam_candidates(titles.new_title("Zeta"), [hit("7", "Zeta Book Two")]), (None, []))
+        two = [hit("8", "Zeta VR"), hit("9", "Zeta XR")]
+        self.assertEqual(titles.steam_candidates(titles.new_title("Zeta"), two), (None, two))
+
+    def test_todo_and_task(self):
+        d = empty()
+        a, _ = titles.upsert(d, "Star Forge", "5555555555555501")
+        b, _ = titles.upsert(d, "Desk Racer", "5555555555555502")
+        c, _ = titles.upsert(d, "Quiet Garden", "5555555555555503")
+        for k in (a, b, c):
+            d["titles"][k].update(wish=True, opinion={"at": "2026-11-01", "fassung_grund": "Nur im Meta Store"})
+        d["titles"][a]["sheet"] = {"gg": 9.0}
+        d["titles"][b]["steam_near"] = [{"appid": "3000501", "name": "Desk Racer - Night Edition"}]
+        rows = [x for x in titles.todo(d) if x["kind"] == "pcver"]
+        self.assertEqual([x["key"] for x in rows], [b, a])
+        text = aufgaben.tasks(d)["pcver"]
+        self.assertIn("Desk Racer - Night Edition", text)
+        self.assertNotIn("9.0", text)
+        ans = json.dumps({"app": aufgaben.MARK, "liste": "pcver", "antworten": [
+            {"id": a, "antwort": "keine", "grund": "nur für die Quest"}, {"id": b, "antwort": "3000502"}, {"id": c, "antwort": "3000503"}]})
+        res = aufgaben.apply(ans, d, dry=False)
+        self.assertEqual((res["n"], len(res["skipped"])), (2, 1))
+        self.assertEqual((d["titles"][a]["steam_none"]["why"], d["titles"][b]["steam_appid"]), ("nur für die Quest", "3000502"))
+        self.assertNotIn("steam_near", d["titles"][b])
+        left = titles.todo(d)
+        self.assertEqual([x for x in left if x["kind"] == "pcver"], [])
+        # Die Meinung kennt die Steam-Fassung noch nicht: neu recherchieren
+        self.assertEqual([(x["key"], x["why"]) for x in left if x["kind"] == "opinion"], [(b, "Steam-Fassung erst nach der Recherche gefunden")])
+
+    def test_unreleased(self):
+        from app import muster
+        today = "2026-12-22"
+        for s, want in (("Bald verfügbar", True), ("Q1 2027", True), ("24. Dez. 2026", True), ("3. März 2021", False), ("", False)):
+            self.assertEqual(muster.unreleased(s, today), want, s)
+        d = empty()
+        k, _ = titles.upsert(d, "Star Forge", "5555555555555501", "3000501")
+        t = d["titles"][k]
+        now = "2026-12-22T01:00:00+00:00"
+        t.update(wish=True, live={"meta": {"price": 9.0, "base": 9.0, "at": now}, "steam": {"price": 0.0, "base": 0.0, "at": now}},
+                 sdet={"date": "Bald verfügbar"})
+        at = datetime(2026, 12, 22, 12, tzinfo=timezone.utc)
+        r = library.row(k, t, at=at, hist={}, data=d)
+        self.assertEqual((r["steam_soon"], r["pc_best"], "steam" in r["live"]), ("Bald verfügbar", None, False))
+        w = library.where_buy(r)
+        self.assertEqual((w["shop"], w["why"][0]["text"]), ("meta", "bei Steam noch nicht erschienen"))
+        # erschienen und kostenlos: 0 € bleibt
+        t["sdet"] = {"date": "3. März 2021"}
+        self.assertEqual(library.row(k, t, at=at, hist={}, data=d)["pc_best"]["price"], 0.0)
+
+    def test_not_mine(self):
+        from app import besitz
+        d = empty()
+        k, _ = titles.upsert(d, "Orbit Golf", steam_appid="3000040")
+        d["titles"][k]["steam_sure"] = True
+        d["steam_play"] = {"3000030": [10, "", "Comet Chase"]}
+        sn = [{"name": "Orbit Golf", "source": "Steam", "vr": True}]
+        accounts.apply_sharenite(d, sn)
+        self.assertEqual(besitz.settle(d, [k], mine=False), 1)
+        self.assertEqual((d["titles"][k]["owned"], besitz.check(d)["doubt"]), ({}, []))
+        accounts.apply_sharenite(d, sn)                          # trägt den Besitz nicht wieder ein
+        self.assertEqual((d["titles"][k]["owned"], besitz.check(d)["doubt"]), ({}, []))
+        accounts.apply_steam(d, [{"appid": "3000040", "name": "Orbit Golf"}], None, {"3000040": {"name": "Orbit Golf", "vr": True}})
+        self.assertEqual(d["titles"][k]["owned"]["pc"]["src"], "steam")       # das Steam-Konto weiß es besser
+        self.assertNotIn("own_no", d["titles"][k])
 
 
 class TestAufgaben(unittest.TestCase):
@@ -3278,6 +3359,11 @@ class TestServer(unittest.TestCase):
         res = json.loads(self.call("/api/title/restore", {"titles": res["undo"]})[1])
         self.assertIn(key, [r["key"] for r in res["wishlist"]])
         self.assertIn("lists", res)
+        # 0.11.55: „keine“ unter „Steam-Fassung finden“, zurückzunehmen
+        self.call("/api/title", {"key": key, "steam_none": True})
+        self.assertEqual(store.load_data()["titles"][key]["steam_none"]["why"], "von Hand")
+        self.call("/api/title", {"key": key, "steam_none": False})
+        self.assertNotIn("steam_none", store.load_data()["titles"][key])
         # 0.11.54: „geprüft“ beim Besitz, mit Rückgängig
         with store.lock:
             d = store.load_data()
@@ -3290,6 +3376,9 @@ class TestServer(unittest.TestCase):
         self.assertEqual((res["changed"], [x for x in res["own_check"]["doubt"] if x["key"] == key]), (1, []))
         res = json.loads(self.call("/api/title/restore", {"titles": res["undo"]})[1])
         self.assertEqual([x["links"][0]["label"] for x in res["own_check"]["doubt"] if x["key"] == key], ["Steam"])
+        res = json.loads(self.call("/api/besitz", {"keys": [key], "mine": False, "lite": True})[1])
+        self.assertEqual(sorted(res), ["changed", "undo"])          # knapp: nur das Ergebnis, ohne den ganzen Zustand
+        self.assertIn("pc", store.load_data()["titles"][key]["own_no"])
         with store.lock:
             store.save_data(before)
         # Zusammenführen: beide Einträge kommen zurück, wie sie waren
@@ -3891,6 +3980,23 @@ class TestSync(unittest.TestCase):
         sync.run()
         self.assertFalse(any("storesearch" in u for u in net.calls))
         self.assertIn("nächste Suche ab", "\n".join(sync.status()["log"]))
+        # 0.11.55: ähnlicher Name bei Steam wird Vorschlag, wenn die App VR kann; „keine“ räumt ihn weg
+        with store.lock:
+            d = store.load_data()
+            self.assertEqual(d["titles"][k]["steam_near"], [])
+            d["titles"][k].pop("steam_near")
+            store.save_data(d)
+        sources.fetch = FakeNet({
+            "/on_sale/": qsdb_list(), "all_apps": qsdb_list(),
+            "/game/star-ride-4444444444444444/": qsdb_game_html("Star Ride", "4444444444444444", 12.0, 12.0),
+            "storesearch": json.dumps({"items": [{"type": "app", "id": 3000801, "name": "Star Ride: Night Tour"},
+                                                 {"type": "app", "id": 3000802, "name": "Star Ride Wallpaper"}]}),
+            "appids=3000801": json.dumps({"3000801": {"success": True, "data": {"name": "Star Ride: Night Tour", "type": "game", "categories": [{"id": 54}]}}}),
+            "appids=3000802": json.dumps({"3000802": {"success": True, "data": {"name": "Star Ride Wallpaper", "type": "game", "categories": []}}}),
+        })
+        sync.run()
+        self.assertEqual(store.load_data()["titles"][k]["steam_near"], [{"appid": "3000801", "name": "Star Ride: Night Tour"}])
+        self.assertIn("davon mit ähnlichem Namen (1)", "\n".join(sync.status()["log"]))
 
     def test_price_moves_in_log(self):
         d = empty()

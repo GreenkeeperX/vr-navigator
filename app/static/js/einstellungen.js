@@ -105,7 +105,7 @@ function sub(k, title, info, body, shut, id){
 }
 /* „Zu erledigen“ herunterladen und als Auftrag (0.10.24): je Liste eine CSV-Datei mit dem, was dort steht; wo eine
    Recherche helfen kann, dazu ein Auftrag wie bei den Meinungen (Text aus aufgaben.py, Antwort unter Einlesen) */
-const TODO_TASK = {steamtodo: "steam", metatodo: "meta", pcids: "pcid", sug: "sug", retronear: "near", retroown: "own", wheel: "wheel", vrmod: "vrmod", uevr: "uevr", steamcol: "steamcol", f2vrnear: "f2vr", genre: "genre"};
+const TODO_TASK = {steamtodo: "steam", metatodo: "meta", pcids: "pcid", sug: "sug", retronear: "near", retroown: "own", wheel: "wheel", vrmod: "vrmod", uevr: "uevr", steamcol: "steamcol", f2vrnear: "f2vr", genre: "genre", pcver: "pcver"};
 function todoReg(id, title, head, rows){ (V.todoCsv = V.todoCsv || {})[id] = {title, head, rows}; }
 function todoTools(id){
   const t = TODO_TASK[id], task = t && S.todo_tasks?.[t], reg = V.todoCsv?.[id];
@@ -163,7 +163,7 @@ function settingsView(){
         <button data-act="merge" data-a="${esc(x.a)}" data-b="${esc(x.b)}" title="Ein Eintrag mit diesem Namen">„${esc(x.a_name)}“</button>
         <button data-act="merge" data-a="${esc(x.b)}" data-b="${esc(x.a)}" title="Ein Eintrag mit diesem Namen">„${esc(x.b_name)}“</button>
         oder <button data-act="notsame" data-a="${esc(x.a)}" data-b="${esc(x.b)}">Verschieden</button></span></div>`).join("")}</div>`;
-  const steamTodo = todo.filter(x => x.kind === "steam"), metaTodo = todo.filter(x => x.kind === "meta"), opTodo = todo.filter(x => x.kind === "opinion").sort((x, y) => !x.owned - !y.owned || (y.row?.added || "").localeCompare(x.row?.added || ""));
+  const steamTodo = todo.filter(x => x.kind === "steam"), metaTodo = todo.filter(x => x.kind === "meta"), pcVer = todo.filter(x => x.kind === "pcver"), opTodo = todo.filter(x => x.kind === "opinion").sort((x, y) => !x.owned - !y.owned || (y.row?.added || "").localeCompare(x.row?.added || ""));
   const steamList = `<p class="hint">Diese Steam-IDs hat die Prüfung im Steam-Store nicht bestätigt: Sie stammen nur aus einem Namen, oder Steam zeigt die App ohne VR. „passt“ behält die ID für immer.</p>
     <div class="list">${steamTodo.map(x => `<div class="item"><span class="nm">${todoGo(x.name, x.key, "vr")} <a href="https://store.steampowered.com/app/${esc(x.steam_appid)}/" target="_blank" rel="noopener noreferrer">Steam ${esc(x.steam_appid)}</a></span>
       <span class="row2"><span class="hint">${esc(x.why)}</span>
@@ -195,6 +195,12 @@ function settingsView(){
         ${(x.row?.links || []).filter(l => l.label === "Reddit" || l.label === "Google").map(l => `<a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.label)}</a>`).join(" ")}</span></div>`).join("")}</div>`;
   // PC-Wunschliste (0.8.24): Steam-ID nur nach der Grundform des Namens, oder mehrere Vorschläge zur Wahl
   const sLink = (id, name) => `<a href="https://store.steampowered.com/app/${esc(id)}/" target="_blank" rel="noopener noreferrer">${esc(name || "Steam " + id)}</a>`;
+  // 0.11.55: Wünsche aus dem Meta Store, die es wohl auch bei Steam gibt, aber unter etwas anderem Namen
+  const pcVerList = `<p class="hint">Diese Wünsche gibt es wohl auch bei Steam, das Tool fand dort aber keinen genau gleichen Namen. Ohne Steam-Fassung vergleicht es nur mit Meta. „dieses“ übernimmt die Fassung, „keine“ heißt: Bei Steam gibt es das Spiel nicht in VR. Ist nichts vorgeschlagen, hilft der Auftrag.</p>
+    <div class="list">${pcVer.map(x => `<div class="item"><span class="nm">${todoGo(x.name, x.key, "vr")}</span>
+      <span class="row2"><span class="hint">${esc(x.why)}${x.cands.length ? ":" : ""}</span> ${x.cands.map(c => `<span>${sLink(c.appid, c.name)} <button data-act="pcver" data-k="${esc(x.key)}" data-v="${esc(c.appid)}" title="Diese Steam-Fassung übernehmen">dieses</button></span>`).join(" ")}
+        ${x.cands.length ? "" : `<a href="https://store.steampowered.com/search/?term=${encodeURIComponent(x.name)}" target="_blank" rel="noopener noreferrer">bei Steam suchen</a>`}
+        <button data-act="pcver" data-k="${esc(x.key)}" data-v="" title="Keine VR-Fassung bei Steam; der Hinweis kommt nicht wieder">keine</button></span></div>`).join("")}</div>`;
   const pcIdList = `<p class="hint">Für diese PC-Wünsche fand die Steam-Suche keinen genau gleichen Namen. Ohne Steam-ID gibt es keine Preise, Wertung und Spielinfos. „passt“ oder ein Vorschlag übernimmt die ID; „keins“ verwirft die Vorschläge, sie kommen nicht wieder.</p>
     <div class="list">${pcIds.map(x => `<div class="item"><span class="nm">${todoGo(x.name, x.key, "pc")}</span>
       <span class="row2">${x.kind === "near" ? `<span class="hint">übernommen: ${sLink(x.appid, x.steam)}</span>
@@ -207,12 +213,13 @@ function settingsView(){
   const ownAll = [own.some(x => x.kind === "steam") && extA("https://store.steampowered.com/account/licenses/", "Steam-Lizenzen", "Alle Lizenzen deines Kontos, auch Geschenke und Schlüssel; mit Strg+F suchen"),
     own.some(x => x.kind === "meta") && extA("https://www.meta.com/my/orders/?order_type=digital_products&timeFilter=ALL_TIME", "Meta-Bestellungen"),
     oc.read?.gg && extA("https://gg.deals/collection/", "gg.deals-Sammlung")].filter(Boolean).join(" · ");
-  const ownDoubt = `<p class="hint">Eine Quelle nennt diese Spiele als gekauft, die maßgebliche nicht (bei Steam das Steam-Konto, bei Meta die eingelesenen Meta-Käufe). Das Tool ändert am Besitz nichts, prüf es bei Gelegenheit: Die Links führen zur Seite im Laden, dort siehst du angemeldet, ob du das Spiel hast. „geprüft“ blendet die Meldung aus. Alles auf einer Seite: ${ownAll}. ${[ownSum("steam"), ownSum("meta")].filter(Boolean).join("; ")}.</p>
-    <div class="bar"><button data-act="ownok" data-keys="${esc(own.map(x => x.key).join(","))}" title="Blendet alle Meldungen aus; am Besitz ändert sich nichts">alle ${own.length} geprüft</button></div>
+  const ownDoubt = `<p class="hint">Eine Quelle nennt diese Spiele als gekauft, die maßgebliche nicht (bei Steam das Steam-Konto, bei Meta die eingelesenen Meta-Käufe). Prüf es bei Gelegenheit: Die Links führen zur Seite im Laden, dort siehst du angemeldet, ob du das Spiel hast. „gehört mir“ blendet die Meldung aus; „gehört mir nicht“ nimmt den Besitz heraus, und Sharenite oder Playnite tragen ihn nicht wieder ein. Alles auf einer Seite: ${ownAll}. ${[ownSum("steam"), ownSum("meta")].filter(Boolean).join("; ")}.</p>
+    <div class="bar"><button data-act="ownok" data-keys="${esc(own.map(x => x.key).join(","))}" title="Blendet alle Meldungen aus; am Besitz ändert sich nichts">alle ${own.length} gehören mir</button></div>
     <div class="list">${own.map(x => `<div class="item"><span class="nm">${todoGo(x.name, x.key, "vr")} <span class="hint">(${x.kind === "steam" ? "Steam" : "Meta"})</span></span>
       <span class="row2"><span class="hint">${esc(x.why)}</span>
-        ${(x.links || []).filter(l => safeUrl(l.url)).map(l => extA(l.url, l.label, `Spielseite bei ${l.label} öffnen`)).join(" ")}
-        <button data-act="ownok" data-keys="${esc(x.key)}" title="Meldung ausblenden; am Besitz ändert sich nichts">geprüft</button></span></div>`).join("")}</div>`;
+        ${(x.links || []).filter(l => safeUrl(l.url)).map(l => extA(l.url, (l.add ? "+ " : "") + l.label, l.add ? "Fehlt in deiner gg.deals-Sammlung: dort öffnen und aufnehmen" : `Spielseite bei ${l.label} öffnen`)).join(" ")}
+        <button data-act="ownok" data-keys="${esc(x.key)}" title="Meldung ausblenden; am Besitz ändert sich nichts">gehört mir</button>
+        <button data-act="ownok" data-v="no" data-keys="${esc(x.key)}" title="Besitz am VR-Titel herausnehmen. In der PC-Sammlung bleibt das Spiel, solange Playnite oder gg.deals es führen">gehört mir nicht</button></span></div>`).join("")}</div>`;
   // Retro (0.8.4): Titel ohne Treffer in der Fassungsliste, dort aber ein ähnlicher
   const nearList = `<p class="hint">Diese Retro-Spiele stehen nicht unter ihrem Namen in der Fassungsliste (No-Intro oder Redump), dort aber ein ähnlicher Titel. Ist es dasselbe Spiel, prüft das Tool darüber, ob es eine Fassung mit Deutsch gab.</p>
     <div class="list">${near.map(x => `<div class="item"><span class="nm">${todoGo(x.name, x.key, "g", x.system)} <span class="hint">(${esc(x.system)})</span></span>
@@ -245,6 +252,7 @@ function settingsView(){
   listsHtml();      // meldet die Gruppen der Wunschliste an (todoReg)
   todoReg("sug", "Derselbe Titel", ["Name A", "Name B"], S.suggestions.map(x => [x.a_name, x.b_name]));
   todoReg("owndoubt", "Besitz widerspricht sich", ["Name", "Laden", "Grund", "Links"], own.map(x => [x.name, x.kind === "steam" ? "Steam" : "Meta", x.why, (x.links || []).map(l => l.url).join(" ")]));
+  todoReg("pcver", "Steam-Fassung finden", ["Name", "Grund", "Vorschläge"], pcVer.map(x => [x.name, x.why, x.cands.map(c => `${c.name} (${c.appid})`).join("; ")]));
   todoReg("steamtodo", "Steam-ID prüfen", ["Name", "Steam-ID", "Grund", "Steam-Seite"], steamTodo.map(x => [x.name, x.steam_appid, x.why, `https://store.steampowered.com/app/${x.steam_appid}/`]));
   todoReg("metatodo", "Ohne Meta-ID", ["Name", "Grund", "Herkunft"], metaTodo.map(x => [x.name, x.why, originPlain(x.row)]));
   todoReg("optodo", "Meinung fehlt", ["Name", "Meta-ID", "Steam-ID", "Stand"], opTodo.map(x => [x.name, x.meta_id, x.steam_appid, x.owned ? `Sammlung (${x.owned}), ${x.why}` : x.why]));
@@ -276,6 +284,7 @@ function settingsView(){
     ${listsHtml()}
     ${sug ? sub("sug", "Derselbe Titel?", `${tn(S.suggestions.length)} ${S.suggestions.length === 1 ? "Paar" : "Paare"}`, withTools("sug", sugList)) : ""}
     ${own.length ? sub("owndoubt", "Besitz: Quellen widersprechen sich", tn(own.length), withTools("owndoubt", ownDoubt)) : ""}
+    ${pcVer.length ? sub("pcver", "Steam-Fassung finden", tn(pcVer.length), withTools("pcver", pcVerList)) : ""}
     ${steamTodo.length ? sub("steamtodo", "Steam-ID prüfen", tn(steamTodo.length), withTools("steamtodo", steamList)) : ""}
     ${png.length ? sub("pngone", "Playnite: nicht mehr im Export", tn(png.length), withTools("pngone", pngList)) : ""}
     ${scol.length ? sub("steamcol", "Steam-ID der Sammlung", tn(scol.length), withTools("steamcol", scolList)) : ""}

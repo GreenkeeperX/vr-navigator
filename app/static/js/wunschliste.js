@@ -435,9 +435,9 @@ function bestLine(v, b, A, shop){
 // Preise sind Links (0.8.12, wie im eShopKompass): in den Laden, der Bestpreis zum Preisverlauf
 const extLink = (url, inner, tip, cls) => url && safeUrl(url) ? `<a class="pl${cls ? " " + cls : ""}" href="${esc(url)}" target="_blank" rel="noopener noreferrer"${tip ? ` title="${esc(tip)}"` : ""}>${inner}</a>` : inner;
 const linkOf = (r, label) => (r.links || []).find(l => l.label === label)?.url || "";
-function shopCell(key, v, b, A, win, extra, url){
+function shopCell(key, v, b, A, win, extra, url, soon){
   const shop = SHOP[key];
-  if(!v) return `<div class="shop none"><div class="sl">${shop}</div><div class="bl">kein Preis</div>${extra || ""}</div>`;
+  if(!v) return `<div class="shop none"><div class="sl">${shop}</div><div class="bl">${soon ? `noch nicht erschienen: ${esc(soon)}` : "kein Preis"}</div>${extra || ""}</div>`;
   const sale = v.discount ? ` <span class="b deal" title="${esc(`Normalpreis ${eur(v.base || v.price)}, jetzt ${eur(v.price)}${v.until ? `, Angebot ${until(v.until)}` : ""}`)}">−${v.discount} %${v.kind === "coupon" ? " Gutschein" : ""}</span>${v.until ? ` <span class="hint">${until(v.until)}</span>` : ""}` : "";
   const old = v.stale ? ` <span class="b warn" title="Älter als zwei Tage: Abruf prüfen">Stand ${ago(v.at)}</span>` : "";
   // Urteil wie im eShopKompass (0.6.0): grün „kaufen“ (bis 2 % oder 0,50 € über dem Tief beider Läden),
@@ -458,7 +458,7 @@ function shopsHtml(r){
   const steamUrl = linkOf(r, "Steam");
   const extra = pc ? `<div class="bl">${pc.label}${L.steam ? ` · Steam ${extLink(steamUrl, eur(L.steam.price))}` : ""}</div>` : "";
   const pcCell = pc ? shopCell("gg", pc, B.gg, r.best_all, pcWin, extra, pc.url)
-    : shopCell("steam", L.steam, B.steam, r.best_all, pcWin, "", steamUrl);
+    : shopCell("steam", L.steam, B.steam, r.best_all, pcWin, "", steamUrl, r.steam_soon);
   return `<div class="shops">${shopCell("meta", L.meta, B.meta, r.best_all, metaWin, "", linkOf(r, "Meta"))}${pcCell}</div>`;
 }
 V.more = new Set();
@@ -589,7 +589,7 @@ function vrPrice(r, k){
     return extLink(pc.url, `${eur(pc.price)} <small>${pc.label}</small>`, tip, pc.stale ? "gxc" : "");
   }
   const v = r.live[k], b = r.best?.[k];
-  if(!v) return "";
+  if(!v) return k === "steam" && r.steam_soon ? `<span class="hint" title="${esc(`Bei Steam noch nicht erschienen: ${r.steam_soon}`)}">kommt noch</span>` : "";
   const tip = [`${SHOP[k]} jetzt ${eur(v.price)}`, v.discount && `−${v.discount} %${v.kind === "coupon" ? " mit Gutschein" : ""}, Normalpreis ${eur(v.base || v.price)}`,
     v.until && `Angebot ${until(v.until)}`, b && !b.thin && b.best != null && `${SHOP[k]}-Tief ${eur(b.best)}${b.src ? " (übernommen)" : ""}`, v.stale && `Stand ${ago(v.at)}, Abruf prüfen`].filter(Boolean).join("\n");
   return `${v.discount ? `<span class="b deal">−${v.discount} %</span> ` : ""}${extLink(linkOf(r, SHOP[k]), v.stale ? `<span class="gxc">${eur(v.price)}</span>` : eur(v.price), tip)}`;

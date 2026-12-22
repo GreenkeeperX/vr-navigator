@@ -343,7 +343,9 @@ Launcher: am PC der Launcher, bei Konsolen unter „Alle“ das System.
   auch „kein Crossplay Quest/PC“). Nicht verwechseln mit Crossbuy (Kauf bei Meta gilt für Quest und PC).
 - Besitz mit zweiter Quelle (ab 0.10.2, `besitz.check`, `own_check`): „Zu erledigen“, Gruppe „Besitz: Quellen
   widersprechen sich“, oben die Zahl der bestätigten Käufe je Laden und die Seiten mit allem auf einmal; ab 0.11.54 je
-  Zeile Links zum Prüfen und „geprüft“ (`ownok`), nur zum Ausblenden.
+  Zeile Links zum Prüfen, ab 0.11.55 „gehört mir“ (nur ausblenden) und „gehört mir nicht“ (`ownok`, Besitz heraus).
+- Steam noch nicht erschienen (ab 0.11.55, `steam_soon`): „kommt noch“ (`.hint`, Tooltip mit Steams Angabe) statt Preis in
+  der Spalte PC (`vrPrice`), in der Ladenkarte „noch nicht erschienen“ (`shopCell`).
 - Pakete (ab 0.10.2, `bundles` am Wunsch): Zeile „Paket“ in den Einzelheiten VR, „statt“ mit der Summe grün, wenn das
   Paket günstiger ist; Marke „im Paket günstiger“ (`.b.go`) am Namen. Tooltip `bundleTip`.
 - PC-Einzelheiten (ab 0.10.3, Entscheidung 02.11.2026): „Jetzt“ und „Tief“ zeigen Händler und Keyshop nur, wenn der
