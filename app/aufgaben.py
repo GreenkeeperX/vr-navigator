@@ -8,7 +8,8 @@ nicht mehr offen ist oder keine erlaubte Antwort trägt, bleibt liegen und steht
 Listen: meta (Ohne Meta-ID), steam (Steam-ID prüfen), pcid (PC-Wunsch: Steam-ID), sug (Derselbe
 Titel?), near (Retro: ähnlicher Name), own (Retro: Genre weicht von deiner Liste ab); ab 0.10.26 wheel (Sim-Racing:
 Lenkrad) und vrmod (VR-Mods) für Spiele der Sammlung; ab 0.11.5 uevr (Qualität der UEVR-Profile laut UEVR Hub); ab 0.11.52
-steamcol (vermutete Steam-IDs der Sammlung), f2vr (ähnliche Namen zu VR-Ports und Profilen) und genre (kein belegtes Genre).
+steamcol (vermutete Steam-IDs der Sammlung) und f2vr (ähnliche Namen zu VR-Ports und Profilen). Fehlende Genres sind seit
+0.11.56 kein Auftrag mehr (Entscheidung 22.12.2026): Sie kommen nur aus Quellen, die das Tool selbst abruft.
 
 Folge-Recherchen (0.11.52): Kommt ein Spiel wieder, steht unter „bisher“, was die letzte Recherche ergab. Der Auftrag prüft
 dann dieses Ergebnis, statt von vorn zu beginnen (before, REVIEW).
@@ -24,7 +25,7 @@ from . import titles
 
 MARK = "vr-navigator-aufgaben"
 BATCH = 50          # so viele Einträge je Auftrag
-BATCHES = {"vrmod": 100, "genre": 100}     # nur ein Wort oder wenige je Spiel, dafür viele Spiele (0.10.26)
+BATCHES = {"vrmod": 100}     # nur ein Wort oder wenige je Spiel, dafür viele Spiele (0.10.26)
 UEVR_V = ("gut", "spielbar", "schlecht")
 UEVR_CTL = ("6dof", "3dof", "gamepad")
 UEVR_LABEL = {"6dof": "6DOF", "3dof": "3DOF", "gamepad": "Gamepad"}
@@ -33,7 +34,7 @@ _URL = re.compile(r"^https://\S+$")
 TITLES = {"meta": "Ohne Meta-ID", "steam": "Steam-ID prüfen", "pcid": "PC-Wunsch: Steam-ID",
           "sug": "Derselbe Titel?", "near": "Retro: ähnlicher Name", "own": "Retro: Genre weicht von deiner Liste ab",
           "wheel": "Sim-Racing: Lenkrad prüfen", "vrmod": "VR-Mods prüfen", "uevr": "UEVR: Qualität prüfen",
-          "steamcol": "Steam-ID der Sammlung", "f2vr": "VR per Mod: ähnlicher Name", "genre": "Genre prüfen",
+          "steamcol": "Steam-ID der Sammlung", "f2vr": "VR per Mod: ähnlicher Name",
           "pcver": "Steam-Fassung finden"}
 
 # Absätze je in einer Zeile, wie beim Meinungs-Auftrag (0.10.19)
@@ -44,8 +45,9 @@ ASK = {
     "meta": ("Finde für jeden VR-Titel die Fassung im Meta Store (Quest). Die Meta-ID ist die lange Zahl in der Adresse "
              "meta.com/experiences/…/<Meta-ID>; nachsehen kannst du bei meta.com, vrdb.app oder queststoredb.com. "
              "Bei einem Bundle nenne unter „enthalten“ die Spiele darin mit ihrer Meta-ID. Gibt es das Spiel nicht "
-             "für die Quest (etwa nur am PC oder ohne VR), antworte „keine“ und sag im Grund, was es stattdessen ist.",
-             "die Meta-ID als Zahl, „keine“ oder „unklar“"),
+             "für die Quest, antworte „keine“ und sag im Grund, was es stattdessen ist. Hat es nirgends eine VR-Fassung, auch "
+             "nicht am PC, antworte „kein VR“; dann verlässt es meine VR-Liste.",
+             "die Meta-ID als Zahl, „keine“, „kein VR“ oder „unklar“"),
     "steam": ("Prüfe für jeden VR-Titel, ob die genannte Steam-App die VR-Fassung genau dieses Spiels ist "
               "(store.steampowered.com/app/<ID>, steamdb.info). Gehört sie zu einem anderen Spiel oder zur Fassung "
               "ohne VR, nenne die richtige Steam-App-ID der VR-Fassung, wenn es eine gibt.",
@@ -101,11 +103,6 @@ ASK = {
              "Remaster und Nachfolger sind verschiedene Spiele; eine andere Ausgabe mit demselben Programm (etwa „Gold "
              "Edition“) ist dasselbe.",
              "„passt“, „falsch“ oder „unklar“"),
-    "genre": ("Für diese Spiele fehlt ein belegtes Genre. Nenne je Spiel ein bis drei Genres, das wichtigste zuerst, nur "
-              "aus dieser Liste: {genres}. Quellen: Store-Seite (Steam, itch.io, GOG, Epic, Meta), IGDB, MobyGames. Achte "
-              "auf Laden, System und Jahr. „bisher“ ist eine unbestätigte Angabe. Ist der Eintrag kein Spiel (Programm, "
-              "Soundtrack, Zugabe), antworte „kein Spiel“.",
-              "ein bis drei Genres aus der Liste, mit Komma getrennt, „kein Spiel“ oder „unklar“"),
 }
 # 0.11.55: Wünsche aus dem Meta Store, denen wohl nur die Steam-ID fehlt
 ASK["pcver"] = ("Für diese VR-Titel kenne ich die Fassung im Meta Store, bei Steam fand die Suche keinen genau gleichen Namen. "
@@ -209,13 +206,6 @@ def items(kind, data, near=None, own=None, pc_ids=None, games=None, f2near=None,
                                    ("jahr", x.get("year")), ("laden", x.get("store")),
                                    ("art", "VR-Port" if x["kind"] == "ports" else "UEVR-Profil"), ("eintrag", x["src"]),
                                    ("link", x["url"]), ("hinweis", x["why"])) if v} for x in f2near or []]
-    if kind == "genre":
-        from . import collection
-        rows = [g for g in games or [] if collection.genre_open(g) and again(g, "genre_r")]
-        # Playnite allein zuerst: dort lässt sich etwas bestätigen; dann PC, zuletzt Retro
-        rows.sort(key=lambda g: (not g.get("genres"), bool(g.get("retro")), titles.norm(g["name"])))
-        return [dict({"id": g["key"], "name": g["name"]}, **({} if (g.get("system") or "PC") == "PC" else {"system": g["system"]}), **_ausgabe(g),
-                     **({"bisher": ", ".join(g["genres"])} if g.get("genres") else {})) for g in rows]
     raise ValueError("unbekannte Liste")
 
 
@@ -225,7 +215,7 @@ def verdict(rec):
 
 
 def again(g, field, today=None):
-    """Ist ein Spiel für VR-Mods oder Genre offen? Ja ohne Recherche; war sie ohne Fund (nein, unklar), ab 0.11.52 wieder
+    """Ist ein Spiel für VR-Mods offen? Ja ohne Recherche; war sie ohne Fund (nein, unklar), ab 0.11.52 wieder
     nach dem Alter des Spiels (titles.recheck_due), denn Mods kommen auch später dazu. Ein „ja“ bleibt."""
     r = g.get(field)
     if not r:
@@ -252,10 +242,7 @@ def task(kind, rows, today=None):
     if not rows:
         return ""
     ask, answer = ASK[kind]
-    if kind == "genre":
-        from . import collection
-        ask = ask.replace("{genres}", ", ".join(collection.GENRES))
-    elif any(r.get("bisher") for r in rows):
+    if any(r.get("bisher") for r in rows):
         ask += "\n\n" + REVIEW
     today = today or titles.now_iso()[:10]
     extra = {"meta": ', "enthalten": [{"name": "…", "meta_id": "…"}]', "sug": ', "behalten": "…"', "vrmod": ', "mod": "…"',
@@ -324,7 +311,7 @@ def _decide(kind, a, row):
     v = a["antwort"].casefold()
     if kind == "meta" and a["enthalten"] and row.get("bundle"):
         return ("bundle", a["enthalten"]), "Bundle mit " + ", ".join(x["name"] or x["meta_id"] for x in a["enthalten"])
-    if v == "unklar" and kind in ("vrmod", "genre"):      # 0.11.52: merken, sonst stünden sie im nächsten Auftrag wieder vorn
+    if v == "unklar" and kind == "vrmod":      # 0.11.52: merken, sonst stünden sie im nächsten Auftrag wieder vorn
         return (kind, None), "unklar, kommt später wieder"
     if v in ("", "unklar"):
         return None, "unklar"
@@ -333,6 +320,8 @@ def _decide(kind, a, row):
             return ("meta_id", v), f"Meta-ID {v}"
         if v == "keine":
             return ("none", a["grund"]), "keine Quest-Fassung"
+        if v == "kein vr":
+            return ("flat", a["grund"]), "kein VR-Spiel, verlässt die VR-Liste"
     elif kind == "steam":
         if v == "passt":
             return ("ok", None), f"Steam {row['steam_appid']} passt"
@@ -383,14 +372,6 @@ def _decide(kind, a, row):
         what = f"Steam {row['steam_appid']}" if kind == "steamcol" else f"„{row['eintrag']}“"
         if v in ("passt", "falsch"):
             return (kind, v == "passt"), f"{what} {'passt' if v == 'passt' else 'gehört nicht dazu'}"
-    elif kind == "genre":
-        from . import collection
-        if v == "kein spiel":
-            return ("genre", []), "kein Spiel, Genre bleibt leer"
-        by = {x.casefold(): x for x in collection.GENRES}
-        got = list(dict.fromkeys(by[x.strip()] for x in v.split(",") if x.strip() in by))[:3]
-        if got:
-            return ("genre", got), "Genre: " + ", ".join(got)
     elif kind == "own":
         if v == "liste":
             return ("own", False), f"dein Genre gilt ({row['mein_genre']})"
@@ -430,6 +411,8 @@ def apply(text, data, near=None, own=None, pc_ids=None, dry=True, act=None, game
                 titles.set_ids(data, a["id"], meta_id=val)
             elif op == "bundle":
                 titles.set_bundle(data, a["id"], [f"https://www.meta.com/experiences/{x['meta_id']}/" for x in val])
+            elif op == "flat":
+                titles.drop(data, a["id"], val or "laut Recherche kein VR-Spiel")
             else:
                 t["meta_none"] = {"why": val or "laut Recherche keine Quest-Fassung", "at": titles.now_iso()}
         elif kind == "steam":
@@ -464,9 +447,6 @@ def apply(text, data, near=None, own=None, pc_ids=None, dry=True, act=None, game
                 data.setdefault("not_same", [])
                 if pair not in data["not_same"]:
                     data["not_same"].append(pair)
-        elif kind == "genre" and act:
-            act(kind, a["id"], dict({"g": val or [], "grund": a["grund"], "quellen": a["quellen"], "at": titles.now_iso()},
-                                    **({"unklar": True} if val is None else {})))
         elif kind in ("wheel", "vrmod", "uevr") and act:
             rec = {"grund": a["grund"], "quellen": a["quellen"], "at": titles.now_iso()}
             if kind == "uevr":

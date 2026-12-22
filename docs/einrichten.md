@@ -89,7 +89,7 @@ sagte. „Als Datei sichern“ im Kasten lädt die Daten stattdessen herunter.
 ### Datei oder Text
 
 Ein Feld für jede Datei; das Tool erkennt die Art am Aufbau und zeigt erst eine Vorschau mit
-der erkannten Art. Liegt es daneben, wählst du die Art unter „Art“. Passt gar nichts sicher, liest
+der erkannten Art. Ab 0.11.56 prüft es eine gewählte Datei sofort; eingefügten Text mit „Vorschau“. Liegt es daneben, wählst du die Art unter „Art“. Passt gar nichts sicher, liest
 es den Text als Meta-Bestellseite; findet es dort keinen einzigen Preis, meldet es das, statt
 still nichts zu übernehmen:
 
@@ -255,8 +255,9 @@ VR-Wünsche ohne Recherche. „Auftrag kopieren“ gibt einen fertigen Auftrag m
 Steam-ID und dem verlangten Aufbau aus; du fügst ihn in eine Claude-Routine oder einen Chat ein und
 liest die Antwort als Meinungen-Datei ein (siehe [docs/meinungen.md](meinungen.md)).
 Ab 0.11.52 fragt „Steam-ID der Sammlung“ nach Spielen, deren Steam-ID nur aus der Nummer im Playnite-Export vermutet ist und
-die weder Name, Steam-Konto, Erscheinungstag noch Entwickler belegt, und die Recherche „Genre“ nach Spielen ohne belegtes
-Genre. Kommt ein Spiel wieder in einen Auftrag, steht dort unter „bisher“ das letzte Ergebnis, das zuerst geprüft wird.
+die weder Name, Steam-Konto, Erscheinungstag noch Entwickler belegt. Genres kommen ab 0.11.56 nur aus den automatischen
+Quellen; ohne Angabe bleibt das Feld leer. Steht unter „Ohne Meta-ID“ ein Spiel, das kein VR kann, nimmt „kein VR-Spiel“ es
+aus der VR-Liste; in der PC-Sammlung bleibt es. Kommt ein Spiel wieder in einen Auftrag, steht dort unter „bisher“ das letzte Ergebnis, das zuerst geprüft wird.
 
 ## Wunschliste abgleichen
 

@@ -113,15 +113,18 @@ function metaWishLink(){
 // Arten, die du im Importfeld von Hand wählen kannst, wenn die Erkennung danebenliegt
 const FILE_KINDS = {sheet: "Vergleichstabelle", playnite: "Playnite-Export", ggwish: "gg.deals-Wunschliste (CSV)",
   meta: "Meta (Lesezeichen, Text)", opinions: "Meinungen"};
+// Knopf „Vorschau“; solange der Server prüft, steht das da und ein zweiter Klick zählt nicht (0.11.56, V.busy in runImport)
+const prevBtn = v => V.busy?.[v] === "preview" ? `<button disabled>prüft …</button><span class="hint" role="status">Große Dateien brauchen ein paar Sekunden.</span>`
+  : `<button data-act="preview" data-v="${v}"${V.busy?.[v] ? " disabled" : ""}>Vorschau</button>`;
 function fileCard(){
   const p = V.prev.file, last = ["sheet", "playnite", "ggwish"].map(k => S.imports[k] && `${KINDS[k]} ${day(S.imports[k].at)}`).filter(Boolean);
   return sub("imp-file", "Datei oder Text einlesen", last.join(", ") || "noch nie", `
-    <p class="hint">Vergleichstabelle (CSV), Playnite-Export (CSV), eine gg.deals-Wunschliste (CSV), die Datei des Meta-Lesezeichens, kopierter Text deiner Meta-Bestellungen oder eine Meinungen-Datei aus der Recherche. Das Tool erkennt die Art am Aufbau und zeigt erst, was es übernehmen würde.</p>
+    <p class="hint">Vergleichstabelle (CSV), Playnite-Export (CSV), eine gg.deals-Wunschliste (CSV), die Datei des Meta-Lesezeichens, kopierter Text deiner Meta-Bestellungen oder eine Meinungen-Datei aus der Recherche. Das Tool erkennt die Art am Aufbau und zeigt erst, was es übernehmen würde. Eine gewählte Datei prüft es sofort, eingefügten Text mit „Vorschau“.</p>
     <div class="bar"><input type="file" accept=".csv,.json,.txt,text/csv,application/json,text/plain" data-file="file" aria-label="Datei wählen">
       <label class="kind">Art <select id="kind-file">${[["auto", "erkennen"], ...Object.entries(FILE_KINDS)].map(([k, l]) => `<option value="${k}" ${V.kindFile === k ? "selected" : ""}>${l}</option>`).join("")}</select></label></div>
     <textarea id="txt-file" aria-label="Inhalt einfügen" placeholder="… oder Inhalt hier einfügen">${esc(V.txt?.file || "")}</textarea>
-    <div class="bar"><button data-act="preview" data-v="file">Vorschau</button>
-      ${p && !p.error && !p.done ? `<button class="primary" data-act="apply" data-v="file">${p.collection ? "Übernehmen" : p.n + " übernehmen"}</button>` : ""}</div>
+    <div class="bar">${prevBtn("file")}
+      ${p && !p.error && !p.done ? `<button class="primary" data-act="apply" data-v="file"${V.busy?.file ? " disabled" : ""}>${V.busy?.file ? "wird übernommen …" : p.collection ? "Übernehmen" : p.n + " übernehmen"}</button>` : ""}</div>
     ${p ? previewHtml(p) : ""}
     ${playniteChecks()}`, !p && !V.txt?.file, "imp-file");
 }
@@ -141,8 +144,8 @@ function retroCard(){
       <p class="hint">Windows (PowerShell):</p><pre class="log">${esc(RETRO_WIN)}</pre>
       <p class="hint">Auch eine CSV mit den Spalten „System“ und „Titel“ geht.</p></details>
     <textarea id="txt-retro" aria-label="Liste einfügen" placeholder="… oder die Liste hier einfügen">${esc(V.txt?.retro || "")}</textarea>
-    <div class="bar"><button data-act="preview" data-v="retro">Vorschau</button>
-      ${p && !p.error && !p.done ? `<button class="primary" data-act="apply" data-v="retro">${p.n} übernehmen</button>` : ""}</div>
+    <div class="bar">${prevBtn("retro")}
+      ${p && !p.error && !p.done ? `<button class="primary" data-act="apply" data-v="retro"${V.busy?.retro ? " disabled" : ""}>${V.busy?.retro ? "wird übernommen …" : p.n + " übernehmen"}</button>` : ""}</div>
     ${p ? retroPreview(p) : ""}`, !p && !V.txt?.retro, "imp-retro");
 }
 function retroPreview(p){
@@ -272,7 +275,7 @@ function playniteChecks(){
 function todoPreview(p){
   const li = e => `<li><span>${esc(e.name)}</span> · ${esc(e.what)}${e.grund ? ` <span class="hint">(${esc(e.grund)})</span>` : ""}${(e.quellen || []).filter(safeUrl).map((u, i) => ` <a href="${esc(u)}" target="_blank" rel="noopener noreferrer">Quelle${e.quellen.length > 1 ? " " + (i + 1) : ""}</a>`).join("")}</li>`;
   const sk = p.skipped?.length ? `<p class="hint">Bleibt offen (${num(p.skipped.length)}): ${p.skipped.slice(0, 40).map(esc).join(", ")}${p.skipped.length > 40 ? " …" : ""}.</p>` : "";
-  if(p.done) return `<p class="ok">${esc(p.what)} übernommen: ${num(p.n)} ${p.n === 1 ? "Eintrag" : "Einträge"} erledigt.</p>${sk}` +
+  if(p.done) return `<p class="ok">${esc(p.what)} übernommen: ${num(p.n)} ${p.n === 1 ? "Eintrag" : "Einträge"} erledigt.${p.note ? " " + esc(p.note) + "." : ""}</p>${sk}` +
     (p.entries?.length ? `<details class="prev"><summary class="hint">Was übernommen wurde</summary><ul>${p.entries.map(li).join("")}</ul></details>` : "");
   return `<div class="prev"><b>${esc(p.what)}:</b> ${p.n ? `${num(p.n)} ${p.n === 1 ? "Eintrag passt" : "Einträge passen"} zu offenen Punkten, beim Übernehmen geschieht das:` : "Keine Antwort passt zu einem offenen Punkt."} Noch nichts gespeichert.${sk}<ul>${p.entries.map(li).join("")}</ul></div>`;
 }

@@ -67,3 +67,12 @@ nächsten regulären Neusuche stehen.
 | `collection.replace` (neuer Playnite-Export ersetzt alle Playnite-Spiele der enthaltenen Systeme) | 0.5.x | `server.import_collection`, Tests | Ein unvollständiger Export löschte Spiele samt Abgerufenem | `playnite.merge` (löscht nichts, markiert Fehlendes) |
 
 Geprüft mit `grep -rn "collection.replace("` über `app/` und `tests/`.
+
+## 0.11.56: Auftrag „Genre prüfen“ (Entscheidung 22.12.2026)
+
+| Entfernt | Seit | Wer griff zu | Warum | Ersatz |
+|---|---|---|---|---|
+| Auftrag `genre` in `aufgaben.py` (`TITLES`, `ASK`, `items`, `_decide`, `apply`), `collection.genre_open`, `research.genre` in `/api/state`, Liste „Recherche: Genre“ in `einstellungen.js` | 0.11.52 | „Zu erledigen“, Einlesen, Tests | Recherche kostet Zeit und KI-Nutzung, offen waren vor allem Einträge, die keine Datenbank führt | die automatischen Quellen; ohne Angabe bleibt das Genre leer |
+
+Geblieben sind `r_genre` und `collection.merge_research`: Schon übernommene Antworten gelten weiter. Geprüft mit
+`grep -rn "genre_open\|\"genre\"\|genreList\|rge\b"` über `app/` und `tests/`.

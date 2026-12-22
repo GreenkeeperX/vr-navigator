@@ -616,7 +616,7 @@ def merge_stag(r, tags):
 
 
 def merge_research(r, res):
-    """Genre laut Recherche (0.11.52, Auftrag „Genre prüfen“): Sie gilt, wo sonst nichts belegt ist. Ein Genre, das nur
+    """Genre laut Recherche (0.11.52; den Auftrag dazu gibt es seit 0.11.56 nicht mehr, übernommene Antworten gelten weiter): Sie gilt, wo sonst nichts belegt ist. Ein Genre, das nur
     eine andere Quelle nennt und die Recherche nicht, fällt weg; was beide sagen, ist bestätigt."""
     got = [x for x in res.get("g") or [] if x in GENRES]
     if not got:
@@ -626,14 +626,6 @@ def merge_research(r, res):
     r["genres"] = got + [x for x in sure if x not in got]
     r["gc"] = list(dict.fromkeys(sure + both))
     r["srcs"] = r["srcs"] + ["Recherche"]
-
-
-def genre_open(r):
-    """Fehlt ein belegtes Genre (0.11.52)? Kein Genre, oder nur Playnite nennt welche. Nicht für Switch (eShopKompass).
-    Wann ein „unklar“ der Recherche wieder drankommt, entscheidet aufgaben.again."""
-    if r.get("eshop") or r.get("gc") or (r.get("genre_r") and not r["genre_r"].get("unklar")):
-        return False
-    return not r.get("genres") or r.get("srcs") == ["Playnite"]
 
 
 def merge_igdb(r, ig):
@@ -739,6 +731,30 @@ def _pcvr_wanted(col, data):
         else:
             out["vr:" + k] = dict(g, system="VR", src=VRONLY, store="Meta" if o.get("meta") else (o.get("pc") or {}).get("label") or "PC")
     return out
+
+
+def flat_titles(col, data):
+    """VR-Titel, die gar kein VR-Spiel sind (0.11.56): Schlüssel aller Titel ohne Meta-ID und ohne gültige Steam-ID, die
+    nur am PC gekauft sind und deren als falsch gelöste Steam-App (steam_wrong) als eigenes Spiel in der Sammlung steht und
+    laut Steam kein VR hat. Steht noch aus, ob es eine Quest-Fassung gibt (weder meta_miss noch meta_none), bleibt der Titel."""
+    apps = {str(g.get("id")): g for g in (col.get("games") or {}).values()
+            if g.get("store") == "Steam" and g.get("src") not in FROM_VR and str(g.get("id") or "").isdigit()}
+    inside = {x for t in data["titles"].values() for x in t.get("contains") or []}
+    out = []
+    for k, t in data["titles"].items():
+        own = t.get("owned") or {}
+        if t.get("meta_id") or t.get("steam_appid") or t.get("contains") or k in inside or t.get("wish") or own.get("meta") \
+                or not own.get("pc") or not (t.get("meta_none") or t.get("meta_miss")):
+            continue
+        st = [apps[a].get("steam") or {} for a in t.get("steam_wrong") or [] if a in apps and titles.norm(apps[a]["name"]) == titles.norm(t["name"])]
+        if st and all(x.get("ok") and x.get("vr") is False for x in st):
+            out.append(k)
+    return out
+
+
+def drop_flat(col, data):
+    """Die Titel aus flat_titles aus der VR-Liste nehmen; in der Sammlung bleiben sie als PC-Spiele. Liefert ihre Namen."""
+    return [titles.drop(data, k, "laut Steam ohne VR")["name"] for k in flat_titles(col, data)]
 
 
 KEEP = ("rev", "steam", "mark", "igdb", "pcgw", "nexus", "stag", "tdb", "deku", "wiki", "play", "igdb_n", "gog", "sgdb")

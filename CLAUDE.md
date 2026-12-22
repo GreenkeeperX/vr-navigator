@@ -86,7 +86,7 @@ pflegen. In die Versionsnotiz kommen nur veröffentlichungsfähige Änderungen a
 - `app/sync.py`: Abgleich je Quelle (erst Konten, dann Zuordnung, ab 0.10.21 dann Stränge (ab 0.10.22 elf) gleichzeitig mit Pausen je Server, `HOSTS`), Zeitplan, Einstellungen, Verbindungstest (siehe
   `docs/abrufe.md`)
 - `app/titles.py`: Namen vergleichen, Kennungen aus Links, Titel finden, anlegen, zusammenführen,
-  Vorschläge für ähnliche Namen, Steam-ID prüfen, ab 0.11.55 Steam-Fassung unter ähnlichem Namen (`steam_candidates`, `pc_open`), Liste „Zu erledigen“ (`todo`), Suchlinks
+  Vorschläge für ähnliche Namen, Steam-ID prüfen, ab 0.11.55 Steam-Fassung unter ähnlichem Namen (`steam_candidates`, `pc_open`), ab 0.11.56 gelöschte Titel merken (`drop`, `dropped`, `undrop`, Feld `no_vr`), Liste „Zu erledigen“ (`todo`), Suchlinks
 - `app/imports.py`: Vergleichstabelle, Playnite-CSV, gg.deals-Wunschliste (CSV), ab 0.9.9 gg.deals-Sammlung
   (Lesezeichen, Launcher je Karte, `import_ggcoll`), Meta-Bestellungen
   und Meta-Wunschliste (Lesezeichen-JSON oder Text), Meinungen (`docs/meinungen.md`),

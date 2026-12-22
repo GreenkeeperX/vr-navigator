@@ -2,6 +2,27 @@
 
 Neueste Version zuerst. Bis 0.10.28 standen diese Einträge oben in der README; sie sind hier unverändert gesammelt.
 
+## 0.11.56
+
+- **Vorschau auf einen Klick (Hinweis 22.12.2026):** Der Server prüft eine Datei mehrere Sekunden. Zeichnete sich die Seite
+  in dieser Zeit neu (Bilder, Zustand jede Minute, Nachladen nach Entscheidungen), stand „Vorschau“ wieder unbenutzt da, und es sah aus, als
+  hätte der Klick nicht gezählt. `runImport` (`app.js`) merkt jetzt in `V.busy`, was läuft: „prüft …“, gesperrt, ein zweiter
+  Klick zählt nicht. Eine gewählte Datei prüft es sofort. Eingefügten Text merkt sich die Seite beim Tippen.
+- **Schnellere Vorschau:** `import_todo` nimmt für die Vorschau die schon gerechnete Sammlung und wartet nicht mehr auf das
+  Schloss eines Abgleichs. Eine Vorschau verwirft auch keine Zwischenspeicher mehr (`_wrote` nur beim Übernehmen).
+- **Spiele ohne VR verlassen die VR-Liste:** Bisher landete ein solcher Titel nach „falsch“ unter „Ohne Meta-ID“ und blieb
+  auch nach „keine“ ein VR-Titel. `collection.flat_titles` findet sie: nur am PC gekauft, kein Wunsch, keine Meta-ID, die als falsch
+  gelöste Steam-App steht unter demselben Namen in der Sammlung und hat laut Steam kein VR, und die Suche nach einer
+  Quest-Fassung blieb ohne Treffer. Das läuft bei jedem Abgleich und nach dem Einlesen der Antworten. Für Spiele aus anderen
+  Läden gibt es „kein VR-Spiel“ unter „Ohne Meta-ID“ und die Antwort „kein VR“ im Auftrag.
+- **Gelöscht bleibt gelöscht:** `titles.drop` merkt den Namen in `no_vr` (`data.json`); Sharenite und Playnite legen ihn nicht
+  wieder an. „Rückgängig“ und „Titel hinzufügen“ heben das auf, ein Meta-Kauf oder Wunsch legt den Titel ohnehin neu an.
+- **Genre nicht mehr in der Recherche (Entscheidung 22.12.2026):** Offen waren zuletzt vor allem Demos, Programme, kleine
+  Spiele von itch.io und Homebrew, die keine Datenbank führt; der Aufwand lohnt nicht. Genres kommen aus Steam (samt
+  Schlagwörtern), IGDB, libretro, GameTDB, DekuDeals und Playnite. Schon übernommene Antworten (`r_genre`) gelten weiter.
+- **Noch nicht erschienen:** Nennt Steam für eine App noch keinen Erscheinungstag, wartet „Steam-ID prüfen“ bis zum
+  Erscheinen, denn die Angabe zu VR kommt dort oft erst spät.
+
 ## 0.11.55
 
 - **Übersehene Steam-Fassungen (Hinweis 22.12.2026):** Die Steam-Suche nahm nur genau gleiche Namen. `titles.steam_candidates`

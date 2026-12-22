@@ -243,6 +243,12 @@ document.addEventListener("click", async ev => {
     const res = await act("/api/title/delete", {key: el.dataset.k});
     if(res){ $("edit").close(); toast(`„${name}“ gelöscht`, undoTo(res)); }
   }
+  else if(a === "flat"){
+    // 0.11.56: „kein VR-Spiel“ unter „Ohne Meta-ID“: raus aus der VR-Liste, die PC-Sammlung bleibt
+    const x = (S.todo || []).find(y => y.key === el.dataset.k) || {};
+    const res = await act("/api/title/delete", {key: el.dataset.k, why: "kein VR-Spiel"});
+    if(res) toast(`„${x.name || "Titel"}“ aus der VR-Liste genommen`, undoTo(res));
+  }
   else if(a === "sync"){ if(await act("/api/sync", el.dataset.v === "fast" ? {fast: true} : {})) watchSync(); }
   else if(a === "spneu"){ V.speicher = null; loadSpeicher(true); render(); }
   else if(a === "leistung"){
@@ -405,19 +411,29 @@ document.addEventListener("click", async ev => {
     if(await act("/api/title", {key: k, steam_appid: ""})) toast(`Steam-ID von „${x.name || "Titel"}“ entfernt`, x.steam_appid ? () => act("/api/title", {key: k, steam_appid: x.steam_appid}) : null);
   }
   else if(a === "preview" || a === "apply"){
-    const text = $("txt-" + v).value;
-    V.txt = Object.assign(V.txt || {}, {[v]: text});
-    el.disabled = true;
-    try{
-      if(v === "file") V.kindFile = $("kind-file")?.value || "auto";
-      const res = await api("/api/import", Object.assign({kind: v === "file" ? V.kindFile || "auto" : v, text, dry: a === "preview"}, v === "retro" && V.retroLists?.length ? {lists: V.retroLists} : {}));
-      V.prev[v] = a === "apply" ? Object.assign({done: true}, res, {state: null}) : res;
-      if(res.state) S = res.state;
-      if(a === "apply"){ V.txt[v] = ""; if(v === "retro") V.retroLists = null; if(res.collection || res.kind === "retro" || res.kind === "todo") C = null; }
-    }catch(e){ V.prev[v] = {error: e.message}; }
-    render("imp-" + v);
+    V.txt = Object.assign(V.txt || {}, {[v]: $("txt-" + v).value});
+    if(v === "file") V.kindFile = $("kind-file")?.value || "auto";
+    await runImport(v, a === "apply");
   }
 });
+
+/* Einlesen: Vorschau oder Übernehmen für ein Importfeld (file, retro). Ab 0.11.56 steht in V.busy, was gerade läuft: Der
+   Server prüft mehrere Sekunden, und zeichnet sich die Seite dazwischen neu, sah der Knopf wieder unbenutzt aus */
+async function runImport(v, apply){
+  if(V.busy?.[v]) return;
+  const text = V.txt?.[v] || "";
+  V.busy = Object.assign(V.busy || {}, {[v]: apply ? "apply" : "preview"});
+  if(!apply) V.prev[v] = null;
+  render("imp-" + v);
+  try{
+    const res = await api("/api/import", Object.assign({kind: v === "file" ? V.kindFile || "auto" : v, text, dry: !apply}, v === "retro" && V.retroLists?.length ? {lists: V.retroLists} : {}));
+    V.prev[v] = apply ? Object.assign({done: true}, res, {state: null}) : res;
+    if(res.state) S = res.state;
+    if(apply){ V.txt[v] = ""; if(v === "retro") V.retroLists = null; if(res.collection || res.kind === "retro" || res.kind === "todo") C = null; }
+  }catch(e){ V.prev[v] = {error: e.message}; }
+  finally{ V.busy[v] = ""; }
+  render("imp-" + v);
+}
 
 // Suchfelder (0.11.0): der Wert gilt sofort, gezeichnet wird erst nach einer kurzen Pause im Tippen. Bei großen
 // Listen (Sammlung mit Tausenden Spielen) zeichnete sonst jeder Tastendruck alles neu
@@ -425,6 +441,8 @@ const SEARCH_MS = 180;
 let searchTimer = 0;
 function searchLater(fn){ clearTimeout(searchTimer); searchTimer = setTimeout(fn, SEARCH_MS); }
 document.addEventListener("input", ev => {
+  // Eingefügter Text im Importfeld (0.11.56): gleich merken, sonst ist er weg, wenn sich die Seite neu zeichnet
+  if(ev.target.id === "txt-file" || ev.target.id === "txt-retro") V.txt = Object.assign(V.txt || {}, {[ev.target.id.slice(4)]: ev.target.value});
   if(ev.target.dataset.in === "q"){ V.q = ev.target.value; searchLater(() => { V.focusQ = true; render(); V.focusQ = false; }); }
   if(ev.target.dataset.in === "gq"){
     V.gq = ev.target.value; V.menu = "g";
@@ -488,9 +506,8 @@ document.addEventListener("change", async ev => {
     V.retroLists = await Promise.all(all.filter(f => /(^|\/)[^/]*_ordner\.csv$/i.test(path(f)) && f.size < 5e6).slice(0, 60).map(async f => ({path: path(f), text: await f.text()})));
     ev.target.value = "";
     V.txt = Object.assign(V.txt || {}, {retro: lines.join("\n")});
-    V.prev.retro = null; V.folds["imp-retro"] = false;
-    render("imp-retro");
-    document.querySelector("[data-act=preview][data-v=retro]")?.click();
+    V.folds["imp-retro"] = false;
+    await runImport("retro", false);
     return;
   }
   const f = ev.target.files[0];
@@ -519,9 +536,10 @@ document.addEventListener("change", async ev => {
     }
     return;
   }
+  // 0.11.56: gleich prüfen, ohne Klick auf „Vorschau“
   V.txt = Object.assign(V.txt || {}, {[kind]: text});
-  V.prev[kind] = null;
-  render("imp-" + kind);
+  V.kindFile = $("kind-file")?.value || "auto";
+  await runImport(kind, false);
 });
 
 document.addEventListener("submit", async ev => {

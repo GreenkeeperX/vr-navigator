@@ -99,6 +99,16 @@ f.addEventListener("load", () => {
                            nav: d.getElementById("nav").classList.contains("more")};
         if(name === "probe") probe.remove();
       }
+      // 0.11.56: Während der Server prüft, sagt das der Knopf, auch nach dem Neuzeichnen; eingefügter Text bleibt
+      w.eval(`V.tab = "settings"; V.folds["imp-file"] = false; V.prev.file = null; V.txt = {}; V.busy = {}; render()`);
+      const tf = w.document.getElementById("txt-file");
+      tf.value = "eingefügt"; tf.dispatchEvent(new w.Event("input", {bubbles: true}));
+      w.eval("render()");
+      if(w.document.getElementById("txt-file").value !== "eingefügt") res.errors.push("Eingefügter Text geht beim Neuzeichnen verloren");
+      w.eval(`V.busy = {file: "preview"}; render(); render()`);
+      const pb = [...w.document.querySelectorAll("#imp-file button")].find(b => /Vorschau|prüft/.test(b.textContent));
+      if(!pb?.disabled || !/prüft/.test(pb.textContent)) res.errors.push("Vorschau zeigt nicht, dass geprüft wird");
+      w.eval(`V.busy = {}; V.txt = {}; V.tab = "find"; render()`);
       // 0.10.27: Genres ausschließen und Erscheinungsjahr „ab“ (einschließlich) und „vor“ (ausschließlich)
       res.filter = w.eval(`(() => { const all = dFilter(Object.assign({}, D0)), no = dFilter(Object.assign({}, D0, {gnot: ["Puzzle"]})),
         yr = dFilter(Object.assign({}, D0, {y0: 2019, y1: 2021}));

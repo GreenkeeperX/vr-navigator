@@ -13,10 +13,18 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.11.55"
+VERSION = "0.11.56"
 
 # Nur redaktionelle Hinweise zur Bedienung. Keine Laufzeitdaten übernehmen.
 NEUIGKEITEN = [
+    ("0.11.56", "22.12.2026", [
+        "Einlesen: Eine gewählte Datei prüft das Tool sofort, ohne Klick auf „Vorschau“. Solange es rechnet, steht dort „prüft …“, und die Vorschau ist schneller da.",
+        "Eingefügter Text im Importfeld geht nicht mehr verloren, wenn sich die Seite neu zeichnet.",
+        "Spiele ohne VR verlassen die VR-Liste, sobald Steam und die Meta-Suche keine VR-Fassung kennen; in der PC-Sammlung bleiben sie. Unter „Ohne Meta-ID“ geht das auch von Hand mit „kein VR-Spiel“.",
+        "Gelöschte VR-Titel legen Sharenite und Playnite nicht wieder an.",
+        "Die Recherche „Genre“ entfällt. Genres kommen nur noch aus Quellen, die das Tool selbst abruft; was dort fehlt, bleibt ohne Genre.",
+        "„Steam-ID prüfen“ fragt nach Spielen, die bei Steam noch nicht erschienen sind, erst nach dem Erscheinen.",
+    ]),
     ("0.11.55", "22.12.2026", [
         "Steam-Fassungen unter leicht anderem Namen („… VR“, andere Ausgabe) erkennt das Tool jetzt selbst oder schlägt sie unter „Zu erledigen“, „Steam-Fassung finden“ vor.",
         "Noch nicht erschienene Spiele bei Steam gelten nicht mehr als kostenlos; statt 0 € steht dort „kommt noch“.",
