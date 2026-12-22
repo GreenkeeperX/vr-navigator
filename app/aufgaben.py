@@ -44,7 +44,7 @@ INTRO = ("Hilf mir, offene Punkte in meinem Spiele-Verzeichnis zu klären. Prüf
 ASK = {
     "meta": ("Finde für jeden VR-Titel die Fassung im Meta Store (Quest). Die Meta-ID ist die lange Zahl in der Adresse "
              "meta.com/experiences/…/<Meta-ID>; nachsehen kannst du bei meta.com, vrdb.app oder queststoredb.com. "
-             "Bei einem Bundle nenne unter „enthalten“ die Spiele darin mit ihrer Meta-ID. Gibt es das Spiel nicht "
+             "Steht unter „angeboten“ etwas, prüfe das zuerst. Bei einem Bundle nenne unter „enthalten“ die Spiele darin mit ihrer Meta-ID. Gibt es das Spiel nicht "
              "für die Quest, antworte „keine“ und sag im Grund, was es stattdessen ist. Hat es nirgends eine VR-Fassung, auch "
              "nicht am PC, antworte „kein VR“; dann verlässt es meine VR-Liste.",
              "die Meta-ID als Zahl, „keine“, „kein VR“ oder „unklar“"),
@@ -151,6 +151,8 @@ def items(kind, data, near=None, own=None, pc_ids=None, games=None, f2near=None,
                     e["steam_appid"] = t["steam_appid"]
                 if titles.is_bundle(t):
                     e["bundle"] = True
+                if x["cands"]:                       # 0.11.58
+                    e["angeboten"] = [{"meta_id": c["meta_id"], "name": c["name"]} for c in x["cands"]]
             else:
                 # 0.11.57: das Gegenstück im Meta Store, sonst ist unklar, womit die Steam-App zu vergleichen ist
                 if t.get("meta_id"):
@@ -385,6 +387,15 @@ def _decide(kind, a, row):
     return None, f"Antwort „{a['antwort'][:40]}“ passt nicht zur Liste"
 
 
+def _missing(kind, t, a):
+    """0.11.58: Eine Antwort darf auch eine Fassung nachtragen, nach der das Tool gerade nicht fragt, weil seine Suche nichts
+    fand: nur eine Kennung (Zahl) und nur, wenn der Titel dort noch keine hat."""
+    field = {"meta": "meta_id", "pcver": "steam_appid"}.get(kind)
+    if not field or not t or t.get(field) or t.get("contains") or not a["antwort"].isdigit():
+        return None
+    return {"id": a["id"], "name": t["name"]}
+
+
 def apply(text, data, near=None, own=None, pc_ids=None, dry=True, act=None, games=None, f2near=None, steamcol=None):
     """Antwort auf einen Auftrag prüfen und, ohne dry, übernehmen. Was in data.json gehört (meta, steam, sug),
     trägt diese Funktion ein; die übrigen Listen (pcid, near, own, ab 0.10.26 wheel und vrmod, ab 0.11.5 uevr) gehen an
@@ -393,7 +404,7 @@ def apply(text, data, near=None, own=None, pc_ids=None, dry=True, act=None, game
     open_rows = {r["id"]: r for r in items(kind, data, near, own, pc_ids, games, f2near, steamcol)}
     entries, skipped, done = [], [], set()
     for a in answers:
-        row = open_rows.get(a["id"])
+        row = open_rows.get(a["id"]) or _missing(kind, data["titles"].get(a["id"]), a)
         label = a["name"] or a["id"]
         if row is None or a["id"] in done:
             skipped.append(f"{label} (nicht offen)")
@@ -419,7 +430,7 @@ def apply(text, data, near=None, own=None, pc_ids=None, dry=True, act=None, game
             elif op == "flat":
                 titles.drop(data, a["id"], val or "laut Recherche kein VR-Spiel")
             else:
-                t["meta_none"] = {"why": val or "laut Recherche keine Quest-Fassung", "at": titles.now_iso()}
+                titles.no_meta(t, True, val or "laut Recherche keine Quest-Fassung")
         elif kind == "steam":
             t = data["titles"].get(a["id"])
             if t is None:
@@ -439,7 +450,9 @@ def apply(text, data, near=None, own=None, pc_ids=None, dry=True, act=None, game
             if t is None:
                 continue
             if op == "id":
-                titles.set_ids(data, a["id"], steam_appid=val)      # ob die App VR kann, prüft der nächste Abgleich
+                titles.set_ids(data, a["id"], steam_appid=val)
+                # 0.11.58: wie bei „Steam-ID prüfen“ gilt der Name als geklärt; ob die App VR kann, prüft der nächste Abgleich
+                t["steam_sure"], t["steam_res"] = False, val
             else:
                 titles.no_steam(t, True, val or "laut Recherche nicht bei Steam")
         elif kind == "sug":

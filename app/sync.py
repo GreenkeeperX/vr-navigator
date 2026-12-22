@@ -41,7 +41,7 @@ MAX_SEARCH = 30
 MAX_ERRORS = 5
 NEAR_APPS = 20               # Apps mit ähnlichem Namen je Lauf auf VR prüfen (0.11.55)
 MISS_DAYS = 7               # nicht gefundene Titel erst nach so vielen Tagen erneut suchen
-SEARCH_V = 3                # Stand der Suche; ändert sie sich, gelten alte Fehlschläge nicht mehr
+SEARCH_V = 4                # Stand der Suche; ändert sie sich, gelten alte Fehlschläge nicht mehr
 REST_H = ruhe.DEFAULT_H     # Ruhezeit nach Sperre oder Prüfseite, ab 0.11.0 je Server (ruhe.hours, RUHE_STUNDEN)
 NET_RETRY = 5.0             # Pause vor dem zweiten Versuch nach einem Netzfehler
 BOOT_GAP_MIN = 30           # Lauf nach dem Start nur, wenn der letzte länger her ist
@@ -60,6 +60,7 @@ STEAM_API = "https://api.steampowered.com"
 APPINFO_MAX = 40            # Store-Seiten je Lauf, um zu prüfen, ob eine App VR kann
 ASSIGN_APPS = 25            # Steam-Store-Abfragen je Lauf, um Steam-IDs „≈“ zu prüfen
 ASSIGN_SEARCH = 15          # QuestStoreDB-Suchen je Lauf für Titel außerhalb der Preisliste
+ASSIGN_STEAM = 15           # Steam-Suchen je Lauf für Titel, die du nur bei Meta gekauft hast (0.11.58)
 GG_WISH_PAGES = 10
 GG_PENDING = 40             # Namen je Lauf aus der per Lesezeichen gelesenen gg.deals-Wunschliste
 GG_RETRY_DAYS = 7           # so lange per Lesezeichen, dann versucht der Server die gg.deals-Wunschliste wieder
@@ -523,8 +524,8 @@ def _pick(cards, t):
         hit = [c for c in cards if c["meta_id"] == t["meta_id"]]
         if hit:
             return hit[0]
-    names = {titles.norm(x) for x in titles.store_names(t)}
-    same = [c for c in cards if titles.norm(c["name"]) in names]
+    named = titles.named(t)
+    same = [c for c in cards if named(c["name"])]
     if same:
         return same[0] if len(same) == 1 else None
     # 0.11.57: „Star Ride VR 2“ bei Steam heißt im Meta Store „Star Ride 2“. Trägt schon ein anderer Titel die ID, bleibt es
@@ -534,7 +535,32 @@ def _pick(cards, t):
     return dict(same[0], loose=True) if len(same) == 1 else None
 
 
-def _search(src, t, url, pick, budget):
+def _qsdb_url(name):
+    return f"{prices.QSDB}/all_apps/?" + urllib.parse.urlencode({"release_status": "all", "q": name})
+
+
+def _qsdb_search(src, t, budget):
+    """Quest-Fassung eines Titels bei QuestStoreDB suchen: (Treffer, Zahl der Suchen, ohne Treffer, Vorschläge). Vorschläge
+    (0.11.58) sind Fassungen unter ähnlichem Namen, {meta_id, name, url}, für „Ohne Meta-ID“. Was schon zu einem anderen Titel
+    mit eigener Steam-Fassung gehört, ist ein anderes Spiel und fällt weg."""
+    near, foreign = {}, set()
+    for x in store.load_data()["titles"].values():
+        if x.get("meta_id") and x.get("steam_appid") and x["steam_appid"] != t.get("steam_appid"):
+            foreign.add(x["meta_id"])
+
+    def pick(text):
+        cards = prices.qsdb_cards(text)
+        hit = _pick(cards, t)
+        if hit or t.get("meta_none"):
+            return hit
+        hit, cands = titles.meta_candidates(t, [c for c in cards if c["meta_id"] not in foreign])
+        near.update({c["meta_id"]: {"meta_id": c["meta_id"], "name": c["name"], "url": prices.QSDB + c["path"]} for c in cands})
+        return dict(hit, loose=True) if hit else None
+    hit, n, miss = _search(src, t, _qsdb_url, pick, budget, heads=True)
+    return hit, n, miss, list(near.values())[:4]
+
+
+def _search(src, t, url, pick, budget, heads=False):
     """Sucht den Titel unter jedem Namen aus titles.store_names, bis einer passt. Liefert
     (Treffer, Zahl der Suchen, ohne Treffer). ohne Treffer ist False, wenn eine Anfrage scheiterte
     oder das Budget nicht für alle Namen reichte; dann gilt die Suche nicht als fehlgeschlagen."""
@@ -542,6 +568,8 @@ def _search(src, t, url, pick, budget):
     names = titles.store_names(t)
     seen = {titles.norm(x) for x in names}
     names += [x for x in dict.fromkeys(map(titles.without_vr, names)) if x not in seen]      # 0.11.57: auch ohne „VR“
+    if heads:       # 0.11.58: zuletzt nur der Teil vor dem Doppelpunkt
+        names += [x for x in dict.fromkeys(map(titles.head, names[:1])) if x and titles.norm(x) not in {titles.norm(y) for y in names}]
     for name in names:
         if n >= budget or src.stopped:
             return None, n, False
@@ -607,16 +635,13 @@ def _qsdb(targets, upd, log):
             if searches >= MAX_SEARCH:
                 later += 1
                 continue
-
-            def url(name):
-                return f"{prices.QSDB}/all_apps/?" + urllib.parse.urlencode({"release_status": "all", "q": name})
-            hit, n, miss = _search(src, t, url, lambda text: _pick(prices.qsdb_cards(text), t), MAX_SEARCH - searches)
+            hit, n, miss, near = _qsdb_search(src, t, MAX_SEARCH - searches)
             searches += n
             if hit and hit.get("loose") and any(x.get("meta_id") == hit["meta_id"] for x in store.load_data()["titles"].values()):
                 hit, miss = None, True          # 0.11.57: gehört schon zu einem anderen Titel, siehe „Derselbe Titel?“
             if not hit:
                 if miss:
-                    upd.setdefault(k, {})["meta_miss"] = stamp
+                    upd.setdefault(k, {}).update(meta_miss=stamp, meta_near=near)
                     missed.append(t["name"])
                 continue
             found.append(t["name"])
@@ -662,13 +687,12 @@ def _qsdb(targets, upd, log):
     return src.result()
 
 
-def _steam(targets, upd, log):
-    src = _Source("Steam", log)
+def _steam_ids(src, targets, upd, log, limit, apps, budget, only_vr=False):
+    """Steam-IDs der Titel, bekannte und über die Suche gefundene: {Schlüssel: App-ID}. Funde, Fehlschläge und Vorschläge
+    stehen danach in upd. only_vr (0.11.58): auch bei gleichem Namen nur Apps, die laut Steam VR können."""
     stamp = titles.now_iso()
-    start = time.monotonic()
     ids = {}
     searches, later, hits, missed, waiting, found_near = 0, 0, [], [], [], []
-    apps, budget = dict(store.load_data().get("steam_apps") or {}), {"apps": NEAR_APPS}
     for k, t in targets.items():
         if t.get("steam_appid"):
             ids[k] = t["steam_appid"]
@@ -676,16 +700,16 @@ def _steam(targets, upd, log):
         if _missed(t, "steam_miss") and "steam_near" in t:          # 0.11.55: ältere Fehlschläge kannten keine Vorschläge
             waiting.append(t)
             continue
-        if searches >= MAX_SEARCH or src.stopped:
+        if searches >= limit or src.stopped:
             later += 1
             continue
         progress("Steam: Suche", searches, 0)
-        names = {titles.norm(x) for x in titles.store_names(t)}
+        named = titles.named(t)
         wrong, near = set(t.get("steam_wrong") or []), {}
 
         def pick(text):
             got = prices.steam_search(text)
-            same = [i for i in got if titles.norm(i["name"]) in names and i["appid"] not in wrong]
+            same = [i for i in got if named(i["name"]) and i["appid"] not in wrong]
             if len(same) == 1:
                 return same[0]
             hit, cands = titles.steam_candidates(t, got)
@@ -693,13 +717,21 @@ def _steam(targets, upd, log):
             return hit
         hit, n, miss = _search(src, t, lambda name: f"{STEAM}/api/storesearch/?"
                                + urllib.parse.urlencode({"term": name, "l": "german", "cc": "DE"}),
-                               pick, MAX_SEARCH - searches)
+                               pick, limit - searches)
         searches += n
+        if hit and only_vr:
+            _app_checks(src, [hit["appid"]], apps, budget, stamp)
+            if hit["appid"] not in apps:
+                later += 1
+                continue
+            if not apps[hit["appid"]]["vr"]:
+                hit, miss = None, True
+                near.clear()
         if hit:
             ids[k] = hit["appid"]
             u = upd.setdefault(k, {})
             u["steam_appid"] = hit["appid"]
-            if titles.norm(hit["name"]) not in names:
+            if not named(hit["name"]):
                 u["names"] = (u.get("names") or []) + [hit["name"]]
             hits.append(t["name"])
         elif miss:
@@ -716,13 +748,40 @@ def _steam(targets, upd, log):
                 found_near.append(t["name"])
     if searches or waiting or later:
         # Viele Quest-Titel gibt es auf Steam nicht; ohne Treffer ist hier der Normalfall
-        log(f"Steam, Suche: {searches} Anfragen, {len(hits)} App-IDs gefunden"
+        log(f"Steam, Suche{' für Meta-Käufe' if only_vr else ''}: {searches} Anfragen, {len(hits)} App-IDs gefunden"
             + (f" ({_few(hits)})" if hits else "")
             + (f", ohne Treffer {len(missed)}" if missed else "")
             + (f", davon mit ähnlichem Namen ({len(found_near)}): {_few(found_near)}" if found_near else "")
             + (f"; {len(waiting)} ohne Treffer in den letzten {MISS_DAYS} Tagen, nächste Suche ab {_retry_day(waiting, 'steam_miss')}"
                if waiting else "")
             + (f"; {later} folgen beim nächsten Abgleich" if later else ""))
+    src.searches = searches
+    return ids
+
+
+def _steam_eintragen(data, upd):
+    """Ergebnis der Steam-Suche für Meta-Käufe (_assign, 0.11.58) in data eintragen. Trägt schon ein Titel mit
+    anderer Meta-ID die Steam-ID, bleibt es dabei: zwei Quest-Fassungen führt nur die Entscheidung von Hand zusammen."""
+    for k, u in upd.items():
+        t = data["titles"].get(k)
+        if not t or t.get("steam_appid"):
+            continue
+        for f in ("steam_miss", "steam_near"):
+            if f in u:
+                t[f] = u[f]
+        appid = u.get("steam_appid")
+        if appid and not any(x.get("steam_appid") == appid and x.get("meta_id") for x in data["titles"].values()):
+            titles.set_ids(data, k, steam_appid=appid)
+            for x in u.get("names") or []:
+                titles.add_alias(t, x)
+
+
+def _steam(targets, upd, log):
+    src = _Source("Steam", log)
+    stamp = titles.now_iso()
+    start = time.monotonic()
+    apps, budget = dict(store.load_data().get("steam_apps") or {}), {"apps": NEAR_APPS}
+    ids = _steam_ids(src, targets, upd, log, MAX_SEARCH, apps, budget)
     keys = list(ids)
     found, sale, none = 0, [], []
     for i in range(0, len(keys), 50):
@@ -746,7 +805,7 @@ def _steam(targets, upd, log):
         + (f", im Angebot ({len(sale)}): {_few(sale)}" if sale else ", keiner im Angebot")
         + (f"; ohne Preis im deutschen Store ({len(none)}): {_few(none, 6)}" if none else ""))
     log(f"Steam: fertig nach {_took(start)}, {src.n} Anfragen" + (f", {src.errors} Fehler" if src.errors else ""))
-    src.stats = {"ids": len(keys), "found": found, "searches": searches}
+    src.stats = {"ids": len(keys), "found": found, "searches": src.searches}
     return src.result()
 
 
@@ -869,6 +928,8 @@ def apply(upd):
             for f in ("meta_miss", "steam_miss"):
                 if u.get(f):
                     t[f] = u[f]
+            if "meta_near" in u and not t.get("meta_id"):
+                t["meta_near"] = u["meta_near"]
             if "steam_near" in u and not t.get("steam_appid"):
                 t["steam_near"] = u["steam_near"]
             for x in u.get("names") or []:
@@ -2888,10 +2949,16 @@ def _assign(log, budget, rest):
     firm = {k: t["steam_appid"] for k, t in data["titles"].items()
             if t.get("steam_appid") and t.get("steam_sure") and not t.get("steam_hand")}
     apps = dict(data.get("steam_apps") or {})
-    checked = 0
-    if (unsure or firm) and not rest.get("steam"):
+    checked, pc_upd = 0, {}
+    # 0.11.58: gekauft nur bei Meta und ohne Steam-ID: gibt es das Spiel auch bei Steam? (Wünsche sucht _steam)
+    pc = {k: t for k, t in sorted(data["titles"].items(), key=lambda x: titles.norm(x[1]["name"]))
+          if k not in targets and (t.get("owned") or {}).get("meta") and not (t.get("owned") or {}).get("pc")
+          and not t.get("steam_appid") and not t.get("steam_none") and not t.get("contains") and not titles.is_bundle(t)}
+    if (unsure or firm or pc) and not rest.get("steam"):
         steam = _Source("Steam", log)
         checked = _app_checks(steam, list(dict.fromkeys(list(unsure.values()) + list(firm.values()))), apps, budget, stamp)
+        if pc and not steam.stopped:
+            _steam_ids(steam, pc, pc_upd, log, ASSIGN_STEAM, apps, budget, only_vr=True)
         if steam.blocked:
             rest["steam"] = _iso(now() + timedelta(hours=ruhe.hours()))
     # 2. Meta-ID suchen, gekaufte bei Meta zuerst
@@ -2901,7 +2968,7 @@ def _assign(log, budget, rest):
     todo.sort()
     waiting = [k for *_, k in todo if _missed(data["titles"][k], "meta_miss")]
     queue = [k for *_, k in todo if k not in waiting]
-    hits, missed, searches = {}, [], 0
+    hits, missed, searches, nears = {}, [], 0, {}
     if queue and not rest.get("qsdb"):
         src = _Source("QuestStoreDB", log, QSDB_HEAD)
         for k in queue:
@@ -2909,15 +2976,13 @@ def _assign(log, budget, rest):
                 break
             t = data["titles"][k]
             progress("Zuordnung: QuestStoreDB", searches, ASSIGN_SEARCH)
-
-            def url(name):
-                return f"{prices.QSDB}/all_apps/?" + urllib.parse.urlencode({"release_status": "all", "q": name})
-            hit, n, miss = _search(src, t, url, lambda text: _pick(prices.qsdb_cards(text), t), ASSIGN_SEARCH - searches)
+            hit, n, miss, near = _qsdb_search(src, t, ASSIGN_SEARCH - searches)
             searches += n
             if hit and hit.get("meta_id"):
                 hits[k] = hit
             elif miss:
                 missed.append(k)
+                nears[k] = near
         if src.blocked:
             rest["qsdb"] = _iso(now() + timedelta(hours=ruhe.hours()))
     # Eintragen
@@ -2951,12 +3016,14 @@ def _assign(log, budget, rest):
         for k in missed:
             if k in data["titles"]:
                 data["titles"][k]["meta_miss"] = stamp
+                data["titles"][k]["meta_near"] = nears[k]
+        _steam_eintragen(data, pc_upd)
         for k, hit in hits.items():
             t = data["titles"].get(k)
             if not t or t.get("meta_id"):
                 continue
             if hit.get("loose") and any(x.get("meta_id") == hit["meta_id"] for x in data["titles"].values()):
-                t["meta_miss"] = stamp
+                t["meta_miss"], t["meta_near"] = stamp, []
                 continue
             n = len(data["titles"])
             k = titles.set_ids(data, k, meta_id=hit["meta_id"])

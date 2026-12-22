@@ -2427,7 +2427,7 @@ class TestSteamFassung(unittest.TestCase):
         self.assertIn("Desk Racer - Night Edition", text)
         self.assertNotIn("9.0", text)
         ans = json.dumps({"app": aufgaben.MARK, "liste": "pcver", "antworten": [
-            {"id": a, "antwort": "keine", "grund": "nur für die Quest"}, {"id": b, "antwort": "3000502"}, {"id": c, "antwort": "3000503"}]})
+            {"id": a, "antwort": "keine", "grund": "nur für die Quest"}, {"id": b, "antwort": "3000502"}, {"id": c, "antwort": "keine"}]})
         res = aufgaben.apply(ans, d, dry=False)
         self.assertEqual((res["n"], len(res["skipped"])), (2, 1))
         self.assertEqual((d["titles"][a]["steam_none"]["why"], d["titles"][b]["steam_appid"]), ("nur für die Quest", "3000502"))
@@ -2436,6 +2436,42 @@ class TestSteamFassung(unittest.TestCase):
         self.assertEqual([x for x in left if x["kind"] == "pcver"], [])
         # Die Meinung kennt die Steam-Fassung noch nicht: neu recherchieren
         self.assertEqual([(x["key"], x["why"]) for x in left if x["kind"] == "opinion"], [(b, "Steam-Fassung erst nach der Recherche gefunden")])
+        self.assertEqual((d["titles"][b]["steam_sure"], d["titles"][b]["steam_res"]), (False, "3000502"))
+
+    def test_other_version(self):
+        """0.11.58: Eine Antwort trägt eine Fassung auch nach, wenn das Tool nicht danach fragt; Quest-Fassungen unter ähnlichem
+        Namen sind Vorschläge unter „Ohne Meta-ID“."""
+        d = empty()
+        a, _ = titles.upsert(d, "Star Forge", steam_appid="3000501")
+        b, _ = titles.upsert(d, "Desk Racer", "5555555555555502", "3000502")
+        c, _ = titles.upsert(d, "Quiet Garden VR", steam_appid="3000503")
+        for k in (a, b, c):
+            d["titles"][k].update(wish=True, opinion={"at": "2026-11-01", "fassung_grund": "Nur bei Steam"})
+        ans = lambda *x: json.dumps({"app": aufgaben.MARK, "liste": "meta", "antworten": [{"id": k, "antwort": v} for k, v in x]})
+        res = aufgaben.apply(ans((a, "5555555555555501"), (b, "5555555555555509"), (c, "keine")), d, dry=False)
+        self.assertEqual((res["n"], len(res["skipped"])), (1, 2))          # b hat schon eine Meta-ID, nach c fragt das Tool nicht
+        self.assertEqual((d["titles"][a]["meta_id"], d["titles"][b]["meta_id"]), ("5555555555555501", "5555555555555502"))
+        self.assertEqual([(x["key"], x["why"]) for x in titles.todo(d)], [(a, "Quest-Fassung erst nach der Recherche gefunden")])
+        d["titles"][c].update(meta_miss=titles.now_iso(), meta_near=[{"meta_id": "5555555555555503", "name": "Quiet Garden: Act 1", "url": ""}])
+        self.assertEqual([x["cands"][0]["name"] for x in titles.todo(d) if x["kind"] == "meta"], ["Quiet Garden: Act 1"])
+        self.assertIn("5555555555555503", aufgaben.tasks(d)["meta"])
+        titles.no_meta(d["titles"][c])
+        self.assertFalse([x for x in titles.todo(d) if x["kind"] == "meta"])
+
+    def test_meta_candidates(self):
+        card = lambda i, n: {"meta_id": str(i), "name": n, "path": f"/game/x-{i}/"}
+        def names(title, *cards):
+            sure, near = titles.meta_candidates(titles.new_title(title), [card(i, n) for i, n in enumerate(cards)])
+            return sure and sure["name"], [c["name"] for c in near]
+        self.assertEqual(names("Star Forge", "Star Forge: Definitive Edition")[0], "Star Forge: Definitive Edition")
+        self.assertEqual(names("Star Forge VR", "Star Forge: Oculus Quest Edition")[0], "Star Forge: Oculus Quest Edition")
+        self.assertEqual(names("Star Forge", "Star Forge DX", "Star Forge - Demo", "Star Forge 2"), (None, ["Star Forge DX"]))
+        self.assertEqual(names("ZETARO: VR vs. PC", "ZETARO", "Zetaro Nights"), (None, ["ZETARO"]))
+        self.assertEqual(names("Quiet Garden", "Loud Garden"), (None, []))
+        self.assertEqual(titles.meta_candidates(titles.new_title("Star Forge"), [dict(card(1, "Star Forge Act 2"), path="/add-on/x-1/"),
+                                                                                 dict(card(2, "Star Forge Bundle"), path="/bundle/x-2/")]), (None, []))
+        self.assertEqual(titles._kern("Star Forge - The Complete Edition"), ["star", "forge"])
+        self.assertTrue(titles.named(titles.new_title("Max & Mia"))("Max and Mia"))
 
     def test_unreleased(self):
         from app import muster
@@ -4184,6 +4220,46 @@ class TestSync(unittest.TestCase):
         store.save_data(d)
         server.edit_title({"key": gk, "steam_sure": True})
         self.assertTrue(store.load_data()["titles"][gk]["steam_sure"])
+
+    def test_assign_other_shop(self):
+        """0.11.58: Für Meta-Käufe sucht das Tool die Steam-Fassung (nur mit VR), für PC-Käufe die Quest-Fassung unter
+        ähnlichem Namen."""
+        d = empty()
+        key = {}
+        for name in ("Star Ride", "Orbit Golf", "Comet Chase"):
+            key[name], _ = titles.upsert(d, name, meta_id=str(4444444444444440 + len(key)))
+            d["titles"][key[name]]["owned"] = {"meta": {"src": "meta"}}
+        for name, sid in (("Max & Mia: Night Tour", "3000901"), ("Glass Tower", "3000902"), ("ZETARO: VR vs. PC", "3000903")):
+            key[name], _ = titles.upsert(d, name, steam_appid=sid)
+            d["titles"][key[name]].update(owned={"pc": {"src": "playnite", "label": "Steam"}}, steam_sure=True, steam_hand=True)
+        store.save_data(d)
+        shop = lambda *x: json.dumps({"items": [{"type": "app", "id": i, "name": n} for i, n in x]})
+        sources.fetch = net = FakeNet({
+            "term=Star+Ride": shop((3000801, "Star Ride")), "term=Orbit+Golf": shop((3000802, "Orbit Golf")),
+            "term=Comet+Chase": shop((3000803, "Comet Chase: Reloaded"), (3000804, "Comet Chase 2")),
+            "appids=3000801&cc=de&l=german": steam_app_json(3000801, "Star Ride", True),
+            "appids=3000802&cc=de&l=german": steam_app_json(3000802, "Orbit Golf", False),
+            "appids=3000803&cc=de&l=german": steam_app_json(3000803, "Comet Chase: Reloaded", True),
+            "q=Max": qsdb_list(qsdb_card("Max and Mia: Night Tour", "5555555555555501", 12.0, kind="base")),
+            "q=Glass+Tower": qsdb_list(qsdb_card("Glass Tower: Definitive Edition", "5555555555555502", 12.0, kind="base")),
+            "q=ZETARO%3A": qsdb_list(),
+            "q=ZETARO": qsdb_list(qsdb_card("ZETARO", "5555555555555503", 12.0, kind="base")),
+            "all_apps": qsdb_list(), "/on_sale/": qsdb_list(),
+        })
+        sync.run()
+        t = {n: store.load_data()["titles"][k] for n, k in key.items()}
+        self.assertEqual((t["Star Ride"]["steam_appid"], t["Star Ride"]["steam_sure"]), ("3000801", True))
+        self.assertEqual((t["Orbit Golf"]["steam_appid"], t["Orbit Golf"]["steam_near"]), ("", []))         # gleicher Name, aber ohne VR
+        self.assertEqual(t["Comet Chase"]["steam_near"], [{"appid": "3000803", "name": "Comet Chase: Reloaded"}])
+        self.assertEqual(t["Max & Mia: Night Tour"]["meta_id"], "5555555555555501")
+        self.assertEqual(t["Glass Tower"]["meta_id"], "5555555555555502")
+        self.assertEqual([x["name"] for x in t["ZETARO: VR vs. PC"]["meta_near"]], ["ZETARO"])
+        kinds = {(x["name"], x["kind"]) for x in titles.todo(store.load_data()) if x["kind"] != "opinion"}
+        self.assertEqual(kinds, {("Comet Chase", "pcver"), ("ZETARO: VR vs. PC", "meta")})
+        self.assertIn("Steam, Suche für Meta-Käufe: 3 Anfragen, 1 App-IDs gefunden (Star Ride)", "\n".join(sync.status()["log"]))
+        net.calls.clear()
+        sync.run()
+        self.assertFalse([u for u in net.calls if "storesearch" in u or "all_apps" in u])
 
     def test_reviews(self):
         col = json.loads(json.dumps(collection.EMPTY))
@@ -6145,6 +6221,25 @@ class TestAccounts(unittest.TestCase):
 class TestUi(unittest.TestCase):
     """Oberfläche ohne Zusatzpakete: Jede Adresse, die die Skripte rufen, gibt es; die dunklen Farben
     stehen in style.css zweimal gleich (wie das Gerät und Wahl „Dunkel“)."""
+    @unittest.skipUnless(__import__("shutil").which("node"), "node fehlt")
+    def test_api_reads_again(self):
+        """Reißt die Verbindung ab, liest die Oberfläche bis zu zweimal neu; ein POST geht nur einmal hinaus."""
+        import subprocess
+        with open(os.path.join(os.path.dirname(__file__), "..", "app", "static", "js", "basis.js"), encoding="utf-8") as f:
+            src = f.read()
+        code = src[src.index("const API_WAIT"):src.index("\n}\n", src.index("async function api(")) + 3]
+        js = """let calls=0,bad=0;const setTimeout=f=>f();
+        const fetch=async()=>{calls++;if(calls<=bad)throw new TypeError("NetworkError");
+          return {ok:true,status:200,text:async()=>'{"a":1}'};};
+        """ + code + """
+        (async()=>{const out=[];
+          for(const [n,body] of [[0],[2],[3],[1,{}]]){calls=0;bad=n;
+            let r;try{r=(await api("/x",body)).a;}catch(e){r=e.message;}out.push([r,calls]);}
+          console.log(JSON.stringify(out));})();"""
+        out = json.loads(subprocess.run(["node", "-e", js], capture_output=True, text=True, check=True).stdout)
+        gone = "Server nicht erreichbar, die Verbindung brach ab"
+        self.assertEqual(out, [[1, 1], [1, 3], [gone, 3], [gone, 1]])
+
 
     def read(self, name):
         return (STATIC / name).read_text(encoding="utf-8")

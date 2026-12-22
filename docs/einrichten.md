@@ -249,7 +249,7 @@ Jeder Abgleich ordnet auch Titel zu, die nicht auf der Wunschliste stehen, etwa 
 
 Was offen bleibt, steht in den Einstellungen unter „Zu erledigen“: „Derselbe Titel?“,
 Steam-IDs, die die Prüfung nicht bestätigt hat („passt“ oder „falsch“; eine falsche App schlägt
-die Suche nicht wieder vor; ab 0.11.57 stehen dort die Seite im Meta Store und die Steam-App nebeneinander), Titel, die QuestStoreDB nicht fand, und Retro-Spiele mit ähnlichem
+die Suche nicht wieder vor; ab 0.11.57 stehen dort die Seite im Meta Store und die Steam-App nebeneinander), Titel, die QuestStoreDB nicht oder nur unter ähnlichem Namen fand (ab 0.11.58 mit „dieses“ und „keine“), und Retro-Spiele mit ähnlichem
 Namen in der Fassungsliste. Bundles sind dort als solche markiert. Ab 0.9.2 dazu „Meinung fehlt“:
 VR-Wünsche ohne Recherche. „Auftrag kopieren“ gibt einen fertigen Auftrag mit Namen, Meta- und
 Steam-ID und dem verlangten Aufbau aus; du fügst ihn in eine Claude-Routine oder einen Chat ein und
@@ -284,7 +284,7 @@ zusammenpasst, steht unter „Zu erledigen“, je Gruppe mit einer Aktion für a
   „+ gg.deals“ öffnen die Seite, auf der du ihn mit einem Klick einträgst (bei gg.deals die
   Spielseite oder die Suche); der nächste Abgleich ordnet ihn dann zu. „so lassen“, wenn du nur
   eine Fassung willst.
-- **Steam-Fassung finden** (eigene Liste, ab 0.11.55): Wünsche aus dem Meta Store, die es bei Steam wohl unter etwas anderem
+- **Steam-Fassung finden** (eigene Liste, ab 0.11.55): Wünsche aus dem Meta Store, ab 0.11.58 auch deine Meta-Käufe, die es bei Steam wohl unter etwas anderem
   Namen gibt. „dieses“ übernimmt den Vorschlag, „keine“ schließt den Punkt ab; ohne Vorschlag hilft der Auftrag.
 - **Nur aus der alten Tabelle:** der Wunsch steht auf keiner Wunschliste. Die Tabelle wird nicht
   mehr gepflegt. Je Titel siehst du Preise, Wertung und Fazit der Recherche; „wünschen“ führt ihn im
