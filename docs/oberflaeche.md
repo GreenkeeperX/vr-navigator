@@ -208,6 +208,11 @@ Launcher: am PC der Launcher, bei Konsolen unter „Alle“ das System.
   Das Protokoll ist zu, außer der letzte Lauf hatte Fehler.
 - Karten der Einstellungen (0.11.69, `card`, `.card.fold`): ganz klappbar, die Kopfzeile nennt auch zugeklappt das Wichtigste
   (Offenes, Stand, letzte Sicherung, Gast-Modus an oder aus). Zu von Haus aus: Status und Gast-Modus.
+- Zustand als Marke `.badge` (ok grün, warn, bad rot, still grau) hinter der Überschrift, in allen drei Tools gleich:
+  Status („alles in Ordnung“, „n Hinweise“, „n Probleme“), Zu erledigen („n offen“), Abgleich („alles ok“, „n Quellen
+  mit Problem“, „mit Fehlern“ …, dahinter „Stand … · nächster …“), Gast-Modus („an“). Speicherplatz überall „… belegt,
+  … frei“, eine Nachkommastelle, „von …“ nur in der Klappe Speicherplatz. Kartenüberschrift 17 px, Klappteil 15 px,
+  Angaben daneben 13 px. Tabellen sind so breit wie ihr Inhalt. (0.11.75)
 - „Status“ (0.11.2 bis 0.11.68 „Betrieb“, unten): Kopfzeile mit Gesamtstatus („alles in Ordnung“ grün, „n Hinweise“ violett,
   „n Probleme“ rot, dahinter die Gründe) und belegtem und freiem Platz. Darin eine kurze Tabelle (Version, letzter und nächster
   Abgleich, Sicherung, Wiederherstellungstest, Arbeitsspeicher), Speicherplatz (`bt-disk`) und Leistungstest. Ruhende Server,

@@ -41,6 +41,8 @@ async function loadBetrieb(force){
   if(V.tab === "settings" && !document.querySelector("dialog[open]")) render();
   if(V.betrieb?.leistung?.running) setTimeout(() => loadBetrieb(true), 3000);
 }
+// Zustand als farbige Marke hinter einer Überschrift, in allen drei Tools gleich (0.11.75): ok, warn, bad, still
+const marke = (art, text) => `<span class="badge ${art}">${text}</span>`;
 const sek = v => v == null ? "" : `${v.toLocaleString("de-DE", {maximumFractionDigits: v < 1 ? 2 : 1})} s`;
 const untilT = iso => esc(whenDay(new Date(iso)) + clock(new Date(iso)));
 function statusCard(next){
@@ -48,11 +50,11 @@ function statusCard(next){
   const b = V.betrieb;
   if(!b || b.error) return card("status", "Status", b ? `<b class="err">nicht geladen</b>` : "lädt …", b ? `<p class="hint">Zustand nicht geladen: ${esc(b.error)}</p>` : "", true);
   const pl = (n, one, more) => n === 1 ? one : `${n} ${more}`;
-  const level = b.level === "problem" ? `<b class="err">${pl(b.problems.length, "1 Problem", "Probleme")}</b>: ${esc(b.problems.join(", "))}${b.hints.length ? ` · ${pl(b.hints.length, "1 Hinweis", "Hinweise")}` : ""}`
-    : b.level === "hinweis" ? `<b class="warnc">${pl(b.hints.length, "1 Hinweis", "Hinweise")}</b>: ${esc(b.hints.join(", "))}` : `<b class="ok">alles in Ordnung</b>`;
+  const level = b.level === "problem" ? `${marke("bad", pl(b.problems.length, "1 Problem", "Probleme"))}${b.hints.length ? marke("warn", pl(b.hints.length, "1 Hinweis", "Hinweise")) : ""} ${esc(b.problems.concat(b.hints).join(", "))} · `
+    : b.level === "hinweis" ? `${marke("warn", pl(b.hints.length, "1 Hinweis", "Hinweise"))} ${esc(b.hints.join(", "))} · ` : marke("ok", "alles in Ordnung");
   const tr = (l, v, tip) => `<tr><td>${l}</td><td${tip ? ` title="${esc(tip)}"` : ""}>${v}</td></tr>`;
   const bk = b.backup || {}, last = bk.last || {}, chk = bk.check || {}, m = b.memory || {}, d = b.disk || {};
-  const facts = `<table class="mini-t"><tbody>
+  const facts = `<table class="mini-t kv"><tbody>
     ${tr("Version", esc(b.version))}
     ${tr("Letzter Abgleich", S.sync?.started ? `${when(S.sync.started)}${S.sync.running ? ", läuft gerade" : S.sync.ok === false ? ` <span class="err">mit Fehlern</span>` : ""}` : `<span class="hint">noch keiner</span>`)}
     ${tr("Nächster Abgleich", next || `<span class="hint">Zeitplan aus</span>`)}
@@ -69,8 +71,8 @@ function statusCard(next){
   const ltest = `<p class="hint">Misst mit einer erfundenen Sammlung so groß wie deine (${num(L.n)} Spiele), wie schnell der Server rechnet: eine Entscheidung, die Sammlung und der Zustand. Er läuft in einem eigenen Prozess mit einem temporären Ordner, fragt kein Netz an und lässt deine Daten unberührt; nie während eines Abgleichs. Dauert je nach Rechner eine halbe bis einige Minuten.</p>
     <div class="bar slim"><button data-act="leistung" ${busy ? "disabled" : ""} title="${L.running ? "Der Test läuft" : b.sync_running || S.sync?.running ? "Während eines Abgleichs nicht" : "Test jetzt starten"}">${L.running ? "Misst …" : "Leistung messen"}</button></div>${lres}`;
   const room = `${mb(b.data_bytes || 0)} belegt${d.free_mb != null ? `, ${mb(d.free_mb * 1048576)} frei` : ""}`;
-  return card("status", "Status", `${level} <span class="nb">· ${room}</span>`, `${facts}
-    ${sub("bt-disk", "Speicherplatz", `${mb(b.data_bytes || 0)}${d.free_mb != null ? `, frei ${mb(d.free_mb * 1048576)} von ${mb(d.total_mb * 1048576)}` : ""}${bilderVoll() ? ` · <b class="warnc">Bildspeicher voll</b>` : ""}`, disk, true, "bt-disk")}
+  return card("status", "Status", `${level} <span class="nb">${room}</span>`, `${facts}
+    ${sub("bt-disk", "Speicherplatz", `${mb(b.data_bytes || 0)} belegt${d.free_mb != null ? `, ${mb(d.free_mb * 1048576)} frei von ${mb(d.total_mb * 1048576)}` : ""}${bilderVoll() ? ` · <b class="warnc">Bildspeicher voll</b>` : ""}`, disk, true, "bt-disk")}
     ${sub("bt-test", "Leistungstest", L.running ? "läuft" : (L.results || []).length ? `zuletzt ${when(L.results[0].at)}` : "noch keiner", ltest, !L.running)}`, true);
 }
 const bilderVoll = () => !!S.sync?.sources?.bilder?.full;
@@ -78,11 +80,17 @@ const bilderVoll = () => !!S.sync?.sources?.bilder?.full;
 function runsSubs(){
   const b = V.betrieb;
   if(!b || b.error) return "";
-  const rest = b.resting.length ? `<ul class="plain">${b.resting.map(r => `<li><b>${esc(r.host)}</b> bis ${untilT(r.until)} <span class="hint">${esc(r.why || "")}${r.source ? ` (${esc(r.source)})` : ""}</span></li>`).join("")}</ul>` : `<p class="hint">Gerade ruht kein Server.</p>`;
-  const blocks = b.blocks.length ? `<p class="hint">Letzte Sperren:</p><ul class="plain">${b.blocks.map(r => `<li>${when(r.at)} <b>${esc(r.host)}</b> <span class="hint">${esc(r.why || "")}${r.source ? ` (${esc(r.source)})` : ""}</span></li>`).join("")}</ul>` : `<p class="hint">Noch keine Sperre.</p>`;
-  const runs = b.runs.length ? `<ul class="plain">${b.runs.map(r => `<li>${when(r.started)} ${r.interrupted ? `<span class="warnc">unterbrochen</span>` : r.ok ? `<span class="ok">ok</span>` : `<span class="err">${r.error ? `abgebrochen (${esc(r.error)})` : "mit Problemen"}</span>`}${(r.bad || []).length ? ` <span class="hint">${r.bad.map(x => `${esc(x.src)}${x.msg ? `: ${esc(x.msg)}` : ""}${x.errors ? ` (${x.errors} Fehler)` : ""}`).join(" · ")}</span>` : ""}</li>`).join("")}</ul>` : `<p class="hint">Noch kein Lauf.</p>`;
+  // 0.11.75: als Tabellen wie „Quellen“; was noch ruht, steht oben und trägt die Marke
+  const tab = (kopf, zeilen) => `<div class="scroll"><table class="mini-t"><thead><tr>${kopf.map(k => `<th>${k}</th>`).join("")}</tr></thead><tbody>${zeilen.join("")}</tbody></table></div>`;
+  const ruht = b.resting.map(r => `<tr><td><b>${esc(r.host)}</b></td><td>${esc(r.source || "")}</td><td>${esc(r.why || "")}</td><td>${marke("warn", `ruht bis ${untilT(r.until)}`)}</td></tr>`);
+  const jetzt = new Set(b.resting.map(r => r.host));
+  const frueher = b.blocks.map(r => { const n = jetzt.delete(r.host); return `<tr><td>${esc(r.host)}</td><td>${esc(r.source || "")}</td><td>${esc(r.why || "")}</td><td class="hint">gesperrt ${when(r.at)}${n ? "" : ", fragt wieder"}</td></tr>`; });
+  const rest = ruht.length || frueher.length ? tab(["Server", "Quelle", "Grund", "Stand"], [...ruht, ...frueher]) : `<p class="hint">Bisher hat kein Server gesperrt.</p>`;
+  const lauf = r => r.interrupted ? `<span class="warnc">unterbrochen</span>` : r.ok ? `<span class="ok">ok</span>` : `<span class="err">${r.error ? "abgebrochen" : "mit Problemen"}</span>`;
+  const was = r => [r.error && !r.interrupted ? esc(r.error) : "", ...(r.bad || []).map(x => `${esc(x.src)}${x.msg ? `: ${esc(x.msg)}` : ""}${x.errors ? ` (${x.errors} Fehler)` : ""}`)].filter(Boolean).join(" · ");
+  const runs = b.runs.length ? tab(["Beginn", "Ergebnis", "Was war"], b.runs.map(r => `<tr><td>${when(r.started)}</td><td>${lauf(r)}</td><td class="hint">${was(r)}</td></tr>`)) : `<p class="hint">Noch kein Lauf.</p>`;
   const badRuns = b.runs.filter(r => !r.ok).length;
-  return sub("bt-rest", "Ruhende Server und Sperren", b.resting.length ? `<b class="warnc">${b.resting.length === 1 ? "1 ruht" : `${b.resting.length} ruhen`}</b>` : `keiner ruht${b.blocks.length ? ` · letzte Sperre ${when(b.blocks[0].at)}` : ""}`, rest + blocks, !b.resting.length)
+  return sub("bt-rest", "Ruhende Server und Sperren", b.resting.length ? marke("warn", b.resting.length === 1 ? "1 ruht" : `${b.resting.length} ruhen`) : `keiner ruht${b.blocks.length ? ` · letzte Sperre ${when(b.blocks[0].at)}` : ""}`, rest, !b.resting.length)
     + sub("bt-runs", "Letzte Läufe", b.runs.length ? badRuns ? `${badRuns} von ${b.runs.length} mit Problemen` : `alle ${b.runs.length} ok` : "noch keiner", runs, true);
 }
 /* Speicherplatz des Datenordners (0.11.47, wie im Pokédex): Teile nach Größe mit Balken, jede Stufe klappbar; Bilder nach
@@ -192,7 +200,7 @@ function settingsView(){
   const rows = [...shown].sort((a, b) => rank(a[0]) - rank(b[0])).map(([k, l]) => srcRow(k, l, src[k])).join("");
   // Wie im eShopKompass: grün, was läuft, rot mit Namen, was nicht läuft
   const badNames = shown.filter(([k]) => isBad(k)).map(([k]) => SRC_NAME[k] || k).join(", ");
-  const srcInfo = [okN && `<b class="ok">${okN} ok</b>`, bad && `<b class="err">${bad} mit Problem</b> (${esc(badNames)})`].filter(Boolean).join(", ") || "noch nicht gelaufen";
+  const srcInfo = [okN && marke("ok", `${okN} ok`), bad && `${marke("bad", `${bad} mit Problem`)} ${esc(badNames)}`].filter(Boolean).join(" ") || "noch nicht gelaufen";
   const todo = S.todo || [], lists = S.lists || [], near = S.retro_near || [], rown = S.retro_own || [], rde = S.retro_de || [], pcIds = S.pcwish_ids || [];
   // Besitz mit zweiter Quelle (0.10.2): Widersprüche nur gemeldet, der Besitz bleibt
   const oc = S.own_check || {doubt: []}, own = oc.doubt || [];
@@ -320,7 +328,7 @@ function settingsView(){
   const uevrList = `<p class="hint">Für diese Spiele gibt es im UEVR Hub Profile; ob das Spiel damit gut läuft, sagt der Hub nicht. Die Recherche prüft es (uevr-profiles.com, Reddit, PCGamingWiki): „gut“ und „spielbar“ zeigen die Marke „VR per Mod“ violett, „schlecht“ nimmt den Hinweis weg. Mit einem neueren Profil im Hub kommt ein Spiel gleich wieder, sonst je nach Alter des Spiels nach einem, zwei oder drei Jahren.</p>
     <div class="list">${ruv.map(x => `<div class="item"><span class="nm">${todoGo(x.name, x.key, "g", "PC")}</span><span class="row2"><span class="hint">${x.n === 1 ? "1 Profil" : `${x.n} Profile`}${x.again ? ", erneut prüfen" : ""}</span></span></div>`).join("")}</div>`;
   const vrmodList = `<p class="hint">${num(rs.vrmod_n || 0)} Spiele deiner Sammlung am PC haben keine VR-Fassung und laut PCGamingWiki keinen VR-Mod. Die Recherche prüft je Auftrag ${rs.vrmod_batch || 100} davon, die besser bewerteten zuerst, ob es einen Mod gibt (UEVR, Flat2VR, Luke Ross …). Geprüfte kommen nicht wieder; Treffer zeigt die Sammlung als „VR per Mod“ (violett), auch im Filter VR-Mod.</p>`;
-  const sugCard = open || rs.vrmod_n || ruv.length ? card("todo", "Zu erledigen", open ? `${tn(open)} offen` : "nur Recherchen", `
+  const sugCard = open || rs.vrmod_n || ruv.length ? card("todo", "Zu erledigen", open ? marke("warn", `${num(open)} offen`) : "nur Recherchen", `
     <p class="hint">Was das Tool nicht selbst klären konnte. Alles andere ordnet es bei jedem Abgleich von allein zu. Jede Liste lässt sich herunterladen; wo eine Recherche helfen kann, gibt es dazu einen Auftrag wie bei den Meinungen.</p>
     <div class="bar slim"><button data-act="tododl" data-v="all" title="Alle Listen in einer CSV-Datei">alles herunterladen</button></div>
     ${listsHtml()}
@@ -343,7 +351,7 @@ function settingsView(){
   const ll = lastLine(sy);
   const logInfo = sy.running ? "läuft" : !sy.started ? "noch keins" : `${when(sy.started)}${sy.ok === false ? `, <span class="err">mit Fehlern</span>` : ""}${ll.end ? " · " + esc(ll.end) : ""}`;
   const nextT = next ? next < new Date() ? "in Kürze" : "ca. " + whenDay(next) + clock(next) : "";
-  const abgleich = card("abgleich", "Abgleich", sy.running ? "läuft" : `${sy.started ? `Stand ${ago(sy.started)}` : "noch keiner"}${nextT ? ` · nächster ${nextT}` : se.auto === false ? " · Zeitplan aus" : ""}${bad ? ` · <b class="err">${bad} mit Problem</b>` : ""}`, `
+  const abgleich = card("abgleich", "Abgleich", `${[sy.running && marke("still", "läuft"), sy.ok === false && !sy.running && marke("bad", "mit Fehlern"), bad && marke("bad", `${bad === 1 ? "1 Quelle" : `${bad} Quellen`} mit Problem`)].filter(Boolean).join("") || (sy.started ? marke("ok", "alles ok") : "")} ${sy.started ? `Stand ${when(sy.finished || sy.started)}` : "noch keiner"}${se.auto === false ? " · nur von Hand" : nextT && !sy.running ? ` · nächster ${nextT.replace("ca. ", "")}` : ""}`, `
     <form data-form="sched" class="bar sched"><label><input type="checkbox" name="auto" data-sched="1"${se.auto ? " checked" : ""}> automatisch alle</label>
       <input type="number" name="hours" min="2" max="48" value="${esc(hours)}" aria-label="Abstand in Stunden" data-sched="1"> Stunden <span class="err" id="s-err"></span></form>
     <div class="bar slim" style="margin-top:10px"><button class="primary" data-act="sync" ${sy.running ? "disabled" : ""}>${sy.running ? "Läuft …" : "Aktualisieren"}</button>
@@ -370,7 +378,7 @@ function settingsView(){
     todo: open ? tn(num(open)) : "", abgleich: bad ? `<b class="err" title="Quellen mit Problem">${bad}</b>` : ""};
   const jumps = [["status", "Status"], sugCard && ["todo", "Zu erledigen"], ["importe", "Einlesen"], ["abgleich", "Abgleich"], ["sicherung", "Sicherung"], ["gast", "Gast-Modus"]].filter(Boolean);
   return banners() + `<div class="jump" role="navigation" aria-label="Abschnitte">${jumps.map(([id, l]) => `<a href="#${id}" data-act="jump" data-v="${id}">${l}${mark[id] ? ` ${mark[id]}` : ""}</a>`).join("")}${foldAll}</div>` +
-    statusCard(nextT) + sugCard + importe + abgleich + sicherung + card("gast", "Gast-Modus", GAST_AN ? `<b class="ok">an</b>` : "aus", `<div id="zugang"></div>`, true);
+    statusCard(nextT) + sugCard + importe + abgleich + sicherung + card("gast", "Gast-Modus", GAST_AN ? marke("ok", "an") : "aus", `<div id="zugang"></div>`, true);
 }
 /* Wunschliste abgleichen: das Tool führt deine Wünsche, die Wunschlisten der Läden sind Spiegel.
    Je Gruppe eine Aktion für alle, je Titel dieselbe einzeln; Links führen zur Liste im Laden,

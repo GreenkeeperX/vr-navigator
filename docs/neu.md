@@ -2,6 +2,14 @@
 
 Neueste Version zuerst. Bis 0.10.28 standen diese Einträge oben in der README; sie sind hier unverändert gesammelt.
 
+## 0.11.75
+
+- **Einstellungen in allen drei Tools gleich:** Zustand als farbige Marke (`marke`, `.badge`) hinter Status, Zu erledigen, Abgleich und
+  Gast-Modus, auch zugeklappt; Abgleich nennt „alles ok“ oder was klemmt, dahinter Stand und nächsten Lauf; belegt und frei überall gleich.
+- **Ruhende Server und Sperren, Letzte Läufe:** Tabellen mit Kopfzeile statt loser Zeilen (`runsSubs`).
+- **Gast-Modus (Baustein „Zugang“, Stand 8):** Geräte und Tools nebeneinander, am Handy untereinander; die Tools stehen dort und auf
+  `/anmelden` wie in ihrer eigenen Kopfzeile (`MARKEN`).
+
 ## 0.11.74
 
 - **Anmeldung über https und http gemischt (Baustein „Zugang“, Stand 7):** Von einer https-Seite aus sperrt der Browser jede Anfrage an

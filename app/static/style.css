@@ -197,6 +197,15 @@ details.grp>.list{margin-top:6px}
 .card.fold[open]>summary{margin-bottom:6px}
 .card.fold .nb{white-space:nowrap}
 .jump a b{font-size:12px}
+/* Marken und Tabellen der Einstellungen, in allen drei Tools gleich: Der Zustand steht als farbige Marke hinter der Überschrift,
+   Tabellen sind so breit wie ihr Inhalt */
+.badge{display:inline-block;font-size:12px;font-weight:600;padding:1px 8px;border-radius:999px;line-height:1.5;white-space:nowrap}
+.badge.ok{background:color-mix(in srgb,var(--go) 22%,transparent);color:var(--go)}
+.badge.bad{background:color-mix(in srgb,var(--stop) 22%,transparent);color:var(--stop)}
+.badge.warn{background:color-mix(in srgb,var(--warn) 22%,transparent);color:var(--warn)}
+.badge.still{background:var(--chip);color:var(--ink)}
+.mini-t.kv td:first-child{color:var(--muted);white-space:nowrap}.card.fold .mini-t td,.card.fold .mini-t th{padding-right:22px}
+.card h2 .badge{vertical-align:2px;margin-right:4px}
 /* Klappteile in einer Karte: fette Zeile, daneben grau das Nötigste, auch im zugeklappten Zustand */
 details.op{margin-top:6px;font-size:14px}
 details.op>summary{cursor:pointer}
@@ -792,8 +801,12 @@ h3.wt-dlc{font-size:14px;margin:16px 0 6px}
 .zg-teilen > div{flex:1 1 200px;min-width:0}
 .zg-gross{display:block;font:600 24px/1.4 ui-monospace,monospace;letter-spacing:.08em}
 .zg-link{font-size:13px;overflow-wrap:anywhere}
-.zg .scroll ~ .scroll{margin-top:22px}      /* Geräte und Tools: zwei Tabellen untereinander */
-.zg .scroll + .hint{margin-top:8px}
+/* Geräte und Tools nebeneinander, am Handy untereinander; nie breiter, als die Zeilen es brauchen */
+.zg-spalten{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:22px 48px;align-items:start;max-width:1100px;margin:10px 0}
+.zg-spalten:has(>:only-child){max-width:560px}
+.zg-tool,.zg td .hint{white-space:nowrap}.zg .hint + .bar{margin-top:8px}
+.zg .zg-spalten td,.zg .zg-spalten th{padding:4px 10px 4px 0}.zg .zg-spalten button{font-size:12.5px;padding:3px 9px}
+@media (max-width:600px){.zg td .hint{white-space:normal}.zg .zg-spalten td:first-child{overflow-wrap:anywhere}}
 .zg-hilfe{margin:10px 0 0}
 .zg-hilfe>summary{cursor:pointer}
 .zg-hilfe dl{margin:6px 0 0;font-size:14px}
@@ -802,8 +815,9 @@ h3.wt-dlc{font-size:14px;margin:16px 0 6px}
 .zg-dialog{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:16px 18px;max-width:min(460px,92vw);box-shadow:0 16px 40px rgba(0,0,0,.5)}
 .zg-dialog::backdrop{background:rgba(0,0,0,.45)}
 .zg-dialog h3{margin:0 0 8px}
-.zg table.rows{border-collapse:collapse;font-size:13px}
-.zg table.rows td,.zg table.rows th{text-align:left;padding:3px 14px 3px 0}
+.zg table.rows{border-collapse:collapse;font-size:13px;width:100%}
+.zg table.rows tr+tr td{border-top:1px solid var(--line)}
+.zg table.rows td,.zg table.rows th{text-align:left;padding:4px 14px 4px 0}
 .zg-fehler .note{color:var(--stop)}
 /* Was nur ein freigeschaltetes Gerät ändern kann, sieht ein Gast nicht; der Server lehnt es ohnehin ab */
 html.gast :is(#syncBtn,[data-act=ownok],[data-act=deign]){display:none}
