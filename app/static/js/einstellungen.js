@@ -125,9 +125,6 @@ function openTo(id){
   saveView();
   c?.scrollIntoView({block: "start"});
 }
-function box(id, title, info, body){
-  return `<div class="card" id="${id}"><h2>${title}${info ? ` <span class="n">${info}</span>` : ""}</h2>${body}</div>`;
-}
 function sub(k, title, info, body, shut, id){
   return `<details class="sub" ${foldAttr(k, shut)}${id ? ` id="${id}"` : ""}><summary><b>${title}</b>${info ? ` <span class="n">${info}</span>` : ""}</summary>${body}</details>`;
 }
@@ -174,11 +171,12 @@ const lastLine = sy => { const l = sy.log || []; return {end: (l[l.length - 1] |
 function guestSettings(){
   const src = S.sync?.sources || {};
   const rows = SOURCES.filter(([k]) => src[k]?.ok_at).map(([k]) => `<tr><td>${esc(SRC_NAME[k] || k)}</td><td class="hint">${when(src[k].ok_at)}</td></tr>`).join("");
-  return box("gast", "Gerät freischalten", "", `<div id="zugang"></div>`)
-    + box("ansicht", "Ansicht", "", `<div class="bar slim">${THEMES.map(([k, ic, l]) => `<button type="button" data-act="thmset" data-v="${k}">${ic}&nbsp;${l}</button>`).join("")}</div>
-      <p class="hint">Hell oder dunkel, Filter, Sortierung und Ansicht der Listen merkt sich nur dieser Browser.</p>`)
-    + box("stand", "Version und Quellen", "", `<p>VR-Navigator ${esc(S.version)} <button type="button" class="link" data-act="versions">Was ist neu?</button></p>
-      ${rows ? `<p class="hint">Wann das Tool jede Quelle zuletzt gelesen hat:</p><div class="scroll"><table class="mini-t"><tbody>${rows}</tbody></table></div>` : `<p class="hint">Noch kein Abgleich gelaufen.</p>`}`);
+  const last = Object.values(src).map(x => x.ok_at || "").sort().pop();
+  return card("ansicht", "Ansicht", `<span id="thmName">${themeName()}</span>`, `${themeWahl()}
+      <p class="hint">Farben, Filter, Sortierung und Ansicht der Listen merkt sich nur dieser Browser.</p>`)
+    + card("gast", "Gerät freischalten", "nur mit Code", `<div id="zugang"></div>`, true)
+    + card("stand", "Version und Quellen", `${esc(S.version)}${last ? ` · zuletzt gelesen ${when(last)}` : ""}`, `<p>VR-Navigator ${esc(S.version)} <button type="button" class="link" data-act="versions">Was ist neu?</button></p>
+      ${rows ? `<p class="hint">Wann das Tool jede Quelle zuletzt gelesen hat:</p><div class="scroll"><table class="mini-t"><tbody>${rows}</tbody></table></div>` : `<p class="hint">Noch kein Abgleich gelaufen.</p>`}`, true);
 }
 function settingsView(){
   if(Zugang.gast()) return guestSettings();

@@ -111,7 +111,7 @@ document.addEventListener("error", ev => {
 // ganz zeigen statt beschneiden, dahinter eine unscharfe Fassung desselben Bilds
 document.addEventListener("load", ev => { if(ev.target instanceof HTMLImageElement) imgFit(ev.target); }, true);
 document.addEventListener("click", async ev => {
-  if(ev.target.closest("#zg-marke")){ ev.preventDefault(); V.tab = "settings"; render(); scrollTo(0, 0); return; }      // Marke „Gast“ in der Kopfzeile
+  if(ev.target.closest("#zg-marke")){ ev.preventDefault(); V.tab = "settings"; render(); scrollTo(0, 0); openTo("gast"); return; }      // Marke „Gast“ in der Kopfzeile
   const el = ev.target.closest("[data-act]");
   if(!el) return;
   const a = el.dataset.act, v = el.dataset.v;

@@ -325,6 +325,8 @@ details.menu input[type=search]{width:100%}
 .gnot.on,.chips.act button.no{background:var(--stop-bg);color:var(--stop);border-color:var(--stop)}
 details.menu .cnt.no{background:var(--stop);margin-left:3px}
 .seg{display:flex}
+#thmWahl{display:inline-flex}#thmWahl button{padding:4px 12px;white-space:nowrap}
+#thmWahl svg{vertical-align:-3px}#thmWahl+.hint{margin-top:8px}
 .seg button{flex:1;border-radius:0;padding:3px 8px;font-size:13px}
 .seg button:first-child{border-radius:6px 0 0 6px}
 .seg button:not(:first-child){margin-left:-1px}

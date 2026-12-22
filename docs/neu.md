@@ -2,6 +2,14 @@
 
 Neueste Version zuerst. Bis 0.10.28 standen diese Einträge oben in der README; sie sind hier unverändert gesammelt.
 
+## 0.11.70
+
+- **Einstellungen eines Gasts wie die eigenen,** gleich in allen drei Tools: Ansicht (offen, nennt die gewählten Farben), Gerät
+  freischalten (zu, „nur mit Code“), Version und Quellen (zu, nennt Version und letzten Abruf). Karten wie sonst (`card`), gemerkt wie
+  alle Klappen. Ohne Sprungleiste, dafür sind es zu wenige.
+- Die Marke „Gast“ öffnet „Gerät freischalten“ und springt hin (`openTo`), auch wenn die Einstellungen schon offen sind.
+- Farbwahl als Knopfgruppe (`themeWahl`, `#thmWahl`) mit markierter Auswahl.
+
 ## 0.11.69
 
 - **Einstellungen in fester Ordnung (Entscheidung 22.12.2026),** gleich für VR-Navigator, eShopKompass und Pokédex: Status, Zu erledigen (nur

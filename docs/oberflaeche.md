@@ -439,8 +439,9 @@ Launcher: am PC der Launcher, bei Konsolen unter „Alle“ das System.
 ## Gast-Modus (ab 0.11.66)
 
 `Zugang` (`js/zugang.js`, gemeinsamer Baustein mit den Geschwistern) setzt für Gäste die Klasse `gast` am `<html>` und die violette
-Marke „Gast“ hinter der Version; ein Klick führt zu den Einstellungen. Gäste (`Zugang.gast()`) bekommen dort `guestSettings`
-(Gerät freischalten, Ansicht, Version und Quellen). „Aktualisieren“, Hinweise zum Abgleich, „+ Titel“, „bearbeiten“, eigene Clips,
+Marke „Gast“ hinter der Version; ein Klick öffnet in den Einstellungen „Gerät freischalten“. Gäste (`Zugang.gast()`) bekommen dort `guestSettings`
+(ab 0.11.70 dieselben klappbaren Karten: Ansicht, Gerät freischalten und Version und Quellen, die beiden letzten anfangs zu; keine
+Sprungleiste). „Aktualisieren“, Hinweise zum Abgleich, „+ Titel“, „bearbeiten“, eigene Clips,
 „trennen“ und die Knöpfe von Mein Stand fehlen; der Stand selbst steht als Zeichen am Namen, und der Filter danach bleibt. Kommt ein
 Knopf dazu, der den Server ändert, gehört er hinter `Zugang.gast()` oder in die letzte Regel von `style.css` und in die Liste
 `aendern` in `tests/ui_selbsttest.html`. Lehnt der Server etwas ab, zeigt `api` die Meldung; Fehler deshalb mit `failed(e)` zeigen,
