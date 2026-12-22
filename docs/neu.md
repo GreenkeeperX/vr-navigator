@@ -2,6 +2,14 @@
 
 Neueste Version zuerst. Bis 0.10.28 standen diese Einträge oben in der README; sie sind hier unverändert gesammelt.
 
+## 0.11.68
+
+- **Gast-Modus im Zweifel gesperrt:** War `zugang.json` nicht lesbar, legte der Speicher sie beiseite und las die Vorgabe, also „aus“; jeder
+  Browser durfte wieder ändern. Jetzt gilt der Gast-Modus dann als eingeschaltet, ohne ein Gerät, und das Protokoll des Containers
+  nennt es. Hinein geht es mit dem Startcode (nach einem Neustart steht dort ein neuer). Ohne je eingeschalteten Gast-Modus ändert sich nichts.
+- Ist die Platte voll, bleibt ein freigeschaltetes Gerät freigeschaltet; vorher scheiterte die erste Anfrage des Tages am Speichern des Besuchs.
+- Baustein „Zugang“ Stand 3, gleich in Pokédex, eShopKompass und VR-Navigator.
+
 ## 0.11.67
 
 - **Geräte per QR-Code oder Link freischalten (Entscheidung 22.12.2026):** „Weiteres Gerät freischalten“ zeigt neben dem Kurzcode einen QR-Code

@@ -13,10 +13,13 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.11.67"
+VERSION = "0.11.68"
 
 # Nur redaktionelle Hinweise zur Bedienung. Keine Laufzeitdaten übernehmen.
 NEUIGKEITEN = [
+    ("0.11.68", "22.12.2026", [
+        "Gast-Modus: Ist die Liste der freigeschalteten Geräte beschädigt, bleibt das Tool jetzt gesperrt. Vorher durfte dann jeder wieder ändern. Hinein geht es mit dem Startcode.",
+    ]),
     ("0.11.67", "22.12.2026", [
         "Gast-Modus: Weitere Geräte lassen sich per QR-Code oder Link freischalten. „Weiteres Gerät freischalten“ zeigt beides neben dem Code; am Handy genügt die Kamera.",
     ]),

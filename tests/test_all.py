@@ -1,3 +1,4 @@
+import contextlib
 import copy
 import gzip
 import io
@@ -6811,6 +6812,31 @@ class TestGast(unittest.TestCase):
             self.assertNotIn(admin.split("=")[1], f.read())                          # nur die Prüfsumme
         for weg in ("/api/export", "/api/abgleich"):
             self.assertNotIn("geraete", json.dumps(self.ruf(weg)[2]))                # die Sicherung kennt die Geräte nicht
+
+    def test_beschaedigte_liste_sperrt(self):
+        """Baustein Stand 3: Eine kaputte zugang.json darf den Gast-Modus nicht still ausschalten, auch nicht bei voller Platte."""
+        admin = self.einschalten()
+        datei = os.path.join(self.dir, zugang.DATEI)
+        for inhalt, voll in (('{"an": tr', False), ("{}", False), ("[]", False), ('{"an": tr', True)):
+            with open(datei, "w", encoding="utf-8") as f:
+                f.write(inhalt)
+            with mock.patch.object(store, "save_json", side_effect=OSError("voll")) if voll else contextlib.nullcontext(), \
+                    contextlib.redirect_stderr(io.StringIO()):
+                for _ in range(2):                      # die zweite Anfrage findet die kaputte Datei nicht mehr vor
+                    for cookie in ("", admin):
+                        w = zugang.wer(cookie)
+                        self.assertEqual((w.an, w.admin), (True, False), inhalt)
+        with contextlib.redirect_stderr(io.StringIO()):
+            admin = self.einschalten()                  # der Startcode öffnet wieder
+        self.assertTrue(zugang.wer(admin).admin)
+
+    def test_volle_platte_sperrt_das_geraet_nicht_aus(self):
+        admin = self.einschalten()
+        d = store.load_json(zugang.DATEI, {})
+        d["geraete"][0]["zuletzt"] = "2026-01-01T00:00:00+00:00"
+        store.save_json(zugang.DATEI, d)
+        with mock.patch.object(store, "save_json", side_effect=OSError("voll")), contextlib.redirect_stderr(io.StringIO()):
+            self.assertTrue(zugang.wer(admin).admin)
 
     def test_grosser_rumpf_bekommt_eine_antwort(self):
         """Der Rumpf eines abgelehnten Speicherns ist gelesen: der Browser bekommt die Antwort, keinen Abbruch."""
