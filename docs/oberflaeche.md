@@ -342,7 +342,8 @@ Launcher: am PC der Launcher, bei Konsolen unter „Alle“ das System.
   keine Plattformen (Tooltip). „Crossplay Quest/PC“ aus der Recherche steht bei den Meinungen (ab 0.10.2 so benannt,
   auch „kein Crossplay Quest/PC“). Nicht verwechseln mit Crossbuy (Kauf bei Meta gilt für Quest und PC).
 - Besitz mit zweiter Quelle (ab 0.10.2, `besitz.check`, `own_check`): „Zu erledigen“, Gruppe „Besitz: Quellen
-  widersprechen sich“, nur Meldungen ohne Knöpfe, oben die Zahl der bestätigten Käufe je Laden.
+  widersprechen sich“, oben die Zahl der bestätigten Käufe je Laden und die Seiten mit allem auf einmal; ab 0.11.54 je
+  Zeile Links zum Prüfen und „geprüft“ (`ownok`), nur zum Ausblenden.
 - Pakete (ab 0.10.2, `bundles` am Wunsch): Zeile „Paket“ in den Einzelheiten VR, „statt“ mit der Summe grün, wenn das
   Paket günstiger ist; Marke „im Paket günstiger“ (`.b.go`) am Namen. Tooltip `bundleTip`.
 - PC-Einzelheiten (ab 0.10.3, Entscheidung 02.11.2026): „Jetzt“ und „Tief“ zeigen Händler und Keyshop nur, wenn der

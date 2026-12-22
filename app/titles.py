@@ -219,6 +219,8 @@ def merge(data, keep, gone):
         a["wish_src"] = ws
     if b.get("wish_keep"):
         a["wish_keep"] = True
+    if b.get("own_seen"):                                             # 0.11.54: „geprüft“ beim Besitz
+        a["own_seen"] = {**b["own_seen"], **(a.get("own_seen") or {})}
     if a.get("crossbuy") is None and b.get("crossbuy") is not None:
         a["crossbuy"] = b["crossbuy"]
         if b.get("crossbuy_src"):

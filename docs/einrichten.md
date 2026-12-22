@@ -284,8 +284,8 @@ zusammenpasst, steht unter „Zu erledigen“, je Gruppe mit einer Aktion für a
   Spielseite oder die Suche); der nächste Abgleich ordnet ihn dann zu. „so lassen“, wenn du nur
   eine Fassung willst.
 - **Nur aus der alten Tabelle:** der Wunsch steht auf keiner Wunschliste. Die Tabelle wird nicht
-  mehr gepflegt; am schnellsten trägst du ihn mit denselben Links im Laden ein, „behalten“ führt
-  ihn im Tool weiter (von Hand), „entfernen“ nimmt ihn weg. Hat das Tool die Meta-Wunschliste noch
+  mehr gepflegt. Je Titel siehst du Preise, Wertung und Fazit der Recherche; „wünschen“ führt ihn im
+  Tool weiter (von Hand), „kein Interesse“ nimmt ihn weg. Mit denselben Links trägst du ihn auch im Laden ein. Hat das Tool die Meta-Wunschliste noch
   nie (oder vor über 30 Tagen) gelesen, steht davor der Hinweis, sie zuerst zu lesen: was dort
   steht, ordnet es selbst zu. Die Seite deiner Wunschliste merkt es sich beim ersten Lesen und
   verlinkt sie dann.
