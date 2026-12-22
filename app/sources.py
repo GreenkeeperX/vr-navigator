@@ -13,10 +13,13 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.11.64"
+VERSION = "0.11.65"
 
 # Nur redaktionelle Hinweise zur Bedienung. Keine Laufzeitdaten übernehmen.
 NEUIGKEITEN = [
+    ("0.11.65", "22.12.2026", [
+        "Antworten auf Aufträge lassen sich in beliebiger Reihenfolge einlesen: Behandelt eine Meinung eine Fassung schon, fragt das Tool nicht erneut, wenn deren Kennung erst danach dazukommt.",
+    ]),
     ("0.11.64", "22.12.2026", [
         "Plakat: Der Name steht in einer Zeile und endet bei Bedarf mit „…“. So sind alle Streifen gleich niedrig, und vom Bild bleibt mehr sichtbar.",
         "Plakat in Jetzt und Wunschliste: Laden und Art (VR, PC) stehen oben rechts im Bild statt im Streifen.",

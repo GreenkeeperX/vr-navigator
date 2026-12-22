@@ -731,6 +731,9 @@ def import_opinions(data, text, dry=True):
         t = data["titles"][k]
         rec = {f: v for f, v in o.items() if f not in ("name", "meta_id", "steam_appid", "crossbuy_dropped") and v not in ("", None, [])}
         rec["at"] = titles.now_iso()
+        ids = [x for x in (o["meta_id"], o["steam_appid"]) if x]
+        if ids:
+            rec["ids"] = ids            # 0.11.65: diese Fassungen kennt die Meinung (titles.opinion_knows)
         t["opinion"] = rec
     res = _summary(data, entries, dry, 0)
     if not dry:

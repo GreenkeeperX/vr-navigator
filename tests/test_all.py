@@ -2450,6 +2450,21 @@ class TestSteamFassung(unittest.TestCase):
         d["titles"][b]["opinion"]["crossbuy"] = True
         self.assertEqual(ask(), [])
 
+    def test_answers_in_any_order(self):
+        """0.11.65: Behandelt die Meinung die Fassung schon, bleibt sie gültig, auch wenn die Kennung erst danach kommt."""
+        ask = lambda d: [x["key"] for x in titles.todo(d) if x["kind"] == "opinion"]
+        both = {"name": "Star Forge", "meta_id": "5555555555555501", "steam_appid": "3000501", "fassung": "pc", "mehrspieler": "keiner", "fazit": "gut"}
+        for item, again in ((both, False), (dict(both, meta_id=""), True),
+                            (dict(both, meta_id="", quellen=[{"url": "https://vrdb.app/game/5555555555555501"}]), False)):
+            d = empty()
+            k, _ = titles.upsert(d, "Star Forge", steam_appid="3000501")
+            d["titles"][k]["wish"] = True
+            imports.import_opinions(d, json.dumps({"app": imports.OPINION_MARK, "titles": [item]}), dry=False)
+            self.assertEqual(ask(d), [])
+            d["titles"][k]["opinion"]["at"] = "2026-11-01"
+            k = titles.set_ids(d, k, meta_id="5555555555555501")
+            self.assertEqual(ask(d), [k] if again else [])
+
     def test_other_version(self):
         """0.11.58: Eine Antwort trägt eine Fassung auch nach, wenn das Tool nicht danach fragt; Quest-Fassungen unter ähnlichem
         Namen sind Vorschläge unter „Ohne Meta-ID“."""
