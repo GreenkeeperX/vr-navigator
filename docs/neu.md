@@ -2,6 +2,15 @@
 
 Neueste Version zuerst. Bis 0.10.28 standen diese Einträge oben in der README; sie sind hier unverändert gesammelt.
 
+## 0.11.72
+
+- **Gast-Modus je Tool (Baustein „Zugang“, Stand 5):** Mit gemeinsamer Geräteliste gelten die Geräte weiter überall, An und Aus aber je
+  Tool (`tools` in `geraete.json`), geschaltet an einem freigeschalteten Gerät von jedem Tool aus. Wo noch nie geschaltet wurde, geht der
+  Gast-Modus mit an, sobald er irgendwo an ist; ein bewusst ausgeschaltetes Tool bleibt aus. Ein Tool mit Stand 4 richtet sich bis zu
+  seinem Update nach „irgendwo an“.
+- **„Wie ging das noch mal?“** im Kasten „Gast-Modus“: Anleitung für neues Gerät, neue Adresse, neues Tool, verlorenes Gerät und den
+  Fall, dass keines mehr freigeschaltet ist.
+
 ## 0.11.71
 
 - **Gemeinsame Geräteliste (Baustein „Zugang“, Stand 4),** freiwillig: Ist in allen drei Containern derselbe Ordner unter `/geraete`
