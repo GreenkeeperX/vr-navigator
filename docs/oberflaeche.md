@@ -445,6 +445,9 @@ Knopf dazu, der den Server ändert, gehört er hinter `Zugang.gast()` oder in di
 `aendern` in `tests/ui_selbsttest.html`. Lehnt der Server etwas ab, zeigt `api` die Meldung; Fehler deshalb mit `failed(e)` zeigen,
 sonst erscheinen zwei.
 
+„Weiteres Gerät freischalten“ zeigt Code, QR-Code (`js/qr.js`, ohne Bibliothek) und Link (ab 0.11.67). Der Link `#freischalten=…`
+fragt nach, bevor er freischaltet, und verschwindet beim Öffnen aus der Adresszeile; unter `localhost` steht nur der Code.
+
 ## Prüfen vor dem Commit
 
 - `python3 -m unittest tests.test_all`: Darin lädt `tests/ui_selbsttest.html` die Seite in

@@ -2,6 +2,14 @@
 
 Neueste Version zuerst. Bis 0.10.28 standen diese Einträge oben in der README; sie sind hier unverändert gesammelt.
 
+## 0.11.67
+
+- **Geräte per QR-Code oder Link freischalten (Entscheidung 22.12.2026):** „Weiteres Gerät freischalten“ zeigt neben dem Kurzcode einen QR-Code
+  und einen Link. Am Handy genügt die Kamera; die Seite fragt nach, bevor sie freischaltet. Der Code steht im Link hinter `#`,
+  den Teil schickt der Browser nie an einen Server. Unter `localhost` steht nur der Code, der Link führte am anderen Gerät ins Leere.
+- **`js/qr.js`** zeichnet die QR-Codes ohne Bibliothek; zusammen mit `app/zugang.py` und `js/zugang.js` (Stand 2) gleich in
+  Pokédex, eShopKompass und VR-Navigator. Geprüft gegen eine fremde Bibliothek im Pokédex (`tests/qr_referenz.json`).
+
 ## 0.11.66
 
 - **Gast-Modus (Entscheidung 22.12.2026):** Bisher durfte jedes Gerät im Heimnetz alles ändern. Eingeschaltet (Vorgabe: aus) ändern

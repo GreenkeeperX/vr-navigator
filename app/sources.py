@@ -13,10 +13,13 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.11.66"
+VERSION = "0.11.67"
 
 # Nur redaktionelle Hinweise zur Bedienung. Keine Laufzeitdaten übernehmen.
 NEUIGKEITEN = [
+    ("0.11.67", "22.12.2026", [
+        "Gast-Modus: Weitere Geräte lassen sich per QR-Code oder Link freischalten. „Weiteres Gerät freischalten“ zeigt beides neben dem Code; am Handy genügt die Kamera.",
+    ]),
     ("0.11.66", "22.12.2026", [
         "Gast-Modus: Eingeschaltet können nur noch freigeschaltete Geräte etwas ändern. Alle anderen sehen Wunschlisten, Preise und Sammlung, suchen, filtern und lassen sich Spiele vorschlagen wie bisher.",
         "Konten, Schlüssel, Herkunft der Käufe, „Zu erledigen“, Protokolle und Sicherung bekommen Gäste nicht zu sehen.",

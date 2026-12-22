@@ -101,6 +101,7 @@ f.addEventListener("load", () => {
         if(name === "probe") probe.remove();
       }
       if(gast){
+        if(!w.eval("Qr").svg("http://beispiel.example:1234/#freischalten=ABCD-EFGH").startsWith("<svg")) res.errors.push("QR-Code fehlt");
         const d = w.document, sichtbar = sel => [...d.querySelectorAll(sel)].filter(e => e.offsetParent !== null).map(e => e.outerHTML.slice(0, 80));
         const aendern = "#syncBtn,form[data-form],[data-file]," + "sync addopen edit unwish gmark clipedit vrlink deign ownok retrogone golists pickrestore leistung diag".split(" ").map(a => `[data-act="${a}"]`).join();
         if(d.getElementById("zg-marke")?.textContent !== "Gast") res.errors.push("Marke „Gast“ fehlt");

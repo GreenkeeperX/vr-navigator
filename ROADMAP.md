@@ -288,7 +288,7 @@ Gast-Modus tragen alle drei gleich). Hier steht, was
 sich lohnen könnte, hinüber oder herüber zu nehmen; übernommen wird nur nach Prüfung im jeweiligen Projekt.
 
 - Gast-Modus wie im Pokédex 0.99.73 und im eShopKompass 1.7.61, umgesetzt in 0.11.66 mit demselben Baustein (`app/zugang.py`,
-  `js/zugang.js`, Stand im Kopf der Dateien). Offen für alle drei: QR-Code zum Freischalten.
+  `js/zugang.js`, Stand im Kopf der Dateien); QR-Code und Link zum Freischalten seit 0.11.67 (`js/qr.js`).
 - Ruhezeit je Server statt je Quelle, sofort gespeichert (`app/ruhe.py`, 0.11.0): lohnt im eShopKompass, wenn dort
   mehrere Quellen denselben Server fragen; mit nur einer Quelle je Server bringt es wenig.
 - Zwischenstand des Abgleichs nach jeder Quelle und Erkennung eines unterbrochenen Laufs (0.11.0): passt zu jedem
