@@ -2,6 +2,18 @@
 
 Neueste Version zuerst. Bis 0.10.28 standen diese Einträge oben in der README; sie sind hier unverändert gesammelt.
 
+## 0.11.66
+
+- **Gast-Modus (Entscheidung 22.12.2026):** Bisher durfte jedes Gerät im Heimnetz alles ändern. Eingeschaltet (Vorgabe: aus) ändern
+  nur noch freigeschaltete Geräte; alle anderen sehen, suchen, filtern und lassen sich Spiele vorschlagen. Der Baustein
+  (`app/zugang.py`, `js/zugang.js`) ist derselbe wie im Pokédex (0.99.73) und im eShopKompass (1.7.61). Einschalten und
+  Freischalten: README, Abschnitt Gast-Modus.
+- **Jeder Weg des Servers hat eine Klasse** (`GAST_FREI`, `ADMIN_LESEN`, `GAST_FREI_POST`, `ADMIN_POST` in `app/server.py`); was
+  fehlt, ist für Gäste gesperrt. Der Zustand für Gäste (`state_for`) lässt Konten, Marken der Schlüssel, Importe, Protokoll,
+  „Zu erledigen“, Aufträge und die Herkunft der Titel (Kaufdatum, Bestellung) weg.
+- **Oberfläche für Gäste:** Marke „Gast“ in der Kopfzeile, eigene kleine Einstellungen (Gerät freischalten, Ansicht, Version und
+  Stand je Quelle), keine Knöpfe zum Ändern. Das Lesezeichen „Meta-Käufe lesen“ übernimmt nur in einem freigeschalteten Browser.
+
 ## 0.11.65
 
 - **Antworten in beliebiger Reihenfolge einlesen:** Kam eine Meta- oder Steam-Kennung nach der Meinung

@@ -7,7 +7,7 @@ Vorbild und Unterbau ist der [eShopKompass](https://github.com/GreenkeeperX/esho
 Python ohne Zusatzpakete, Daten als JSON-Dateien, Oberfläche in reinem JavaScript, gehärteter
 Docker-Container.
 
-**Stand 0.11.65:** Wunschliste (VR mit Abgleich gegen die Wunschlisten der Läden, PC als Spiegel der
+**Stand 0.11.66:** Wunschliste (VR mit Abgleich gegen die Wunschlisten der Läden, PC als Spiegel der
 gg.deals-Wunschliste), Jetzt (was gerade nah am Tief ist), Sammlung über alle Systeme mit Retro-Liste aus dem
 ROM-Ordner, Mein Stand, Filter und Vorschläge, Konten (Steam, gg.deals, Sharenite), Live-Preise von QuestStoreDB
 (Meta), Steam und gg.deals, Messwerte (Spieler, Updates, Crossbuy, Wertungen) und daraus das Urteil „wo kaufen“; in der Sammlung Spielszenen
@@ -47,7 +47,7 @@ kann, steht unter „Zu erledigen“. Alles Weitere (Zusammenführen, Herkunft, 
 - **Jetzt**: Wunschtitel, die gerade nah am Tief sind, VR und PC.
 - **Wunschliste**: VR mit Urteil „wo kaufen“ (Meta oder Steam), PC mit Preisen je Laden.
 - **Sammlung**: alle Spiele je System mit Spalten, Filtern, Suche, Mein Stand und Vorschlägen.
-- **Einstellungen**: Zu erledigen, Einlesen, Abgleich, Sicherung und die Statuskarte „Betrieb“.
+- **Einstellungen**: Zu erledigen, Einlesen, Abgleich, Sicherung, die Statuskarte „Betrieb“ und der [Gast-Modus](#gast-modus).
 - **Schnellsuche** (ab 0.11.4): <kbd>Strg</kbd>+<kbd>K</kbd> oder <kbd>/</kbd> (oder die Lupe oben) sucht von überall
   über Sammlung und beide Wunschlisten und führt mit <kbd>Enter</kbd> zu den Einzelheiten.
 
@@ -82,6 +82,24 @@ jüngste in einen temporären Ordner aus, liest sie wie beim Einspielen und rech
 (Wiederherstellungstest); die echten Dateien bleiben dabei unberührt. Ergebnis und letzte Sicherung stehen in
 `sicherung.json`.
 
+## Gast-Modus
+
+Aus, bis du ihn einschaltest: Jeder im Heimnetz darf alles ändern. Eingeschaltet (ab 0.11.66) ändern nur
+freigeschaltete Geräte; alle anderen sind Gäste, sehen Wunschlisten, Preise und Sammlung, suchen, filtern und lassen
+sich Spiele vorschlagen.
+
+1. Startcode holen: Er steht im Protokoll des Containers in der Zeile „Gast-Modus: Startcode …“ (gilt einmal, bei
+   jedem Start neu).
+2. Einstellungen, Kasten „Gast-Modus“: Code eingeben und einschalten. Dieser Browser ist das erste freigeschaltete Gerät.
+3. Weitere Geräte: dort „Weiteres Gerät freischalten“, am neuen Gerät auf „Gast“ in der Kopfzeile klicken und den
+   Kurzcode eingeben (zehn Minuten gültig). Entfernen geht in derselben Liste.
+
+Konten, Schlüssel, Importe, die Herkunft der Titel (Kaufdatum, Bestellung), „Zu erledigen“, Protokolle und Sicherung
+schickt der Server Gästen nicht. Das Lesezeichen „Meta-Käufe lesen“ übernimmt nur in einem freigeschalteten Browser.
+
+Sind alle Geräte verloren, den Container neu starten; im Protokoll steht ein neuer Startcode. Der Schutz gilt gegen
+Versehen und Neugier im eigenen Netz: Ohne HTTPS geht die Kennung eines Geräts unverschlüsselt durchs Netz.
+
 ## Betrieb und Sicherheit
 
 - Der Container prüft den Betrieb über `/healthz`. Der Endpunkt meldet 200 bei beschreibbarem
@@ -90,7 +108,7 @@ jüngste in einen temporären Ordner aus, liest sie wie beim Einspielen und rech
   externen Quellen ab.
 - Der Server nimmt nur JSON-Anfragen bis 1 MB an (Importe und Sicherungen bis 50 MB) und
   antwortet nur unter IP-Adressen, Namen ohne Punkt, Namen im eigenen Netz und Namen aus
-  `ALLOWED_HOSTS` (Schutz gegen DNS-Rebinding).
+  `ALLOWED_HOSTS` (Schutz gegen DNS-Rebinding). Wer im eigenen Netz ändern darf, regelt der [Gast-Modus](#gast-modus).
 - Fremde Texte (Titel, Notizen, Links) werden in der Oberfläche nie als HTML ausgeführt; Links
   sind nur mit http und https klickbar.
 - Abrufe laufen über `sources.request`: ehrliche Kennung, nur öffentliche Ziele, Grenzen für

@@ -14,7 +14,7 @@ import traceback
 import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from . import aufgaben, besitz, betrieb, bildspeicher, collection, eingaben, flat2vr, imports, library, lists, muster, pcwish, playnite, retro, sicherung, sources, store, sync, titles, verlauf, wheel
+from . import aufgaben, besitz, betrieb, bildspeicher, collection, eingaben, flat2vr, imports, library, lists, muster, pcwish, playnite, retro, sicherung, sources, store, sync, titles, verlauf, wheel, zugang
 
 STATIC = os.path.join(os.path.dirname(__file__), "static")
 _scheduler = None
@@ -59,6 +59,26 @@ def host_allowed(host, extra=None):
         if e and (name == e or (e.startswith(".") and name.endswith(e))):
             return True
     return False
+
+
+# Gast-Modus (app/zugang.py, 0.11.66): Was darf ein Gast? Jeder Weg unter /api/ steht in genau einer Klasse (Test
+# TestGast). Was hier fehlt, ist für Gäste gesperrt; ohne Gast-Modus gilt keine dieser Listen.
+# - frei: lesen, ohne etwas zu speichern (/api/details liest nur, die Schlüssel passen nicht in die Adresse),
+# - admin: Einstellungen, Konten, eigene Entscheidungen, Importe, Abgleich, Sicherung, Protokolle.
+zugang.einrichten("VR-Navigator", "vr_geraet")
+GAST_FREI = frozenset("/api/" + w for w in "zugang state collection neuigkeiten status verlauf".split())
+ADMIN_LESEN = frozenset("/api/" + w for w in "diag betrieb speicher export abgleich".split())
+GAST_FREI_POST = frozenset("/api/" + w for w in "zugang details".split())
+ADMIN_POST = frozenset("/api/" + w for w in (
+    "import playnite/gone retro/gone retro/own retro/de retro/near steamcol f2vr/near vrlink pcwish/id leistung clip title "
+    "mark wishes besitz title/new title/delete title/restore merge not_same settings sync diag restore").split())
+
+
+def gast_darf(schreiben, path):
+    """Darf ein Gast diesen Weg? Außerhalb von /api/ liegen nur die Oberfläche, Bilder und das Lebenszeichen."""
+    if schreiben:
+        return path in GAST_FREI_POST
+    return not path.startswith("/api/") or path in GAST_FREI
 
 
 DIAG = {"id": 0, "running": False, "lines": None, "error": ""}
@@ -288,6 +308,37 @@ def state():
     zehn Minuten (Preise gelten nach 48 Stunden als veraltet, Meta-Angebote enden); Abgleich und Einstellungen frisch."""
     core = memo("state", STATE_FILES, _state_core, extra=datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%d%H%M")[:-1])
     return dict(core, sync=sync.status(), settings=settings_view())
+
+
+# Was in der Antwort an einen Gast leer bleibt: „Zu erledigen“ mit Aufträgen und Recherchen, Prüfbericht und Importe
+GAST_LEER = {"suggestions": [], "todo": [], "lists": [], "lists_stale": [], "own_check": {"doubt": []}, "pcwish_ids": [],
+             "retro_near": [], "retro_own": [], "retro_de": [], "f2vr_near": [], "steamcol": [], "playnite": None,
+             "opinion_task": "", "opinion_batch": 0, "todo_tasks": {}, "todo_batch": 0, "todo_batches": {}, "research": {}}
+GAST_OHNE = ("origin", "wish_missing", "add_links")      # Felder je Titel: Herkunft und Hinweise auf deine Laden-Listen
+GAST_EINSTELLUNGEN = ("auto", "hours", "steam_wish")
+GAST_STATUS = ("started", "finished", "running", "step", "done", "total", "parts")
+
+
+def status_for(w):
+    """Stand des Abgleichs. Ein Gast bekommt Zeiten und Fortschritt, je Quelle nur, wann sie zuletzt gelesen wurde."""
+    st = sync.status()
+    if w.admin:
+        return st
+    return dict({k: st[k] for k in GAST_STATUS if k in st},
+                sources={k: {"ok": True, "ok_at": x["ok_at"]} for k, x in (st.get("sources") or {}).items() if x.get("ok_at")})
+
+
+def state_for(w):
+    """Der Zustand für den Browser, der fragt (GET /api/state): mit dem Stand des Gast-Modus. Ein Gast sieht Wunschlisten,
+    Preise und Sammlung, aber keine Konten und Schlüssel, keine Herkunft (Kaufdatum, Bestellung), kein „Zu erledigen“."""
+    st = dict(state(), zugang=zugang.kurz(w))
+    if w.admin:
+        return st
+    st.update(GAST_LEER, sync=status_for(w), settings={k: st["settings"].get(k) for k in GAST_EINSTELLUNGEN},
+              imports={k: {f: x[f] for f in ("at", "n") if f in x} for k, x in st["imports"].items() if k in ("collection", "retro")})
+    for k in ("now", "now_far", "library", "wishlist"):
+        st[k] = [{f: v for f, v in r.items() if f not in GAST_OHNE} for r in st[k]]
+    return st
 
 
 # Was die Sammlung liest; ab 0.11.0 mit den Nutzereingaben (eine Entscheidung ändert nur eingaben.json)
@@ -608,6 +659,7 @@ class Handler(BaseHTTPRequestHandler):
     # Antwort hat eine Länge; eine Verbindung ohne Anfrage schließt nach timeout Sekunden
     protocol_version = "HTTP/1.1"
     timeout = 60
+    _cookie = None                   # Set-Cookie für die laufende Antwort (Gast-Modus)
 
     def log_message(self, fmt, *args):
         pass
@@ -621,6 +673,8 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_response(304)
                 self.send_header("ETag", etag)
                 self.send_header("Cache-Control", cache)
+                if self._cookie:
+                    self.send_header("Set-Cookie", self._cookie)
                 self.end_headers()
                 return
             extra = dict(extra or {}, ETag=etag)
@@ -650,8 +704,27 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Referrer-Policy", "no-referrer")
         for k, v in (extra or {}).items():
             self.send_header(k, v)
+        if self._cookie:
+            self.send_header("Set-Cookie", self._cookie)
         self.end_headers()
         self.wfile.write(body)
+
+    def _wer(self, path):
+        """Wer fragt (zugang.wer)? None: als Gast abgelehnt, die Antwort 403 ist schon hinaus. Bilder, die Dateien der
+        Oberfläche und die Versionshinweise stehen jedem offen, dafür liest der Server nichts nach."""
+        if not path.startswith("/api/") or path == "/api/neuigkeiten":
+            return zugang.Wer(False, False, "", None)
+        w = zugang.wer(self.headers.get("Cookie"))
+        self._cookie = w.kopf
+        schreiben = self.command == "POST"
+        if w.admin or gast_darf(schreiben, path):
+            return w
+        n = int(self.headers.get("Content-Length") or 0)
+        if schreiben and 0 <= n <= 1_000_000:
+            self.rfile.read(n)           # sonst bräche die Verbindung ab, bevor der Browser die Antwort liest
+            self._consumed = True
+        self._send(403, {"error": "Das geht nur an einem freigeschalteten Gerät.", "gast": "admin"})
+        return None
 
     def _body(self, limit=1_000_000):
         # Nur JSON annehmen: Ein einfaches Formular einer fremden Seite im Browser kann so
@@ -677,9 +750,13 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         path = self.path.split("?")[0]
+        self._cookie = None             # dieselbe Verbindung trägt mehrere Anfragen
         if self._foreign():
             return
         try:
+            w = self._wer(path)
+            if w is None:
+                return
             if path in ("/", "/index.html"):
                 self._send(200, index_html(), "text/html; charset=utf-8", cache="no-cache")
             elif re.fullmatch(r"/(style\.css|js/[a-z-]+\.js)", path) and os.path.isfile(os.path.join(STATIC, path[1:])):
@@ -692,9 +769,11 @@ class Handler(BaseHTTPRequestHandler):
                                cache="public, max-age=31536000, immutable" if versioned else "no-cache")
             elif path == "/api/state":
                 with reading():
-                    st = state()
+                    st = state_for(w)
                 raw = json.dumps(st, ensure_ascii=False).encode("utf-8")
                 self._send(200, raw, etag=etag_of(raw))
+            elif path == "/api/zugang":
+                self._send(200, zugang.sicht(w))
             elif path == "/api/neuigkeiten":
                 # 0.11.6: ganze Geschichte; mit ?version= nur diese Version (für den Hinweis nach einem Update)
                 want = (urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).get("version") or [""])[0]
@@ -732,7 +811,7 @@ class Handler(BaseHTTPRequestHandler):
                 neu = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).get("neu") == ["1"]
                 self._send(200, betrieb.speicher(rows, force=neu))
             elif path == "/api/status":
-                self._send(200, sync.status())
+                self._send(200, status_for(w))
             elif path == "/api/verlauf":
                 # Preisverlauf eines Titels (0.9.1): ?vr=<Schlüssel> oder ?pc=<Schlüssel der PC-Wunschliste>
                 q = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
@@ -766,15 +845,22 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         path = self.path.split("?")[0]
         self._consumed = False          # dieselbe Verbindung trägt mehrere Anfragen (HTTP/1.1)
+        self._cookie = None
         if self._foreign():
             return
-        if path not in ("/api/details", "/api/leistung", "/api/diag", "/api/import"):
-            _wrote()                    # 0.11.31: nach einer eigenen Änderung rechnet der nächste Abruf frisch
         try:
+            w = self._wer(path)
+            if w is None:
+                return
+            if path not in ("/api/details", "/api/leistung", "/api/diag", "/api/import", "/api/zugang"):
+                _wrote()                # 0.11.31: nach einer eigenen Änderung rechnet der nächste Abruf frisch
             # Importe und Sicherungen dürfen größer sein (Playnite-Export: einige MB)
             big = path in ("/api/import", "/api/restore")
             body = self._body(50_000_000 if big else 1_000_000)
-            if path == "/api/import":
+            if path == "/api/zugang":
+                antwort, self._cookie = zugang.anfrage(body, w, self.client_address[0])
+                self._send(200, antwort)
+            elif path == "/api/import":
                 kind = str(body.get("kind") or "")
                 if kind not in ("auto", "retro", "todo") and kind not in imports.IMPORTERS:
                     raise ValueError("unbekannte Art des Imports")
@@ -1132,6 +1218,7 @@ def main():
         _scheduler.start()
     threading.Thread(target=_warm, daemon=True).start()
     threading.Thread(target=wartung, daemon=True).start()
+    print(zugang.start_text(), flush=True)
     print(f"VR-Navigator läuft auf Port {port}", flush=True)
     srv.serve_forever()
 

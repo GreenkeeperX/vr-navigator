@@ -38,7 +38,7 @@ function cbOff(r){
 }
 // Kurzform für die Tabelle (0.8.22); die Marke mit den Links zum Nachtragen steht in den Einzelheiten
 function wishListShort(r){
-  if(!r.wish || r.where) return "";
+  if(!r.wish || r.where || Zugang.gast()) return "";
   const miss = r.wish_missing || [];
   if(!r.wish_src?.length) return `<span class="b warn" title="Steht auf keiner Wunschliste eines Ladens; Links zum Nachtragen in den Einzelheiten">keine Liste</span>`;
   return miss.length ? `<span class="b warn" title="Fehlt auf deiner Wunschliste dort; Links zum Nachtragen in den Einzelheiten">fehlt: ${miss.map(m => m === "meta" ? "Meta" : "PC").join(", ")}</span>` : "";
@@ -49,7 +49,7 @@ function wishListShort(r){
 const addLinks = (links, only) => (links || []).filter(l => safeUrl(l.url) && (!only || only(l))).map(l =>
   `<a class="add" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer" title="Dort auf die Wunschliste setzen">+ ${esc(l.label)}</a>`).join(" ");
 function wishListBadge(r){
-  if(!r.wish || r.where) return "";
+  if(!r.wish || r.where || Zugang.gast()) return "";
   const miss = r.wish_missing || [];
   if(!r.wish_src?.length) return `<span class="b warn" title="Steht auf keiner Wunschliste eines Ladens, nur ${r.sheet ? "in deiner alten Tabelle" : "im Tool"}">auf keiner Laden-Wunschliste${r.sheet ? " · Tabelle" : ""}</span> ${addLinks(r.add_links || [])}`;
   if(!miss.length) return "";
@@ -215,8 +215,8 @@ function pcWishView(pw){
   const src = {Server: "über den Teilen-Link", Lesezeichen: "per Lesezeichen", Datei: "aus einer Datei"}[pw.via] || "";
   const games = all.filter(r => !r.kind).length, info = all.filter(r => r.srcs?.length).length;
   const note = `<details class="gnote" ${foldAttr("pcnote", true)}><summary>${rows.length === all.length ? `${num(all.length)} Einträge ohne VR` : `${num(rows.length)} von ${num(all.length)} Einträgen`}</summary>
-    <p class="hint">Gepflegt wird die Liste bei gg.deals; das Tool liest sie ${src}${pw.at ? `, zuletzt ${when(pw.at)}` : ""}, sucht die Steam-ID und holt die Preise über die gg.deals-API. ${num(pw.priced)} mit Preis${pw.noid ? `, ${num(pw.noid)} noch ohne Steam-ID (gesucht wird nach dem Namen; Ähnliches zum Bestätigen unter Einstellungen, Zu erledigen)` : ""}${S.settings?.gg_key_set ? "" : ". Ohne gg.deals-Schlüssel gibt es keine Preise (Einstellungen, Konten)"}.
-    Spielinfos wie in der Sammlung (Wertung, Spielzeit, Genre, Mehrspieler, Beschreibung) kommen von Steam und IGDB über die Steam-ID: ${info < games ? `${num(info)} von ${num(games)} Spielen haben sie schon, der Abgleich holt je Lauf weitere` : "alle Spiele haben sie"}${S.settings?.igdb_set ? "" : "; ohne IGDB-Schlüssel nur von Steam, ohne Spielzeit"}. Klick auf den Namen zeigt Einzelheiten.
+    <p class="hint">Gepflegt wird die Liste bei gg.deals; das Tool liest sie ${src}${pw.at ? `, zuletzt ${when(pw.at)}` : ""}, sucht die Steam-ID und holt die Preise über die gg.deals-API. ${num(pw.priced)} mit Preis${pw.noid ? `, ${num(pw.noid)} noch ohne Steam-ID${Zugang.gast() ? "" : " (gesucht wird nach dem Namen; Ähnliches zum Bestätigen unter Einstellungen, Zu erledigen)"}` : ""}${S.settings?.gg_key_set || Zugang.gast() ? "" : ". Ohne gg.deals-Schlüssel gibt es keine Preise (Einstellungen, Konten)"}.
+    Spielinfos wie in der Sammlung (Wertung, Spielzeit, Genre, Mehrspieler, Beschreibung) kommen von Steam und IGDB über die Steam-ID: ${info < games ? `${num(info)} von ${num(games)} Spielen haben sie schon, der Abgleich holt je Lauf weitere` : "alle Spiele haben sie"}${S.settings?.igdb_set || Zugang.gast() ? "" : "; ohne IGDB-Schlüssel nur von Steam, ohne Spielzeit"}. Klick auf den Namen zeigt Einzelheiten.
     ${pw.kinds?.pack || pw.kinds?.dlc ? `Dazu ${[pw.kinds.pack && `${num(pw.kinds.pack)} Pakete`, pw.kinds.dlc && `${num(pw.kinds.dlc)} DLC`].filter(Boolean).join(" und ")}; für sie hat die gg.deals-API keinen Preis je Steam-App, der Link führt zur Seite bei gg.deals.` : ""}
     ${nVr ? `${num(nVr)} VR-Spiele der Liste stehen unter <button class="link" data-act="wsub" data-v="vr">VR</button>.` : ""} Violett „VR“: nur der Name nennt VR, der Abgleich prüft das bei Steam.</p></details>`;
   return bar + note + (rows.length ? pcTable(rows) : `<p class="hint">Kein Treffer.</p>`);
@@ -360,13 +360,13 @@ function vrWishView(){
   if(k) rows = rows.slice().sort((a, b) => k(a) - k(b));
   // Was du schon besitzt (Meta oder PC), steht in einer eigenen, zugeklappten Gruppe
   const open = rows.filter(r => !r.where), owned = rows.filter(r => r.where);
-  const add = `<form class="bar addform" data-form="add"><input type="text" name="name" placeholder="Neuer Titel" aria-label="Neuer Titel" required>
+  const add = Zugang.gast() ? "" : `<form class="bar addform" data-form="add"><input type="text" name="name" placeholder="Neuer Titel" aria-label="Neuer Titel" required>
     <input type="text" name="link" placeholder="Link zu VRDB, QuestStoreDB, Meta oder Steam (optional)" aria-label="Link zum Titel (optional)">
     <button class="primary">Hinzufügen</button></form>`;
-  if(!S.wishlist.length) return add + `<p class="hint">Noch keine Wunschtitel. Importiere deine Vergleichstabelle unter Einstellungen oder trage oben einen Titel ein.</p>`;
+  if(!S.wishlist.length) return add + `<p class="hint">Noch keine Wunschtitel.${Zugang.gast() ? "" : " Importiere deine Vergleichstabelle unter Einstellungen oder trage oben einen Titel ein."}</p>`;
   const ow = S.counts.owned_wish;
   const head = listBar({sorts, sort: V.sort, sortKey: "wish", filters: ["cb", "sale", "best", "good"],
-    extra: `<button data-act="addopen" class="${V.add ? "on" : ""}" title="Titel von Hand hinzufügen">+ Titel</button>${ow ? foldAll : ""}`});
+    extra: `${Zugang.gast() ? "" : `<button data-act="addopen" class="${V.add ? "on" : ""}" title="Titel von Hand hinzufügen">+ Titel</button>`}${ow ? foldAll : ""}`});
   // Hinweis auf „Wunschliste abgleichen“, solange es dort etwas zu tun gibt
   const L = S.lists || [], lc = k => L.filter(x => x.kind === k).length;
   const hint = L.length ? `<div class="banner">Abgleich mit deinen Wunschlisten: ${[lc("owned") && `${lc("owned")} schon gekauft`,
@@ -477,8 +477,9 @@ function moreHtml(r, extra){
   if(r.wish) out.push(`<div class="small">Wunsch aus: ${r.wish_src?.length ? r.wish_src.map(s => WS[s] || s).join(", ") : "nur der alten Tabelle"}</div>`);
   if(s && Object.keys(r.live).length) has.push("Tabelle"), out.push(`<div class="small">Tabelle, ${day(s.at)}: Meta ${eur(s.meta)}, Tief ${eur(s.meta_low)}, gg.deals ${eur(s.gg)}</div>`);
   out.push(`<div class="row2">${linksHtml(r)}</div>`);
-  out.push(`<div class="row2"><button class="link" data-act="edit" data-k="${esc(r.key)}">bearbeiten</button>${extra || ""}</div>`);
-  const sum = [...new Set(has), "Links", "bearbeiten"].join(" · ");
+  const own = !Zugang.gast();
+  if(own) out.push(`<div class="row2"><button class="link" data-act="edit" data-k="${esc(r.key)}">bearbeiten</button>${extra || ""}</div>`);
+  const sum = [...new Set(has), "Links", ...(own ? ["bearbeiten"] : [])].join(" · ");
   return `<details class="more" data-more="${esc(r.key)}" ${V.more.has(r.key) ? "open" : ""}><summary>${sum}</summary>${out.join("")}</details>`;
 }
 // Ohne Abruf: die Werte aus deiner Tabelle, gekennzeichnet
