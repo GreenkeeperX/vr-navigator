@@ -13,10 +13,15 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.11.86"
+VERSION = "0.11.87"
 
 # Nur redaktionelle Hinweise zur Bedienung. Keine Laufzeitdaten übernehmen.
 NEUIGKEITEN = [
+    ("0.11.87", "23.12.2026", [
+        "Legende: „?“ steht jetzt in jeder Ansicht am selben Platz oben in der Kopfzeile, wie im eShopKompass. Vorher saß es je nach Liste woanders und fehlte in den PC-Wünschen, der Sammlung und den Einstellungen.",
+        "Die Legende öffnet als Fenster und erklärt auch die Zeichen von Mein Stand und die Marken der Sammlung.",
+        "Schneller: Jede Antwort des Servers kommt rund 40 ms früher an, und auch kleinere Antworten kommen gepackt.",
+    ]),
     ("0.11.86", "23.12.2026", [
         "Schneller geöffnet: Die Liste unter „Jetzt, Mitspieler“ lädt erst, wenn du den Reiter öffnest, statt bei jedem Öffnen der Seite mit.",
         "Nach einem Update lädt der Browser nur noch die geänderten Teile der Oberfläche, nicht alle.",

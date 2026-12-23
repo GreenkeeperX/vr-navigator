@@ -124,7 +124,8 @@ document.addEventListener("click", async ev => {
   else if(a === "thmset") setTheme(v);
   else if(a === "tab"){ V.tab = v; V.q = ""; V.pcN = 0; if(V.d) V.d.q = ""; render(); scrollTo(0, 0); }
   else if(a === "lf"){ V.lf[v] = !V.lf[v]; render(); }
-  else if(a === "legend"){ V.legend = !V.legend; render(); }
+  else if(a === "legend") openLegend();
+  else if(a === "lgclose") $("legende").close();
   else if(a === "qs") qsOpen();
   else if(a === "versions") showVersions();
   else if(a === "gopen"){

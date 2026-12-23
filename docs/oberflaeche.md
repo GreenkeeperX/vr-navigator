@@ -89,7 +89,8 @@ Herkunft am Wert: ohne Farbe gemessen oder von Hand; violett (`.gxc`) abgeleitet
 Quelle, der Tooltip nennt die Quelle. Kein „≈“ (Entscheidung 02.11.2026, seit 0.10.2 überall; in der Sammlung seit
 0.6.1). Auf Marken mit eigener Farbe gilt Violett über `.b.gxc`, `.shop .bl.gxc`, `.g-buy.gxc`;
 „Tabelle“ (samt Datum, wo Platz ist) aus der Vergleichstabelle; violett gestrichelt Recherche.
-Links stehen in Textfarbe, unterstrichen. Erklärungen stehen einmal in der Legende („?“), nicht
+Links stehen in Textfarbe, unterstrichen. Erklärungen stehen einmal in der Legende („?“ in der
+Kopfzeile, ab 0.11.87 als Fenster `dialog#legende` in jeder Ansicht; zuerst der Abschnitt zur offenen Ansicht), nicht
 über jeder Liste; über einer Liste höchstens eine Zeile.
 
 ## Titelkarte
@@ -226,7 +227,7 @@ gemeinsame Gast-Kasten (`.zg`, wie in den Geschwistern). Neue Regeln nehmen eine
   Abgleich, Sicherung, Wiederherstellungstest, Arbeitsspeicher), Speicherplatz (`bt-disk`) und Leistungstest. Ruhende Server,
   Sperren und Läufe stehen beim Abgleich (`runsSubs`). Kein Datenalter als Spalte oder Marke (Entscheidung 24.11.2026).
 - Werkzeugzeile: Suche mit eigenem ×, Esc leert sie ebenso; dahinter „Sortieren“ als Auswahl,
-  Menüs (`details.menu` mit `data-menu`, nicht `data-kc`) mit Häkchen und „?“ für die Legende.
+  Menüs (`details.menu` mit `data-menu`, nicht `data-kc`) mit Häkchen. „?“ steht seit 0.11.87 nicht mehr hier, sondern in der Kopfzeile.
   Ein Menü zur Zeit; ein Klick daneben oder Esc schließt es; am Handy klappt es über die volle
   Zeilenbreite auf. Gewählte Filter stehen darunter als Marken mit × (`.chips.act`).
 - Sammlung öffnet im Reiter PC (gibt es keine PC-Spiele, „Alle“); der gewählte System-Reiter ist
@@ -482,8 +483,9 @@ ohne, damit die Kopfzeile so breit ist wie beim Gast); ein Klick beendet sie. `Z
 antwortet wie einem Gast (`probe` im Stand). Nur zwei Zusätze sieht ein echter Gast nicht: die Meldung beim Einschalten und „Gast-
 Ansicht beenden“ unter „Gerät freischalten“.
 
-Knöpfe der Kopfzeile (ab 0.11.85, in allen drei Tools gleich): Version, Auge oder „Gast“, Suche, hell und dunkel, „Aktualisieren“. Zwischen
-allen 10 px (`gap` von `header.top`, keine eigenen Ränder an den Knöpfen), auch am Handy.
+Knöpfe der Kopfzeile (ab 0.11.85, in allen drei Tools gleich): Version, Auge oder „Gast“, „?“ (ab 0.11.87, wie im
+eShopKompass), Suche, hell und dunkel, „Aktualisieren“. Zwischen allen 10 px (`gap` von `header.top`, keine eigenen Ränder an den Knöpfen),
+auch am Handy; dort stehen bis 520 px der Stand, hell und dunkel und „Aktualisieren“ in der zweiten Zeile.
 
 Mit gemeinsamer Geräteliste (ab 0.11.71, Baustein Stand 4) führt der Kasten zur Seite `/anmelden`
 (`app/anmelden.html`, eigenes kleines Aussehen, in allen Tools gleich): Übersicht der Adressen, „Überall anmelden“, Rückfrage bei einer
