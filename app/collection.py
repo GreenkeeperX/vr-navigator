@@ -13,7 +13,7 @@ import re
 from datetime import date
 from urllib.parse import quote
 
-from . import bilder, eingaben, flat2vr, igdb, platz, prices, sources, titles, wheel  # eingaben: Nutzerfelder beim Lesen (0.11.0)
+from . import bilder, eingaben, flat2vr, igdb, mitspieler, platz, prices, sources, titles, wheel  # eingaben: Nutzerfelder beim Lesen (0.11.0)
 from . import store as datastore      # „store“ heißt hier sonst der Launcher
 
 FILE = "collection.json"
@@ -1418,7 +1418,9 @@ def view(col, data=None):
         want = _pcvr_wanted(col, data)
         items = [(k, g) for k, g in items if g.get("src") not in FROM_VR or k in want] + [(k, g) for k, g in want.items() if k not in games]
     rows = [row(k, g, data, wmatch, f2vr) for k, g in items]
-    return _finish(rows, col, data, wmatch)
+    rows = _finish(rows, col, data, wmatch)
+    mitspieler.attach(rows["games"], datastore.load_json(mitspieler.FILE, mitspieler.EMPTY))      # 0.11.83: Preise für Mitspieler
+    return rows
 
 
 def rows(col, data, keys, links=None):
@@ -1446,6 +1448,7 @@ def rows(col, data, keys, links=None):
                 r["vr_of"] = vr_of[k]
                 _vr_fill(r, data["titles"].get(vr_of[k]))
         out[k] = r
+    mitspieler.attach(list(out.values()), datastore.load_json(mitspieler.FILE, mitspieler.EMPTY))   # 0.11.83
     return out
 
 

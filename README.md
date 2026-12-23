@@ -7,7 +7,7 @@ Vorbild und Unterbau ist der [eShopKompass](https://github.com/GreenkeeperX/esho
 Python ohne Zusatzpakete, Daten als JSON-Dateien, Oberfläche in reinem JavaScript, gehärteter
 Docker-Container.
 
-**Stand 0.11.83:** Wunschliste (VR mit Abgleich gegen die Wunschlisten der Läden, PC als Spiegel der
+**Stand 0.11.84:** Wunschliste (VR mit Abgleich gegen die Wunschlisten der Läden, PC als Spiegel der
 gg.deals-Wunschliste), Jetzt (was gerade nah am Tief ist), Sammlung über alle Systeme mit Retro-Liste aus dem
 ROM-Ordner, Mein Stand, Filter und Vorschläge, Konten (Steam, gg.deals, Sharenite), Live-Preise von QuestStoreDB
 (Meta), Steam und gg.deals, Messwerte (Spieler, Updates, Crossbuy, Wertungen) und daraus das Urteil „wo kaufen“; in der Sammlung Spielszenen
@@ -44,7 +44,7 @@ kann, steht unter „Zu erledigen“. Alles Weitere (Zusammenführen, Herkunft, 
 
 ## Nutzung
 
-- **Jetzt**: Wunschtitel, die gerade nah am Tief sind, VR und PC.
+- **Jetzt**: Wunschtitel, die gerade nah am Tief sind, VR und PC; im Reiter Mitspieler deine Mehrspielerspiele, die gerade günstig sind.
 - **Wunschliste**: VR mit Urteil „wo kaufen“ (Meta oder Steam), PC mit Preisen je Laden.
 - **Sammlung**: alle Spiele je System mit Spalten, Filtern, Suche, Mein Stand und Vorschlägen.
 - **Einstellungen**: Status, Zu erledigen, Einlesen, Abgleich, Sicherung und der [Gast-Modus](#gast-modus).
@@ -98,7 +98,7 @@ Konten, Schlüssel, Importe, die Herkunft der Titel (Kaufdatum, Bestellung), „
 schickt der Server Gästen nicht. Das Lesezeichen „Meta-Käufe lesen“ übernimmt nur in einem freigeschalteten Browser.
 In seinen Einstellungen sieht ein Gast nur die Ansicht, das Freischalten, Version und Quellen.
 
-**Was sehen Gäste?** Das Auge in der Kopfzeile, neben der Version, zeigt dir das Tool wie einem Gast (ab 0.11.83; nur an einem freigeschalteten
+**Was sehen Gäste?** Das Auge in der Kopfzeile, neben der Version, zeigt dir das Tool wie einem Gast (ab 0.11.84; nur an einem freigeschalteten
 Gerät, solange der Gast-Modus an ist). Der Server schickt dann auch nur, was Gäste bekommen, und nimmt keine Änderung an. Ein Klick auf
 „Gast“ an derselben Stelle führt zurück. Es gilt für diesen Browser und dieses Tool, bis du es beendest oder den Browser schließt.
 

@@ -14,7 +14,7 @@ import traceback
 import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from . import aufgaben, besitz, betrieb, bildspeicher, collection, eingaben, flat2vr, imports, library, lists, muster, pcwish, playnite, retro, sicherung, sources, store, sync, titles, verlauf, wheel, zugang
+from . import aufgaben, besitz, betrieb, bildspeicher, collection, eingaben, flat2vr, imports, library, lists, mitspieler, muster, pcwish, playnite, retro, sicherung, sources, store, sync, titles, verlauf, wheel, zugang
 
 STATIC = os.path.join(os.path.dirname(__file__), "static")
 _scheduler = None
@@ -261,7 +261,7 @@ def price_stats(data=None, pw=None, hist=None):
 
 # Was der Zustand liest (0.10.15): ändert sich keine dieser Dateien, kommt er aus dem Zwischenspeicher
 STATE_FILES = ("data.json", collection.FILE, eingaben.FILE, pcwish.FILE, "history.json", "settings.json", wheel.LIST_FILE, flat2vr.PORTS_FILE, flat2vr.UEVR_FILE,
-               flat2vr.VRML_FILE)
+               flat2vr.VRML_FILE, mitspieler.FILE)
 
 
 def _playnite(col, data):
@@ -283,7 +283,7 @@ def _state_core():
     view, pcv = library.view(data, hist=hist, settings=sync.load_settings()), pcwish.view(data)
     st = price_stats(data, pw, hist)
     muster.annotate(view, pcv, data, pw.get("items") or {}, st, hist)
-    return dict(view, muster=st, own_check=besitz.check(data),
+    return dict(view, muster=st, own_check=besitz.check(data), mates=mitspieler.near_list(games),
                 marks=data["marks"], version=sources.VERSION, pcwish=pcv,
                 pcwish_ids=pcwish.id_todo(pw),
                 retro_near=near, retro_own=own, retro_de=de, f2vr_near=f2near, mp_label=collection.MP_LABEL, opinion_task=imports.opinion_task(data), opinion_batch=imports.OPINION_BATCH,
@@ -342,7 +342,8 @@ def state_for(w):
 
 
 # Was die Sammlung liest; ab 0.11.0 mit den Nutzereingaben (eine Entscheidung ändert nur eingaben.json)
-COL_FILES = (collection.FILE, eingaben.FILE, "data.json", wheel.LIST_FILE, flat2vr.PORTS_FILE, flat2vr.UEVR_FILE, flat2vr.VRML_FILE)
+COL_FILES = (collection.FILE, eingaben.FILE, "data.json", wheel.LIST_FILE, flat2vr.PORTS_FILE, flat2vr.UEVR_FILE, flat2vr.VRML_FILE,
+             mitspieler.FILE)       # 0.11.83: Preise für Mitspieler
 
 
 def collection_view():
@@ -818,10 +819,14 @@ class Handler(BaseHTTPRequestHandler):
                 # Preisverlauf eines Titels (0.9.1): ?vr=<Schlüssel> oder ?pc=<Schlüssel der PC-Wunschliste>
                 q = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
                 vk, pk = (q.get("vr") or [""])[0][:300], (q.get("pc") or [""])[0][:300]
+                mk = (q.get("mp") or [""])[0][:300]        # 0.11.83: Mehrspielerspiel der Sammlung (Preise für Mitspieler)
+                mps = (store.load_json(mitspieler.FILE, mitspieler.EMPTY).get("items") or {}) if mk else {}
                 if vk and vk in store.load_data()["titles"]:
                     self._send(200, verlauf.vr(store.load_data()["titles"][vk], store.load_json("history.json", {})))
                 elif pk and pk in (store.load_json(pcwish.FILE, pcwish.EMPTY).get("items") or {}):
                     self._send(200, verlauf.pc(store.load_json(pcwish.FILE, pcwish.EMPTY)["items"][pk]))
+                elif mk and mk in mps:
+                    self._send(200, verlauf.pc(mps[mk]))
                 else:
                     self._send(404, {"error": "Titel nicht gefunden"})
             elif path == "/api/collection":

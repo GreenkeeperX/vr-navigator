@@ -5588,6 +5588,53 @@ class TestSync(unittest.TestCase):
             sync.save_settings({"itad_key": "kein Schlüssel!"})
         sync.save_settings({"itad_key": ""})
 
+    def test_mitspieler(self):
+        """0.11.83: Preise für Mitspieler: Mehrspielerspiele der Sammlung mit Steam-ID (Online, Koop, LAN, MMO; nur lokal zählt
+        nicht), gg.deals und IsThereAnyDeal gebündelt, höchstens alle MP_HOURS; Zeile mpp, Reiter Mitspieler (mates),
+        Preisverlauf über ?mp=."""
+        from app import collection, mitspieler, server
+        fake = "ErfundenItad0123456789abcdef"
+        sync.save_settings({"itad_key": fake, "gg_key": "erfunden-gg"})
+        games = {"steam:3200001": {"name": "Comet Kart", "store": "Steam", "id": "3200001", "mp": ["online", "couch"], "genres": []},
+                 "steam:3200002": {"name": "Lantern Couch", "store": "Steam", "id": "3200002", "mp": ["couch", "split"], "genres": []},
+                 "steam:3200003": {"name": "Quiet Garden", "store": "Steam", "id": "3200003", "mp": [], "genres": []},
+                 "gog:moon": {"name": "Moon Harbor", "store": "GOG", "id": "moon", "mp": ["coop"], "genres": []}}
+        store.save_json(collection.FILE, {"games": games})
+        self.assertEqual(mitspieler.wanted(store.load_json(collection.FILE, collection.EMPTY)), {"steam:3200001": "3200001"})
+        eur = lambda v: {"amount": v, "amountInt": int(v * 100), "currency": "EUR"}
+        gg = {"success": True, "data": {"3200001": {"title": "Comet Kart", "url": "https://gg.deals/game/comet-kart/", "prices": {
+            "currentRetail": "12.49", "currentKeyshops": "8.10", "historicalRetail": "9.99", "historicalKeyshops": "7.50", "currency": "EUR"}}}}
+        prices = [{"id": "uuid-comet", "historyLow": {"all": eur(9.99)}, "deals": [
+            {"shop": {"id": 61, "name": "Steam"}, "price": eur(12.49), "regular": eur(24.99), "cut": 50, "storeLow": eur(9.99),
+             "url": "https://itad.link/comet/", "expiry": None}]}]
+        net = FakeNet({"by-steam-app-id": json.dumps(gg), "lookup/id/shop/61": json.dumps({"app/3200001": "uuid-comet"}),
+                       "games/prices/v3": json.dumps(prices), "games/history/v2?id=uuid-comet": json.dumps([])})
+        sources.fetch = net
+        logs = []
+        self.assertTrue(sync._mitspieler(sync.load_settings(), logs.append)["ok"])
+        self.assertIn("Preise für Mitspieler: 1 von 1 Mehrspielerspielen abgefragt, 1 mit Preis von gg.deals, 1 mit Preisen je Laden, 1 nah am Tief", "\n".join(logs))
+        self.assertTrue(all("erfunden-gg" not in c for c in logs))
+        e = store.load_json(mitspieler.FILE, mitspieler.EMPTY)["items"]["steam:3200001"]
+        self.assertEqual((e["gg"]["keyshops"], e["itad_id"], e["ph"][-1][1]), (8.1, "uuid-comet", 8.1))
+        c = mitspieler.cell(e)
+        self.assertEqual((c["best"], c["from"], c["low"], c["over"], "cut" in c), (8.1, "Keyshop", 7.5, 0.08, False))   # Rabatt nur vom Laden
+        # Zweiter Lauf: jünger als MP_HOURS, kein Abruf
+        net.calls.clear()
+        sync._mitspieler(sync.load_settings(), logs.append)
+        self.assertEqual(net.calls, [])
+        # Sammlung und Zustand: mpp an der Zeile, Liste für „Jetzt“, Preisverlauf
+        server._memo.clear()
+        rows = {r["key"]: r for r in server.collection_view()["games"]}
+        self.assertEqual(rows["steam:3200001"]["mpp"]["best"], 8.1)
+        self.assertNotIn("mpp", rows["steam:3200002"])
+        self.assertEqual([m["name"] for m in server.state()["mates"]], ["Comet Kart"])
+        self.assertIn("steam:3200001", server.collection.rows(store.load_json(collection.FILE, collection.EMPTY), store.load_data(), ["steam:3200001"]))
+        # Spiel nicht mehr Mehrspieler: fällt beim nächsten fälligen Lauf weg
+        games["steam:3200001"]["mp"] = ["couch"]
+        store.save_json(collection.FILE, {"games": games})
+        sync._mitspieler(sync.load_settings(), logs.append)
+        sync.save_settings({"itad_key": "", "gg_key": ""})
+
     def test_itad_title(self):
         """0.10.1: PC-Wünsche ohne Steam-ID sucht IsThereAnyDeal nach dem Namen; nur ein passender Name zählt."""
         from app import itad, pcwish

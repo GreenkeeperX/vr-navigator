@@ -2,13 +2,32 @@
 
 Neueste Version zuerst. Bis 0.10.28 standen diese Einträge oben in der README; sie sind hier unverändert gesammelt.
 
-## 0.11.83
+## 0.11.84
 
 - **Als Gast anzeigen:** neuer Knopf mit dem Auge in der Kopfzeile, an der Stelle, an der Gäste „Gast“ sehen; nur an freigeschalteten
   Geräten, solange der Gast-Modus an ist. Ein Klick zeigt das ganze Tool wie einem Gast, ein Klick auf „Gast“ führt zurück; andere offene
   Tabs ziehen nach. Es ist keine nachgestellte Ansicht: Ein zweiter Cookie (`vr_geraet_ansicht`, bis der Browser schließt) lässt
   `zugang.wer` antworten wie bei einem Gast, der Server schickt also nur dessen Daten und lehnt Änderungen ab. Die Liste der Geräte
   bleibt unberührt. Baustein „Zugang“ Stand 9, gleich im Pokédex (0.99.92) und im eShopKompass (1.7.83).
+
+## 0.11.83
+
+- **Preise für Mitspieler:** Mehrspielerspiele, die du schon hast, kosten Mitspieler weiter Geld. Neue Quelle `mitspieler`
+  (`app/mitspieler.py`, `sync._mitspieler`) im Strang der PC-Wunschliste nach `itad`, also nachrangig. Höchstens alle 20
+  Stunden (`MP_HOURS`) für die PC-Spiele der Sammlung mit Steam-ID und Online, Koop, LAN, MMO oder allgemein Mehrspieler.
+  Nur Lokal oder Splitscreen zählt nicht, weil dafür niemand eine eigene Fassung braucht. gg.deals fragt je 100 App-IDs
+  einmal, IsThereAnyDeal gebündelt wie bei den Wünschen. Rückwirkend kommt der Verlauf je Laden für höchstens 10 Spiele je
+  Lauf (`MP_HIST`). Abgelegt in `mitspieler.json` im Aufbau eines PC-Wunschs, daher gelten `verlauf.pc` und `pcwish.record` unverändert.
+- **Für dich (Entscheidung 23.12.2026):** In der Sammlung keine festen Spalten, in den Einzelheiten nichts. Unter Jetzt gibt es den Reiter
+  **Mitspieler** (`S.mates`, `mitspieler.near_list`) mit den Spielen höchstens 10 % über dem Tief (`mitspieler.NEAR`; bei
+  den Wünschen 5 %). Er zeigt Spiel, max. Spieler, Preis, überm Tief und Wo. Ein Klick auf „Wo“ öffnet den Preisverlauf
+  (`GET /api/verlauf?mp=<Schlüssel>`), der Name führt in die Sammlung.
+- **Schnellwahl „Günstig zum Mitspielen“** (für dich und Gäste): Filter „Preis“ nah am Tief, sortiert nach Preis. Filter
+  „Preis“ (mit Preis, nah am Tief) und Sortierung „Preis“ gibt es auch einzeln. In deiner Ansicht erscheinen die Spalten Preis
+  und Wo nur, solange der Filter „Preis“ wirkt (`mppCols`, Entscheidung 23.12.2026: keine Marke am Namen).
+- **Für Gäste:** Die Sammlung zeigt die Spalten Preis und Wo (`mpp`, `mpw`, `only: Zugang.gast()`), dazu die Zeile „Preis“
+  mit Preisverlauf in den Einzelheiten.
+- Quest-Spiele über Meta sind noch nicht dabei (QuestStoreDB, je Titel eine Seite). Siehe ROADMAP.
 
 ## 0.11.82
 

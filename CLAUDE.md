@@ -142,6 +142,9 @@ pflegen. In die Versionsnotiz kommen nur veröffentlichungsfähige Änderungen a
   Liste `collection.f2vr_near`, Entscheidung `collection.settle_f2vr` (`f2vr_ok`); ab 0.11.11 System der Source-Ports aus
   `required_files` (`needs`), damit auch für Retro- und Konsolenspiele; ab 0.11.12 VRMods-List (`parse_vrmods`, `vrmods.json`,
   zusammen mit den Ports über `load_ports`)
+- `app/mitspieler.py`: ab 0.11.83 Preise für Mitspieler ohne Netz: welche Mehrspielerspiele (`wanted`, `needs_copy`), Zeile `mpp` (`cell`,
+  `attach`), Reiter Mitspieler unter Jetzt (`near_list`, im Zustand `mates`); abgerufen in `sync._mitspieler`, abgelegt in `mitspieler.json`;
+  Spalten der Sammlung für Gäste immer, für dich nur mit Filter „Preis“; Einzelheiten nur für Gäste
 - `app/igdb.py`: IGDB ohne Netz (Anfragen bauen, Antworten lesen, Steam-Spiele gebündelt über die Steam-ID); abgerufen in `sync._igdb`
 - `app/itad.py`: IsThereAnyDeal ohne Netz: Preise je offiziellem Laden für die PC-Wunschliste; abgerufen in `sync._itad`
 - `app/mods.py`: VR per Mod ohne Netz: PCGamingWiki („VR support“) und Nexus Mods; abgerufen in `sync._pcgw`, `sync._nexus`
