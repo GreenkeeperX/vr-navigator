@@ -283,7 +283,11 @@ def _state_core():
     view, pcv = library.view(data, hist=hist, settings=sync.load_settings()), pcwish.view(data)
     st = price_stats(data, pw, hist)
     muster.annotate(view, pcv, data, pw.get("items") or {}, st, hist)
-    return dict(view, muster=st, own_check=besitz.check(data), mates=mitspieler.near_list(games),
+    # 0.11.85: Reiter Mitspieler mit denselben Angaben wie die PC-Wünsche („üblich“, Steam-Angebote)
+    mp = store.load_json(mitspieler.FILE, mitspieler.EMPTY)
+    mates = pcwish.mates(games, mp)
+    muster.annotate({}, {"rows": mates}, data, {r["key"]: dict(mp["items"][r["mpk"]], steam={"date": r.get("sdate")}) for r in mates}, st, hist)
+    return dict(view, muster=st, own_check=besitz.check(data), mates=mates,
                 marks=data["marks"], version=sources.VERSION, pcwish=pcv,
                 pcwish_ids=pcwish.id_todo(pw),
                 retro_near=near, retro_own=own, retro_de=de, f2vr_near=f2near, mp_label=collection.MP_LABEL, opinion_task=imports.opinion_task(data), opinion_batch=imports.OPINION_BATCH,

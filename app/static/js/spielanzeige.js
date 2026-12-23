@@ -220,7 +220,7 @@ const MP_SHORT = {lebendig: "lebendig", ruhig: "ruhig", tot: "tot", freunde: "nu
 // 0.11.61: Steam-Fassung in Deutschland gesperrt (library.row, steam_locked)
 const lockMark = () => `<span class="b" title="Der deutsche Steam-Store zeigt das Spiel nicht, der US-Store schon: in Deutschland dort nicht zu kaufen">Steam: nicht in DE</span>`;
 /* Preis für Mitspieler (0.11.83): wie die Preiszelle der PC-Wunschliste, ohne eigene Spalte „überm Tief“; der Abstand
-   steht im Tooltip, nah am Tief (PR_NEAR) mit Stern und grün */
+   steht im Tooltip, nah am Tief (mitspieler.NEAR) mit Stern und grün */
 function mppTip(p){
   return [`Am günstigsten: ${p.from || "gg.deals"} ${eur(p.best)}`, p.retail != null && `Händler ${eur(p.retail)}`, p.keyshops != null && `Keyshop ${eur(p.keyshops)}`,
     p.low != null && `Tief ${eur(p.low)}${p.over != null ? (p.over <= 0.005 ? ", jetzt am Tief" : `, jetzt ${Math.round(p.over * 100)} % darüber`) : ""}`,
@@ -229,7 +229,7 @@ function mppTip(p){
 function mppHtml(g){
   const p = g.mpp;
   if(!p) return "";
-  const near = p.over != null && p.over <= PR_NEAR + 0.001;
+  const near = !!p.near;
   const cut = p.cut ? `<span class="b deal" title="${esc(`−${p.cut} % bei ${p.cut_shop}`)}">−${p.cut} %</span> ` : "";
   return `${cut}${near ? `<span class="star">★</span>` : ""}${extLink(p.url, `<span class="${near ? "g-buy" : ""}">${eur(p.best)}</span>`, mppTip(p))}`;
 }
@@ -237,12 +237,13 @@ function mppHtml(g){
 function mppLine(g){
   const p = g.mpp;
   if(!p) return "";
-  const near = p.over != null && p.over <= PR_NEAR + 0.001;
+  const near = !!p.near;
   const ways = [p.retail != null && `Händler ${eur(p.retail)}`, p.keyshops != null && `Keyshop ${eur(p.keyshops)}`].filter(Boolean).join(" · ") || `${esc(p.from)} ${eur(p.best)}`;
   const low = p.low == null ? "" : ` <span class="${near ? "g-buy" : "hint"}">(${p.over <= 0.005 ? "am Tief" : `Tief ${eur(p.low)}`})</span>`;
   return `${ways}${low} <button class="link" data-act="verlauf" data-mp="${esc(p.key)}" title="Kurve je Laden, Tief, Angebote der letzten 18 Monate">Preisverlauf</button>`;
 }
-const mppCols = d => Zugang.gast() || !!d.pr;
+// 0.11.85 (Entscheidung 23.12.2026): für alle nur, solange der Filter „Preis“ wirkt, auch für Gäste
+const mppCols = d => !!d.pr;
 function mppWo(g){
   const p = g.mpp;
   if(!p?.from) return "";
@@ -271,9 +272,9 @@ const COLS = [
     sort: g => g.lib.opinion?.fassung || null},
   {k: "pl", l: "max. Spieler", w: "88px", cls: "r", both: true, tip: "Höchste Spielerzahl laut IGDB, sonst libretro oder Playnite (violett); Mehrspieler-Arten im Tooltip und in den Einzelheiten", d0: -1,
     cell: gMaxPl, sort: g => g.players || null},
-  // 0.11.83: Preise für Mitspieler, nur Mehrspielerspiele; als Spalten nur für Gäste (Entscheidung 23.12.2026: in der eigenen
-  // Ansicht nichts in den Einzelheiten und die Spalten nur, solange der Filter „Preis“ wirkt, etwa über „Günstig zum Mitspielen“)
-  {k: "mpp", l: "Preis", w: "112px", cls: "r", tip: "Was du gerade zahlst, um mitzuspielen: günstigster Weg laut gg.deals und IsThereAnyDeal; ★ nah am Tief. Nur Mehrspielerspiele mit Online, Koop, LAN oder MMO",
+  // 0.11.83: Preise für Mitspieler; die Spalten nur, solange der Filter „Preis“ wirkt, etwa über „Günstig zum Mitspielen“
+  // (Entscheidung 23.12.2026, ab 0.11.85 auch für Gäste; in den Einzelheiten steht der Preis nur für Gäste)
+  {k: "mpp", l: "Preis", w: "112px", cls: "r", tip: "Was du gerade zahlst, um mitzuspielen: günstigster Weg laut gg.deals und IsThereAnyDeal; ★ nah am Tief. Nur PC-Spiele mit Steam-ID",
     cell: mppHtml, sort: g => g.mpp?.best ?? null, only: mppCols},
   {k: "mpw", l: "Wo", w: "88px", tip: "Wo es am günstigsten ist; Klick öffnet den Preisverlauf", cell: mppWo, sort: g => g.mpp?.from || null, only: mppCols},
   {k: "sc", l: "Wertung", w: "70px", cls: "r", tip: "PC: Anteil positiver Steam-Rezensionen ab 50, sonst IGDB (grau und kursiv). Konsolen und Retro: IGDB-Kritiken, sonst IGDB gesamt (grau und kursiv). Switch: Metacritic, sonst OpenCritic", d0: -1,

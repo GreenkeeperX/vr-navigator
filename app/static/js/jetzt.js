@@ -8,7 +8,10 @@ function nowView(){
   // 0.8.11: auch die PC-Wünsche nah am bisherigen Tief bei gg.deals; ab 0.8.20 steht PC über VR wie in den Reitern
   const q = V.q.trim().toLowerCase();
   const pcAll = (S.pcwish?.rows || []).filter(r => r.near && !pcIsVr(r) && !r.owned);
-  const pc = pcAll.filter(r => !q || r.name.toLowerCase().includes(q)).sort((a, b) => (a.over ?? 1e9) - (b.over ?? 1e9));
+  // 0.11.85: „Sortieren“ gilt auch in den Reitern PC und Mitspieler (bis dahin stand dort immer das nächste am Tief oben)
+  const pcBy = {sale: r => -(r.cut || 0), rating: r => -(r.score ?? -1), price: r => r.best ?? 1e9}[V.nowSort] || (r => r.over ?? 1e9);
+  const pcPick = list => list.filter(r => !q || r.name.toLowerCase().includes(q)).sort((a, b) => pcBy(a) - pcBy(b) || (a.over ?? 1e9) - (b.over ?? 1e9));
+  const pc = pcPick(pcAll);
   if(!last && !S.now.length && !pcAll.length && !(S.mates || []).length) return `<p class="hint">Noch kein Abruf gelaufen. Oben über „Aktualisieren“ startest du den ersten; danach läuft er nach Zeitplan.</p>`;
   const sort = V.nowSort || "best", kind = V.nowKind || "";
   let rows = S.now.filter(r => match(r) && lfOk(r, ["cb", "best", "good"]));
@@ -29,32 +32,24 @@ function nowView(){
     ${rows.length || pc.length ? allTable(rows, pc, sort) : `<p class="hint">${S.now.length + pcAll.length ? "Kein Treffer." : "Gerade ist kein Wunsch nah am Tief."}</p>`}
 `;
   // 0.9.0: nach Laden bündeln; zählt alle PC-Wünsche (ohne Besitz und VR), auch die, die bei gg.deals nicht am Tief sind
-  const pcFree = (S.pcwish?.rows || []).filter(r => !pcIsVr(r) && !r.owned), shops = shopCounts(pcFree);
+  // 0.11.85: genauso der Reiter Mitspieler, dort die Mehrspielerspiele der Sammlung (S.mates, gebaut wie PC-Wünsche)
+  const mates = kind === "mp";
+  const pcFree = mates ? S.mates || [] : (S.pcwish?.rows || []).filter(r => !pcIsVr(r) && !r.owned), shops = shopCounts(pcFree);
   const shop = shops.some(([n]) => n === V.nowShop) ? V.nowShop : "";
-  const pcShop = shop ? pcFree.map(r => atShop(r, shop)).filter(r => r && (!q || r.name.toLowerCase().includes(q))).sort((a, b) => a.over - b.over) : [];
-  const shopSel = kind === "pc" && shops.length ? `<label class="kind">Laden <select data-shop aria-label="Nach Laden"><option value="">alle</option>${shops.map(([n, c]) => `<option value="${esc(n)}"${shop === n ? " selected" : ""}>${esc(n)} (${c})</option>`).join("")}</select></label>` : "";
+  const pcShop = shop ? pcPick(pcFree.map(r => atShop(r, shop)).filter(Boolean)) : [];
+  const shopSel = (kind === "pc" || mates) && shops.length ? `<label class="kind">Laden <select data-shop aria-label="Nach Laden"><option value="">alle</option>${shops.map(([n, c]) => `<option value="${esc(n)}"${shop === n ? " selected" : ""}>${esc(n)} (${c})</option>`).join("")}</select></label>` : "";
   const pcPart = shop ? nowNote(pcShop.length, [`PC-Wunsch bei ${esc(shop)}`, `PC-Wünsche bei ${esc(shop)}`], `PC bei ${esc(shop)}: Wünsche, die dort höchstens 5 % über dem Tief der Händler liegen, mit dem Preis bei ${esc(shop)} (Läden laut IsThereAnyDeal). So lassen sich mehrere Spiele in einem Laden kaufen.`) + (pcShop.length ? pcTable(pcShop) : `<p class="hint">Kein Treffer.</p>`)
     : nowNote(pc.length, ["PC-Wunsch nah am Tief", "PC-Wünsche nah am Tief"], `PC: Wünsche deiner gg.deals-Wunschliste, die höchstens 5 % über dem bisherigen Tief liegen (Händler oder Keyshop). ${abruf}`) +
     (pc.length ? pcTable(pc) : `<p class="hint">${pcAll.length ? "Kein Treffer." : S.pcwish?.n ? "Gerade ist kein PC-Wunsch nah am Tief." : "Noch keine PC-Wunschliste (Einstellungen, Konten)."}</p>`);
-  // 0.11.83: dieselbe Leiste wie in den anderen Reitern, damit die Tabelle nicht springt
-  if(kind === "mp") return tabs + listBar({sorts: [["best", "Nah am Tief"], ["price", "Preis"]], sort: sort === "price" ? "price" : "best", sortKey: "now", filters: []}) + matesPart(q, abruf, nowNote, sort);
-  return tabs + listBar({sorts: [["best", "Nah am Tief"], ["sale", "Rabatt"], ["rating", "Wertung"]], sort, sortKey: "now", filters: kind === "pc" ? [] : ["cb", "best", "good"], extra: shopSel + wFold()}) +
-    (kind === "pc" ? pcPart : kind === "vr" ? vr : allPart);
-}
-
-/* Reiter Mitspieler (0.11.83): Mehrspielerspiele deiner Sammlung (Online, Koop, LAN, MMO), die gerade höchstens 10 %
-   über dem Tief liegen; knapp: Spiel, max. Spieler, Preis, überm Tief, Wo. Für Mitspieler ohne eigene Fassung */
-const MATES_COLS = "minmax(210px,2.2fr) 88px 96px 90px 96px";
-function matesPart(q, abruf, nowNote, sort){
-  const rows = (S.mates || []).filter(r => !q || r.name.toLowerCase().includes(q));
-  if(sort === "price") rows.sort((a, b) => a.mpp.best - b.mpp.best || a.name.localeCompare(b.name, "de"));
-  const head = `<div class="gr nph" role="row"><span>Spiel</span><span class="r" title="${esc(T_PL)}">max. Spieler</span><span class="r">Preis</span><span class="r">überm Tief</span><span>Wo</span></div>`;
-  const row = r => { const p = r.mpp, g = Object.assign({mp: [], genres: []}, r);
-    const low = p.over <= 0.005 ? `<span class="g-buy">am Tief</span>` : `<span class="over">+${eur(Math.round((p.best - p.low) * 100) / 100)}</span>`;
-    return `<div class="gr"><span class="t"><a class="pl" href="#sammlung?q=${encodeURIComponent(r.name)}" title="In der Sammlung zeigen">${esc(r.name)}</a></span><span class="r" data-l="max. Spieler">${gMaxPl(g) || G_NIL}</span><span class="r" data-l="Preis">${mppHtml(r)}</span><span class="r" data-l="überm Tief" title="${esc(mppTip(p))}">${low}</span><span data-l="Wo">${mppWo(r)}</span></div>`; };
-  return nowNote(rows.length, ["Mehrspielerspiel für Mitspieler günstig", "Mehrspielerspiele für Mitspieler günstig"],
-      `Spiele deiner Sammlung mit Online, Koop, LAN oder MMO, die Mitspieler ohne eigene Fassung gerade höchstens 10 % über dem Tief bekommen (gg.deals, IsThereAnyDeal). Abgerufen nach deinen Wünschen. ${abruf}`) +
-    (rows.length ? `<div class="glist box mates" style="--gcols:${MATES_COLS}">${head}${rows.map(row).join("")}</div>` : `<p class="hint">Kein Treffer.</p>`);
+  /* Reiter Mitspieler (0.11.83): Mehrspielerspiele deiner Sammlung (Online, Koop, LAN, MMO), die gerade höchstens 10 % über dem Tief
+     liegen, für Mitspieler ohne eigene Fassung. Ab 0.11.85 (Entscheidung 23.12.2026) mit allem, was der Reiter PC kann: dieselben
+     Spalten, Einzelheiten, Sortieren, Laden und Ansichten */
+  const mp = mates ? shop ? pcShop : pcPick(pcFree) : [];
+  const matesPart = nowNote(mp.length, ["Mehrspielerspiel für Mitspieler günstig", "Mehrspielerspiele für Mitspieler günstig"].map(x => shop ? `${x} bei ${esc(shop)}` : x),
+      `Spiele deiner Sammlung mit Online, Koop, LAN oder MMO, die Mitspieler ohne eigene Fassung gerade günstig bekommen: ${shop ? `bei ${esc(shop)} höchstens 5 % über dem Tief der Händler` : "höchstens 10 % über dem Tief (gg.deals, IsThereAnyDeal)"}. Abgerufen nach deinen Wünschen. ${abruf}`) +
+    (mp.length ? pcTable(mp, "mates") : `<p class="hint">Kein Treffer.</p>`);
+  return tabs + listBar({sorts: [["best", "Nah am Tief"], ["sale", "Rabatt"], ["rating", "Wertung"], ...(mates ? [["price", "Preis"]] : [])], sort, sortKey: "now", filters: kind === "pc" || mates ? [] : ["cb", "best", "good"], extra: shopSel + wFold()}) +
+    (kind === "pc" ? pcPart : mates ? matesPart : kind === "vr" ? vr : allPart);
 }
 
 /* ---------------------------------------------------------------- Preisverlauf (0.9.1)

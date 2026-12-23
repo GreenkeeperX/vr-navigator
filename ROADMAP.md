@@ -154,7 +154,9 @@ Bestätigen und Einlesen von Hand. Als Nächstes:
 ## Danach
 
 - Offen (0.11.83): Preise für Mitspieler auch für Quest-Spiele, die du bei Meta hast (QuestStoreDB, je Titel eine Seite,
-  nach den Wünschen mit den übrigen Seiten eines Laufs). Bisher nur PC-Spiele mit Steam-ID.
+  nach den Wünschen mit den übrigen Seiten eines Laufs). Bisher nur PC-Spiele mit Steam-ID, ab 0.11.85 alle.
+- Nicht geplant (0.11.85): Preise für Retro- und Konsolenspiele der Sammlung. gg.deals und IsThereAnyDeal kennen nur PC-Spiele, für alte
+  Konsolen gibt es nur Gebrauchtpreise. Switch-Preise gehören in den eShopKompass, er holt sie schon je Land.
 
 - Zurückgestellt (21.12.2026): Zuordnungen über die VR-Titel hinaus prüfen. Ab 0.11.50 prüft der Abgleich auch
   bestätigte Steam-IDs der VR-Titel auf VR und legt Zweifel unter „Steam-ID prüfen“ vor. Weiter ginge: Kennungen der

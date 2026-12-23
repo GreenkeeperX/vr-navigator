@@ -128,7 +128,7 @@ const byRating = r => -(r.rating?.score ?? -1), byAdded = r => -(Date.parse(r.ad
 const menuAttr = k => `data-menu="${k}"${V.menu === k ? " open" : ""}`;
 /* Sortieren als Auswahl und Klick auf einen Spaltenkopf (0.10.8, wie in der Sammlung): sortiert eine Spalte, steht in
    der Auswahl „nach Spalte“; eine andere Wahl hebt die Spaltensortierung der Tabelle auf */
-const sortTable = k => k === "wish" ? "vrw" : k === "pc" ? "pcw" : V.nowKind === "pc" ? "pcw" : V.nowKind === "vr" ? "vrw" : "all";
+const sortTable = k => k === "wish" ? "vrw" : k === "pc" ? "pcw" : ({pc: "pcw", vr: "vrw", mp: "mates"})[V.nowKind] || "all";
 /* 0.10.9 (Entscheidung 02.11.2026): statt „nach Spalte“ steht die Spalte selbst in der Auswahl, mit Richtung
    („Preis ▲“); gibt es dieselbe Wahl schon, ist sie gewählt */
 const COL_LABEL = {title: "Name", pl: "max. Spieler", price: "Preis", meta: "Meta", steam: "PC", low: "überm Tief", art: "Art", wo: "Wo",
@@ -223,7 +223,8 @@ function pcWishView(pw){
 }
 /* Tabelle der PC-Wünsche (0.8.11 mit Spielinfos), auch unter „Jetzt“. Ab 0.8.17 wie im eShopKompass: vorn der Preis jetzt
    (Link zu gg.deals, Händler, Keyshop und Tief im Tooltip) und der Abstand zum Tief („am Tief“ grün, sonst rot), dahinter die
-   Spielinfos wie in der Sammlung (gSc, gGenres, gYear); der Name klappt Einzelheiten auf */
+   Spielinfos wie in der Sammlung (gSc, gGenres, gYear); der Name klappt Einzelheiten auf. Ab 0.11.85 zeigt sie auch die
+   Mehrspielerspiele unter „Jetzt, Mitspieler“ (pcwish.mates; r.mpk statt r.key für den Preisverlauf) */
 /* Breiten (0.8.23): Spiel wie in der Sammlung, gleich benannte Spalten überall gleich breit, Genre nimmt den Rest */
 /* Spalten (0.9.4, Entscheidung 28.10.2026): max. Spieler als zweite Spalte wie überall, dann Preis, überm Tief und Wo wie
    unter „Jetzt, Alle“, danach die Spielinfos wie in der Sammlung */
@@ -344,10 +345,11 @@ function pcDetail(r, gc = 5, gg = 8){
     row("Tief", pcPair(r.retail_low, r.keyshops_low), "Bisheriges Tief laut gg.deals" + pcPairTip(r.retail_low, r.keyshops_low)) +
     row("Läden", pcShopsHtml(r, r.best), r.shops_at ? `Offizielle Läden laut IsThereAnyDeal, Stand ${when(r.shops_at)}, nur die bis ${Math.round(PC_ALT * 100)} % über dem günstigsten Preis jetzt und bis ${Math.round(PC_ALT_LOW * 100)} % über dem Tief; grün: höchstens 5 % über dem Tief der Händler` : "") +
     // 0.9.4: Preisverlauf unter den Preisen, nicht in der Fußzeile
-    row("", r.kind ? "" : `<button class="link" data-act="verlauf" data-pc="${esc(r.key)}" title="Kurve je Laden, Tief, Angebote der letzten 18 Monate">Preisverlauf</button>`);
+    row("", r.kind ? "" : `<button class="link" data-act="verlauf" ${vlAttr(r)} title="Kurve je Laden, Tief, Angebote der letzten 18 Monate">Preisverlauf</button>`);
   const dtip = r.desc_src === "IGDB" ? "Beschreibung laut IGDB, nur auf Englisch" : "Kurzbeschreibung laut Steam";
   const side = `<div class="gdm vdd" style="--gc2:${gc};--gg:${gg - gc + 1}"><span class="gmarks"></span><span class="gtags ggen"></span>${r.desc ? `<p class="gdesc${V.gDesc === r.key ? " full" : ""}" data-act="gdesc" data-s="${esc(r.key)}" title="${dtip}${V.gDesc === r.key ? "" : ". Klick zeigt alles"}">${esc(r.desc)}</p>` : `<span class="hint">${r.kind ? "Pakete und DLC bekommen keine Spielinfos." : r.appid ? "Noch keine Spielinfos; der Abgleich holt sie." : "Ohne Steam-ID gibt es keine Spielinfos."}</span>`}</div>`;
-  const links = [r.url && `<a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">bei gg.deals</a>`, r.appid && `<a href="https://store.steampowered.com/app/${esc(r.appid)}/" target="_blank" rel="noopener noreferrer">bei Steam</a>`].filter(Boolean);
+  const links = [r.url && `<a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">bei gg.deals</a>`, r.appid && `<a href="https://store.steampowered.com/app/${esc(r.appid)}/" target="_blank" rel="noopener noreferrer">bei Steam</a>`,
+    r.mpk && `<a href="#sammlung?q=${encodeURIComponent(r.name)}">in der Sammlung zeigen</a>`].filter(Boolean);
   // 0.11.40 (Entscheidung 16.12.2026): woher die Spielinfos stammen, steht im Tooltip der Zeile statt in ihr
   const small = [r.since && `auf der Liste seit ${day(r.since)}`, r.price_at && `Preis von ${when(r.price_at)}`, ...links].filter(Boolean).join(" · ");
   const smallTip = r.srcs?.length ? `Spielinfos von ${srcList(r)}` : "";
@@ -509,13 +511,15 @@ function buyBadge(r){
   return woChip(pc ? pc.label : b.shop === "egal" ? "egal" : WB_SHOP[b.shop], pc ? pc.label === "Keyshop" ? "wo-key" : "" : WO_CLS[b.shop],
     `data-vr="${esc(r.key)}"`, tip);
 }
+// Preisverlauf einer PC-Zeile: Wunsch oder Spiel der Sammlung (Reiter Mitspieler)
+const vlAttr = r => r.mpk ? `data-mp="${esc(r.mpk)}"` : `data-pc="${esc(r.key)}"`;
 // PC (0.9.4): wo der günstigste Preis ist; bei Händlern der Laden laut IsThereAnyDeal, wenn er den Preis hat
 function pcWo(r){
   if(!r.best_from) return "";
   const s0 = (r.shops || [])[0], key = r.best_from === "Keyshop";
   const name = key ? "Keyshop" : r.best_from !== "Händler" ? r.best_from : s0 && Math.abs(s0.p - r.best) < 0.01 ? s0.s : "Händler";
   const tip = key ? "Am günstigsten im Keyshop, laut gg.deals" : name === "Händler" ? "Am günstigsten bei einem Händler, laut gg.deals" : `Am günstigsten bei ${name}`;
-  return woChip(name, key ? "wo-key" : shopCls(name), r.kind ? "" : `data-pc="${esc(r.key)}"`, tip);
+  return woChip(name, key ? "wo-key" : shopCls(name), r.kind ? "" : vlAttr(r), tip);
 }
 function buyHtml(r){
   const b = r.buy;
@@ -582,11 +586,12 @@ function vrTable(rows, t = "vrw"){
 // Spielinfos eines VR-Titels (0.9.4) als Zeile der Sammlung, für max. Spieler und Genre
 const vrG = r => Object.assign({mp: [], mpc: [], genres: [], gc: [], players: 0, srcs: []}, r.info, {key: r.key, name: r.name});
 const vrGenre = (r, open) => { const g = vrG(r); return `<span class="c-gen${g.genres.length ? "" : " nil"}" data-l="Genre">${g.genres.length ? gGenres(g, false) : G_NIL}</span>`; };
+// 0.11.85 (Entscheidung 23.12.2026): ohne „Keyshop“ oder „Händler“ hinter dem Preis; den Laden nennen „Wo“ und der Tooltip
 function vrPrice(r, k){
   const pc = k === "steam" && vrPcOffer(r);
   if(pc){
     const tip = `${pc.label} laut gg.deals${r.live.steam?.price != null ? ` · Steam ${eur(r.live.steam.price)}` : ""}${pc.stale ? ` · Stand ${ago(pc.at)}` : ""}`;
-    return extLink(pc.url, `${eur(pc.price)} <small>${pc.label}</small>`, tip, pc.stale ? "gxc" : "");
+    return extLink(pc.url, eur(pc.price), tip, pc.stale ? "gxc" : "");
   }
   const v = r.live[k], b = r.best?.[k];
   if(!v) return k === "steam" && r.steam_soon ? `<span class="hint" title="${esc(`Bei Steam noch nicht erschienen: ${r.steam_soon}`)}">kommt noch</span>` : "";
@@ -677,10 +682,11 @@ let W_TH = false;           // Vorschau: kleines Bild vor dem Namen, gesetzt von
 // sicherer Steam-ID; sonst keins (dann das Plattform-Zeichen)
 function wishPics(k, r){
   const sh = k === "vw" ? (r.steam_sure && !r.steam_doubt ? (r.info?.shots?.length ? r.info.shots : r.info?.screenshot ? [[r.info.screenshot, ""]] : []) : [])
-    : r.screenshot && r.appid && !r.id_near ? [[r.screenshot, ""]] : r.of_pic ? [[r.of_pic, "", "dlc"]] : [];
+    : r.screenshot && r.appid && !r.id_near ? r.shots?.length ? r.shots : [[r.screenshot, ""]] : r.of_pic ? [[r.of_pic, "", "dlc"]] : [];
   const out = withHead(sh).filter(x => safeUrl(x[0]) && !BAD_IMG.has(x[0])).slice(0, PICS_MAX).map(x => ({t: x[0], f: x[1] || "", q: "Steam", k: x[2] || "szene"}));
   // 0.11.49: ohne Steam-Bild (etwa nur im Meta Store) die Bilder von IGDB, die der Server mitgibt (library.info)
-  return out.length || k !== "vw" ? out : (r.info?.pics || []).filter(p => safeUrl(p.t) && !BAD_IMG.has(p.t)).slice(0, PICS_MAX);
+  // (0.11.85: ebenso die Spiele der Sammlung unter „Jetzt, Mitspieler“)
+  return out.length || k !== "vw" && !r.mpk ? out : ((r.mpk ? r.pics : r.info?.pics) || []).filter(p => safeUrl(p.t) && !BAD_IMG.has(p.t)).slice(0, PICS_MAX);
 }
 /* Bild in den Einzelheiten (0.11.36, Entscheidung 16.12.2026): bis 0.11.38 nur in den Bildansichten, ab 0.11.39 auch in
    der Liste (Entscheidung 16.12.2026, keine Ausnahme). Ab 0.11.37 (Entscheidung 16.12.2026, zu viel leerer Platz untereinander)
@@ -704,7 +710,7 @@ function wishOf(key){
   const m = /^(vw|pw):(.*)$/s.exec(key || "");
   if(!m) return null;
   const r = m[1] === "vw" ? (S.wishlist || []).find(x => x.key === m[2]) || (S.now || []).find(x => x.key === m[2])
-    : (S.pcwish?.rows || []).find(x => x.key === m[2]);
+    : (V.tab === "now" && V.nowKind === "mp" && (S.mates || []).find(x => x.key === m[2])) || (S.pcwish?.rows || []).find(x => x.key === m[2]);
   return r ? {k: m[1], r} : null;
 }
 const wishG = k => ({system: k === "vw" ? "VR" : "PC"});

@@ -353,7 +353,8 @@ Quelle wie überall.
 Ab 0.11.83 fragt die Quelle `mitspieler` (Preise für Mitspieler) im selben Strang nach `itad` dieselben Abrufe von gg.deals
 (`prices/by-steam-app-id`, 100 je Abruf) und IsThereAnyDeal (Zuordnung, Preise, Verlauf je Laden für höchstens 10 Spiele je
 Lauf, `MP_HIST`) für die Mehrspielerspiele der Sammlung mit Steam-ID, höchstens alle 20 Stunden (`MP_HOURS`). Abgelegt in
-`mitspieler.json`.
+`mitspieler.json`. Ab 0.11.85 stehen dahinter in derselben Liste die übrigen PC-Spiele mit Steam-ID, höchstens 300 je Lauf (`MP_REST`), jedes
+alle 7 Tage (`MP_REST_DAYS`), die am längsten nicht gefragten zuerst und ohne rückwirkenden Verlauf. Nur beantwortete Abrufe zählen.
 
 Ab 0.9.1 dazu der Verlauf je Laden:
 

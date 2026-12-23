@@ -314,6 +314,34 @@ def dlc_parents(rows, col, items):
                 r["of_pic"] = head
 
 
+def mates(rows, mp):
+    """Für „Jetzt“, Reiter Mitspieler (0.11.83): Mehrspielerspiele der Sammlung, die gerade höchstens mitspieler.NEAR über dem
+    Tief liegen, die nächsten am Tief zuerst. Ab 0.11.85 gebaut wie die Zeilen der PC-Wunschliste (view), damit Tabelle,
+    Einzelheiten und Ansichten dieselben sind; mpk ist der Schlüssel des Preisverlaufs (?mp=)."""
+    items, out = (mp or {}).get("items") or {}, []
+    for g in rows:
+        p = g.get("mpp")
+        if not p or not p.get("mate") or not p.get("near"):
+            continue
+        e = items.get(p["key"]) or {}
+        it = e.get("itad") or {}
+        r = {f: g[f] for f in INFO if g.get(f) not in (None, "", [])}
+        r.update({f: p[f] for f in ("url", "best", "retail", "keyshops", "retail_low", "keyshops_low", "low", "over", "near", "cut", "cut_shop") if f in p})
+        r.update(key=g["key"], name=g["name"], mpk=p["key"], appid=str(e.get("appid") or ""), kind="", best_from=p["from"], price_at=p["at"])
+        for f in ("active", "shots", "pics"):
+            if g.get(f):
+                r[f] = g[f]
+        d = drop(e.get("ph"), p["best"])
+        if d:
+            r["drop"] = d
+        if it.get("shops"):
+            lo = min((x for x in (p.get("retail_low"), it.get("low")) if x), default=None)
+            r["shops"], r["shops_at"], r["shops_low"] = itad.shop_rows(it, lo, NEAR), it.get("at") or "", lo
+        out.append(r)
+    out.sort(key=lambda x: (x["over"], x["best"], titles.norm(x["name"])))
+    return out
+
+
 def view(data, col=None):
     """Zeilen für den Unterreiter PC der Wunschliste."""
     pw = store.load_json(FILE, EMPTY)

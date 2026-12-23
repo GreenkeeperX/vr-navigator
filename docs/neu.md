@@ -2,6 +2,25 @@
 
 Neueste Version zuerst. Bis 0.10.28 standen diese Einträge oben in der README; sie sind hier unverändert gesammelt.
 
+## 0.11.85
+
+- **Sammlung ohne feste Preisspalten (Entscheidung 23.12.2026):** `mppCols` hängt nur noch am Filter „Preis“. Bisher bekamen Gäste die
+  Spalten Preis und Wo immer, damit auch jeder in der Gast-Ansicht. Die Zeile „Preis“ in den Einzelheiten der Gäste bleibt.
+- **„Günstig zum Mitspielen“** setzt zusätzlich den Filter „Mehrspieler“. Einzelspieler standen darin, weil die Auswahl nur den Import und
+  Steam fragte: Nannte der Import „Mehrspieler“, Steam aber „Einzelspieler“, blieb der Preis hängen. Jetzt gelten die Arten, die in der Zeile
+  stehen (`mitspieler.kinds`, `needs_copy`, Feld `mate`). Spiele nur mit Lokal oder Splitscreen fallen heraus, zweifelhafte Steam-IDs
+  (`store_doubt`) bekommen gar keinen Preis.
+- **Jetzt, Mitspieler wie der Reiter PC:** `pcwish.mates` baut die Zeilen wie die PC-Wünsche, die Oberfläche zeigt sie mit `pcTable` und
+  `pcDetail`: elf Spalten, Einzelheiten mit Bild, Läden und Preisverlauf, Sortieren über Auswahl und Spaltenköpfe, Laden, „alle
+  aufklappen“ und die vier Ansichten. Die eigene kleine Tabelle (`matesPart`, `mitspieler.near_list`) ist weg.
+- **Jetzt, PC:** Die Auswahl „Sortieren“ wirkte dort nicht (immer „Nah am Tief“). Behoben.
+- **VR-Preise ohne Ladenwort:** `vrPrice` schreibt „Keyshop“ oder „Händler“ nicht mehr hinter den Preis. Der Laden steht unter „Wo“ und im Tooltip.
+- **Reihenfolge der Preise:** erst die Wunschliste, dann Mehrspielerspiele (alle 20 Stunden), dann die übrigen PC-Spiele mit Steam-ID, höchstens
+  300 je Lauf (`MP_REST`) und jedes alle 7 Tage (`MP_REST_DAYS`). Antwortet eine Quelle nicht, gelten die Spiele nicht als abgefragt und
+  sind beim nächsten Lauf gleich wieder dran.
+- **Kopfzeile:** zwischen allen Knöpfen 10 px, wie zwischen Version und Auge; gleich im Pokédex (0.99.94) und im eShopKompass (1.7.84).
+  „Gast-Ansicht beenden“ steht unter dem Hinweis. Baustein „Zugang“ Stand 10.
+
 ## 0.11.84
 
 - **Als Gast anzeigen:** neuer Knopf mit dem Auge in der Kopfzeile, an der Stelle, an der Gäste „Gast“ sehen; nur an freigeschalteten
