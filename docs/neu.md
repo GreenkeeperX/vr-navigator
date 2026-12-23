@@ -2,6 +2,14 @@
 
 Neueste Version zuerst. Bis 0.10.28 standen diese Einträge oben in der README; sie sind hier unverändert gesammelt.
 
+## 0.11.83
+
+- **Als Gast anzeigen:** neuer Knopf mit dem Auge in der Kopfzeile, an der Stelle, an der Gäste „Gast“ sehen; nur an freigeschalteten
+  Geräten, solange der Gast-Modus an ist. Ein Klick zeigt das ganze Tool wie einem Gast, ein Klick auf „Gast“ führt zurück; andere offene
+  Tabs ziehen nach. Es ist keine nachgestellte Ansicht: Ein zweiter Cookie (`vr_geraet_ansicht`, bis der Browser schließt) lässt
+  `zugang.wer` antworten wie bei einem Gast, der Server schickt also nur dessen Daten und lehnt Änderungen ab. Die Liste der Geräte
+  bleibt unberührt. Baustein „Zugang“ Stand 9, gleich im Pokédex (0.99.92) und im eShopKompass (1.7.83).
+
 ## 0.11.82
 
 - **Alle auf- und zuklappen in Jetzt und den Wunschlisten:** dieselben zwei Symbole wie in der Sammlung, vor den Ansichten. Sie öffnen alle

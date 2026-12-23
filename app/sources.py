@@ -13,10 +13,13 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.11.82"
+VERSION = "0.11.83"
 
 # Nur redaktionelle Hinweise zur Bedienung. Keine Laufzeitdaten übernehmen.
 NEUIGKEITEN = [
+    ("0.11.83", "23.12.2026", [
+        "Neu in der Kopfzeile, neben der Version: das Auge „Als Gast anzeigen“ (nur an freigeschalteten Geräten, solange der Gast-Modus an ist). Ein Klick zeigt das ganze Tool so, wie Gäste es sehen, ein Klick auf „Gast“ an derselben Stelle führt zurück.",
+    ]),
     ("0.11.82", "23.12.2026", [
         "Jetzt und Wunschliste: „alle aufklappen“ und „alle zuklappen“ wie in der Sammlung. Aufgeklappt bleiben alle angezeigten Titel offen, einzelne lassen sich wieder zuklappen; im Reiter VR gehen die Gruppen mit.",
     ]),
