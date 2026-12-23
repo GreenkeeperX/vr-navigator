@@ -305,8 +305,8 @@ function setMix(k){
 }
 /* Filter zum Zuklappen (0.11.78): Mischungen und Filter stehen unter dem Knopf „Filter“ in der Suchleiste. Am Handy startet
    das zu, am PC offen; was du wählst, merkt sich das Gerät (V.folds["d-filter"] wie die übrigen Klappen, true heißt zu).
-   Die Zahl am Knopf: wie viele Filter gerade wirken (ohne Suche, Sortierung und Reiter). Ab 0.11.79 sieht der Knopf aus wie die
-   Menüs daneben, mit ▾ zu und ▴ offen, nicht gefüllt (Entscheidung 23.12.2026: ein „dauerhaft aktivierter“ Knopf irritierte) */
+   Die Zahl am Knopf: wie viele Filter gerade wirken (ohne Suche, Sortierung und Reiter). Ab 0.11.79 hat der Knopf das Dreieck
+   links wie jede Klappe (▸ zu, ▾ offen) und ist nie gefüllt (Entscheidung 23.12.2026: ein „dauerhaft aktivierter“ Knopf irritierte) */
 const DF_NARROW = "(max-width:760px)";
 const dfOpen = () => "d-filter" in V.folds ? !V.folds["d-filter"] : !matchMedia(DF_NARROW).matches;
 function dfCount(d){

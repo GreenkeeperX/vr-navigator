@@ -420,10 +420,11 @@ details.op .ux{color:var(--warn)}
 .gview{margin-left:auto}
 .gview button{padding:3px 7px;line-height:0;color:var(--muted)}
 .gview button svg{display:block}
-/* 0.11.79: Knopf „Filter“ der Sammlung wie die Menüs (details.menu>summary): ▾ zu, ▴ offen, nie gefüllt */
+/* 0.11.79: Knopf „Filter“ der Sammlung mit Rahmen wie die Menüs, aber dem Dreieck links wie jede Klappe (▸ zu, ▾ offen),
+   nie gefüllt; ▾ rechts hieße „Menü“ (Entscheidung 23.12.2026) */
 .bar .tools>.dfbtn{border-radius:8px;padding:4px 10px;background:var(--card);color:var(--ink);border-color:var(--line);white-space:nowrap}
-.dfbtn::after{content:" ▾";color:var(--muted)}
-.dfbtn[aria-expanded=true]::after{content:" ▴"}
+.dfbtn::before{content:"▸";display:inline-block;width:1em;color:var(--muted);text-align:left}
+.dfbtn[aria-expanded=true]::before{content:"▾"}
 .gfold button,.gdlb button{padding:3px 7px;line-height:0;color:var(--muted)}
 .gfold button svg,.gdlb button svg{display:block}
 .gfold button:disabled{opacity:.4;cursor:default}
