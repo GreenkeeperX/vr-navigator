@@ -2,6 +2,11 @@
 
 Neueste Version zuerst. Bis 0.10.28 standen diese Einträge oben in der README; sie sind hier unverändert gesammelt.
 
+## 0.11.88
+
+- **Gast-Ansicht:** Der Hinweis unter „Gerät freischalten“ heißt „Du befindest dich in der Gast-Ansicht.“ statt „Das ist die Gast-Ansicht.“
+  Er steht nicht mehr fett. Baustein „Zugang“ Stand 11, gleich in allen drei Tools.
+
 ## 0.11.87
 
 - **„?“ immer am selben Platz:** Die Legende öffnet über `#helpBtn` in der Kopfzeile, wie im eShopKompass. Bisher stand „?“ in der
