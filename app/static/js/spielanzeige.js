@@ -240,7 +240,7 @@ function mppLine(g){
   const near = !!p.near;
   const ways = [p.retail != null && `Händler ${eur(p.retail)}`, p.keyshops != null && `Keyshop ${eur(p.keyshops)}`].filter(Boolean).join(" · ") || `${esc(p.from)} ${eur(p.best)}`;
   const low = p.low == null ? "" : ` <span class="${near ? "g-buy" : "hint"}">(${p.over <= 0.005 ? "am Tief" : `Tief ${eur(p.low)}`})</span>`;
-  return `${ways}${low} <button class="link" data-act="verlauf" data-mp="${esc(p.key)}" title="Kurve je Laden, Tief, Angebote der letzten 18 Monate">Preisverlauf</button>`;
+  return `${ways}${low} <button class="link" data-act="verlauf" data-mp="${esc(p.key || g.key)}" title="Kurve je Laden, Tief, Angebote der letzten 18 Monate">Preisverlauf</button>`;
 }
 // 0.11.85 (Entscheidung 23.12.2026): für alle nur, solange der Filter „Preis“ wirkt, auch für Gäste
 const mppCols = d => !!d.pr;
@@ -248,7 +248,7 @@ function mppWo(g){
   const p = g.mpp;
   if(!p?.from) return "";
   const key = p.from === "Keyshop";
-  return woChip(p.from, key ? "wo-key" : shopCls(p.from), `data-mp="${esc(p.key)}"`, key ? "Am günstigsten im Keyshop, laut gg.deals" : `Am günstigsten bei ${p.from}`);
+  return woChip(p.from, key ? "wo-key" : shopCls(p.from), `data-mp="${esc(p.key || g.key)}"`, key ? "Am günstigsten im Keyshop, laut gg.deals" : `Am günstigsten bei ${p.from}`);
 }
 const short = s => s.replace(/^vor /, "").replace(" Tagen", " T.").replace(" Monaten", " Mon.").replace(" Jahren", " J.");
 /* Spalten je Reiter: eine Spalte erscheint nur, wenn ein Spiel im Reiter dafür einen Wert hat. d0 -1:

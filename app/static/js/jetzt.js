@@ -1,6 +1,15 @@
 "use strict";
 
 /* ---------------------------------------------------------------- Jetzt */
+/* Zeilen des Reiters Mitspieler. Ab 0.11.86 holt sie erst das Öffnen des Reiters (/api/mates); im Zustand steht nur die Zahl
+   (S.mates_n). Nach jedem neuen Zustand fragt der Reiter einmal nach, bis dahin bleibt die Liste stehen */
+const MATES = {rows: null, of: null, err: ""};
+async function loadMates(){
+  const of = MATES.of = S;
+  try{ const r = await api("/api/mates"); if(MATES.of !== of) return; MATES.rows = r.rows || []; MATES.err = ""; }
+  catch(e){ if(MATES.of !== of) return; MATES.err = e.message; }
+  if(V.tab === "now" && V.nowKind === "mp" && !document.querySelector("dialog[open]")) render();
+}
 /* Wunschtitel im Angebot, die nah am Tief beider Läden liegen („kaufen“: bis 2 % oder 0,50 €
    darüber, „gut“: bis 15 % oder 2 €); die übrigen Angebote auf Wunsch darunter */
 function nowView(){
@@ -12,14 +21,14 @@ function nowView(){
   const pcBy = {sale: r => -(r.cut || 0), rating: r => -(r.score ?? -1), price: r => r.best ?? 1e9}[V.nowSort] || (r => r.over ?? 1e9);
   const pcPick = list => list.filter(r => !q || r.name.toLowerCase().includes(q)).sort((a, b) => pcBy(a) - pcBy(b) || (a.over ?? 1e9) - (b.over ?? 1e9));
   const pc = pcPick(pcAll);
-  if(!last && !S.now.length && !pcAll.length && !(S.mates || []).length) return `<p class="hint">Noch kein Abruf gelaufen. Oben über „Aktualisieren“ startest du den ersten; danach läuft er nach Zeitplan.</p>`;
+  if(!last && !S.now.length && !pcAll.length && !S.mates_n) return `<p class="hint">Noch kein Abruf gelaufen. Oben über „Aktualisieren“ startest du den ersten; danach läuft er nach Zeitplan.</p>`;
   const sort = V.nowSort || "best", kind = V.nowKind || "";
   let rows = S.now.filter(r => match(r) && lfOk(r, ["cb", "best", "good"]));
   const k = {best: nearBest, rating: byRating}[sort];
   if(k) rows = rows.slice().sort((a, b) => k(a) - k(b));
   // Reiter wie in Wunschliste und Sammlung (0.8.17, statt des Schalters): Alle, PC, VR an derselben Stelle
   const kb = (v, l, n, cls, tip) => `<button role="tab" aria-selected="${kind === v}" data-act="nowk" data-v="${v}" class="${cls}${kind === v ? " on" : ""}" title="${tip}">${l} <span class="n">${n}</span></button>`;
-  const tabs = `<div class="systabs" role="tablist" aria-label="Welche Wünsche">${kb("", "Alle", S.now.length + pcAll.length, "", "VR- und PC-Wünsche")}${kb("pc", "PC", pcAll.length, "fam-pc", "PC-Wünsche von gg.deals nah am bisherigen Tief")}${kb("vr", "VR", S.now.length, "fam-vr", "VR-Wünsche bei Meta und Steam")}${(S.mates || []).length ? kb("mp", "Mitspieler", S.mates.length, "", "Mehrspielerspiele deiner Sammlung, die Mitspieler gerade nah am Tief bekommen") : ""}</div>`;
+  const tabs = `<div class="systabs" role="tablist" aria-label="Welche Wünsche">${kb("", "Alle", S.now.length + pcAll.length, "", "VR- und PC-Wünsche")}${kb("pc", "PC", pcAll.length, "fam-pc", "PC-Wünsche von gg.deals nah am bisherigen Tief")}${kb("vr", "VR", S.now.length, "fam-vr", "VR-Wünsche bei Meta und Steam")}${S.mates_n ? kb("mp", "Mitspieler", S.mates_n, "", "Mehrspielerspiele deiner Sammlung, die Mitspieler gerade nah am Tief bekommen") : ""}</div>`;
   // 0.11.76: die Erklärung als Klappe wie bei den PC-Wünschen und in der Sammlung (.gnote), oben nur die Zahl; so steht die Tabelle in
   // jedem Reiter gleich hoch, auch am Handy, wo der Satz drei Zeilen brauchte
   const nowNote = (n, what, text) => `<details class="gnote" ${foldAttr("nownote", true)}><summary>${n === 1 ? `1 ${what[0]}` : `${num(n)} ${what[1]}`}</summary><p class="hint">${text}</p></details>`;
@@ -32,9 +41,10 @@ function nowView(){
     ${rows.length || pc.length ? allTable(rows, pc, sort) : `<p class="hint">${S.now.length + pcAll.length ? "Kein Treffer." : "Gerade ist kein Wunsch nah am Tief."}</p>`}
 `;
   // 0.9.0: nach Laden bündeln; zählt alle PC-Wünsche (ohne Besitz und VR), auch die, die bei gg.deals nicht am Tief sind
-  // 0.11.85: genauso der Reiter Mitspieler, dort die Mehrspielerspiele der Sammlung (S.mates, gebaut wie PC-Wünsche)
+  // 0.11.85: genauso der Reiter Mitspieler, dort die Mehrspielerspiele der Sammlung (MATES, gebaut wie PC-Wünsche)
   const mates = kind === "mp";
-  const pcFree = mates ? S.mates || [] : (S.pcwish?.rows || []).filter(r => !pcIsVr(r) && !r.owned), shops = shopCounts(pcFree);
+  if(mates && MATES.of !== S) loadMates();
+  const pcFree = mates ? MATES.rows || [] : (S.pcwish?.rows || []).filter(r => !pcIsVr(r) && !r.owned), shops = shopCounts(pcFree);
   const shop = shops.some(([n]) => n === V.nowShop) ? V.nowShop : "";
   const pcShop = shop ? pcPick(pcFree.map(r => atShop(r, shop)).filter(Boolean)) : [];
   const shopSel = (kind === "pc" || mates) && shops.length ? `<label class="kind">Laden <select data-shop aria-label="Nach Laden"><option value="">alle</option>${shops.map(([n, c]) => `<option value="${esc(n)}"${shop === n ? " selected" : ""}>${esc(n)} (${c})</option>`).join("")}</select></label>` : "";
@@ -45,9 +55,9 @@ function nowView(){
      liegen, für Mitspieler ohne eigene Fassung. Ab 0.11.85 (Entscheidung 23.12.2026) mit allem, was der Reiter PC kann: dieselben
      Spalten, Einzelheiten, Sortieren, Laden und Ansichten */
   const mp = mates ? shop ? pcShop : pcPick(pcFree) : [];
-  const matesPart = nowNote(mp.length, ["Mehrspielerspiel für Mitspieler günstig", "Mehrspielerspiele für Mitspieler günstig"].map(x => shop ? `${x} bei ${esc(shop)}` : x),
+  const matesPart = nowNote(MATES.rows ? mp.length : S.mates_n || 0, ["Mehrspielerspiel für Mitspieler günstig", "Mehrspielerspiele für Mitspieler günstig"].map(x => shop ? `${x} bei ${esc(shop)}` : x),
       `Spiele deiner Sammlung mit Online, Koop, LAN oder MMO, die Mitspieler ohne eigene Fassung gerade günstig bekommen: ${shop ? `bei ${esc(shop)} höchstens 5 % über dem Tief der Händler` : "höchstens 10 % über dem Tief (gg.deals, IsThereAnyDeal)"}. Abgerufen nach deinen Wünschen. ${abruf}`) +
-    (mp.length ? pcTable(mp, "mates") : `<p class="hint">Kein Treffer.</p>`);
+    (mp.length ? pcTable(mp, "mates") : `<p class="hint">${MATES.rows ? "Kein Treffer." : MATES.err ? `Nicht geladen: ${esc(MATES.err)}` : "Lädt …"}</p>`);
   return tabs + listBar({sorts: [["best", "Nah am Tief"], ["sale", "Rabatt"], ["rating", "Wertung"], ...(mates ? [["price", "Preis"]] : [])], sort, sortKey: "now", filters: kind === "pc" || mates ? [] : ["cb", "best", "good"], extra: shopSel + wFold()}) +
     (kind === "pc" ? pcPart : mates ? matesPart : kind === "vr" ? vr : allPart);
 }

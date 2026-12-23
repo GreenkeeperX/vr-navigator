@@ -56,8 +56,9 @@ Antworten etwas größer. Das Verhältnis bleibt.
 - **ETag und 304** für `/api/collection` und `/api/state`, dazu HTTP/1.1: Ohne HTTP/1.1 fragt Chromium mit dem ETag
   nicht nach. Eine Verbindung ohne weitere Anfrage endet nach 60 Sekunden; eine Anfrage, deren Inhalt der Server nicht
   liest (zu groß, falscher Typ), beendet ihre Verbindung.
-- **Stile und Skript mit Version** in der Adresse (`app.js?v=…`): der Browser behält sie ein Jahr, ein Update bringt
-  eine neue Adresse. `index.html` fragt jedes Mal nach.
+- **Stile und Skript mit Kennung** in der Adresse (`app.js?v=…`): der Browser behält sie ein Jahr. Bis 0.11.85 war das die
+  Version, ein Update lud also alle Dateien neu; ab 0.11.86 die Prüfsumme des Inhalts (`server.static_file`), ein Update lädt
+  nur die geänderten. `index.html` fragt jedes Mal nach.
 
 ## Was bleibt
 
@@ -102,3 +103,21 @@ Sekunden, auf einem kleinen Server ein Vielfaches, dazu teilt sich der Prozess d
 Meist hatte sich bis zum Ende der Rechnung schon wieder eine Datei geändert, die Sammlung lud nicht. Ab 0.11.31 liefern
 Abrufe zum Lesen während eines Abgleichs den letzten Stand (höchstens `SYNC_STALE_S` alt), `_warm` rechnet ihn alle
 `SYNC_STALE_S / 2` im Hintergrund nach. Eigene Änderungen rechnen wie bisher frisch.
+
+## Vergleich 0.11.50, 0.11.85 und 0.11.86 (23.12.2026)
+
+Was die Änderungen vom 22. und 23.12.2026 kosten: dieselbe erfundene Sammlung (8000 Spiele), dazu 400 erfundene PC-Wünsche und Preise für
+Mitspieler zu 3600 Spielen (bewusst mehr als üblich). Startseite in Chromium, die Leitung auf 2 Mbit/s und 80 ms gedrosselt, je zwei Läufe
+abwechselnd. „Wieder“ heißt: zweites Öffnen, der Browser hat alles schon.
+
+| | 0.11.50 | 0.11.85 | 0.11.86 |
+|---|---|---|---|
+| Startseite zum ersten Mal, Inhalt da | 1,4–1,6 s | 2,6 s | 1,6–1,7 s |
+| dabei übertragen | 264 KB | 533 KB | 293 KB |
+| Startseite wieder | 0,3–0,4 s | 0,3 s | 0,3 s |
+| `/api/state`, übertragen | 88 KB | 329 KB | 88 KB |
+
+Die Liste der Mitspieler steckte ab 0.11.83 im Zustand und kam nach jedem Abgleich und jeder Entscheidung neu mit; seit 0.11.85 mit
+allen Angaben der PC-Wünsche. Ab 0.11.86 holt sie der Reiter selbst (`GET /api/mates`, ETag), der Zustand nennt nur die Anzahl. In der
+Sammlung trägt der Preis nur noch die Felder, die die Oberfläche zeigt (`server.slim`). Der übrige Zuwachs der Startseite sind die neuen
+Teile der Oberfläche (Gast-Modus, QR-Codes, Filter); der Gast-Modus selbst kostet je Anfrage unter einer Millisekunde.

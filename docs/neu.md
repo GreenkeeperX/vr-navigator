@@ -2,6 +2,15 @@
 
 Neueste Version zuerst. Bis 0.10.28 standen diese Einträge oben in der README; sie sind hier unverändert gesammelt.
 
+## 0.11.86
+
+- **Startseite wieder so schnell wie vor dem Reiter Mitspieler:** Die Zeilen des Reiters steckten in `/api/state` und kamen bei jedem Öffnen
+  mit. Jetzt holt sie der Reiter selbst (`GET /api/mates`, ETag, auch für Gäste), der Zustand nennt nur `mates_n`. Nach einem Abgleich fragt
+  der offene Reiter nach, bis dahin bleibt die Liste stehen. Messung in `docs/leistung.md`.
+- **Preis für Mitspieler in der Sammlung schlanker:** `server.slim` lässt leere und nicht gezeigte Felder weg.
+- **Updates laden weniger:** Stile und Skripte tragen die Prüfsumme ihres Inhalts in der Adresse statt der Version (wie im Pokédex). Der
+  Server liest und packt jede Datei nur einmal.
+
 ## 0.11.85
 
 - **Sammlung ohne feste Preisspalten (Entscheidung 23.12.2026):** `mppCols` hängt nur noch am Filter „Preis“. Bisher bekamen Gäste die

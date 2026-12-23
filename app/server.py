@@ -66,7 +66,7 @@ def host_allowed(host, extra=None):
 # - frei: lesen, ohne etwas zu speichern (/api/details liest nur, die Schlüssel passen nicht in die Adresse),
 # - admin: Einstellungen, Konten, eigene Entscheidungen, Importe, Abgleich, Sicherung, Protokolle.
 zugang.einrichten("VR-Navigator", "vr_geraet")
-GAST_FREI = frozenset("/api/" + w for w in "zugang state collection neuigkeiten status verlauf".split())
+GAST_FREI = frozenset("/api/" + w for w in "zugang state mates collection neuigkeiten status verlauf".split())
 ADMIN_LESEN = frozenset("/api/" + w for w in "diag betrieb speicher export abgleich".split())
 GAST_FREI_POST = frozenset("/api/" + w for w in "zugang details".split())
 ADMIN_POST = frozenset("/api/" + w for w in (
@@ -283,11 +283,7 @@ def _state_core():
     view, pcv = library.view(data, hist=hist, settings=sync.load_settings()), pcwish.view(data)
     st = price_stats(data, pw, hist)
     muster.annotate(view, pcv, data, pw.get("items") or {}, st, hist)
-    # 0.11.85: Reiter Mitspieler mit denselben Angaben wie die PC-Wünsche („üblich“, Steam-Angebote)
-    mp = store.load_json(mitspieler.FILE, mitspieler.EMPTY)
-    mates = pcwish.mates(games, mp)
-    muster.annotate({}, {"rows": mates}, data, {r["key"]: dict(mp["items"][r["mpk"]], steam={"date": r.get("sdate")}) for r in mates}, st, hist)
-    return dict(view, muster=st, own_check=besitz.check(data), mates=mates,
+    return dict(view, muster=st, own_check=besitz.check(data), mates_n=pcwish.mates_n(games),
                 marks=data["marks"], version=sources.VERSION, pcwish=pcv,
                 pcwish_ids=pcwish.id_todo(pw),
                 retro_near=near, retro_own=own, retro_de=de, f2vr_near=f2near, mp_label=collection.MP_LABEL, opinion_task=imports.opinion_task(data), opinion_batch=imports.OPINION_BATCH,
@@ -299,6 +295,21 @@ def _state_core():
                           # 0.11.5: UEVR-Profile ohne (aktuelle) Recherche zur Qualität
                           "uevr": [{"key": x["id"], "name": x["name"], "n": x["profile"], "again": bool(x.get("bisher"))}
                                    for x in aufgaben.items("uevr", data, games=games)]})
+
+
+def mates_body():
+    """Zeilen für „Jetzt“, Reiter Mitspieler, als fertige Antwort: roh, gepackt und ihr ETag. Mit denselben Angaben wie die
+    PC-Wünsche („üblich“, Steam-Angebote). Ab 0.11.86 ein eigener Abruf erst beim Öffnen des Reiters, vorher machten sie den
+    Zustand bei jedem Laden der Seite mehrfach so groß; der Zustand nennt nur noch die Anzahl (mates_n)."""
+    def make():
+        data, hist, pw = store.load_data(), store.load_json("history.json", {}), store.load_json(pcwish.FILE, pcwish.EMPTY)
+        mp = store.load_json(mitspieler.FILE, mitspieler.EMPTY)
+        rows = pcwish.mates(collection_view().get("games") or [], mp)
+        muster.annotate({}, {"rows": rows}, data, {r["key"]: dict(mp["items"][r["mpk"]], steam={"date": r.get("sdate")}) for r in rows},
+                        price_stats(data, pw, hist), hist)
+        raw = json.dumps({"rows": rows}, ensure_ascii=False).encode("utf-8")
+        return raw, gzip.compress(raw, compresslevel=5), etag_of(raw)
+    return memo("mates", STATE_FILES, make, extra=datetime.date.today().isoformat())
 
 
 def answer(body, **more):
@@ -359,6 +370,7 @@ def collection_view():
 # Nur in den Einzelheiten gebraucht (0.11.1): fehlt in /api/collection, kommt beim Aufklappen über /api/details.
 # Die Beschreibung ist rund ein Drittel der Antwort; hd sagt der Oberfläche, dass es eine gibt
 PALT = 3                # Ersatzbilder je Zeile der Liste (0.11.42)
+MPP_OHNE = ("retail_low", "keyshops_low")
 DETAIL_FIELDS = ("desc", "shots", "pics")       # shots ab 0.11.14: weitere Spielszenen; pics ab 0.11.17: Bilder ohne Steam
 
 
@@ -372,6 +384,9 @@ def slim(r):
     pics = r.get("pics")
     if isinstance(pics, list) and len(pics) > 1:
         out["palt"] = [{k: p[k] for k in ("t", "fb", "q", "k") if p.get(k)} for p in pics[1:PALT + 1] if isinstance(p, dict)]
+    # 0.11.86: vom Preis für Mitspieler nur, was die Oberfläche zeigt (key fehlt, wenn er der des Spiels ist)
+    if r.get("mpp"):
+        out["mpp"] = {k: v for k, v in r["mpp"].items() if v is not None and k not in MPP_OHNE and not (k == "key" and v == r.get("key"))}
     return out
 
 
@@ -648,14 +663,33 @@ def restore_titles(recs):
     return state()
 
 
+_static = {}
+_static_lock = threading.Lock()
+
+
+def static_file(rel):
+    """Eine Datei der Oberfläche: (roh, gepackt, Kennung). Einmal gelesen und gepackt, solange sie sich nicht ändert (0.11.86,
+    wie im Pokédex). Die Kennung ist die Prüfsumme des Inhalts."""
+    path = os.path.join(STATIC, rel)
+    stt = os.stat(path)
+    key = (stt.st_mtime_ns, stt.st_size)
+    hit = _static.get(rel)
+    if hit and hit[0] == key:
+        return hit[1]
+    with _static_lock:
+        with open(path, "rb") as f:
+            raw = f.read()
+        got = raw, gzip.compress(raw, compresslevel=9), hashlib.sha256(raw).hexdigest()[:12]
+        _static[rel] = (key, got)
+        return got
+
+
 def index_html():
-    """index.html mit der Version an Stilen und Skript (0.11.1), damit der Browser beide lange behalten darf."""
-    with open(os.path.join(STATIC, "index.html"), encoding="utf-8") as f:
-        page = f.read()
-    v = urllib.parse.quote(sources.VERSION)
-    # ab 0.10.30 mehrere Skripte (js/basis.js … js/app.js): jedes bekommt die Version
-    page = re.sub(r'src="(js/[a-z-]+\.js)"', lambda m: f'src="{m.group(1)}?v={v}"', page)
-    return page.replace('href="style.css"', f'href="style.css?v={v}"').encode("utf-8")
+    """index.html mit einer Kennung an Stilen und Skripten (0.11.1), damit der Browser sie lange behalten darf. Ab 0.11.86 ist
+    das die Prüfsumme des Inhalts statt der Version: Nach einem Update lädt der Browser nur die geänderten Dateien neu."""
+    page = static_file("index.html")[0].decode("utf-8")
+    page = re.sub(r'src="(js/[a-z-]+\.js)"', lambda m: f'src="{m.group(1)}?v={static_file(m.group(1))[2]}"', page)
+    return page.replace('href="style.css"', f'href="style.css?v={static_file("style.css")[2]}"').encode("utf-8")
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -765,13 +799,12 @@ class Handler(BaseHTTPRequestHandler):
             if path in ("/", "/index.html"):
                 self._send(200, index_html(), "text/html; charset=utf-8", cache="no-cache")
             elif re.fullmatch(r"/(style\.css|js/[a-z-]+\.js)", path) and os.path.isfile(os.path.join(STATIC, path[1:])):
-                # Teile der Oberfläche: nur diese Namen, kein Pfad aus der Anfrage sonst. Ab 0.11.1 mit der Version in
-                # der Adresse (index_html): die gilt ein Jahr, ein Update bringt eine neue Adresse
-                versioned = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).get("v") == [sources.VERSION]
-                with open(os.path.join(STATIC, path[1:]), "rb") as f:
-                    self._send(200, f.read(), "text/css; charset=utf-8" if path.endswith(".css")
-                               else "text/javascript; charset=utf-8",
-                               cache="public, max-age=31536000, immutable" if versioned else "no-cache")
+                # Teile der Oberfläche: nur diese Namen, kein Pfad aus der Anfrage sonst. Ab 0.11.1 mit einer Kennung in
+                # der Adresse (index_html): die gilt ein Jahr, eine geänderte Datei bekommt eine neue Adresse
+                raw, packed, tag = static_file(path[1:])
+                fresh = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).get("v") == [tag]
+                self._send(200, (raw, packed), "text/css; charset=utf-8" if path.endswith(".css") else "text/javascript; charset=utf-8",
+                           cache="public, max-age=31536000, immutable" if fresh else "no-cache")
             elif path == "/api/state":
                 with reading():
                     st = state_for(w)
@@ -833,9 +866,9 @@ class Handler(BaseHTTPRequestHandler):
                     self._send(200, verlauf.pc(mps[mk]))
                 else:
                     self._send(404, {"error": "Titel nicht gefunden"})
-            elif path == "/api/collection":
+            elif path in ("/api/collection", "/api/mates"):
                 with reading():
-                    raw, packed, tag = collection_body()
+                    raw, packed, tag = (collection_body if path == "/api/collection" else mates_body)()
                 self._send(200, (raw, packed), etag=tag)
             elif path == "/api/export":
                 # dieselben Teile wie die Sicherungen im Datenordner, ab 0.11.0 mit den Nutzereingaben (eingaben)

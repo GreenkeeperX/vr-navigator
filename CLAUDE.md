@@ -143,7 +143,7 @@ pflegen. In die Versionsnotiz kommen nur veröffentlichungsfähige Änderungen a
   `required_files` (`needs`), damit auch für Retro- und Konsolenspiele; ab 0.11.12 VRMods-List (`parse_vrmods`, `vrmods.json`,
   zusammen mit den Ports über `load_ports`)
 - `app/mitspieler.py`: ab 0.11.83 Preise für Mitspieler ohne Netz: welche Spiele (`wanted`: erst Mehrspieler, dann der Rest, `kinds`, `needs_copy`), Zeile `mpp` (`cell`,
-  `attach`), Reiter Mitspieler unter Jetzt (`pcwish.mates`, Zeilen wie PC-Wünsche, im Zustand `mates`); abgerufen in `sync._mitspieler`, abgelegt in `mitspieler.json`;
+  `attach`), Reiter Mitspieler unter Jetzt (`pcwish.mates`, Zeilen wie PC-Wünsche; ab 0.11.86 über `GET /api/mates` erst beim Öffnen des Reiters, im Zustand nur `mates_n`); abgerufen in `sync._mitspieler`, abgelegt in `mitspieler.json`;
   Spalten der Sammlung nur mit Filter „Preis“ (ab 0.11.85 auch für Gäste); Einzelheiten nur für Gäste
 - `app/igdb.py`: IGDB ohne Netz (Anfragen bauen, Antworten lesen, Steam-Spiele gebündelt über die Steam-ID); abgerufen in `sync._igdb`
 - `app/itad.py`: IsThereAnyDeal ohne Netz: Preise je offiziellem Laden für die PC-Wunschliste; abgerufen in `sync._itad`

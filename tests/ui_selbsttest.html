@@ -203,16 +203,16 @@ f.addEventListener("load", () => {
       if([5, 6, 7, 8, 9, 10].some(n => !options.includes(n))) res.errors.push("Spielerzahlfilter unvollständig");
       // 0.11.85: Preisspalten nur mit Filter „Preis“ (auch für Gäste), die Schnellwahl setzt „Mehrspieler“ mit; Jetzt, Mitspieler
       // zeigt die Tabelle der PC-Wünsche; am VR-Preis steht kein Ladenwort; Knöpfe der Kopfzeile mit gleichem Abstand
-      const mt = w.eval(`(() => { const err = [], alt = V.d, tab = V.tab, m0 = S.mates, k0 = V.nowKind;
+      const mt = w.eval(`(() => { const err = [], alt = V.d, tab = V.tab, m0 = Object.assign({}, MATES), n0 = S.mates_n, k0 = V.nowKind;
         const g = {key: "steam:1", name: "Harbor Test", mp: ["multi", "online"], genres: [], mpp: {best: 5, low: 5, over: 0, near: true, mate: true, from: "Keyshop", key: "steam:1"}};
         const da = d => colsFor(d, [g]).some(c => c.k === "mpp" || c.k === "mpw");
         if(da(Object.assign({}, D0)) || !da(Object.assign({}, D0, {pr: "near"}))) err.push("Preisspalten der Sammlung hängen nicht am Filter");
         setMix("mates"); if(V.d.pr !== "near" || V.d.mp.join() !== "multi") err.push("Günstig zum Mitspielen setzt nicht Preis und Mehrspieler"); V.d = alt;
-        S.mates = [Object.assign({}, g, {mpk: "steam:1", appid: "1", best: 5, best_from: "Keyshop", low: 5, over: 0, near: true, url: ""})]; V.tab = "now"; V.nowKind = "mp"; V.pwOpen = "steam:1"; render();
+        S.mates_n = 1; MATES.of = S; MATES.rows = [Object.assign({}, g, {mpk: "steam:1", appid: "1", best: 5, best_from: "Keyshop", low: 5, over: 0, near: true, url: ""})]; V.tab = "now"; V.nowKind = "mp"; V.pwOpen = "steam:1"; render();
         const doc = document; if(doc.querySelectorAll("#view .gr.nph > *").length !== 11 && doc.querySelectorAll(".gr.nph > *").length !== 11) err.push("Jetzt, Mitspieler: nicht die Spalten der PC-Wünsche");
         if(!doc.querySelector('.gd [data-act="verlauf"][data-mp="steam:1"]')) err.push("Jetzt, Mitspieler: Einzelheiten oder Preisverlauf fehlen");
         if(!doc.querySelector('[data-act="wview"]') || !doc.querySelector('[data-act="wall"]')) err.push("Jetzt, Mitspieler: Ansichten oder Aufklappen fehlen");
-        S.mates = m0; V.tab = tab; V.nowKind = k0; V.pwOpen = null; render();
+        Object.assign(MATES, m0); S.mates_n = n0; V.tab = tab; V.nowKind = k0; V.pwOpen = null; render();
         const vp = vrPrice({live: {steam: {price: 20}, gg: {url: "https://gg.deals/x"}}, best: {}, links: [], pc_best: {src: "Keyshop", price: 9}}, "steam"); if(vp.replace(/title="[^"]*"/g, "").includes("Keyshop")) err.push("VR-Preis nennt den Laden");
         const kn = [...doc.querySelectorAll("header.top > button, header.top > .zg-marke, header.top > .thm")].filter(e => e.offsetWidth).map(e => e.getBoundingClientRect());
         kn.forEach((r, i) => { const n = kn[i + 1]; if(n && Math.abs((n.top + n.height / 2) - (r.top + r.height / 2)) < 4 && Math.abs(n.left - r.right - 10) > 0.6) err.push("Kopfzeile: Abstand " + (n.left - r.right).toFixed(1)); });

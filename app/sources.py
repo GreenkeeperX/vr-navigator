@@ -13,10 +13,14 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.11.85"
+VERSION = "0.11.86"
 
 # Nur redaktionelle Hinweise zur Bedienung. Keine Laufzeitdaten übernehmen.
 NEUIGKEITEN = [
+    ("0.11.86", "23.12.2026", [
+        "Schneller geöffnet: Die Liste unter „Jetzt, Mitspieler“ lädt erst, wenn du den Reiter öffnest, statt bei jedem Öffnen der Seite mit.",
+        "Nach einem Update lädt der Browser nur noch die geänderten Teile der Oberfläche, nicht alle.",
+    ]),
     ("0.11.85", "23.12.2026", [
         "Sammlung: Die Spalten Preis und Wo erscheinen nur noch, solange der Filter „Preis“ wirkt, auch für Gäste. Sonst sieht die Sammlung aus wie vorher.",
         "„Günstig zum Mitspielen“ wählt jetzt auch den Filter „Mehrspieler“ mit an. Spiele, die laut Steam nur für Einzelspieler sind, stehen nicht mehr darin, ebenso wenig Spiele, die nur an einem Rechner zu mehreren gehen.",
