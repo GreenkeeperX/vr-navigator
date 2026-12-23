@@ -36,7 +36,7 @@ function nowView(){
   const pcPart = shop ? nowNote(pcShop.length, [`PC-Wunsch bei ${esc(shop)}`, `PC-Wünsche bei ${esc(shop)}`], `PC bei ${esc(shop)}: Wünsche, die dort höchstens 5 % über dem Tief der Händler liegen, mit dem Preis bei ${esc(shop)} (Läden laut IsThereAnyDeal). So lassen sich mehrere Spiele in einem Laden kaufen.`) + (pcShop.length ? pcTable(pcShop) : `<p class="hint">Kein Treffer.</p>`)
     : nowNote(pc.length, ["PC-Wunsch nah am Tief", "PC-Wünsche nah am Tief"], `PC: Wünsche deiner gg.deals-Wunschliste, die höchstens 5 % über dem bisherigen Tief liegen (Händler oder Keyshop). ${abruf}`) +
     (pc.length ? pcTable(pc) : `<p class="hint">${pcAll.length ? "Kein Treffer." : S.pcwish?.n ? "Gerade ist kein PC-Wunsch nah am Tief." : "Noch keine PC-Wunschliste (Einstellungen, Konten)."}</p>`);
-  return tabs + listBar({sorts: [["best", "Nah am Tief"], ["sale", "Rabatt"], ["rating", "Wertung"]], sort, sortKey: "now", filters: kind === "pc" ? [] : ["cb", "best", "good"], extra: shopSel}) +
+  return tabs + listBar({sorts: [["best", "Nah am Tief"], ["sale", "Rabatt"], ["rating", "Wertung"]], sort, sortKey: "now", filters: kind === "pc" ? [] : ["cb", "best", "good"], extra: shopSel + wFold()}) +
     (kind === "pc" ? pcPart : kind === "vr" ? vr : allPart);
 }
 

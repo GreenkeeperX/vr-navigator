@@ -155,6 +155,20 @@ f.addEventListener("load", () => {
       w.document.querySelector('.gfold button[data-act="gall"][data-v="1"]').click();
       if(fb() !== "true,false") res.errors.push("Symbole auf/zu der Sammlung, alles offen: " + fb());
       w.eval(`V.gAll = false; V.gShut.clear(); render()`);
+      // 0.11.82: dieselben Symbole in Jetzt und den Wunschlisten öffnen alle Titel (im Reiter VR auch die Gruppen) und schließen sie wieder
+      const wb = () => [...w.document.querySelectorAll('.gfold button[data-act="wall"]')].map(b => b.disabled).join();
+      const wx = () => [...w.document.querySelectorAll('main [data-act$="wopen"][aria-expanded]')].map(b => b.getAttribute("aria-expanded"));
+      for(const [name, setup] of [["Jetzt", `V.tab = "now"`], ["Wunschliste PC", `V.tab = "wish"; V.wsub = "pc"`], ["Wunschliste VR", `V.tab = "wish"; V.wsub = "vr"`]]){
+        w.eval(`${setup}; V.q = ""; V.wAll = {}; V.wShut.clear(); V.pwOpen = V.vwOpen = null; render()`);
+        if(!w.document.querySelector('.gfold button[data-act="wall"]')){ res.errors.push(`${name}: Symbole auf/zu fehlen`); continue; }
+        w.document.querySelector('.gfold button[data-act="wall"][data-v="1"]').click();
+        if(wb() !== "true,false" || !wx().length || wx().some(x => x !== "true")) res.errors.push(`${name}: alle aufklappen öffnet nicht alles: ${wb()} ${wx()}`);
+        w.document.querySelector('main [data-act$="wopen"][aria-expanded]').click();
+        if(wb() !== (wx().length > 1 ? "false,false" : "false,true")) res.errors.push(`${name}: einzeln zuklappen nach alle aufklappen: ${wb()}`);
+        w.document.querySelector('.gfold button[data-act="wall"][data-v=""]').click();
+        if(wb() !== "false,true" || wx().some(x => x !== "false")) res.errors.push(`${name}: alle zuklappen schließt nicht alles: ${wb()}`);
+      }
+      w.eval(`V.wAll = {}; V.wShut.clear(); V.tab = "find"; render()`);
       // 0.11.69: Reihenfolge der Karten; ein Sprung klappt das Ziel und alles darum auf, auch nach dem Neuzeichnen
       w.eval(`V.folds = {}; V.tab = "settings"; render()`);
       res.karten = [...w.document.querySelectorAll("#main>.card.fold")].map(x => x.id);

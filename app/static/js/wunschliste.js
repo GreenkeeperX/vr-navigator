@@ -211,7 +211,7 @@ function pcWishView(pw){
     <p class="hint">Mehrere gewählt: alle müssen passen.</p>
     ${mpIn.map(k => `<label><input type="checkbox" data-pmp="${esc(k)}"${V.pcMp.includes(k) ? " checked" : ""}> ${esc(MPL()[k])} <span class="n">${all.filter(r => (r.mp || []).includes(k)).length}</span></label>`).join("")}</div></details>` : "";
   const sel = sortSel("pc", PC_SORTS, V.pcSort);
-  const bar = `<div class="bar"><span class="sbox"><input type="search" id="q" placeholder="Titel suchen" aria-label="Titel suchen" value="${esc(V.q)}" data-in="q">${V.q ? `<button class="sx" data-act="qclear" title="Suche leeren (Esc)" aria-label="Suche leeren">×</button>` : ""}</span><span class="tools">${mpMenu}${sel}${wViewSeg()}</span></div>`;
+  const bar = `<div class="bar"><span class="sbox"><input type="search" id="q" placeholder="Titel suchen" aria-label="Titel suchen" value="${esc(V.q)}" data-in="q">${V.q ? `<button class="sx" data-act="qclear" title="Suche leeren (Esc)" aria-label="Suche leeren">×</button>` : ""}</span><span class="tools">${mpMenu}${sel}${wFold()}${wViewSeg()}</span></div>`;
   const src = {Server: "über den Teilen-Link", Lesezeichen: "per Lesezeichen", Datei: "aus einer Datei"}[pw.via] || "";
   const games = all.filter(r => !r.kind).length, info = all.filter(r => r.srcs?.length).length;
   const note = `<details class="gnote" ${foldAttr("pcnote", true)}><summary>${rows.length === all.length ? `${num(all.length)} Einträge ohne VR` : `${num(rows.length)} von ${num(all.length)} Einträgen`}</summary>
@@ -312,7 +312,7 @@ function pcLowHtml(r){
     : `<span class="over" title="${esc(pcLowTip(r))}">+${eur(Math.round((r.best - r.low) * 100) / 100)}</span>`;
 }
 function pcRow(r){
-  const open = V.pwOpen === r.key, atLow = r.over != null && r.over <= 0.02;
+  const open = wIsOpen("pw", r.key), atLow = r.over != null && r.over <= 0.02;
   const cell = (l, v, cls) => `<span class="${cls || ""}${v ? "" : " nil"}" data-l="${l}">${v || G_NIL}</span>`;
   const hours = !r.hours ? "" : `<span title="${esc(`Laut IGDB${r.hours_all ? `; komplett ${hrs(r.hours_all)}` : ""}`)}">${hrs(r.hours)}</span>`;
   const price = pcPriceHtml(r), low = pcLowHtml(r);
@@ -363,7 +363,7 @@ function vrWishView(){
   if(!S.wishlist.length) return `<p class="hint">Noch keine Wunschtitel. Sie kommen mit dem Abgleich deiner Wunschlisten bei Meta und gg.deals.</p>`;
   const ow = S.counts.owned_wish;
   const head = listBar({sorts, sort: V.sort, sortKey: "wish", filters: ["cb", "sale", "best", "good"],
-    extra: ow ? foldIcons("foldall") : ""});
+    extra: wFold()});
   // Hinweis auf „Wunschliste abgleichen“, solange es dort etwas zu tun gibt
   const L = S.lists || [], lc = k => L.filter(x => x.kind === k).length;
   const hint = L.length ? `<div class="banner">Abgleich mit deinen Wunschlisten: ${[lc("owned") && `${lc("owned")} schon gekauft`,
@@ -618,7 +618,7 @@ function vrCells(r){
 }
 const cellOf = (l, v, cls) => `<span class="${cls || ""}${v ? "" : " nil"}" data-l="${l}">${v || G_NIL}</span>`;
 function vrRow(r){
-  const open = V.vwOpen === r.key, cell = cellOf, {gap, score, pl, up, rev} = vrCells(r);
+  const open = wIsOpen("vw", r.key), cell = cellOf, {gap, score, pl, up, rev} = vrCells(r);
   return `<div class="gr${open ? " open" : ""}${W_TH ? " th" : ""}"><span class="t">${wName("vw", r, open)}${badges(r, true)}</span>` +
     cell("max. Spieler", gMaxPl(vrG(r)), "r") + cell("Meta", vrPrice(r, "meta"), "r") + cell("PC", vrPrice(r, "steam"), "r") + cell("überm Tief", gap, "r") + cell("Wo", buyBadge(r)) +
     cell("Wertung", score, "r") + cell("Rezensionen", rev, "r") + vrGenre(r, open) + cell("Aktiv", pl, "r") + cell("Update", up, "r") + `</div>` +
@@ -647,14 +647,14 @@ function allTable(vr, pc, sort){
 }
 const _saleOf = r => Math.max(r.live?.meta?.discount || 0, r.live?.steam?.discount || 0);
 function allVrRow(r){
-  const open = V.vwOpen === r.key, {now, gap, score, pl, rev} = vrCells(r);
+  const open = wIsOpen("vw", r.key), {now, gap, score, pl, rev} = vrCells(r);
   return `<div class="gr${open ? " open" : ""}${W_TH ? " th" : ""}"><span class="t">${wName("vw", r, open)}${badges(r, true)}</span>` +
     cellOf("max. Spieler", gMaxPl(vrG(r)), "r") + cellOf("Preis", now ? vrPrice(r, now[1]) : "", "r") +
     cellOf("überm Tief", gap, "r") + cellOf("Art", `<span class="b vrb" title="VR-Wunsch, Meta oder Steam">VR</span>`) + cellOf("Wo", buyBadge(r)) + cellOf("Wertung", score, "r") + cellOf("Rezensionen", rev, "r") + vrGenre(r, open) + cellOf("Aktiv", pl, "r") + `</div>` +
     (open ? vrDetail(r, 3, 7) : "");
 }
 function allPcRow(r){
-  const open = V.pwOpen === r.key, g = Object.assign({mp: [], genres: []}, r);
+  const open = wIsOpen("pw", r.key), g = Object.assign({mp: [], genres: []}, r);
   return `<div class="gr${open ? " open" : ""}${W_TH ? " th" : ""}"><span class="t">${wName("pw", r, open)}${dlcOf(r)}${dropMark(r.drop)}${usualMark(r.usual)}${careMark(r.care)}${xpMark(r.xp)}</span>` +
     cellOf("max. Spieler", gMaxPl(g), "r") + `<span class="r" data-l="Preis">${pcPriceHtml(r)}</span>` + cellOf("überm Tief", pcLowHtml(r), "r") +
     cellOf("Art", `<span class="b pcb" title="PC-Wunsch von gg.deals">PC</span>`) + cellOf("Wo", pcWo(r)) +
@@ -713,7 +713,13 @@ const wTh = (k, r) => { if(!W_TH) return ""; const p = wishPics(k, r)[0];
   return `<span class="gth-w" ${wHc(k, r)}><span class="gthumb">${p ? picImg(p, "", "") : ""}${pfMark(wishG(k), true)}</span></span>`; };
 // Name in der Zeile: klappt auf; zugeklappt mit Hoverkarte statt Tooltip (wie in der Sammlung)
 const wName = (k, r, open) => `${wTh(k, r)}<button class="link g-n" data-act="${k}open" data-s="${esc(r.key)}" aria-expanded="${open}"${open ? ` title="${esc(r.name)} · Einzelheiten"` : " " + wHc(k, r)}>${esc(r.name)}</button>`;
-const wOpen = (k, r) => (k === "vw" ? V.vwOpen : V.pwOpen) === r.key;
+/* 0.11.82: „alle aufklappen“ auch in Jetzt und den Wunschlisten (wie in der Sammlung): je Ansicht (Jetzt, PC, VR) ein Schalter
+   V.wAll, einzeln wieder Zugeklapptes in V.wShut; nicht gemerkt. Sonst bleibt höchstens ein Titel offen */
+V.wAll = {}; V.wShut = new Set();
+const wCtx = () => V.tab === "now" ? "now" : V.wsub;
+const wIsOpen = (k, key) => V.wAll[wCtx()] ? !V.wShut.has(key) : (k === "vw" ? V.vwOpen : V.pwOpen) === key;
+const wOpen = (k, r) => wIsOpen(k, r.key);
+const wFold = () => foldIcons("wall", {tipOpen: "Alle angezeigten Titel aufklappen"});
 // Marken mit Preisverlauf sind Knöpfe; in einer Kachel (selbst ein Knopf) stehen sie als schlichte Marke
 const wNoBtn = h => (h || "").replace(/<button class="wo([^"]*)"[^>]*?title="([^"]*)"[^>]*>(.*?)<\/button>/g, '<span class="wo$1" title="$2">$3</span>');
 const wTl = (l, v) => v ? `<span class="tl">${l ? `<span class="hint">${l}</span> ` : ""}${v}</span>` : "";

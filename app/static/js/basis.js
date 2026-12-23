@@ -158,6 +158,12 @@ function foldSync(){
   document.querySelectorAll('main .gfold button[data-act="foldall"]').forEach(b => {
     b.disabled = !ds.length || (b.dataset.v ? ds.every(d => d.open) : !ds.some(d => d.open));
   });
+  // 0.11.82: Titel in Jetzt und den Wunschlisten (Knöpfe mit aria-expanded) und die Gruppen im Reiter VR
+  const st = [...document.querySelectorAll('main [data-act="pwopen"][aria-expanded], main [data-act="vwopen"][aria-expanded]')].map(x => x.getAttribute("aria-expanded") === "true")
+    .concat([...document.querySelectorAll("main details.grp[data-kc]")].map(d => d.open));
+  document.querySelectorAll('main .gfold button[data-act="wall"]').forEach(b => {
+    b.disabled = !st.length || (b.dataset.v ? st.every(Boolean) : !st.some(Boolean));
+  });
 }
 const foldAll = `<span class="foldall"><button class="link" data-act="foldall" data-v="1">alle aufklappen</button> · <button class="link" data-act="foldall" data-v="">alle zuklappen</button></span>`;
 

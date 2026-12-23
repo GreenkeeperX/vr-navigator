@@ -2,6 +2,13 @@
 
 Neueste Version zuerst. Bis 0.10.28 standen diese Einträge oben in der README; sie sind hier unverändert gesammelt.
 
+## 0.11.82
+
+- **Alle auf- und zuklappen in Jetzt und den Wunschlisten:** dieselben zwei Symbole wie in der Sammlung, vor den Ansichten. Sie öffnen alle
+  angezeigten Titel (`wall`, je Ansicht ein Schalter `V.wAll`, einzeln wieder Zugeklapptes in `V.wShut`, nicht gemerkt) und im Reiter VR
+  auch die Gruppen „Noch nicht im Besitz“ und „Schon im Besitz“. Bisher war dort immer höchstens ein Titel offen, und die Symbole gab es
+  nur im Reiter VR für die Gruppen. Grau wie ab 0.11.80, wenn sie nichts ändern (`foldSync` zählt die Titel über `aria-expanded`).
+
 ## 0.11.81
 
 - **Feste Schriftstufen:** 23 px Name des Tools, 17 px Kartenüberschriften, 15 px Grundschrift, Reiter und Suchfeld, 14 px Filter

@@ -13,10 +13,13 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.11.81"
+VERSION = "0.11.82"
 
 # Nur redaktionelle Hinweise zur Bedienung. Keine Laufzeitdaten übernehmen.
 NEUIGKEITEN = [
+    ("0.11.82", "23.12.2026", [
+        "Jetzt und Wunschliste: „alle aufklappen“ und „alle zuklappen“ wie in der Sammlung. Aufgeklappt bleiben alle angezeigten Titel offen, einzelne lassen sich wieder zuklappen; im Reiter VR gehen die Gruppen mit.",
+    ]),
     ("0.11.81", "23.12.2026", [
         "Einheitliche Schriftgrößen: Der Link „Preisverlauf“ und der Hinweis auf das Hauptspiel eines DLC haben dieselben Stufen wie ihre Nachbarn. Der eShop-Kompass nutzt ab 1.7.79 dieselben Stufen.",
     ]),
