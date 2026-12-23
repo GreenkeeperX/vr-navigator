@@ -2,6 +2,13 @@
 
 Neueste Version zuerst. Bis 0.10.28 standen diese Einträge oben in der README; sie sind hier unverändert gesammelt.
 
+## 0.11.77
+
+- **Jetzt mit Hinweisklappe:** Der Satz über der Tabelle ist jetzt eine Klappe `.gnote` wie bei den PC-Wünschen und in der Sammlung
+  (`nowNote`, gemerkt als `nownote`, startet zu). Oben steht die Zahl („12 Wünsche nah am Tief“), darunter Regel und letzter Abruf.
+  Damit sind die Zeilen über der Tabelle in Jetzt und Wunschliste dasselbe Element und in jedem Browser gleich hoch; vorher stand
+  dort ein `p.hint` gegen eine Klappe mit Dreieck, am Handy über drei Zeilen.
+
 ## 0.11.76
 
 - **Tabelle springt nicht mehr:** Unter Jetzt und Wunschliste beginnt die Tabelle überall 4 px unter der Textzeile darüber. Die Hinweisklappe
