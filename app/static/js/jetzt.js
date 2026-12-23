@@ -9,14 +9,14 @@ function nowView(){
   const q = V.q.trim().toLowerCase();
   const pcAll = (S.pcwish?.rows || []).filter(r => r.near && !pcIsVr(r) && !r.owned);
   const pc = pcAll.filter(r => !q || r.name.toLowerCase().includes(q)).sort((a, b) => (a.over ?? 1e9) - (b.over ?? 1e9));
-  if(!last && !S.now.length && !pcAll.length) return `<p class="hint">Noch kein Abruf gelaufen. Oben über „Aktualisieren“ startest du den ersten; danach läuft er nach Zeitplan.</p>`;
+  if(!last && !S.now.length && !pcAll.length && !(S.mates || []).length) return `<p class="hint">Noch kein Abruf gelaufen. Oben über „Aktualisieren“ startest du den ersten; danach läuft er nach Zeitplan.</p>`;
   const sort = V.nowSort || "best", kind = V.nowKind || "";
   let rows = S.now.filter(r => match(r) && lfOk(r, ["cb", "best", "good"]));
   const k = {best: nearBest, rating: byRating}[sort];
   if(k) rows = rows.slice().sort((a, b) => k(a) - k(b));
   // Reiter wie in Wunschliste und Sammlung (0.8.17, statt des Schalters): Alle, PC, VR an derselben Stelle
   const kb = (v, l, n, cls, tip) => `<button role="tab" aria-selected="${kind === v}" data-act="nowk" data-v="${v}" class="${cls}${kind === v ? " on" : ""}" title="${tip}">${l} <span class="n">${n}</span></button>`;
-  const tabs = `<div class="systabs" role="tablist" aria-label="Welche Wünsche">${kb("", "Alle", S.now.length + pcAll.length, "", "VR- und PC-Wünsche")}${kb("pc", "PC", pcAll.length, "fam-pc", "PC-Wünsche von gg.deals nah am bisherigen Tief")}${kb("vr", "VR", S.now.length, "fam-vr", "VR-Wünsche bei Meta und Steam")}</div>`;
+  const tabs = `<div class="systabs" role="tablist" aria-label="Welche Wünsche">${kb("", "Alle", S.now.length + pcAll.length, "", "VR- und PC-Wünsche")}${kb("pc", "PC", pcAll.length, "fam-pc", "PC-Wünsche von gg.deals nah am bisherigen Tief")}${kb("vr", "VR", S.now.length, "fam-vr", "VR-Wünsche bei Meta und Steam")}${(S.mates || []).length ? kb("mp", "Mitspieler", S.mates.length, "", "Mehrspielerspiele deiner Sammlung, die Mitspieler gerade nah am Tief bekommen") : ""}</div>`;
   // 0.11.76: die Erklärung als Klappe wie bei den PC-Wünschen und in der Sammlung (.gnote), oben nur die Zahl; so steht die Tabelle in
   // jedem Reiter gleich hoch, auch am Handy, wo der Satz drei Zeilen brauchte
   const nowNote = (n, what, text) => `<details class="gnote" ${foldAttr("nownote", true)}><summary>${n === 1 ? `1 ${what[0]}` : `${num(n)} ${what[1]}`}</summary><p class="hint">${text}</p></details>`;
@@ -36,8 +36,25 @@ function nowView(){
   const pcPart = shop ? nowNote(pcShop.length, [`PC-Wunsch bei ${esc(shop)}`, `PC-Wünsche bei ${esc(shop)}`], `PC bei ${esc(shop)}: Wünsche, die dort höchstens 5 % über dem Tief der Händler liegen, mit dem Preis bei ${esc(shop)} (Läden laut IsThereAnyDeal). So lassen sich mehrere Spiele in einem Laden kaufen.`) + (pcShop.length ? pcTable(pcShop) : `<p class="hint">Kein Treffer.</p>`)
     : nowNote(pc.length, ["PC-Wunsch nah am Tief", "PC-Wünsche nah am Tief"], `PC: Wünsche deiner gg.deals-Wunschliste, die höchstens 5 % über dem bisherigen Tief liegen (Händler oder Keyshop). ${abruf}`) +
     (pc.length ? pcTable(pc) : `<p class="hint">${pcAll.length ? "Kein Treffer." : S.pcwish?.n ? "Gerade ist kein PC-Wunsch nah am Tief." : "Noch keine PC-Wunschliste (Einstellungen, Konten)."}</p>`);
+  // 0.11.83: dieselbe Leiste wie in den anderen Reitern, damit die Tabelle nicht springt
+  if(kind === "mp") return tabs + listBar({sorts: [["best", "Nah am Tief"], ["price", "Preis"]], sort: sort === "price" ? "price" : "best", sortKey: "now", filters: []}) + matesPart(q, abruf, nowNote, sort);
   return tabs + listBar({sorts: [["best", "Nah am Tief"], ["sale", "Rabatt"], ["rating", "Wertung"]], sort, sortKey: "now", filters: kind === "pc" ? [] : ["cb", "best", "good"], extra: shopSel + wFold()}) +
     (kind === "pc" ? pcPart : kind === "vr" ? vr : allPart);
+}
+
+/* Reiter Mitspieler (0.11.83): Mehrspielerspiele deiner Sammlung (Online, Koop, LAN, MMO), die gerade höchstens 10 %
+   über dem Tief liegen; knapp: Spiel, max. Spieler, Preis, überm Tief, Wo. Für Mitspieler ohne eigene Fassung */
+const MATES_COLS = "minmax(210px,2.2fr) 88px 96px 90px 96px";
+function matesPart(q, abruf, nowNote, sort){
+  const rows = (S.mates || []).filter(r => !q || r.name.toLowerCase().includes(q));
+  if(sort === "price") rows.sort((a, b) => a.mpp.best - b.mpp.best || a.name.localeCompare(b.name, "de"));
+  const head = `<div class="gr nph" role="row"><span>Spiel</span><span class="r" title="${esc(T_PL)}">max. Spieler</span><span class="r">Preis</span><span class="r">überm Tief</span><span>Wo</span></div>`;
+  const row = r => { const p = r.mpp, g = Object.assign({mp: [], genres: []}, r);
+    const low = p.over <= 0.005 ? `<span class="g-buy">am Tief</span>` : `<span class="over">+${eur(Math.round((p.best - p.low) * 100) / 100)}</span>`;
+    return `<div class="gr"><span class="t"><a class="pl" href="#sammlung?q=${encodeURIComponent(r.name)}" title="In der Sammlung zeigen">${esc(r.name)}</a></span><span class="r" data-l="max. Spieler">${gMaxPl(g) || G_NIL}</span><span class="r" data-l="Preis">${mppHtml(r)}</span><span class="r" data-l="überm Tief" title="${esc(mppTip(p))}">${low}</span><span data-l="Wo">${mppWo(r)}</span></div>`; };
+  return nowNote(rows.length, ["Mehrspielerspiel für Mitspieler günstig", "Mehrspielerspiele für Mitspieler günstig"],
+      `Spiele deiner Sammlung mit Online, Koop, LAN oder MMO, die Mitspieler ohne eigene Fassung gerade höchstens 10 % über dem Tief bekommen (gg.deals, IsThereAnyDeal). Abgerufen nach deinen Wünschen. ${abruf}`) +
+    (rows.length ? `<div class="glist box mates" style="--gcols:${MATES_COLS}">${head}${rows.map(row).join("")}</div>` : `<p class="hint">Kein Treffer.</p>`);
 }
 
 /* ---------------------------------------------------------------- Preisverlauf (0.9.1)

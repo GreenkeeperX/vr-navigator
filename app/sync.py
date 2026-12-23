@@ -31,7 +31,7 @@ import traceback
 import urllib.parse
 from datetime import datetime, timedelta, timezone
 
-from . import accounts, bilder, bildspeicher, collection, deku, flat2vr, gametdb, igdb, itad, library, lists, mods, pcwish, prices, probes, retro, ruhe, sgdb, sources, store, titles, trend, verlauf, wheel, wiki
+from . import accounts, bilder, bildspeicher, collection, deku, flat2vr, gametdb, igdb, itad, library, lists, mitspieler, mods, pcwish, prices, probes, retro, ruhe, sgdb, sources, store, titles, trend, verlauf, wheel, wiki
 
 PAUSE = 2.0
 PAGE_AGE_H = 20
@@ -51,7 +51,7 @@ NAMES = {"steamacc": "Steam-Konto", "ggwish": "gg.deals-Wunschliste", "sharenite
          "gg": "gg.deals", "reviews": "Steam-Rezensionen", "details": "Steam-Details",
          "rating": "Steam-Wertungen", "vrdb": "VRDB", "players": "Steam-Spieler", "active": "Aktive Spieler PC", "retro": "Retro-Fassungen",
          "gametdb": "GameTDB", "deku": "DekuDeals", "wiki": "Wikidata", "igdb": "IGDB", "pcwish": "PC-Wunschliste", "pcinfo": "PC-Wunschliste, Spielinfos", "vrinfo": "VR-Titel, Spielinfos", "pcgw": "PCGamingWiki", "nexus": "Nexus Mods", "wheel": "Sim-Racing", "flat2vr": "Flat2VR, UEVR und VRMods-List", "eshop": "eShopKompass", "gog": "GOG", "sgdb": "SteamGridDB", "bilder": "Bilder",
-         "itad": "IsThereAnyDeal"}
+         "itad": "IsThereAnyDeal", "mitspieler": "Preise für Mitspieler"}
 SHOPS = {"meta": "Meta", "steam": "Steam", "gg": "gg.deals Händler"}
 QSDB_HEAD = {"Cookie": "currency=EUR"}     # Preise und Verlauf in Euro
 STEAM = "https://store.steampowered.com"
@@ -108,6 +108,8 @@ PCWISH_INFO = 60            # Spiele der PC-Wunschliste je Lauf mit Steam-Detail
 ITAD_PAUSE = 1.0            # IsThereAnyDeal erlaubt 1000 Abrufe je 5 Minuten; ein Lauf braucht nur wenige
 ITAD_HIST = 40              # Spiele je Lauf, deren Verlauf je Laden einmal rückwirkend kommt (0.9.1)
 ITAD_TITLES = 40            # PC-Wünsche ohne Steam-ID je Lauf, die IsThereAnyDeal nach dem Namen sucht (0.10.1)
+MP_HOURS = 20               # Preise für Mitspieler (0.11.83) höchstens so oft; gebündelt, wenige Abrufe
+MP_HIST = 10                # Mehrspielerspiele je Lauf, deren Verlauf je Laden einmal rückwirkend kommt (nach den Wünschen)
 IGDB_PAUSE = 0.3            # IGDB erlaubt 4 Anfragen je Sekunde
 BILDER_MAX = 1000           # 0.11.19 (400), ab 0.11.20 1000: Bilder je Lauf, die lokal gespeichert werden (bildspeicher.py)
 BILDER_LAUF = BILDER_MAX       # 0.11.63: für „noch etwa n Läufe“, auch nach einem beschleunigten Lauf (FAST)
@@ -2428,6 +2430,138 @@ def _itad(settings, log):
     return src.result()
 
 
+def _mitspieler(settings, log):
+    """Preise für Mitspieler (0.11.83, mitspieler.py): Mehrspielerspiele der Sammlung mit Steam-ID, die du schon hast,
+    deine Mitspieler aber vielleicht nicht. Läuft im Strang der PC-Wunschliste nach ihr (nachrangig) und höchstens alle
+    MP_HOURS Stunden: gg.deals je 100 App-IDs ein Abruf, IsThereAnyDeal gebündelt wie bei den Wünschen, rückwirkender
+    Verlauf je Laden für höchstens MP_HIST Spiele je Lauf. Spiele der PC-Wunschliste fragt das Tool dort schon."""
+    start = time.monotonic()
+    col = store.load_json(collection.FILE, collection.EMPTY)
+    want = mitspieler.wanted(col)
+    mp = store.load_json(mitspieler.FILE, mitspieler.EMPTY)
+    items = mp.get("items") or {}
+    src = _Source("Preise für Mitspieler", log)
+    if not want:
+        log("Preise für Mitspieler: keine Mehrspielerspiele mit Steam-ID in der Sammlung")
+        return src.result()
+    if not settings["gg_key"] and not settings["itad_key"]:
+        log("Preise für Mitspieler: ohne Schlüssel für gg.deals oder IsThereAnyDeal keine Preise")
+        return src.result()
+    fresh = _iso(now() - timedelta(hours=MP_HOURS))
+    due = {k: a for k, a in want.items() if ((items.get(k) or {}).get("at") or "") < fresh}
+    if not due:
+        log(f"Preise für Mitspieler: {len(want)} Spiele, alle jünger als {MP_HOURS} Stunden")
+        return src.result()
+    apps = {}
+    for k, a in due.items():
+        apps.setdefault(a, []).append(k)
+    got, al = {}, list(apps)
+    if settings["gg_key"]:
+        gg = _Source("gg.deals", log)
+        for i in range(0, len(al), 100):
+            if src.stopped or gg.stopped:
+                break
+            progress("Preise für Mitspieler: gg.deals", i // 100 + 1, (len(al) + 99) // 100)
+            q = urllib.parse.urlencode({"ids": ",".join(al[i:i + 100]), "region": "de"})
+            text = gg.get(f"{GG_API}?{q}&key={urllib.parse.quote(settings['gg_key'])}", shown=f"{GG_API}?{q}")
+            if text is None:
+                continue
+            try:
+                p = prices.gg_prices(text)
+            except ValueError as e:
+                log(str(e))
+                break
+            stamp = titles.now_iso()
+            for a, v in p.items():
+                for k in apps.get(a, []):
+                    got[k] = dict(v, at=stamp)
+        src.n += gg.n
+    ids, tried, shop_got, back = {}, {}, {}, {}
+    if settings["itad_key"]:
+        it = _Source("IsThereAnyDeal", log, headers=itad.headers(settings["itad_key"]), pause=ITAD_PAUSE)
+        old = _iso(now() - timedelta(days=MISS_DAYS))
+        ask = sorted({a for k, a in due.items() if not (items.get(k) or {}).get("itad_id")
+                      and ((items.get(k) or {}).get("itad_tried") or "") < old})
+        for i in range(0, len(ask), itad.CHUNK):
+            text = it.get(itad.lookup_url(), shown="Zuordnung zu Steam-IDs", data=itad.lookup_body(ask[i:i + itad.CHUNK]))
+            if text is None:
+                break
+            try:
+                found = itad.lookup(text)
+            except ValueError as e:
+                log(str(e))
+                break
+            stamp = titles.now_iso()
+            for a in ask[i:i + itad.CHUNK]:
+                tried[a] = stamp
+                if found.get(a):
+                    ids[a] = found[a]
+        known = {}
+        for k, a in due.items():
+            g = (items.get(k) or {}).get("itad_id") or ids.get(a)
+            if g:
+                known.setdefault(g, []).append(k)
+        gl = list(known)
+        for i in range(0, len(gl), itad.CHUNK):
+            if it.stopped:
+                break
+            text = it.get(itad.prices_url(), shown="Preise je Laden", data=json.dumps(gl[i:i + itad.CHUNK]).encode())
+            if text is None:
+                continue
+            try:
+                shop_got.update(itad.prices(text))
+            except ValueError as e:
+                log(str(e))
+                break
+        since = (now() - timedelta(days=verlauf.MONTHS * 31)).date().isoformat()
+        for g in [g for g, ks in known.items() if not any((items.get(k) or {}).get("sh_at") for k in ks)][:MP_HIST]:
+            if it.stopped:
+                break
+            text = it.get(itad.history_url(g, since), shown="Verlauf je Laden")
+            if text is None:
+                continue
+            try:
+                back[g] = itad.history(text)
+            except ValueError as e:
+                log(str(e))
+                break
+        src.n += it.n
+    stamp = titles.now_iso()
+    day = now().strftime("%Y-%m-%d")
+    names = {k: (col.get("games") or {}).get(k, {}).get("name") or k for k in due}
+    with store.lock:
+        mp = store.load_json(mitspieler.FILE, mitspieler.EMPTY)
+        items = mp.setdefault("items", {})
+        for k in list(items):
+            if k not in want:
+                items.pop(k)                    # nicht mehr in der Sammlung oder kein Mehrspielerspiel mehr
+        for k, a in due.items():
+            e = items.setdefault(k, {})
+            e.update(name=names[k], appid=a, at=stamp)
+            if a in tried and not e.get("itad_id"):
+                e["itad_tried"] = tried[a]
+                if ids.get(a):
+                    e["itad_id"] = ids[a]
+                    e.pop("itad_tried", None)
+            if k in got:
+                e["gg"] = got[k]
+                pcwish.record(e, got[k], day)
+            g = e.get("itad_id")
+            if g in back:
+                verlauf.merge_history(e, back[g])
+                e["sh_at"] = stamp
+            if g in shop_got:
+                e["itad"] = dict(shop_got[g], at=stamp)
+                verlauf.record_shops(e, shop_got[g], day)
+        store.save_json(mitspieler.FILE, mp)
+    near = sum(1 for k in due if (mitspieler.cell(items.get(k) or {}) or {}).get("near"))
+    log(f"Preise für Mitspieler: {len(due)} von {len(want)} Mehrspielerspielen abgefragt, {len(got)} mit Preis von gg.deals"
+        + (f", {len(shop_got)} mit Preisen je Laden" if shop_got else "") + (f", {near} nah am Tief" if near else "")
+        + (f", Verlauf je Laden für {len(back)} nachgeholt" if back else "") + f", {_took(start)}")
+    src.stats = {"games": len(want), "priced": len(got), "near": near}
+    return src.result()
+
+
 def _pcwish_info(settings, log):
     """Spielinfos der PC-Wunschliste (0.8.11) über die Steam-ID: Steam-Details (Genres, Mehrspieler, Jahr, Beschreibung)
     und Rezensionen, höchstens PCWISH_INFO Spiele je Lauf, nach DETAILS_DAYS und REVIEWS_DAYS neu; mit IGDB-Schlüssel
@@ -3366,6 +3500,8 @@ def run(only=None, boot=False, by_hand=False, fast=False):
                 do("pcwish", lambda: _pcwish(settings, log))
             if settings["itad_key"] and want("itad"):
                 do("itad", lambda: _itad(settings, log))
+            if want("mitspieler"):
+                do("mitspieler", lambda: _mitspieler(settings, log))      # 0.11.83: nach den Wünschen
             if any(st["rest"].get(x) for x in ("details", "reviews")) and want("pcinfo"):
                 log("PC-Wunschliste, Spielinfos: Steam ruht nach einer Sperre, nicht abgefragt")
             else:
