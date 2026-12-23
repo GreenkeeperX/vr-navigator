@@ -4,9 +4,9 @@ Neueste Version zuerst. Bis 0.10.28 standen diese Einträge oben in der README; 
 
 ## 0.11.79
 
-- **Knopf „Filter“ als Klappe:** Rahmen und Kartenfarbe wie `details.menu>summary`, aber das Dreieck links wie jede Klappe (▸ zu, ▾ offen,
-  `aria-expanded`), nie gefüllt. Ein „dauerhaft aktivierter“ Knopf zum Aufklappen war gewöhnungsbedürftig, ▾ rechts hieße „Menü“
-  (Entscheidung 23.12.2026). Hervorgehoben ist nur die Zahl der wirkenden Filter.
+- **Knopf „Filter“ mit Regler-Symbol:** Rahmen und Kartenfarbe wie `details.menu>summary`, Regler-Symbol (`DF_ICON`), kein Pfeil (▾ hieße
+  „Menü“), nie gefüllt. Offen (`aria-expanded`) Rahmen und Symbol leicht türkis, `#dfold` als leicht abgesetzte Fläche. Ein „dauerhaft
+  aktivierter“ Knopf zum Aufklappen war gewöhnungsbedürftig (Entscheidung 23.12.2026). Hervorgehoben ist nur die Zahl der wirkenden Filter.
 
 ## 0.11.78
 

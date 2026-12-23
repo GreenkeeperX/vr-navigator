@@ -18,7 +18,7 @@ VERSION = "0.11.79"
 # Nur redaktionelle Hinweise zur Bedienung. Keine Laufzeitdaten übernehmen.
 NEUIGKEITEN = [
     ("0.11.79", "23.12.2026", [
-        "Sammlung: Der Knopf „Filter“ hat jetzt das Dreieck links wie jede Klappe (▸ zu, ▾ offen), statt hell hervorgehoben zu sein.",
+        "Sammlung: Der Knopf „Filter“ hat jetzt ein Regler-Symbol statt einer hellen Füllung. Offen stehen Mischungen und Filter in einer leicht abgesetzten Fläche.",
     ]),
     ("0.11.78", "23.12.2026", [
         "Sammlung: Mischungen und Filter klappen unter dem neuen Knopf „Filter“ in der Suchleiste zu. Am Handy starten sie zugeklappt, am PC offen; jedes Gerät merkt sich deine Wahl.",
