@@ -13,10 +13,14 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.11.79"
+VERSION = "0.11.80"
 
 # Nur redaktionelle Hinweise zur Bedienung. Keine Laufzeitdaten übernehmen.
 NEUIGKEITEN = [
+    ("0.11.80", "23.12.2026", [
+        "Die Symbole „alle aufklappen“ und „alle zuklappen“ werden grau, wenn sie nichts ändern würden: aufklappen, wenn schon alles offen ist, zuklappen, wenn nichts offen ist.",
+        "VR-Wunschliste: Der Knopf „+ Titel“ ist weg. Neue Wünsche kommen wie gewohnt über deine Wunschlisten bei Meta und gg.deals.",
+    ]),
     ("0.11.79", "23.12.2026", [
         "Sammlung: Der Knopf „Filter“ hat jetzt ein Regler-Symbol statt einer hellen Füllung. Offen bekommen Rahmen und Symbol einen Hauch Türkis.",
     ]),

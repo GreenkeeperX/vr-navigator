@@ -360,19 +360,16 @@ function vrWishView(){
   if(k) rows = rows.slice().sort((a, b) => k(a) - k(b));
   // Was du schon besitzt (Meta oder PC), steht in einer eigenen, zugeklappten Gruppe
   const open = rows.filter(r => !r.where), owned = rows.filter(r => r.where);
-  const add = Zugang.gast() ? "" : `<form class="bar addform" data-form="add"><input type="text" name="name" placeholder="Neuer Titel" aria-label="Neuer Titel" required>
-    <input type="text" name="link" placeholder="Link zu VRDB, QuestStoreDB, Meta oder Steam (optional)" aria-label="Link zum Titel (optional)">
-    <button class="primary">Hinzufügen</button></form>`;
-  if(!S.wishlist.length) return add + `<p class="hint">Noch keine Wunschtitel.${Zugang.gast() ? "" : " Importiere deine Vergleichstabelle unter Einstellungen oder trage oben einen Titel ein."}</p>`;
+  if(!S.wishlist.length) return `<p class="hint">Noch keine Wunschtitel. Sie kommen mit dem Abgleich deiner Wunschlisten bei Meta und gg.deals.</p>`;
   const ow = S.counts.owned_wish;
   const head = listBar({sorts, sort: V.sort, sortKey: "wish", filters: ["cb", "sale", "best", "good"],
-    extra: `${Zugang.gast() ? "" : `<button data-act="addopen" class="${V.add ? "on" : ""}" title="Titel von Hand hinzufügen">+ Titel</button>`}${ow ? foldIcons("foldall") : ""}`});
+    extra: ow ? foldIcons("foldall") : ""});
   // Hinweis auf „Wunschliste abgleichen“, solange es dort etwas zu tun gibt
   const L = S.lists || [], lc = k => L.filter(x => x.kind === k).length;
   const hint = L.length ? `<div class="banner">Abgleich mit deinen Wunschlisten: ${[lc("owned") && `${lc("owned")} schon gekauft`,
     lc("off") && `${lc("off")} im Laden noch gewünscht`, lc("missing") && `${lc("missing")} fehlen auf einer Laden-Wunschliste`, lc("table") && `${lc("table")} nur aus der Tabelle`].filter(Boolean).join(", ")}.
     <button class="link" data-act="golists">ansehen</button></div>` : "";
-  return hint + (V.add ? add : "") + head +
+  return hint + head +
     (!rows.length ? `<p class="hint">Kein Treffer.</p>` : !ow ? vrTable(open)
       : grp("w-open", "Noch nicht im Besitz", open.length, open.length ? vrTable(open) : `<p class="hint">Kein Treffer.</p>`) +
         grp("w-owned", `Schon im Besitz <span class="hint" title="Titel auf der Wunschliste, die du schon bei Meta oder am PC besitzt">(bei Meta oder am PC)</span>`, owned.length, owned.length ? vrTable(owned) : "", true));

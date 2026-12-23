@@ -127,7 +127,6 @@ document.addEventListener("click", async ev => {
   else if(a === "legend"){ V.legend = !V.legend; render(); }
   else if(a === "qs") qsOpen();
   else if(a === "versions") showVersions();
-  else if(a === "addopen"){ V.add = !V.add; render(); if(V.add) document.querySelector("form[data-form=add] input")?.focus(); }
   else if(a === "gopen"){
     // Aufgeklappt rückt das Fenster nach, bis die Einzelheiten ganz zu sehen sind (wie im eShopKompass)
     const k = el.dataset.s;
@@ -555,10 +554,6 @@ document.addEventListener("change", async ev => {
 
 document.addEventListener("submit", async ev => {
   const f = ev.target, kind = f.dataset.form;
-  if(kind === "add"){
-    ev.preventDefault();
-    if(await act("/api/title/new", {name: f.name.value, link: f.link.value})) f.reset();
-  }
   if(kind === "sched") ev.preventDefault();
   if(kind === "accounts"){
     ev.preventDefault();
@@ -600,7 +595,7 @@ function keepFold(d){
 }
 document.addEventListener("toggle", ev => {
   const d = ev.target.dataset;
-  if(d?.kc){ keepFold(ev.target); saveView(); if(d.kc === "bt-disk" && ev.target.open) loadSpeicher(); }
+  if(d?.kc){ keepFold(ev.target); saveView(); foldSync(); if(d.kc === "bt-disk" && ev.target.open) loadSpeicher(); }
   else if(d?.menu){
     // ein Menü zur Zeit
     if(ev.target.open){ V.menu = d.menu; document.querySelectorAll("details.menu[open]").forEach(x => { if(x !== ev.target) x.open = false; }); }
