@@ -76,3 +76,13 @@ Geprüft mit `grep -rn "collection.replace("` über `app/` und `tests/`.
 
 Geblieben sind `r_genre` und `collection.merge_research`: Schon übernommene Antworten gelten weiter. Geprüft mit
 `grep -rn "genre_open\|\"genre\"\|genreList\|rge\b"` über `app/` und `tests/`.
+
+## 0.11.80: Knopf „+ Titel“ der VR-Wunschliste (nach Rückfrage, Entscheidung 23.12.2026)
+
+| Was | Seit | Wo verwendet | Warum nicht mehr nötig | Ersatz |
+|---|---|---|---|---|
+| Knopf „+ Titel“ (`data-act="addopen"`, `V.add`) und das Formular darunter (`data-form="add"`: Name, Link) | Formular aus den ersten Versionen, Knopf seit 0.11.30 | nur in der Leiste der VR-Wunschliste | Wünsche werden bei Meta und gg.deals gepflegt; das Tool spiegelt sie. Ein Eintrag nur im Tool bekam sofort den Hinweis „keine Liste“, also Handarbeit. Die PC-Wunschliste ist ein reiner Spiegel und hatte den Knopf nie | Wunschlisten der Läden |
+
+Die Schnittstelle `POST /api/title/new` (`server.new_title`) bleibt: Tests legen damit Titel an, und alte Einträge mit der Quelle
+„von Hand“ laden und zählen unverändert. Geprüft mit `grep -rn "addopen\|V.add\|data-form=\"add\"\|title/new"` über `app/static/`
+und `tests/` (danach nur noch die Schnittstelle und ihre Tests). Keine Auswirkung auf Daten oder Einstellungen.

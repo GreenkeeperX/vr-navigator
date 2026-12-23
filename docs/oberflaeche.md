@@ -441,7 +441,8 @@ Launcher: am PC der Launcher, bei Konsolen unter „Alle“ das System.
   Der Knopf hat ein Regler-Symbol und keinen Pfeil (▾ bleibt den Menüs), nie gefüllt; offen Rahmen und Symbol leicht türkis
   (0.11.79).
 - Leiste über Listen (ab 0.11.78): Suche, dann Sortieren, Filter, eigene Knöpfe, „alle auf-/zuklappen“ als Symbole, Herunterladen als
-  Symbol, ganz rechts die Ansichten. Textlinks gehören nicht in diese Leiste.
+  Symbol, ganz rechts die Ansichten. Textlinks gehören nicht in diese Leiste. Ab 0.11.80 ist ein Symbol grau, wenn es nichts ändert:
+  „alle aufklappen“, wenn alles offen ist, „alle zuklappen“, wenn nichts offen ist.
 - Gespielt (0.9.3): in den Einzelheiten unter Mein Stand „Gespielt“ mit Spielzeit und „zuletzt am …“ oder „nie“
   (`.gpt`, Tooltip „Laut Steam-Konto“); Filter „Gespielt“ (`G_PL`) hinter Mein Stand, nur wenn ein Spiel des Reiters
   eine Spielzeit hat; Sortierung „Zuletzt gespielt“.
@@ -455,7 +456,7 @@ Launcher: am PC der Launcher, bei Konsolen unter „Alle“ das System.
 `Zugang` (`js/zugang.js`, gemeinsamer Baustein mit den Geschwistern) setzt für Gäste die Klasse `gast` am `<html>` und die violette
 Marke „Gast“ hinter der Version; ein Klick öffnet in den Einstellungen „Gerät freischalten“. Gäste (`Zugang.gast()`) bekommen dort `guestSettings`
 (ab 0.11.70 dieselben klappbaren Karten: Ansicht, Gerät freischalten und Version und Quellen, die beiden letzten anfangs zu; keine
-Sprungleiste). „Aktualisieren“, Hinweise zum Abgleich, „+ Titel“, „bearbeiten“, eigene Clips,
+Sprungleiste). „Aktualisieren“, Hinweise zum Abgleich, „bearbeiten“, eigene Clips,
 „trennen“ und die Knöpfe von Mein Stand fehlen; der Stand selbst steht als Zeichen am Namen, und der Filter danach bleibt. Kommt ein
 Knopf dazu, der den Server ändert, gehört er hinter `Zugang.gast()` oder in die letzte Regel von `style.css` und in die Liste
 `aendern` in `tests/ui_selbsttest.html`. Lehnt der Server etwas ab, zeigt `api` die Meldung; Fehler deshalb mit `failed(e)` zeigen,

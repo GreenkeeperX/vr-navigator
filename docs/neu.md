@@ -2,6 +2,14 @@
 
 Neueste Version zuerst. Bis 0.10.28 standen diese Einträge oben in der README; sie sind hier unverändert gesammelt.
 
+## 0.11.80
+
+- **Symbole auf-/zuklappen zeigen, was geht:** „alle aufklappen“ ist grau, wenn schon alles offen ist, „alle zuklappen“, wenn nichts offen
+  ist. In der Sammlung zählen die angezeigten Spiele (`V.gAll`, `V.gShut`), in den Klappgruppen der VR-Wunschliste die `details[data-kc]`
+  (`foldSync` nach jedem Zeichnen und jedem Auf- oder Zuklappen). Vorher war nur „alle zuklappen“ grau, und nur in der Sammlung.
+- **„+ Titel“ entfernt:** Knopf und Formular der VR-Wunschliste fallen weg (Entscheidung 23.12.2026); Wünsche kommen aus den Wunschlisten
+  bei Meta und gg.deals. `POST /api/title/new` bleibt. Einzelheiten in `docs/entfernt.md`.
+
 ## 0.11.79
 
 - **Knopf „Filter“ mit Regler-Symbol:** Rahmen und Kartenfarbe wie `details.menu>summary`, Regler-Symbol (`DF_ICON`), kein Pfeil (▾ hieße

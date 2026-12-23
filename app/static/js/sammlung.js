@@ -135,7 +135,9 @@ function findView(){
   const colSort = !!V.sorts.find;
   const shown = Math.min(rows.length, d.n);
   const foldall = foldIcons("gall", {tipOpen: shown === 1 ? "Das eine Spiel der Liste aufklappen" : `Alle ${num(shown)} angezeigten Spiele aufklappen${rows.length > shown ? "; „weitere zeigen“ klappt die nächsten mit auf" : ""}`,
-    noOpen: !rows.length, noShut: !(V.gAll || V.gOpen)});
+    // 0.11.80: grau, was nichts mehr ändert: aufklappen, wenn alle gezeigten Spiele offen sind; zuklappen, wenn keins offen ist
+    noOpen: !rows.length || (V.gAll ? !rows.slice(0, shown).some(g => V.gShut.has(g.key)) : shown === 1 && V.gOpen === rows[0].key),
+    noShut: V.gAll ? rows.slice(0, shown).every(g => V.gShut.has(g.key)) : !V.gOpen});
   const bar = `<div class="bar"><span class="sbox"><input type="search" id="dq" placeholder="${vr ? "Name oder Notiz suchen" : "Name, Entwickler oder Genre suchen"}" aria-label="In der Sammlung suchen" value="${esc(d.q)}" data-in="dq">${d.q ? `<button class="sx" data-act="dqclear" title="Suche leeren (Esc)" aria-label="Suche leeren">×</button>` : ""}</span>
     <span class="tools"><label class="kind">Sortieren <select data-dset="sort">${sortOpts(D_SORTS.filter(([k]) => !vr || !["gem", "known", "year"].includes(k)), d.sort, V.sorts.find, V.sorts.find && (V.sorts.find.k === "title" ? "Name" : [...cols, ...COLS, ...K_COLS].find(c => c.k === V.sorts.find.k)?.l))}</select></label>
     ${dfBtn(d)}${d.sort === "random" && !colSort ? `<button data-act="dshuffle">Neu mischen</button>` : ""}${foldall}

@@ -74,8 +74,8 @@ Aus der README ausgelagert (0.11.3), unverändert. Kurzfassung in der [README](.
   60 Spiele je Lauf (Pakete und DLC bekommen keine).
   „schon in der Sammlung“ markiert Spiele, die du schon besitzt. **VR**: Was du bei Meta oder am PC schon besitzt, steht unten in der zugeklappten
   Gruppe „Schon im Besitz“, etwa wenn du ein PC-Spiel zusätzlich für die Quest willst.
-  „nicht mehr wünschen“ (in der Klappe unter der Karte) nimmt einen Titel von der Liste (mit Rückgängig);
-  „+ Titel“ in der Werkzeugzeile trägt einen von Hand ein.
+  „nicht mehr wünschen“ (in der Klappe unter der Karte) nimmt einen Titel von der Liste (mit Rückgängig).
+  Neue Wünsche kommen über die Wunschlisten bei Meta und gg.deals („+ Titel“ fiel in 0.11.80 weg, siehe `docs/entfernt.md`).
   Ab 0.8.22 (Entscheidung 28.10.2026) stehen die VR-Wünsche als Tabelle wie unter PC: Spiel (mit Crossbuy,
   SimRacing und kurz „keine Liste“ oder „fehlt: Meta“), Wo (Urteil „wo kaufen“), Meta, Steam (Preis mit Rabatt,
   als Link zum Laden), zum Bestpreis (grün „am Bestpreis“, sonst rot der Abstand), Wertung mit Trend, Rezensionen, Aktiv (bis 0.8.22 „Spieler“),
