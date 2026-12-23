@@ -13,10 +13,13 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.11.87"
+VERSION = "0.11.88"
 
 # Nur redaktionelle Hinweise zur Bedienung. Keine Laufzeitdaten übernehmen.
 NEUIGKEITEN = [
+    ("0.11.88", "23.12.2026", [
+        "Einstellungen in der Gast-Ansicht: Der Hinweis heißt jetzt „Du befindest dich in der Gast-Ansicht.“ und steht nicht mehr fett.",
+    ]),
     ("0.11.87", "23.12.2026", [
         "Legende: „?“ steht jetzt in jeder Ansicht am selben Platz oben in der Kopfzeile, wie im eShopKompass. Vorher saß es je nach Liste woanders und fehlte in den PC-Wünschen, der Sammlung und den Einstellungen.",
         "Die Legende öffnet als Fenster und erklärt auch die Zeichen von Mein Stand und die Marken der Sammlung.",
