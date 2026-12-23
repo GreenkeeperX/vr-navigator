@@ -13,10 +13,14 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.11.75"
+VERSION = "0.11.76"
 
 # Nur redaktionelle Hinweise zur Bedienung. Keine Laufzeitdaten übernehmen.
 NEUIGKEITEN = [
+    ("0.11.76", "23.12.2026", [
+        "Jetzt und Wunschliste: Die Tabelle beginnt jetzt in jedem Reiter gleich weit unter der Zeile darüber und springt beim Wechsel nicht mehr.",
+        "Gleich benannte Spalten sind überall gleich breit: „Preis“ unter „Jetzt, Alle“ und „Wo“ bei den VR-Wünschen.",
+    ]),
     ("0.11.75", "22.12.2026", [
         "Einstellungen: Der Zustand steht als farbige Marke hinter Status und Abgleich, auch zugeklappt und in allen drei Tools gleich.",
         "Gast-Modus: Geräte und Tools stehen am PC nebeneinander, die Tools heißen dort wie in ihrer eigenen Kopfzeile.",

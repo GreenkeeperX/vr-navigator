@@ -568,7 +568,8 @@ function vrDetail(r, from, to, gg = 9){
    Rabatt und Bestpreis des Ladens im Tooltip), zum Tief beider Läden („am Tief“ grün, sonst rot der Betrag),
    Wertung (die bessere, mit Trend), Steam-Spieler jetzt, letztes Update */
 // 0.9.4: max. Spieler als zweite Spalte, dann die Preise beider Läden, überm Tief und Wo wie unter „Jetzt, Alle“, Genre aus den Spielinfos
-const VR_COLS = "minmax(210px,2.2fr) 88px 96px 96px 90px 80px 70px 88px minmax(0,1fr) 56px 62px";
+// 0.11.76: Wo so breit wie unter „Jetzt, Alle“ und bei den PC-Wünschen (gleich benannte Spalten gleich breit)
+const VR_COLS = "minmax(210px,2.2fr) 88px 96px 96px 90px 96px 70px 88px minmax(0,1fr) 56px 62px";
 const vrGap = r => { const n = vrBestOffer(r), b = r.best_all?.best;
   return n && b != null ? n[0] - b : null; };
 const VR_KEYS = {title: r => r.name, pl: r => plSort(vrG(r)), meta: r => r.live?.meta?.price ?? null, steam: vrPcPrice,
@@ -631,7 +632,8 @@ function vrRow(r){
    bei gg.deals), Wertung, Rezensionen, Aktiv. Ein Klick auf den Namen zeigt die Einzelheiten wie in den Reitern */
 // 0.9.4 (Entscheidung 28.10.2026): Spiel, max. Spieler, Art, Preis, überm Tief, Wo, Wertung, Rezensionen, Genre, Aktiv;
 // ab 0.9.7 (Entscheidung 01.11.2026) Art hinter „überm Tief“
-const ALL_COLS = "minmax(210px,2.2fr) 88px 100px 90px 44px 96px 70px 88px minmax(0,1fr) 56px";
+// 0.11.76: Preis 96 px wie bei den Wünschen
+const ALL_COLS = "minmax(210px,2.2fr) 88px 96px 90px 44px 96px 70px 88px minmax(0,1fr) 56px";
 const ALL_KEYS = {title: x => x.r.name, pl: x => x.vr ? plSort(vrG(x.r)) : plSort(Object.assign({mp: []}, x.r)),
   price: x => x.vr ? (vrCells(x.r).now?.[0] ?? null) : x.r.best ?? null, low: x => x.vr ? vrGap(x.r) : x.r.over ?? null,
   art: x => x.vr ? "VR" : "PC", wo: x => x.vr ? x.r.buy?.shop || null : x.r.best_from || null, sc: x => x.score,
