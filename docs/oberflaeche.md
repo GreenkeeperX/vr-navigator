@@ -438,8 +438,8 @@ Launcher: am PC der Launcher, bei Konsolen unter „Alle“ das System.
   müssen passen; Genre: Schalter „eines davon“ oder „alle“, Suche, Zahl je Genre).
 - Ab 0.11.78 klappen Mischungen und Filter unter dem Knopf „Filter“ in der Suchleiste (am Handy zu, am PC offen, je Gerät gemerkt;
   Zahl der wirkenden Filter am Knopf). Marken der gewählten Filter und „Alle n Spiele“ bleiben sichtbar.
-  Der Knopf hat ein Regler-Symbol und keinen Pfeil (▾ bleibt den Menüs), nie gefüllt; offen Rahmen und Symbol leicht türkis, Filter in einer
-  leicht abgesetzten Fläche (0.11.79).
+  Der Knopf hat ein Regler-Symbol und keinen Pfeil (▾ bleibt den Menüs), nie gefüllt; offen Rahmen und Symbol leicht türkis
+  (0.11.79).
 - Leiste über Listen (ab 0.11.78): Suche, dann Sortieren, Filter, eigene Knöpfe, „alle auf-/zuklappen“ als Symbole, Herunterladen als
   Symbol, ganz rechts die Ansichten. Textlinks gehören nicht in diese Leiste.
 - Gespielt (0.9.3): in den Einzelheiten unter Mein Stand „Gespielt“ mit Spielzeit und „zuletzt am …“ oder „nie“

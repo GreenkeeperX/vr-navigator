@@ -306,7 +306,7 @@ function setMix(k){
 /* Filter zum Zuklappen (0.11.78): Mischungen und Filter stehen unter dem Knopf „Filter“ in der Suchleiste. Am Handy startet
    das zu, am PC offen; was du wählst, merkt sich das Gerät (V.folds["d-filter"] wie die übrigen Klappen, true heißt zu).
    Die Zahl am Knopf: wie viele Filter gerade wirken (ohne Suche, Sortierung und Reiter). Ab 0.11.79 hat der Knopf ein Regler-Symbol
-   und keinen Pfeil, ist nie gefüllt; offen stehen die Filter in einer leicht abgesetzten Fläche (Entscheidung 23.12.2026: ein „dauerhaft aktivierter“ Knopf irritierte) */
+   und keinen Pfeil, ist nie gefüllt; offen werden Rahmen und Symbol leicht türkis (Entscheidung 23.12.2026: ein „dauerhaft aktivierter“ Knopf irritierte) */
 // Regler-Symbol vor „Filter“ (0.11.79): zeigt, dass der Knopf Einstellungen aufklappt, ohne Pfeil wie bei den Menüs
 const DF_ICON = `<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M2.5 4.5h11M2.5 11.5h11"/><circle cx="10.5" cy="4.5" r="1.8" fill="var(--card)"/><circle cx="5.5" cy="11.5" r="1.8" fill="var(--card)"/></svg>`;
 const DF_NARROW = "(max-width:760px)";
