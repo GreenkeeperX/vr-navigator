@@ -420,8 +420,13 @@ details.op .ux{color:var(--warn)}
 .gview{margin-left:auto}
 .gview button{padding:3px 7px;line-height:0;color:var(--muted)}
 .gview button svg{display:block}
-/* 0.11.78: Knopf „Filter“ der Sammlung, offen wie die gewählte Ansicht (nicht gefüllt wie ein Hauptknopf) */
-.bar .tools>.dfbtn.on,.dfbtn.on{background:color-mix(in srgb,var(--ink) 16%,var(--card));color:var(--ink);border-color:color-mix(in srgb,var(--ink) 40%,var(--card))}
+/* 0.11.79: Knopf „Filter“ der Sammlung mit Regler-Symbol, ohne Pfeil (▾ hieße „Menü“), nie gefüllt; offen Rahmen und Symbol
+   leicht türkis, die Filter stehen frei darunter (Entscheidung 23.12.2026) */
+.bar .tools>.dfbtn{border-radius:8px;padding:4px 10px;background:var(--card);color:var(--ink);border-color:var(--line);white-space:nowrap}
+.dfbtn{display:inline-flex;align-items:center;gap:6px}
+.dfbtn svg{color:var(--muted)}
+.bar .tools>.dfbtn[aria-expanded=true]{border-color:color-mix(in srgb,var(--brand) 55%,var(--line))}
+.dfbtn[aria-expanded=true] svg{color:var(--brand)}
 .gfold button,.gdlb button{padding:3px 7px;line-height:0;color:var(--muted)}
 .gfold button svg,.gdlb button svg{display:block}
 .gfold button:disabled{opacity:.4;cursor:default}
