@@ -436,6 +436,8 @@ Launcher: am PC der Launcher, bei Konsolen unter „Alle“ das System.
   und „nicht mehr in der Liste“ als Marken, Dateizahl und Regionen in den Einzelheiten. Unterreiter je System („Alle“, PC, VR, dann Konsolen, je mit grauer Zahl; der
   gewählte unterstrichen, am Handy seitlich wischbar), darunter Mischungen in einer Zeile (am Handy wischbar; „Liegt brach“ ab 0.9.3 nur, wenn ein Spiel des Reiters laut Steam nie gespielt ist), Filter als Menüs (Mehrspieler: alle
   müssen passen; Genre: Schalter „eines davon“ oder „alle“, Suche, Zahl je Genre).
+- Ab 0.11.78 klappen Mischungen und Filter unter dem Knopf „Filter“ in der Suchleiste (am Handy zu, am PC offen, je Gerät gemerkt;
+  Zahl der wirkenden Filter am Knopf). Marken der gewählten Filter und „Alle n Spiele“ bleiben sichtbar.
 - Gespielt (0.9.3): in den Einzelheiten unter Mein Stand „Gespielt“ mit Spielzeit und „zuletzt am …“ oder „nie“
   (`.gpt`, Tooltip „Laut Steam-Konto“); Filter „Gespielt“ (`G_PL`) hinter Mein Stand, nur wenn ein Spiel des Reiters
   eine Spielzeit hat; Sortierung „Zuletzt gespielt“.

@@ -394,6 +394,7 @@ document.addEventListener("click", async ev => {
     return;
   }
   else if(a === "gview"){ V.gview = v; saveView(); render(); return; }
+  else if(a === "dfold"){ const open = !dfOpen(); if(open === !matchMedia(DF_NARROW).matches) delete V.folds["d-filter"]; else V.folds["d-filter"] = !open; saveView(); render(); return; }
   else if(a === "wview"){ V[W_VIEWKEY[wPage()]] = v; saveView(); render(); return; }
   else if(a === "clipedit"){ V.clipEdit = el.dataset.s || ""; render(); return; }
   else if(a === "shotnav"){ shotStep(el.dataset.s, Number(v) || 0); return; }
