@@ -17,11 +17,15 @@ function nowView(){
   // Reiter wie in Wunschliste und Sammlung (0.8.17, statt des Schalters): Alle, PC, VR an derselben Stelle
   const kb = (v, l, n, cls, tip) => `<button role="tab" aria-selected="${kind === v}" data-act="nowk" data-v="${v}" class="${cls}${kind === v ? " on" : ""}" title="${tip}">${l} <span class="n">${n}</span></button>`;
   const tabs = `<div class="systabs" role="tablist" aria-label="Welche Wünsche">${kb("", "Alle", S.now.length + pcAll.length, "", "VR- und PC-Wünsche")}${kb("pc", "PC", pcAll.length, "fam-pc", "PC-Wünsche von gg.deals nah am bisherigen Tief")}${kb("vr", "VR", S.now.length, "fam-vr", "VR-Wünsche bei Meta und Steam")}</div>`;
-  const vr = `<p class="hint">VR: Angebote bei Meta und Steam sowie günstige Preise bei gg.deals, höchstens 15 % oder 2 € über dem gemeinsamen Tief. Letzter Abruf: ${when(last) || "–"}.</p>
+  // 0.11.76: die Erklärung als Klappe wie bei den PC-Wünschen und in der Sammlung (.gnote), oben nur die Zahl; so steht die Tabelle in
+  // jedem Reiter gleich hoch, auch am Handy, wo der Satz drei Zeilen brauchte
+  const nowNote = (n, what, text) => `<details class="gnote" ${foldAttr("nownote", true)}><summary>${n === 1 ? `1 ${what[0]}` : `${num(n)} ${what[1]}`}</summary><p class="hint">${text}</p></details>`;
+  const abruf = `Letzter Abruf: ${when(last) || "–"}.`;
+  const vr = `${nowNote(rows.length, ["VR-Wunsch nah am Tief", "VR-Wünsche nah am Tief"], `VR: Angebote bei Meta und Steam sowie günstige Preise bei gg.deals, höchstens 15 % oder 2 € über dem gemeinsamen Tief. ${abruf}`)}
     ${rows.length ? vrTable(rows) : `<p class="hint">${S.now.length ? "Kein Treffer." : "Gerade ist kein Wunschtitel nah am Tief reduziert."}</p>`}
 `;
   // 0.8.27: „Alle“ als eine Liste. Ab 0.9.4 ohne die Gruppe der VR-Wünsche weit über dem Tief (keine Kaufempfehlung, Entscheidung 28.10.2026)
-  const allPart = `<p class="hint">PC- und VR-Wünsche nah am Tief: VR höchstens 15 % oder 2 € über dem Tief beider Läden, PC höchstens 5 % über dem bisherigen Tief bei gg.deals. Letzter Abruf: ${when(last) || "–"}.</p>
+  const allPart = `${nowNote(rows.length + pc.length, ["Wunsch nah am Tief", "Wünsche nah am Tief"], `PC- und VR-Wünsche nah am Tief: VR höchstens 15 % oder 2 € über dem Tief beider Läden, PC höchstens 5 % über dem bisherigen Tief bei gg.deals. ${abruf}`)}
     ${rows.length || pc.length ? allTable(rows, pc, sort) : `<p class="hint">${S.now.length + pcAll.length ? "Kein Treffer." : "Gerade ist kein Wunsch nah am Tief."}</p>`}
 `;
   // 0.9.0: nach Laden bündeln; zählt alle PC-Wünsche (ohne Besitz und VR), auch die, die bei gg.deals nicht am Tief sind
@@ -29,8 +33,8 @@ function nowView(){
   const shop = shops.some(([n]) => n === V.nowShop) ? V.nowShop : "";
   const pcShop = shop ? pcFree.map(r => atShop(r, shop)).filter(r => r && (!q || r.name.toLowerCase().includes(q))).sort((a, b) => a.over - b.over) : [];
   const shopSel = kind === "pc" && shops.length ? `<label class="kind">Laden <select data-shop aria-label="Nach Laden"><option value="">alle</option>${shops.map(([n, c]) => `<option value="${esc(n)}"${shop === n ? " selected" : ""}>${esc(n)} (${c})</option>`).join("")}</select></label>` : "";
-  const pcPart = shop ? `<p class="hint">PC bei ${esc(shop)}: Wünsche, die dort höchstens 5 % über dem Tief der Händler liegen, mit dem Preis bei ${esc(shop)} (Läden laut IsThereAnyDeal). So lassen sich mehrere Spiele in einem Laden kaufen.</p>` + (pcShop.length ? pcTable(pcShop) : `<p class="hint">Kein Treffer.</p>`)
-    : `<p class="hint">PC: Wünsche deiner gg.deals-Wunschliste, die höchstens 5 % über dem bisherigen Tief liegen (Händler oder Keyshop).</p>` +
+  const pcPart = shop ? nowNote(pcShop.length, [`PC-Wunsch bei ${esc(shop)}`, `PC-Wünsche bei ${esc(shop)}`], `PC bei ${esc(shop)}: Wünsche, die dort höchstens 5 % über dem Tief der Händler liegen, mit dem Preis bei ${esc(shop)} (Läden laut IsThereAnyDeal). So lassen sich mehrere Spiele in einem Laden kaufen.`) + (pcShop.length ? pcTable(pcShop) : `<p class="hint">Kein Treffer.</p>`)
+    : nowNote(pc.length, ["PC-Wunsch nah am Tief", "PC-Wünsche nah am Tief"], `PC: Wünsche deiner gg.deals-Wunschliste, die höchstens 5 % über dem bisherigen Tief liegen (Händler oder Keyshop). ${abruf}`) +
     (pc.length ? pcTable(pc) : `<p class="hint">${pcAll.length ? "Kein Treffer." : S.pcwish?.n ? "Gerade ist kein PC-Wunsch nah am Tief." : "Noch keine PC-Wunschliste (Einstellungen, Konten)."}</p>`);
   return tabs + listBar({sorts: [["best", "Nah am Tief"], ["sale", "Rabatt"], ["rating", "Wertung"]], sort, sortKey: "now", filters: kind === "pc" ? [] : ["cb", "best", "good"], extra: shopSel}) +
     (kind === "pc" ? pcPart : kind === "vr" ? vr : allPart);

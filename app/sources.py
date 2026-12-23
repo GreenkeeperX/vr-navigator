@@ -13,10 +13,13 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.11.76"
+VERSION = "0.11.77"
 
 # Nur redaktionelle Hinweise zur Bedienung. Keine Laufzeitdaten übernehmen.
 NEUIGKEITEN = [
+    ("0.11.77", "23.12.2026", [
+        "Jetzt: Über der Tabelle steht nur noch die Zahl der Wünsche nah am Tief, die Erklärung klappt darunter auf wie bei den PC-Wünschen. So steht die Tabelle in Jetzt und Wunschliste gleich hoch, und am Handy rückt sie zwei Zeilen nach oben.",
+    ]),
     ("0.11.76", "23.12.2026", [
         "Jetzt und Wunschliste: Die Tabelle beginnt jetzt in jedem Reiter gleich weit unter der Zeile darüber und springt beim Wechsel nicht mehr.",
         "Gleich benannte Spalten sind überall gleich breit: „Preis“ unter „Jetzt, Alle“ und „Wo“ bei den VR-Wünschen.",
