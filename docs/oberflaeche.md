@@ -150,6 +150,14 @@ blendet aus, was nicht passt, und hängt „+n weitere“ (`.chip.gmore`) an. Re
 (`genreOrder`): seltenstes in der Sammlung zuerst, dann Alphabet, „Sonstiges“ zuletzt. Spalte
 Launcher: am PC der Launcher, bei Konsolen unter „Alle“ das System.
 
+## Schriftgrößen (ab 0.11.81)
+
+Feste Stufen, keine halben Pixel, gleich im eShop-Kompass (Entscheidung 23.12.2026): 23 px Name des Tools, 17 px
+Kartenüberschriften, 15 px Grundschrift, Reiter und Suchfeld, 14 px Filter der Sammlung (Auswahlfelder und Menüs 30 px hoch),
+13 px Tabellenzeilen, Hinweise, Klappzeilen und Knöpfe, 12 px kleine Knöpfe und Marken mit Fläche (`.b`, `.vd`, `.wo`),
+11 px Spaltenköpfe, Chips und Zahlen in Reitern, 10 px Sprachmarken (`.lgt`), 9 px nur Sortierpfeile. Ausnahme: der
+gemeinsame Gast-Kasten (`.zg`, wie in den Geschwistern). Neue Regeln nehmen eine dieser Stufen.
+
 ## Hell, dunkel, System
 
 - Runder Knopf oben rechts mit dem Zeichen der Wahl (halber Kreis System, Sonne, Mond); ein Klick
