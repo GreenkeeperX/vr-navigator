@@ -141,6 +141,13 @@ f.addEventListener("load", () => {
       const pb = [...w.document.querySelectorAll("#imp-file button")].find(b => /Vorschau|prüft/.test(b.textContent));
       if(!pb?.disabled || !/prüft/.test(pb.textContent)) res.errors.push("Vorschau zeigt nicht, dass geprüft wird");
       w.eval(`V.busy = {}; V.txt = {}; V.tab = "find"; render()`);
+      // 0.11.78: am Handy starten Mischungen und Filter zugeklappt, der Knopf „Filter“ öffnet sie und das Gerät merkt es sich
+      w.eval(`V.folds = {}; V.d = {...D0, sc: 60}; render()`);
+      if(!w.document.getElementById("dfold")?.hidden) res.errors.push("Filter der Sammlung am Handy nicht zugeklappt");
+      if(!/Filter\s*1/.test(w.document.querySelector(".dfbtn")?.textContent || "")) res.errors.push("Knopf „Filter“ ohne Zahl der Filter");
+      w.document.querySelector(".dfbtn").click();
+      if(w.document.getElementById("dfold").hidden || w.eval(`V.folds["d-filter"]`) !== false) res.errors.push("Knopf „Filter“ klappt nicht auf");
+      w.eval(`V.d = {...D0}; render()`);
       // 0.11.69: Reihenfolge der Karten; ein Sprung klappt das Ziel und alles darum auf, auch nach dem Neuzeichnen
       w.eval(`V.folds = {}; V.tab = "settings"; render()`);
       res.karten = [...w.document.querySelectorAll("#main>.card.fold")].map(x => x.id);

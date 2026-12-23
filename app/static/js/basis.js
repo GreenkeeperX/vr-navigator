@@ -146,6 +146,11 @@ const foldAttr = (k, shut) => `data-kc="${esc(k)}"${shut ? ` data-shut="1"` : ""
 function grp(k, title, n, body, shut){
   return `<details class="grp" ${foldAttr(k, shut)}><summary>${title}<span class="n">${esc(n)}</span></summary>${body}</details>`;
 }
+/* 0.11.78: „alle aufklappen“ und „alle zuklappen“ in Sammlung und Wunschliste als zwei Symbole vor den Ansichten (wie
+   Herunterladen); in den Einstellungen bleibt der Text. Pfeile auseinander: aufklappen, zueinander: zuklappen */
+const FOLD_SVG = d => `<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+const FOLD_OPEN = FOLD_SVG("M5 5.5 8 2.5l3 3M5 10.5l3 3 3-3M3 8h10"), FOLD_SHUT = FOLD_SVG("M5 2.5l3 3 3-3M5 13.5l3-3 3 3M3 8h10");
+const foldIcons = (act, o = {}) => `<span class="seg gfold" role="group" aria-label="Alle auf- oder zuklappen"><button data-act="${act}" data-v="1" aria-label="alle aufklappen" title="${esc(o.tipOpen || "Alle aufklappen")}"${o.noOpen ? " disabled" : ""}>${FOLD_OPEN}</button><button data-act="${act}" data-v="" aria-label="alle zuklappen" title="Alle zuklappen"${o.noShut ? " disabled" : ""}>${FOLD_SHUT}</button></span>`;
 const foldAll = `<span class="foldall"><button class="link" data-act="foldall" data-v="1">alle aufklappen</button> · <button class="link" data-act="foldall" data-v="">alle zuklappen</button></span>`;
 
 /* ---------------------------------------------------------------- Rahmen */

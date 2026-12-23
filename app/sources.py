@@ -13,10 +13,15 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.11.77"
+VERSION = "0.11.78"
 
 # Nur redaktionelle Hinweise zur Bedienung. Keine Laufzeitdaten übernehmen.
 NEUIGKEITEN = [
+    ("0.11.78", "23.12.2026", [
+        "Sammlung: Mischungen und Filter klappen unter dem neuen Knopf „Filter“ in der Suchleiste zu. Am Handy starten sie zugeklappt, am PC offen; jedes Gerät merkt sich deine Wahl.",
+        "Die Zahl am Knopf zeigt, wie viele Filter gerade wirken. Gewählte Genres und Mehrspieler-Arten bleiben auch zugeklappt als Marken stehen.",
+        "Die Leiste über Sammlung und Wunschliste ist aufgeräumt: Die Ansichten stehen überall ganz rechts, davor als Symbole „alle aufklappen“, „alle zuklappen“ und in der Sammlung „herunterladen“.",
+    ]),
     ("0.11.77", "23.12.2026", [
         "Jetzt: Über der Tabelle steht nur noch die Zahl der Wünsche nah am Tief, die Erklärung klappt darunter auf wie bei den PC-Wünschen. So steht die Tabelle in Jetzt und Wunschliste gleich hoch, und am Handy rückt sie zwei Zeilen nach oben.",
     ]),

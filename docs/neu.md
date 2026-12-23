@@ -2,6 +2,17 @@
 
 Neueste Version zuerst. Bis 0.10.28 standen diese Einträge oben in der README; sie sind hier unverändert gesammelt.
 
+## 0.11.78
+
+- **Filter der Sammlung zum Zuklappen:** Mischungen (`.chips.mix`) und Filterzeile (`.dfilter`) stehen in `#dfold` unter dem Knopf
+  „Filter“ in der Suchleiste (`dfBtn`, `dfOpen`, Aktion `dfold`). Am Handy (bis 760 px) startet das zu, am PC offen; eine abweichende
+  Wahl merkt sich das Gerät in `V.folds["d-filter"]`. Die Zahl am Knopf zählt die wirkenden Filter (`dfCount`, ohne Suche, Sortierung und
+  Reiter). Die Marken der gewählten Filter mit „alle Filter zurücksetzen“ und die Klappe „Alle n Spiele“ bleiben außerhalb. Am Handy
+  beginnt die Tabelle so rund 220 px früher.
+- **Leiste über der Liste:** In der Sammlung steht alles hinter der Suche in `.tools` wie bei den Wünschen, die Ansichten ganz rechts.
+  „alle aufklappen“ und „alle zuklappen“ sind in Sammlung und VR-Wunschliste zwei Symbole (`foldIcons`, `.gfold`), „herunterladen“ ist
+  ein Symbol davor (`DL_ICON`, `.gdlb`); in den Einstellungen bleibt der Text. Der offene Knopf „Filter“ ist nicht gefüllt wie ein Hauptknopf.
+
 ## 0.11.77
 
 - **Jetzt mit Hinweisklappe:** Der Satz über der Tabelle ist jetzt eine Klappe `.gnote` wie bei den PC-Wünschen und in der Sammlung

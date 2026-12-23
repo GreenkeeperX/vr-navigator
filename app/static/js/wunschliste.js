@@ -366,7 +366,7 @@ function vrWishView(){
   if(!S.wishlist.length) return add + `<p class="hint">Noch keine Wunschtitel.${Zugang.gast() ? "" : " Importiere deine Vergleichstabelle unter Einstellungen oder trage oben einen Titel ein."}</p>`;
   const ow = S.counts.owned_wish;
   const head = listBar({sorts, sort: V.sort, sortKey: "wish", filters: ["cb", "sale", "best", "good"],
-    extra: `${Zugang.gast() ? "" : `<button data-act="addopen" class="${V.add ? "on" : ""}" title="Titel von Hand hinzufügen">+ Titel</button>`}${ow ? foldAll : ""}`});
+    extra: `${Zugang.gast() ? "" : `<button data-act="addopen" class="${V.add ? "on" : ""}" title="Titel von Hand hinzufügen">+ Titel</button>`}${ow ? foldIcons("foldall") : ""}`});
   // Hinweis auf „Wunschliste abgleichen“, solange es dort etwas zu tun gibt
   const L = S.lists || [], lc = k => L.filter(x => x.kind === k).length;
   const hint = L.length ? `<div class="banner">Abgleich mit deinen Wunschlisten: ${[lc("owned") && `${lc("owned")} schon gekauft`,

@@ -303,6 +303,17 @@ function setMix(k){
   V.d.n = D0.n;
   if(k !== "one") delete V.sorts.find;
 }
+/* Filter zum Zuklappen (0.11.78): Mischungen und Filter stehen unter dem Knopf „Filter“ in der Suchleiste. Am Handy startet
+   das zu, am PC offen; was du wählst, merkt sich das Gerät (V.folds["d-filter"] wie die übrigen Klappen, true heißt zu).
+   Die Zahl am Knopf: wie viele Filter gerade wirken (ohne Suche, Sortierung und Reiter) */
+const DF_NARROW = "(max-width:760px)";
+const dfOpen = () => "d-filter" in V.folds ? !V.folds["d-filter"] : !matchMedia(DF_NARROW).matches;
+function dfCount(d){
+  const one = ["sw", "hr", "usk", "min", "st", "sc", "old", "lang", "me", "pl", "cb", "vm", "wh", "vr", "xp", "pa"].filter(k => d[k]).length;
+  return one + ["pf", "how", "mp", "g", "gnot"].reduce((n, k) => n + (d[k]?.length || 0), 0) + (d.y0 || d.y1 ? 1 : 0);
+}
+const dfBtn = d => { const open = dfOpen(), n = dfCount(d);
+  return `<button class="dfbtn${open ? " on" : ""}" data-act="dfold" aria-expanded="${open}" aria-controls="dfold" title="${open ? "Mischungen und Filter zuklappen" : "Mischungen und Filter zeigen"}">Filter${n ? ` <span class="cnt">${n}</span>` : ""}</button>`; };
 const dLabel = d => [d.how.map(h => (K_HOW.find(x => x[0] === h) || [h, h])[1]).join(" + "), d.mp.map(m => C.mp_label[m] || m).join(" + "),
   d.hr && (d.hr > 0 ? `bis ${d.hr} h` : `ab ${-d.hr} h`), d.usk && `USK bis ${d.usk}`, d.min && `ab ${d.min} Spieler`, d.g.join(d.gop === "and" ? " und " : " oder "), d.gnot.map(x => `ohne ${x}`).join(", "), yLabel(d) && `erschienen ${yLabel(d)}`, d.st,
   d.sc && `Wertung ab ${d.sc}`, d.old && "über zwei Jahre in der Sammlung", d.me && (G_STF.find(x => x[0] === d.me) || ["", ""])[1], d.pl && (G_PL.find(x => x[0] === d.pl) || ["", ""])[1],
