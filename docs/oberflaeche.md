@@ -473,6 +473,12 @@ Knopf dazu, der den Server ändert, gehört er hinter `Zugang.gast()` oder in di
 `aendern` in `tests/ui_selbsttest.html`. Lehnt der Server etwas ab, zeigt `api` die Meldung; Fehler deshalb mit `failed(e)` zeigen,
 sonst erscheinen zwei.
 
+Gast-Ansicht (ab 0.11.84, Baustein Stand 9): Am freigeschalteten Gerät steht hinter der Version der runde Knopf mit dem Auge
+(`#zg-ansicht`, so groß wie der Knopf für hell und dunkel). Eingeschaltet wird er zur Marke „Gast“ mit dem Auge davor (am Handy
+ohne, damit die Kopfzeile so breit ist wie beim Gast); ein Klick beendet sie. `Zugang.gast()` ist dann wahr, und der Server
+antwortet wie einem Gast (`probe` im Stand). Nur zwei Zusätze sieht ein echter Gast nicht: die Meldung beim Einschalten und „Gast-
+Ansicht beenden“ unter „Gerät freischalten“.
+
 Mit gemeinsamer Geräteliste (ab 0.11.71, Baustein Stand 4) führt der Kasten zur Seite `/anmelden`
 (`app/anmelden.html`, eigenes kleines Aussehen, in allen Tools gleich): Übersicht der Adressen, „Überall anmelden“, Rückfrage bei einer
 neuen Adresse. Gäste sehen dort und unter „Gerät freischalten“ den Knopf „In einem anderen Tool schon freigeschaltet“.

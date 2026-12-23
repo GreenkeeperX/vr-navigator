@@ -13,10 +13,13 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.11.83"
+VERSION = "0.11.84"
 
 # Nur redaktionelle Hinweise zur Bedienung. Keine Laufzeitdaten übernehmen.
 NEUIGKEITEN = [
+    ("0.11.84", "23.12.2026", [
+        "Neu in der Kopfzeile, neben der Version: das Auge „Als Gast anzeigen“ (nur an freigeschalteten Geräten, solange der Gast-Modus an ist). Ein Klick zeigt das ganze Tool so, wie Gäste es sehen, ein Klick auf „Gast“ an derselben Stelle führt zurück.",
+    ]),
     ("0.11.83", "23.12.2026", [
         "Jetzt: Der neue Reiter „Mitspieler“ zeigt knapp die Mehrspielerspiele deiner Sammlung, die gerade höchstens 10 % über dem Tief liegen. Gut zu wissen, wenn Mitspieler das Spiel noch kaufen müssen. Ein Klick auf „Wo“ öffnet den Preisverlauf.",
         "Sammlung: Die Schnellwahl „Günstig zum Mitspielen“ zeigt die Mehrspielerspiele nah am Tief, die günstigsten zuerst. Preis und Laden stehen dann als Spalten da, sonst bleibt deine Sammlung, wie sie ist.",
