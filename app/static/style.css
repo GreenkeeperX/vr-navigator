@@ -420,8 +420,11 @@ details.op .ux{color:var(--warn)}
 .gview{margin-left:auto}
 .gview button{padding:3px 7px;line-height:0;color:var(--muted)}
 .gview button svg{display:block}
-/* 0.11.78: Knopf „Filter“ der Sammlung, offen wie die gewählte Ansicht */
-.dfbtn.on{background:color-mix(in srgb,var(--ink) 16%,var(--card));color:var(--ink);border-color:color-mix(in srgb,var(--ink) 40%,var(--card))}
+/* 0.11.78: Knopf „Filter“ der Sammlung, offen wie die gewählte Ansicht (nicht gefüllt wie ein Hauptknopf) */
+.bar .tools>.dfbtn.on,.dfbtn.on{background:color-mix(in srgb,var(--ink) 16%,var(--card));color:var(--ink);border-color:color-mix(in srgb,var(--ink) 40%,var(--card))}
+.gfold button,.gdlb button{padding:3px 7px;line-height:0;color:var(--muted)}
+.gfold button svg,.gdlb button svg{display:block}
+.gfold button:disabled{opacity:.4;cursor:default}
 .gview button.on{background:color-mix(in srgb,var(--ink) 16%,var(--card));color:var(--ink);border-color:color-mix(in srgb,var(--ink) 40%,var(--card));position:relative;z-index:2}
 .gthumb{position:relative;width:64px;height:36px;border-radius:4px;margin-right:8px;flex:0 0 auto;background:var(--chip);display:inline-block;overflow:hidden}
 .gthumb>img{display:block;width:100%;height:100%;object-fit:cover}

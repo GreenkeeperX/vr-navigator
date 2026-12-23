@@ -507,6 +507,8 @@ const G_VIEWS = [["list", "Liste", "Liste wie bisher, ohne Bilder", '<path d="M2
   ["thumb", "Vorschau", "Liste mit kleinem Bild vorn", '<rect x="1.5" y="2" width="4" height="3" rx=".6"/><rect x="1.5" y="6.5" width="4" height="3" rx=".6"/><rect x="1.5" y="11" width="4" height="3" rx=".6"/><path d="M7.5 3.5H15M7.5 8H15M7.5 12.5H15"/>'],
   ["tiles", "Kacheln", "Kacheln mit Bild, Name und den wichtigsten Angaben", '<rect x="1.5" y="1.5" width="5.5" height="5.5" rx=".8"/><rect x="9" y="1.5" width="5.5" height="5.5" rx=".8"/><rect x="1.5" y="9" width="5.5" height="5.5" rx=".8"/><rect x="9" y="9" width="5.5" height="5.5" rx=".8"/>'],
   ["poster", "Plakat", "Große Bilder, Name und Spieler im Bild", '<rect x="1.5" y="2.5" width="13" height="11" rx="1"/><path d="M1.5 10.5h13"/>']];
+// 0.11.78: Herunterladen als Symbol vor den Ansichten (Pfeil in eine Ablage), statt als Textlink hinter ihnen
+const DL_ICON = `<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.5v7.5M4.8 7 8 10.2 11.2 7M2.5 11v2.5h11V11"/></svg>`;
 const gViewIcon = k => `<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">${(G_VIEWS.find(x => x[0] === k) || G_VIEWS[0])[3]}</svg>`;
 const gView = () => G_VIEWS.some(x => x[0] === V.gview) ? V.gview : "list";
 // Das erste Bild eines Spiels für Vorschau und Kacheln, nur bei belegter Fassung (wie gMedia)
