@@ -314,14 +314,24 @@ def dlc_parents(rows, col, items):
                 r["of_pic"] = head
 
 
+def _mate(g):
+    p = g.get("mpp")
+    return p if p and p.get("mate") and p.get("near") else None
+
+
+def mates_n(rows):
+    """Wie viele Zeilen mates hätte (für die Zahl am Reiter)."""
+    return sum(1 for g in rows if _mate(g))
+
+
 def mates(rows, mp):
     """Für „Jetzt“, Reiter Mitspieler (0.11.83): Mehrspielerspiele der Sammlung, die gerade höchstens mitspieler.NEAR über dem
     Tief liegen, die nächsten am Tief zuerst. Ab 0.11.85 gebaut wie die Zeilen der PC-Wunschliste (view), damit Tabelle,
     Einzelheiten und Ansichten dieselben sind; mpk ist der Schlüssel des Preisverlaufs (?mp=)."""
     items, out = (mp or {}).get("items") or {}, []
     for g in rows:
-        p = g.get("mpp")
-        if not p or not p.get("mate") or not p.get("near"):
+        p = _mate(g)
+        if not p:
             continue
         e = items.get(p["key"]) or {}
         it = e.get("itad") or {}

@@ -224,7 +224,7 @@ function pcWishView(pw){
 /* Tabelle der PC-Wünsche (0.8.11 mit Spielinfos), auch unter „Jetzt“. Ab 0.8.17 wie im eShopKompass: vorn der Preis jetzt
    (Link zu gg.deals, Händler, Keyshop und Tief im Tooltip) und der Abstand zum Tief („am Tief“ grün, sonst rot), dahinter die
    Spielinfos wie in der Sammlung (gSc, gGenres, gYear); der Name klappt Einzelheiten auf. Ab 0.11.85 zeigt sie auch die
-   Mehrspielerspiele unter „Jetzt, Mitspieler“ (pcwish.mates; r.mpk statt r.key für den Preisverlauf) */
+   Mehrspielerspiele unter „Jetzt, Mitspieler“ (pcwish.mates, MATES; r.mpk statt r.key für den Preisverlauf) */
 /* Breiten (0.8.23): Spiel wie in der Sammlung, gleich benannte Spalten überall gleich breit, Genre nimmt den Rest */
 /* Spalten (0.9.4, Entscheidung 28.10.2026): max. Spieler als zweite Spalte wie überall, dann Preis, überm Tief und Wo wie
    unter „Jetzt, Alle“, danach die Spielinfos wie in der Sammlung */
@@ -710,7 +710,7 @@ function wishOf(key){
   const m = /^(vw|pw):(.*)$/s.exec(key || "");
   if(!m) return null;
   const r = m[1] === "vw" ? (S.wishlist || []).find(x => x.key === m[2]) || (S.now || []).find(x => x.key === m[2])
-    : (V.tab === "now" && V.nowKind === "mp" && (S.mates || []).find(x => x.key === m[2])) || (S.pcwish?.rows || []).find(x => x.key === m[2]);
+    : (V.tab === "now" && V.nowKind === "mp" && (MATES.rows || []).find(x => x.key === m[2])) || (S.pcwish?.rows || []).find(x => x.key === m[2]);
   return r ? {k: m[1], r} : null;
 }
 const wishG = k => ({system: k === "vw" ? "VR" : "PC"});

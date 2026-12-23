@@ -5629,9 +5629,14 @@ class TestSync(unittest.TestCase):
         rows = {r["key"]: r for r in server.collection_view()["games"]}
         self.assertEqual(rows["steam:3200001"]["mpp"]["best"], 8.1)
         self.assertNotIn("mpp", rows["steam:3200002"])
-        self.assertEqual([m["name"] for m in server.state()["mates"]], ["Comet Kart"])
+        # 0.11.86: der Zustand nennt nur die Anzahl, die Zeilen holt der Reiter (/api/mates)
+        mates = lambda: json.loads(server.mates_body()[0])["rows"]
+        self.assertEqual([m["name"] for m in mates()], ["Comet Kart"])
+        self.assertEqual((server.state()["mates_n"], "mates" in server.state()), (1, False))
+        slim = next(r for r in json.loads(server.collection_body()[0])["games"] if r["key"] == "steam:3200001")["mpp"]
+        self.assertEqual((slim["best"], slim["mate"], [k for k in ("key", "retail_low", "keyshops_low") if k in slim]), (8.1, True, []))
         # 0.11.85: gebaut wie eine Zeile der PC-Wunschliste, damit der Reiter dieselbe Tabelle und Einzelheiten zeigt
-        m = server.state()["mates"][0]
+        m = mates()[0]
         self.assertEqual((m["best"], m["best_from"], m["low"], m["over"], m["near"], m["appid"], m["mpk"], m["shops"][0]["s"]),
                          (8.1, "Keyshop", 7.5, 0.08, True, "3200001", "steam:3200001", "Steam"))
         self.assertIn("steam:3200001", server.collection.rows(store.load_json(collection.FILE, collection.EMPTY), store.load_data(), ["steam:3200001"]))
@@ -5639,7 +5644,7 @@ class TestSync(unittest.TestCase):
         games["steam:3200001"]["mp"] = ["couch"]
         store.save_json(collection.FILE, {"games": games})
         server._memo.clear()
-        self.assertEqual(server.state()["mates"], [])
+        self.assertEqual((mates(), server.state()["mates_n"]), ([], 0))
         self.assertFalse({r["key"]: r for r in server.collection_view()["games"]}["steam:3200001"]["mpp"]["mate"])
         # Nicht mehr in der Sammlung: fällt beim nächsten fälligen Lauf weg
         del games["steam:3200001"]
@@ -7449,13 +7454,20 @@ class TestLeistung(unittest.TestCase):
 
     def test_oberflaeche_mit_version(self):
         code, h, body = self.call("/")
-        v = urllib.parse.quote(sources.VERSION)
-        self.assertIn(f'src="js/app.js?v={v}"'.encode(), body)
-        self.assertIn(f'src="js/basis.js?v={v}"'.encode(), body)                   # ab 0.10.30 mehrere Skripte
-        self.assertIn(f'href="style.css?v={v}"'.encode(), body)
+        # ab 0.11.86 die Prüfsumme des Inhalts statt der Version: ein Update lädt nur geänderte Dateien neu
+        adressen = re.findall(r'(?:src|href)="((?:js/[a-z-]+\.js|style\.css)\?v=[0-9a-f]{12})"', body.decode())
+        self.assertEqual([a.split("?")[0] for a in adressen][:1], ["style.css"])
+        self.assertEqual(len(adressen), 1 + len(os.listdir(os.path.join(server.STATIC, "js"))))
         self.assertEqual(h["Cache-Control"], "no-cache")
-        self.assertIn("immutable", self.call(f"/js/app.js?v={v}")[1]["Cache-Control"])
+        with mock.patch.object(sources, "VERSION", "9.9.9"):
+            self.assertEqual(self.call("/")[2], body)
+        for a in adressen:
+            code, h, raw = self.call("/" + a)
+            self.assertIn("immutable", h["Cache-Control"])
+            with open(os.path.join(server.STATIC, a.split("?")[0]), "rb") as f:
+                self.assertEqual((code, raw), (200, f.read()))
         self.assertEqual(self.call("/js/app.js?v=0.0.1")[1]["Cache-Control"], "no-cache")     # alte Adresse: nachfragen
+        self.assertEqual(self.call("/js/app.js")[1]["Cache-Control"], "no-cache")
 
 
 class TestStatuskarte(unittest.TestCase):
