@@ -123,7 +123,7 @@ const lfOk = (r, keys) => LF.every(([k, , f]) => !keys.includes(k) || !V.lf[k] |
 const byRating = r => -(r.rating?.score ?? -1), byAdded = r => -(Date.parse(r.added) || 0);
 
 /* Werkzeugzeile: Suche mit eigenem × (Esc leert sie ebenso), Sortieren als Auswahl, Filter als
-   aufklappendes Menü mit Häkchen, „?“ für die Legende. Gewählte Filter stehen darunter als
+   aufklappendes Menü mit Häkchen. Gewählte Filter stehen darunter als
    Marken mit ×. Menüs schließen bei einem Klick daneben (V.menu merkt, welches offen ist). */
 const menuAttr = k => `data-menu="${k}"${V.menu === k ? " open" : ""}`;
 /* Sortieren als Auswahl und Klick auf einen Spaltenkopf (0.10.8, wie in der Sammlung): sortiert eine Spalte, steht in
@@ -150,7 +150,7 @@ function listBar(o){
     <div class="pop">${fs.map(([k, l]) => `<label><input type="checkbox" data-lf="${k}"${V.lf[k] ? " checked" : ""}> ${l}</label>`).join("")}</div></details>` : "";
   const chips = on.length ? `<div class="chips act">${on.map(([k, l]) => `<button data-act="lf" data-v="${k}" title="Filter entfernen">${l} ×</button>`).join("")}</div>` : "";
   return `<div class="bar"><span class="sbox"><input type="search" id="q" placeholder="Titel oder Notiz suchen" aria-label="Titel oder Notiz suchen" value="${esc(V.q)}" data-in="q">${V.q ? `<button class="sx" data-act="qclear" title="Suche leeren (Esc)" aria-label="Suche leeren">×</button>` : ""}</span>
-    <span class="tools">${sel}${menu}<button data-act="legend" class="${V.legend ? "on" : ""}" aria-label="Legende" title="Was Farben und Zeichen bedeuten">?</button>${o.extra || ""}${wViewSeg()}</span></div>${chips}${V.legend ? legendHtml() : ""}`;
+    <span class="tools">${sel}${menu}${o.extra || ""}${wViewSeg()}</span></div>${chips}`;
 }
 // Was der eigene Verlauf aller Spiele zeigt (0.10.0): Rabatt je Alter, Monate mit vielen Angeboten, übliche Dauer;
 // in der Legende und im Preisverlauf. Alles aus S.muster, nichts davon steht fest im Code
@@ -166,9 +166,11 @@ function musterHtml(){
     ${m.days ? `<li>Ein Angebot dauert meist ${m.days} Tage</li>` : ""}</ul>
     <span class="hint">Häufungen aus der Vergangenheit, keine Vorhersage. Liegt ein laufendes Angebot deutlich unter dem Üblichen, steht neben dem Namen <span class="b usq">üblich −30 %</span>.</span></div>`;
 }
-// Legende: einmal für alle Listen, statt Erklärtext über jeder Liste (Regeln: docs/oberflaeche.md)
+/* Legende: einmal für alle Ansichten, statt Erklärtext über jeder Liste (Regeln: docs/oberflaeche.md). Ab 0.11.87 als Fenster
+   über „?“ in der Kopfzeile, wie im eShopKompass: immer am selben Platz, auch wo es vorher fehlte. Zuerst steht, was zur
+   offenen Ansicht gehört */
 function legendHtml(){
-  return `<div class="card legend"><h2>Farben und Zeichen <button class="link" data-act="legend">schließen</button></h2>
+  const preise = `<h3>Preise und Läden</h3>
     <div class="lg"><span class="over">+7 €</span> über dem Tief der letzten 18 Monate</div>
     <div class="lg"><span class="star">★</span> <span class="best-t">am Tief</span>: höchstens 2 % über dem niedrigsten Preis beider Läden; darunter klein der Tiefstpreis des Ladens selbst; „übliches Angebot“: so tief wie in mindestens zwei Angeboten</div>
     <div class="lg"><span class="gxc">am Tief</span> violett: übernommen (QuestStoreDB oder gg.deals), solange der eigene Preisverlauf zu kurz ist</div>
@@ -178,10 +180,26 @@ function legendHtml(){
     <div class="lg"><span class="shopmark">grüner Rahmen</span> der günstigere Laden, mit Betrag (ab 1 €; Steam-Seite zählt auch Händler und Keyshops bei gg.deals)</div>
     <div class="lg"><span class="b cb">Crossbuy</span> Meta-Kauf gilt auch am PC; <span class="b">ohne Crossbuy</span> nur auf der Quest</div>
     <div class="lg"><span class="rate win">Meta 88 %</span> besser bewerteter Laden (ab 5 Punkten Abstand)</div>
+    <div class="lg"><span class="b usq">üblich −30 %</span> das laufende Steam-Angebot liegt deutlich unter dem Rabatt, der für Spiele dieses Alters bisher üblich war</div>${musterHtml()}`;
+  const st = (k, t) => `${mIcon(k)} ${t}`;
+  const spiele = `<h3>Spiele und Mein Stand</h3>
+    <div class="lg">${[st("backlog", "Backlog"), st("started", "angefangen"), st("done", "durchgespielt"), st("fav", "Favorit"), st("ign", "ignoriert, nie in Mischungen und Vorschlägen")].join(" · ")}</div>
+    <div class="lg"><span class="b vrb">VR</span> VR-Spiel · <span class="b vrb">VR per Mod</span> geht mit einer VR-Mod · <span class="b vrq">VR-Mod</span> gestrichelt: nur ein Hinweis, nicht geprüft</div>
+    <div class="lg"><span class="b gemb">Geheimtipp</span> sehr gute Wertung, aber wenig bekannt</div>
+    <div class="lg">Mit der Maus auf einer Marke steht, woher die Angabe stammt</div>`;
+  return `<header><h2>Legende</h2><button class="vlx" data-act="lgclose" autofocus title="Schließen (auch Esc oder Klick daneben)" aria-label="Schließen">✕</button></header>
+    ${V.tab === "find" ? spiele + preise : preise + spiele}
+    <h3>Herkunft und Bedienung</h3>
     <div class="lg">ohne Farbe: vom Tool gemessen · <span class="gxc">violett</span> abgeleitet, übernommen oder nur aus einer Quelle · <b>Tabelle</b> aus deiner Vergleichstabelle · <span class="ux">violett gestrichelt</span> Recherche · <span class="b warn">violett</span> prüfen</div>
-    <div class="lg"><span class="b usq">üblich −30 %</span> das laufende Steam-Angebot liegt deutlich unter dem Rabatt, der für Spiele dieses Alters bisher üblich war</div>
-    <div class="lg"><kbd>Strg</kbd>+<kbd>K</kbd> (am Mac <kbd>⌘</kbd><kbd>K</kbd>) oder <kbd>/</kbd> öffnet von überall die Schnellsuche über Sammlung und beide Wunschlisten (auch über den Knopf mit der Lupe oben); <kbd>Enter</kbd> führt zu den Einzelheiten</div>${musterHtml()}</div>`;
+    <div class="lg"><kbd>Strg</kbd>+<kbd>K</kbd> (am Mac <kbd>⌘</kbd><kbd>K</kbd>) oder <kbd>/</kbd> öffnet von überall die Schnellsuche über Sammlung und beide Wunschlisten, auch über die Lupe oben; <kbd>Enter</kbd> führt zu den Einzelheiten</div>`;
 }
+function openLegend(){
+  const d = $("legende");
+  d.innerHTML = legendHtml();
+  if(!d.open) d.showModal();
+  d.scrollTop = 0;
+}
+$("legende").addEventListener("click", ev => { if(ev.target === ev.currentTarget) ev.currentTarget.close(); });
 
 /* ---------------------------------------------------------------- Wunschliste */
 /* Wunschliste mit Unterreitern VR und PC (0.8.2). PC spiegelt die ganze gg.deals-Wunschliste; gepflegt

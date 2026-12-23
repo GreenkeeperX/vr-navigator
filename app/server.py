@@ -692,12 +692,18 @@ def index_html():
     return page.replace('href="style.css"', f'href="style.css?v={static_file("style.css")[2]}"').encode("utf-8")
 
 
+PACKEN_AB = 1_400                   # Bytes: darunter passt die Antwort in ein Paket, Packen spart dann nichts
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = "vr-navigator"
     # 0.11.1: HTTP/1.1, sonst fragt Chromium mit dem ETag nicht nach (If-None-Match) und lädt jedes Mal alles. Jede
     # Antwort hat eine Länge; eine Verbindung ohne Anfrage schließt nach timeout Sekunden
     protocol_version = "HTTP/1.1"
     timeout = 60
+    # 0.11.87 wie im Pokédex: Kopfzeilen und Inhalt gehen als zwei Pakete hinaus. Ohne TCP_NODELAY hielt der Kern das zweite zurück,
+    # bis der Browser das erste bestätigt hatte: jede Antwort mit Inhalt kam rund 40 ms später an, über eine langsame Leitung mehr
+    disable_nagle_algorithm = True
     _cookie = None                   # Set-Cookie für die laufende Antwort (Gast-Modus)
 
     def log_message(self, fmt, *args):
@@ -727,7 +733,8 @@ class Handler(BaseHTTPRequestHandler):
             body, zipped = body
         elif not isinstance(body, bytes):
             body = json.dumps(body, ensure_ascii=False).encode("utf-8")
-        packed = len(body) > 20_000 and "gzip" in (self.headers.get("Accept-Encoding") or "")
+        # 0.11.87: schon ab einem Paket statt ab 20 KB; Bilder sind bereits gepackt
+        packed = len(body) > PACKEN_AB and not ctype.startswith("image/") and "gzip" in (self.headers.get("Accept-Encoding") or "")
         if packed:
             body = zipped or gzip.compress(body, compresslevel=5)
         self.send_response(code)
@@ -797,7 +804,8 @@ class Handler(BaseHTTPRequestHandler):
             if w is None:
                 return
             if path in ("/", "/index.html"):
-                self._send(200, index_html(), "text/html; charset=utf-8", cache="no-cache")
+                page = index_html()
+                self._send(200, page, "text/html; charset=utf-8", etag=etag_of(page))
             elif re.fullmatch(r"/(style\.css|js/[a-z-]+\.js)", path) and os.path.isfile(os.path.join(STATIC, path[1:])):
                 # Teile der Oberfläche: nur diese Namen, kein Pfad aus der Anfrage sonst. Ab 0.11.1 mit einer Kennung in
                 # der Adresse (index_html): die gilt ein Jahr, eine geänderte Datei bekommt eine neue Adresse
@@ -815,7 +823,8 @@ class Handler(BaseHTTPRequestHandler):
             elif path == "/api/neuigkeiten":
                 # 0.11.6: ganze Geschichte; mit ?version= nur diese Version (für den Hinweis nach einem Update)
                 want = (urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).get("version") or [""])[0]
-                self._send(200, [n for n in sources.NEUIGKEITEN if not want or n[0] == want])
+                raw = json.dumps([n for n in sources.NEUIGKEITEN if not want or n[0] == want], ensure_ascii=False).encode("utf-8")
+                self._send(200, raw, etag=etag_of(raw))
             elif path == "/bild":
                 # 0.11.19: Bild aus dem Datenordner, sonst Weiterleitung an die Quelle (nur bekannte Bildserver)
                 u = (urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).get("u") or [""])[0]

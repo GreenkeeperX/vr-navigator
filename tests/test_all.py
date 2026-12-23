@@ -7452,6 +7452,18 @@ class TestLeistung(unittest.TestCase):
         code, h, body = self.call("/api/state")
         self.assertEqual(self.call("/api/state", headers={"If-None-Match": h["ETag"]})[0], 304)
 
+    def test_antworten_ohne_umwege(self):
+        """0.11.87: kleine Antworten gepackt und ohne Warten auf die Bestätigung des Browsers; Seite und Geschichte mit 304."""
+        self.assertTrue(server.Handler.disable_nagle_algorithm)
+        for weg in ("/", "/api/neuigkeiten"):
+            code, h, body = self.call(weg)
+            self.assertEqual((code, h["Cache-Control"]), (200, "no-cache"), weg)
+            self.assertGreater(len(body), server.PACKEN_AB)
+            code, h2, gepackt = self.call(weg, headers={"Accept-Encoding": "gzip"})
+            self.assertEqual((h2["Content-Encoding"], gzip.decompress(gepackt)), ("gzip", body), weg)
+            self.assertEqual(self.call(weg, headers={"If-None-Match": h["ETag"]})[::2], (304, b""), weg)
+        self.assertNotIn("Content-Encoding", self.call("/healthz", headers={"Accept-Encoding": "gzip"})[1])     # passt in ein Paket
+
     def test_oberflaeche_mit_version(self):
         code, h, body = self.call("/")
         # ab 0.11.86 die Prüfsumme des Inhalts statt der Version: ein Update lädt nur geänderte Dateien neu

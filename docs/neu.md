@@ -2,6 +2,19 @@
 
 Neueste Version zuerst. Bis 0.10.28 standen diese Einträge oben in der README; sie sind hier unverändert gesammelt.
 
+## 0.11.87
+
+- **„?“ immer am selben Platz:** Die Legende öffnet über `#helpBtn` in der Kopfzeile, wie im eShopKompass. Bisher stand „?“ in der
+  Werkzeugzeile von `listBar`: je nach Filtern an anderer Stelle, und in den PC-Wünschen, der Sammlung und den Einstellungen gar nicht.
+- **Legende als Fenster** (`dialog#legende`, `openLegend`): drei Abschnitte, zuerst der zur offenen Ansicht. Neu darin: die Zeichen von Mein
+  Stand und die Marken VR, VR per Mod, VR-Mod und Geheimtipp.
+- **Kopfzeile springt nicht mehr:** Der Platz der Bildlaufleiste bleibt frei (`scrollbar-gutter`), auch wenn eine Ansicht ganz auf den
+  Bildschirm passt. Vorher rückten beim Wechsel alle Knöpfe um rund 15 px.
+- **Am Handy** steht der Knopf für hell und dunkel vor „Aktualisieren“ in der zweiten Zeile, weil oben „?“ dazukam.
+- **Antworten rund 40 ms früher** (aus dem Pokédex übernommen): `disable_nagle_algorithm`. Kopfzeilen und Inhalt gehen als zwei Pakete hinaus,
+  das zweite wartete bisher auf die Bestätigung des ersten.
+- **Packen ab 1,4 KB** statt ab 20 KB (`PACKEN_AB`), Bilder gar nicht mehr. Seite und Versionsgeschichte mit ETag. Messung in `docs/leistung.md`.
+
 ## 0.11.86
 
 - **Startseite wieder so schnell wie vor dem Reiter Mitspieler:** Die Zeilen des Reiters steckten in `/api/state` und kamen bei jedem Öffnen

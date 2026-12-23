@@ -121,3 +121,10 @@ Die Liste der Mitspieler steckte ab 0.11.83 im Zustand und kam nach jedem Abglei
 allen Angaben der PC-Wünsche. Ab 0.11.86 holt sie der Reiter selbst (`GET /api/mates`, ETag), der Zustand nennt nur die Anzahl. In der
 Sammlung trägt der Preis nur noch die Felder, die die Oberfläche zeigt (`server.slim`). Der übrige Zuwachs der Startseite sind die neuen
 Teile der Oberfläche (Gast-Modus, QR-Codes, Filter); der Gast-Modus selbst kostet je Anfrage unter einer Millisekunde.
+
+## Abgleich mit eShopKompass und Pokédex (0.11.87, 23.12.2026)
+
+Was eines der drei Tools schneller machte, wurde in den beiden anderen geprüft. Für den VR-Navigator blieb zweierlei: Der Pokédex schaltet
+seit 0.59.0 die Bündelung kleiner Pakete ab (`disable_nagle_algorithm`), hier wartete jede Antwort mit Inhalt noch darauf (kleine Antwort über
+127.0.0.1: 44 ms, jetzt unter 3 ms). Und Antworten zwischen 1,4 und 20 KB gingen ungepackt hinaus. Startseite wie oben gemessen, je drei Läufe: zum
+ersten Mal 1,56–1,59 s, jetzt 1,45–1,46 s, übertragen 293 KB, jetzt 266 KB; beim zweiten Öffnen unverändert 0,3 s.

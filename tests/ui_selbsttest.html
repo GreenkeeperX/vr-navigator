@@ -69,8 +69,8 @@ f.addEventListener("load", () => {
                  ["find:retro", "V.d = Object.assign({}, D0, {sys: 'GB'})"],
                  ["find:sprache", "V.d = Object.assign({}, D0, {sys: 'SNES', lang: 'miss'})"],
                  ["settings:retro", "V.tab = 'settings'; V.folds['imp-retro'] = false; V.txt = {retro: 'ROMs/GB/Moon Rover (Europe).gb'}; V.prev.retro = {kind: 'retro', n: 2, new: 1, files: 3, systems: {GB: 1, SNES: 1}, skipped: {archive: 4, save: 1, extra: 0}, unknown_n: 1, unknown: ['Comet Chase mit einem sehr langen Dateinamen ohne Ende.iso'], gone: ['Star Hop'], gone_n: 1, entries: [{name: 'Moon Rover', system: 'GB', known: false, langs: ['De', 'En'], lang_guess: false, files: 2}, {name: 'Star Hop', system: 'SNES', known: true, langs: ['Ja'], lang_guess: true, files: 1}]}"],
-                 ["wish:menu", "V.tab = 'wish'; V.lf.good = false; V.menu = 'lf'; V.legend = true"],
-                 ["find:genre", "V.tab = 'find'; V.legend = false; V.menu = 'g'; V.d = Object.assign({}, D0, {g: ['Puzzle'], gop: 'and', mp: ['coop']})"],
+                 ["wish:menu", "V.tab = 'wish'; V.lf.good = false; V.menu = 'lf'"],
+                 ["find:genre", "V.tab = 'find'; V.menu = 'g'; V.d = Object.assign({}, D0, {g: ['Puzzle'], gop: 'and', mp: ['coop']})"],
                  ["find:vrport", "V.menu = ''; V.d = Object.assign({}, D0, {sys: 'PC'}); delete V.sorts.find", "const g = allGames().find(g => g.system === 'PC' && !g.vr); g.f2vr = [{slug: 'x', name: 'Ein sehr langer Name eines VR-Ports mit vielen Wörtern und noch mehr', cat: 'mod', plat: 'both', ctl: '6dof', st: 'beta', ver: 'v0.9.8v2-sehr-lange-version', vdate: '2026-10-04', src: 'https://example.org/' + 'x'.repeat(90), dl: '', home: '', by: ['Kite Works'], price: '', bugs: ['Zwischensequenzen flach'], bugs_n: 3, chk: '2026-11-10'}, {slug: 'y', name: 'Alter Port', st: 'abandoned', plat: 'pcvr', ver: 'unversioned'}]; g.uevr = {name: g.name, n: 3, dof: '6dof', mc: true, date: '2025-05-02', by: ['Mala'], dir: 'https://github.com/uevr-profiles/repo/tree/main/profiles/x'}; g.uevr_r = {v: 'spielbar', ctl: '6dof', probleme: 'Zwischensequenzen flach, Menüs nur mit Gamepad und ein sehr langer Satz ohne Ende', profil: 'Profil von Mala mit sehr langem Namen', grund: 'Mehrere Berichte', quellen: ['https://example.org/' + 'y'.repeat(90)], at: '2026-12-01'}; g.pa = {m: ['sit', 'stand', 'room'], src: 'PCGamingWiki', doubt: 'Steam: nur Roomscale', area: [2.5, 2], asrc: 'Steam'}; V.gOpen = g.key; render()"],
                  ["find:ohne", "V.menu = 'g'; V.d = Object.assign({}, D0, {gnot: ['Puzzle'], y0: 2019, y1: 2022})", "document.querySelector('.gopt [data-act=dgnot]').click()"],
                  ["find:jahr", "V.menu = 'yr'; V.d = Object.assign({}, D0, {y0: 2019, y1: 2021})"],
@@ -518,8 +518,28 @@ f.addEventListener("load", () => {
       key(qsIn, "Enter");
       await new Promise(r => setTimeout(r, 100));
       if(qs.open || !(w.eval("V.vwOpen") || w.eval("V.gOpen"))) res.errors.push("Enter in der Schnellsuche führt nicht zu den Einzelheiten");
-      if(!w.document.querySelector(".legend") && w.eval(`V.legend = true; render(); !document.querySelector(".legend")?.textContent.includes("Schnellsuche")`)) res.errors.push("Legende erklärt die Schnellsuche nicht");
-      w.eval(`V.legend = false; V.q = ""; render()`);
+      // 0.11.87: „?“ steht in jeder Ansicht am selben Platz der Kopfzeile und öffnet überall die Legende
+      const help = w.document.getElementById("helpBtn"), lg = w.document.getElementById("legende");
+      for(const width of [390, 1280]){
+        f.style.width = width + "px";
+        const orte = new Set();
+        for(const tab of ["now", "wish", "find", "settings"]){
+          w.eval(`V.tab = "${tab}"; V.q = ""; render()`);
+          const h = help.getBoundingClientRect();
+          orte.add([Math.round(h.left), Math.round(h.top)].join("/"));
+          help.click();
+          const b = lg.getBoundingClientRect(), erst = lg.querySelector("h3")?.textContent;
+          if(!lg.open || !lg.textContent.includes("Schnellsuche")) res.errors.push(`Legende öffnet nicht oder ist unvollständig (${tab})`);
+          if(erst !== (tab === "find" ? "Spiele und Mein Stand" : "Preise und Läden")) res.errors.push(`Legende beginnt falsch (${tab}): ${erst}`);
+          if(b.left < 0 || b.right > w.document.documentElement.clientWidth || lg.scrollWidth > lg.clientWidth) res.errors.push(`Legende passt nicht bei ${width} px`);
+          lg.querySelector(".vlx").click();
+          if(lg.open) res.errors.push("Legende schließt nicht");
+        }
+        if(orte.size !== 1) res.errors.push(`„?“ wandert bei ${width} px: ${[...orte].join(", ")}`);
+      }
+      if(w.document.querySelector("main [data-act=legend]")) res.errors.push("„?“ steht noch in einer Werkzeugzeile");
+      f.style.width = "390px";
+      w.eval(`V.q = ""; render()`);
       const price = w.eval(`(() => {
         const r = {live: {meta: {price: 20}, steam: {price: 39}, gg: {url: "https://gg.deals/game/city-lines/"}},
           pc_best: {price: 8, src: "gg.deals Keyshop"}, best_all: {best: 7, shop: "gg"}, gap_now: 12};

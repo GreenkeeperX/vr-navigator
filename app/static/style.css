@@ -43,6 +43,8 @@ header.top h1,h1,h2,h3,h4,nav button.on,.systabs button.on,.gr.open button.link.
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 .wrap{padding:0 16px 60px;margin:0 auto}
 /* Zwischen den Knöpfen überall derselbe Abstand (10 px, Entscheidung 23.12.2026); nur links von ihnen etwas mehr Luft */
+/* 0.11.87: Platz der Bildlaufleiste immer frei; sonst sprang die Kopfzeile, sobald eine Ansicht auf den Bildschirm passte */
+html{scrollbar-gutter:stable}
 header.top{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;padding:14px 0 6px}
 header.top h1{font-size:23px;margin:0;letter-spacing:-.015em}
 @media (min-width:701px){header.top h1{margin-right:8px}}
@@ -129,8 +131,10 @@ header.top .stale{color:var(--warn);font-weight:600}
 header.top #syncBtn{font-size:14px;padding:5px 12px}
 /* 0.11.6 schmal: Titel mit Version, Suche und Theme in der ersten Zeile, Stand und Aktualisieren in der zweiten */
 @media (max-width:700px){header.top .meta{min-width:90px}}
-@media (max-width:520px){header.top h1{flex:1 0 auto;white-space:nowrap;font-size:20px}header.top .meta{order:5;flex:1 1 150px;min-width:0}header.top #syncBtn{order:6}}
-@media (max-width:380px){header.top h1{flex-basis:100%}header.top #syncBtn{order:0}}
+@media (max-width:520px){header.top h1{flex:1 0 auto;white-space:nowrap;font-size:20px}header.top .meta{order:5;flex:1 1 120px;min-width:0}
+  /* 0.11.87: mit „?“ und dem Auge passt der Knopf für hell und dunkel nicht mehr in die erste Zeile; er steht immer vor „Aktualisieren“ */
+  header.top .thm,header.top #syncBtn{order:6}}
+@media (max-width:380px){header.top h1{flex-basis:100%}header.top .meta{flex-basis:150px}}
 details.fold>summary{cursor:pointer}
 pre.log{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:6px}
 .item .row2.small{font-size:12px}
@@ -351,11 +355,12 @@ details.menu .cnt.no{background:var(--stop);margin-left:3px}
 .seg button.on{background:var(--accent);color:var(--bg);border-color:var(--accent)}
 .chips.act{margin:-4px 0 10px;align-items:center}
 .chips.act .link{font-size:13px}
-.legend .lg{font-size:13px;margin:4px 0}
-.legend h2{display:flex;justify-content:space-between;align-items:baseline}
-.legend h2 .link{font-size:13px;font-weight:400}
-.legend .shopmark{border:2px solid var(--go);border-radius:6px;padding:0 5px}
-.legend .best-t{color:var(--best);font-weight:600}
+/* Legende (0.11.87): Fenster über „?“ in der Kopfzeile, Knopf wie im eShopKompass */
+button.help{width:30px;height:30px;padding:0;border-radius:50%;font-weight:700}
+.lgd h3{font-size:14px;margin:14px 0 4px}
+dialog.lgd .lg{display:block;font-size:13px;line-height:1.5;margin:6px 0}
+.lgd .shopmark{border:2px solid var(--go);border-radius:6px;padding:0 5px}
+.lgd .best-t{color:var(--best);font-weight:600}
 .sched{font-size:14px}
 /* Aktualisieren und Verbindung testen gleich hoch (wie im eShopKompass) */
 .bar.slim>button{padding:0 12px;font-size:14px;line-height:1.4;height:30px;box-sizing:border-box;display:inline-flex;align-items:center}
@@ -714,7 +719,7 @@ dialog.vl{width:min(1040px,calc(100vw - 32px));max-height:calc(100vh - 40px);pad
 dialog.vl header{display:flex;align-items:center;gap:10px;margin:-16px -18px 4px;padding:12px 18px 8px;position:sticky;top:-16px;background:var(--card);z-index:2}
 dialog.vl .vlx{flex:none;width:32px;height:32px;padding:0;border-radius:50%;font-size:16px;line-height:1}
 dialog.vl h2{margin:0;font-size:18px;flex:1;min-width:0;overflow-wrap:anywhere}
-.vl svg{width:100%;height:auto;display:block;margin:8px 0}
+.vl:not(.lgd) svg{width:100%;height:auto;display:block;margin:8px 0}
 .vl svg text{fill:var(--muted);font-size:11px}
 .vl svg .grid{stroke:var(--line);stroke-width:1}
 .vl svg .ln{fill:none;stroke-width:2}
