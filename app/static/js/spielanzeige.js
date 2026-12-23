@@ -219,6 +219,36 @@ const FASS_SHORT = {quest: "Quest besser", pc: "PC besser", gleich: "gleichwerti
 const MP_SHORT = {lebendig: "lebendig", ruhig: "ruhig", tot: "tot", freunde: "nur Freunde", keiner: "keiner"};
 // 0.11.61: Steam-Fassung in Deutschland gesperrt (library.row, steam_locked)
 const lockMark = () => `<span class="b" title="Der deutsche Steam-Store zeigt das Spiel nicht, der US-Store schon: in Deutschland dort nicht zu kaufen">Steam: nicht in DE</span>`;
+/* Preis für Mitspieler (0.11.83): wie die Preiszelle der PC-Wunschliste, ohne eigene Spalte „überm Tief“; der Abstand
+   steht im Tooltip, nah am Tief (PR_NEAR) mit Stern und grün */
+function mppTip(p){
+  return [`Am günstigsten: ${p.from || "gg.deals"} ${eur(p.best)}`, p.retail != null && `Händler ${eur(p.retail)}`, p.keyshops != null && `Keyshop ${eur(p.keyshops)}`,
+    p.low != null && `Tief ${eur(p.low)}${p.over != null ? (p.over <= 0.005 ? ", jetzt am Tief" : `, jetzt ${Math.round(p.over * 100)} % darüber`) : ""}`,
+    p.at && `Stand ${when(p.at)}`, p.url && "Klick öffnet die Angebote bei gg.deals"].filter(Boolean).join("\n");
+}
+function mppHtml(g){
+  const p = g.mpp;
+  if(!p) return "";
+  const near = p.over != null && p.over <= PR_NEAR + 0.001;
+  const cut = p.cut ? `<span class="b deal" title="${esc(`−${p.cut} % bei ${p.cut_shop}`)}">−${p.cut} %</span> ` : "";
+  return `${cut}${near ? `<span class="star">★</span>` : ""}${extLink(p.url, `<span class="${near ? "g-buy" : ""}">${eur(p.best)}</span>`, mppTip(p))}`;
+}
+// Einzelheiten (0.11.83): Händler und Keyshop, das Tief und der Preisverlauf
+function mppLine(g){
+  const p = g.mpp;
+  if(!p) return "";
+  const near = p.over != null && p.over <= PR_NEAR + 0.001;
+  const ways = [p.retail != null && `Händler ${eur(p.retail)}`, p.keyshops != null && `Keyshop ${eur(p.keyshops)}`].filter(Boolean).join(" · ") || `${esc(p.from)} ${eur(p.best)}`;
+  const low = p.low == null ? "" : ` <span class="${near ? "g-buy" : "hint"}">(${p.over <= 0.005 ? "am Tief" : `Tief ${eur(p.low)}`})</span>`;
+  return `${ways}${low} <button class="link" data-act="verlauf" data-mp="${esc(p.key)}" title="Kurve je Laden, Tief, Angebote der letzten 18 Monate">Preisverlauf</button>`;
+}
+const mppCols = d => Zugang.gast() || !!d.pr;
+function mppWo(g){
+  const p = g.mpp;
+  if(!p?.from) return "";
+  const key = p.from === "Keyshop";
+  return woChip(p.from, key ? "wo-key" : shopCls(p.from), `data-mp="${esc(p.key)}"`, key ? "Am günstigsten im Keyshop, laut gg.deals" : `Am günstigsten bei ${p.from}`);
+}
 const short = s => s.replace(/^vor /, "").replace(" Tagen", " T.").replace(" Monaten", " Mon.").replace(" Jahren", " J.");
 /* Spalten je Reiter: eine Spalte erscheint nur, wenn ein Spiel im Reiter dafür einen Wert hat. d0 -1:
    erster Klick absteigend (mehr ist besser) */
@@ -241,6 +271,11 @@ const COLS = [
     sort: g => g.lib.opinion?.fassung || null},
   {k: "pl", l: "max. Spieler", w: "88px", cls: "r", both: true, tip: "Höchste Spielerzahl laut IGDB, sonst libretro oder Playnite (violett); Mehrspieler-Arten im Tooltip und in den Einzelheiten", d0: -1,
     cell: gMaxPl, sort: g => g.players || null},
+  // 0.11.83: Preise für Mitspieler, nur Mehrspielerspiele; als Spalten nur für Gäste (Entscheidung 23.12.2026: in der eigenen
+  // Ansicht nichts in den Einzelheiten und die Spalten nur, solange der Filter „Preis“ wirkt, etwa über „Günstig zum Mitspielen“)
+  {k: "mpp", l: "Preis", w: "112px", cls: "r", tip: "Was du gerade zahlst, um mitzuspielen: günstigster Weg laut gg.deals und IsThereAnyDeal; ★ nah am Tief. Nur Mehrspielerspiele mit Online, Koop, LAN oder MMO",
+    cell: mppHtml, sort: g => g.mpp?.best ?? null, only: mppCols},
+  {k: "mpw", l: "Wo", w: "88px", tip: "Wo es am günstigsten ist; Klick öffnet den Preisverlauf", cell: mppWo, sort: g => g.mpp?.from || null, only: mppCols},
   {k: "sc", l: "Wertung", w: "70px", cls: "r", tip: "PC: Anteil positiver Steam-Rezensionen ab 50, sonst IGDB (grau und kursiv). Konsolen und Retro: IGDB-Kritiken, sonst IGDB gesamt (grau und kursiv). Switch: Metacritic, sonst OpenCritic", d0: -1,
     cell: gSc, sort: g => g.score},
   {k: "hours", l: "Spielzeit", w: "66px", cls: "r", tip: "HowLongToBeat über DekuDeals, sonst IGDB (normal, sonst eilig); Switch: HowLongToBeat über den eShopKompass", sort: g => g.hours || null,
@@ -254,7 +289,7 @@ const COLS = [
    Reihenfolge (0.8.23, Entscheidung 28.10.2026): Wertung, Rezensionen, Genre, Spielzeit, max. Spieler, Aktiv, dann Sprache,
    Launcher oder System und ganz rechts das Jahr. Mehrspieler steht nur noch im Tooltip von „max. Spieler“, in den
    Einzelheiten und im Filter. Reiter VR: Wertung, Rezensionen, Aktiv, Update, Crossbuy, Besitz, Recherche */
-const COL_ORDER = ["pl", "vsc", "sc", "rev", "genre", "hours", "play", "upd", "cb", "own", "op", "lang", "store", "year"];
+const COL_ORDER = ["pl", "mpp", "mpw", "vsc", "sc", "rev", "genre", "hours", "play", "upd", "cb", "own", "op", "lang", "store", "year"];
 COLS.sort((a, b) => COL_ORDER.indexOf(a.k) - COL_ORDER.indexOf(b.k));
 /* Switch-Spiele (0.7.5, Entscheidung 27.10.2026): Spalten, Marken und Einzelheiten 1:1 wie „Spiele“ im
    eShopKompass, aus der Zeile, die er unter kv mitgibt (ab eShopKompass 1.7.17). Violett heißt wie dort:
@@ -842,7 +877,8 @@ function gDetail(g, gc = 2, shownCols = new Set()){
     row("Online", g.tdb_online ? `bis ${g.tdb_online} Spieler` : "", "Nintendo Wi-Fi Connection laut GameTDB; die Dienste sind abgeschaltet");
   const alternatives = (g.launcher_players || []).filter(other => other.different);
   const players = plRows(g, row, alternatives.length ? g.store : "") + alternatives.map(other => plRows(other, row, other.store)).join("");
-  const facts = row("Wertung", score) + players + row("Spielzeit", hltb, `HowLongToBeat, über DekuDeals${g.ihours ? `; IGDB: ${hrs(g.ihours)}` : ""}`) + row("Erschienen", esc(date), who) + tdbRows +
+  // 0.11.83: Preis für Mitspieler in den Einzelheiten nur für Gäste (Entscheidung 23.12.2026)
+  const facts = row("Wertung", score) + players + (Zugang.gast() ? row("Preis", mppLine(g), "Was du gerade zahlst, wenn du das Spiel noch nicht hast (gg.deals, IsThereAnyDeal)") : "") + row("Spielzeit", hltb, `HowLongToBeat, über DekuDeals${g.ihours ? `; IGDB: ${hrs(g.ihours)}` : ""}`) + row("Erschienen", esc(date), who) + tdbRows +
     row("Genre", g.genre_r ? resHtml(g.genre_r.g?.length ? g.genre_r.g.join(", ") : g.genre_r.unklar ? "unklar" : "kein Spiel", g.genre_r) : "", "Laut Recherche") +
     row("VR per Mod", vrModHtml(g)) + row("Sim-Racing", wheelHtml(g)) + row("Mods", nexusHtml(g), "Nexus Mods") +
     row("Gesucht", g.de?.st !== "missing" ? "" : g.de.ign ? `<span class="hint">${esc(g.de.alt)}, ignoriert</span> <button class="link" data-act="deign" data-k="${esc(g.key)}" data-v="" title="„DE fehlt“ wieder an diesem Spiel und unter Zu erledigen zeigen">wieder melden</button>` : esc(g.de.alt), "Die Fassung mit Deutsch laut No-Intro, Redump oder Retool") + row("Dateien", esc(files), "Regionen, Fassungen oder Discs desselben Spiels") + ownRows;

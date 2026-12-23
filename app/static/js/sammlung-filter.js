@@ -8,7 +8,7 @@
    ersten Öffnen geladen). Filter, Sortierung und Zufall laufen im Browser; der Zustand steht in der
    Adresse (#sammlung?…), so lässt sich eine Mischung als Lesezeichen merken. */
 let C = null, cLoading = false;
-const D0 = {sys: "PC", pf: [], sw: "", how: [], hr: 0, usk: "", mp: [], min: 0, g: [], gnot: [], gop: "", y0: 0, y1: 0, st: "", sc: 0, old: 0, lang: "", me: "", pl: "", cb: 0, vm: 0, wh: 0, vr: 0, xp: 0, pa: "", q: "", sort: "score", seed: 0, mix: "", n: 100};
+const D0 = {sys: "PC", pf: [], sw: "", how: [], hr: 0, usk: "", mp: [], min: 0, g: [], gnot: [], gop: "", y0: 0, y1: 0, st: "", sc: 0, old: 0, lang: "", me: "", pl: "", cb: 0, vm: 0, wh: 0, vr: 0, xp: 0, pa: "", pr: "", q: "", sort: "score", seed: 0, mix: "", n: 100};
 V.d = Object.assign({}, D0);
 if(LIB_IN) V.d.sys = "VR";
 V.gOpen = null;
@@ -19,7 +19,7 @@ V.gAll = false;
 V.gShut = new Set();
 // Kurzbeschreibung: vier Zeilen, ein Klick zeigt alles (wie im eShopKompass)
 V.gDesc = null;
-const D_SORTS = [["score", "Wertung"], ["gem", "Geheimtipp"], ["known", "Bekanntheit"], ["added", "Neu in der Sammlung"], ["played", "Zuletzt gespielt"], ["year", "Erscheinungsjahr"], ["name", "Name"], ["random", "Zufall"]];
+const D_SORTS = [["score", "Wertung"], ["gem", "Geheimtipp"], ["known", "Bekanntheit"], ["added", "Neu in der Sammlung"], ["played", "Zuletzt gespielt"], ["price", "Preis"], ["year", "Erscheinungsjahr"], ["name", "Name"], ["random", "Zufall"]];
 // Mischungen: ein Klick setzt Filter und Sortierung (alles andere zurück); pick: zeigt drei Vorschläge.
 // vr: auch im Reiter VR sinnvoll
 const MIXES = [
@@ -28,6 +28,8 @@ const MIXES = [
   ["duo", "Koop zu zweit", "Koop-Spiele für zwei, die besten zuerst", {mp: ["coop"], min: 2}],
   ["couch", "Couch-Abend", "Lokal an einem Rechner: Couch-Koop oder Splitscreen", {mp: ["couch"]}],
   ["big", "Große Runde", "Mindestens vier Spieler", {min: 4}],
+  // 0.11.83: Mehrspielerspiele mit Preis (Online, Koop, LAN, MMO); für Gäste und dich (Entscheidung 23.12.2026)
+  ["mates", "Günstig zum Mitspielen", "Mehrspielerspiele dieser Sammlung, die gerade nah am Tief zu haben sind (bis 10 % darüber), die günstigsten zuerst", {pr: "near", sort: "price"}],
   ["gems", "Geheimtipps", "Gut bewertet und wenig bekannt (wenige Steam-Rezensionen); nur Spiele, deren Rezensionen schon abgerufen sind", {sc: 80, sort: "gem"}],
   ["old", "Gut, lange her", "Wertung ab 80, seit über zwei Jahren in der Sammlung, in zufälliger Folge", {sc: 80, old: 1, sort: "random"}],
   ["idle", "Liegt brach", "Gekauft und laut Steam-Konto nie gespielt, die besten zuerst", {pl: "never"}, true],
@@ -195,6 +197,11 @@ function genreOrder(list){
   return list.slice().sort((a, b) => rank(a) - rank(b) || a.localeCompare(b, "de"));
 }
 // Sprache der Retro-Spiele: mit Deutsch, deutsche Fassung fehlt, ohne Deutsch (keine bekannt)
+/* Preis für Mitspieler (0.11.83): Mehrspielerspiele der Sammlung mit Preis; „nah am Tief“ bis PR_NEAR darüber. Etwas
+   weiter als bei den Wünschen (5 %): hier geht es um „lohnt sich gerade“, nicht um den besten Moment für dich */
+const PR_NEAR = 0.1;
+const PR_FILTER = [["", "egal", ""], ["any", "mit Preis", "mit Preis"], ["near", "nah am Tief", "Preis nah am Tief"]];
+const prOk = (g, f) => !!g.mpp && (f !== "near" || (g.mpp.over != null && g.mpp.over <= PR_NEAR + 0.001));
 const LANG_FILTER = [["", "alle"], ["de", "mit Deutsch"], ["miss", "DE fehlt"], ["nde", "ohne Deutsch"]];
 // „DE fehlt“, außer du hast es unter Zu erledigen ignoriert (0.10.12); dann zählt es als „ohne Deutsch“
 const deMiss = g => g.de?.st === "missing" && !g.de.ign;
@@ -241,7 +248,7 @@ function dFilter(d){
     && (!d.g.length || (d.gop === "and" ? d.g.every(x => g.genres.includes(x)) : d.g.some(x => g.genres.includes(x))))
     // ausgeschlossene Genres (0.10.27): eines davon genügt, und das Spiel fällt heraus
     && !d.gnot.some(x => g.genres.includes(x)) && (!(d.y0 || d.y1) || yearOk(g, d)) && (!d.sc || (g.score ?? -1) >= d.sc)
-    && (!d.old || (g.added && g.added < cut)) && (!d.lang || langOk(g, d.lang)) && (!d.me || meOk(mine(g), d.me)) && (!d.mix || d.me === "ign" || !mine(g).ign) && (!d.pl || plOk(g, d.pl)) && (!d.cb || g.lib?.crossbuy === true) && (!d.vm || vrMod(g)) && (!d.wh || !!g.wheel) && (!d.xp || !!g.xp?.on) && (!d.pa || paOk(g, d.pa)) && (!d.vr || (g.vr && !g.vr_guess))
+    && (!d.old || (g.added && g.added < cut)) && (!d.lang || langOk(g, d.lang)) && (!d.me || meOk(mine(g), d.me)) && (!d.mix || d.me === "ign" || !mine(g).ign) && (!d.pl || plOk(g, d.pl)) && (!d.cb || g.lib?.crossbuy === true) && (!d.vm || vrMod(g)) && (!d.wh || !!g.wheel) && (!d.xp || !!g.xp?.on) && (!d.pa || paOk(g, d.pa)) && (!d.pr || prOk(g, d.pr)) && (!d.vr || (g.vr && !g.vr_guess))
     && (!q || g.name.toLowerCase().includes(q) || g.dev.toLowerCase().includes(q) || (g.pub || "").toLowerCase().includes(q) || g.genres.some(x => x.toLowerCase().includes(q))
       || !!g.lib?.note?.toLowerCase().includes(q) || (g.own && [g.own.series, g.own.coll, g.own.genre, g.own.sub, g.fname].some(x => (x || "").toLowerCase().includes(q)))));
 }
@@ -252,7 +259,7 @@ function dSort(rows, d, cols){
     return a;
   }
   const by = {score: g => -(g.score ?? -1), gem: g => -g.gem, known: g => -(g.reviews ?? -1), added: g => g.added ? -Date.parse(g.added) : 0,
-              played: g => g.lp ? -Date.parse(g.lp) : 0,
+              played: g => g.lp ? -Date.parse(g.lp) : 0, price: g => g.mpp ? g.mpp.best : 1e9,
               year: g => -(Number(g.year) || 0)}[d.sort];
   const out = by ? rows.slice().sort((a, b) => by(a) - by(b) || a.name.localeCompare(b.name, "de")) : rows;
   return sortRows("find", out, Object.fromEntries([["title", g => g.name]].concat(cols.map(c => [c.k, c.sort]))));
@@ -312,7 +319,7 @@ const DF_ICON = `<svg viewBox="0 0 16 16" width="14" height="14" fill="none" str
 const DF_NARROW = "(max-width:760px)";
 const dfOpen = () => "d-filter" in V.folds ? !V.folds["d-filter"] : !matchMedia(DF_NARROW).matches;
 function dfCount(d){
-  const one = ["sw", "hr", "usk", "min", "st", "sc", "old", "lang", "me", "pl", "cb", "vm", "wh", "vr", "xp", "pa"].filter(k => d[k]).length;
+  const one = ["sw", "hr", "usk", "min", "st", "sc", "old", "lang", "me", "pl", "cb", "vm", "wh", "vr", "xp", "pa", "pr"].filter(k => d[k]).length;
   return one + ["pf", "how", "mp", "g", "gnot"].reduce((n, k) => n + (d[k]?.length || 0), 0) + (d.y0 || d.y1 ? 1 : 0);
 }
 const dfBtn = d => { const open = dfOpen(), n = dfCount(d);
@@ -320,4 +327,4 @@ const dfBtn = d => { const open = dfOpen(), n = dfCount(d);
 const dLabel = d => [d.how.map(h => (K_HOW.find(x => x[0] === h) || [h, h])[1]).join(" + "), d.mp.map(m => C.mp_label[m] || m).join(" + "),
   d.hr && (d.hr > 0 ? `bis ${d.hr} h` : `ab ${-d.hr} h`), d.usk && `USK bis ${d.usk}`, d.min && `ab ${d.min} Spieler`, d.g.join(d.gop === "and" ? " und " : " oder "), d.gnot.map(x => `ohne ${x}`).join(", "), yLabel(d) && `erschienen ${yLabel(d)}`, d.st,
   d.sc && `Wertung ab ${d.sc}`, d.old && "über zwei Jahre in der Sammlung", d.me && (G_STF.find(x => x[0] === d.me) || ["", ""])[1], d.pl && (G_PL.find(x => x[0] === d.pl) || ["", ""])[1],
-  d.cb && "Crossbuy", d.vm && "VR per Mod", d.vr && "VR", d.wh && "SimRacing", d.xp && "Crossplay", d.pa && `Spielfläche ${(PA_FILTER.find(x => x[0] === d.pa) || ["", d.pa])[1]}`, d.lang && (LANG_FILTER.find(x => x[0] === d.lang) || ["", ""])[1], d.q && `„${d.q}“`].filter(Boolean).join(", ");
+  d.cb && "Crossbuy", d.vm && "VR per Mod", d.vr && "VR", d.wh && "SimRacing", d.xp && "Crossplay", d.pa && `Spielfläche ${(PA_FILTER.find(x => x[0] === d.pa) || ["", d.pa])[1]}`, d.pr && (PR_FILTER.find(x => x[0] === d.pr) || ["", ""])[2], d.lang && (LANG_FILTER.find(x => x[0] === d.lang) || ["", ""])[1], d.q && `„${d.q}“`].filter(Boolean).join(", ");

@@ -350,6 +350,11 @@ Quelle wie überall.
 | Titelsuche (0.10.1) | `https://api.isthereanydeal.com/games/lookup/v1?title=<Name>` (GET) | PC-Wünsche ohne Steam-ID (nur Spiele), 40 je Lauf (`ITAD_TITLES`), ohne Treffer nach 7 Tagen neu | ITAD-Kennung, nur wenn Name (nach `titles.norm`) oder Slug zu gg.deals passen; abgelegt wie oben |
 | Preise je Laden | `https://api.isthereanydeal.com/games/prices/v3?country=DE&deals=false` (POST, Liste der Kennungen) | jeder Lauf, 200 Spiele je Abruf | je offiziellem Laden Preis, Normalpreis, Rabatt, Tief dort, Link, Angebotsende; Tief über alle Läden und der letzten zwölf Monate; abgelegt unter `itad` |
 
+Ab 0.11.83 fragt die Quelle `mitspieler` (Preise für Mitspieler) im selben Strang nach `itad` dieselben Abrufe von gg.deals
+(`prices/by-steam-app-id`, 100 je Abruf) und IsThereAnyDeal (Zuordnung, Preise, Verlauf je Laden für höchstens 10 Spiele je
+Lauf, `MP_HIST`) für die Mehrspielerspiele der Sammlung mit Steam-ID, höchstens alle 20 Stunden (`MP_HOURS`). Abgelegt in
+`mitspieler.json`.
+
 Ab 0.9.1 dazu der Verlauf je Laden:
 
 | Abruf | Adresse | Wie oft | Liefert |

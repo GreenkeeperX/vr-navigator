@@ -143,7 +143,7 @@ document.addEventListener("click", async ev => {
     V.gOpen = V.gOpen === k ? null : k; keepRow(el, render);
     showOpen(V.gOpen);
   }
-  else if(a === "verlauf") openVerlauf(el.dataset.vr ? "vr" : "pc", el.dataset.vr || el.dataset.pc);
+  else if(a === "verlauf") openVerlauf(el.dataset.vr ? "vr" : el.dataset.mp ? "mp" : "pc", el.dataset.vr || el.dataset.mp || el.dataset.pc);
   else if(a === "vlclose") $("verlauf").close();
   else if(a === "vlall"){ V.vl.hide = new Set(el.dataset.v === "off" ? V.vl.data.series.map(s => s.name) : []); drawVerlauf(); }
   else if(a === "vltoggle"){ const n = el.dataset.n; V.vl.hide.has(n) ? V.vl.hide.delete(n) : V.vl.hide.add(n); drawVerlauf(); }
