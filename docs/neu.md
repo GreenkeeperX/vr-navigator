@@ -2,6 +2,15 @@
 
 Neueste Version zuerst. Bis 0.10.28 standen diese Einträge oben in der README; sie sind hier unverändert gesammelt.
 
+## 0.11.81
+
+- **Feste Schriftstufen:** 23 px Name des Tools, 17 px Kartenüberschriften, 15 px Grundschrift, Reiter und Suchfeld, 14 px Filter
+  der Sammlung (Menüs 30 px hoch), 13 px Tabellen, Hinweise und Knöpfe, 12 px kleine Knöpfe und Marken mit Fläche, 11 px Spaltenköpfe
+  und Chips, 10 px Sprachmarken, 9 px Sortierpfeile; festgehalten in `docs/oberflaeche.md`. Die letzten halben Pixel fallen weg:
+  „Preisverlauf“ (`.vlb`) 13 statt 12,5 px, der Hinweis auf das Hauptspiel eines DLC (`.dlcof`) 12 statt 11,5 px, `.wo` steht
+  gleich auf 12 px (wurde schon von einer späteren Regel so gesetzt). Ausnahme bleibt der gemeinsame Gast-Kasten (`.zg`).
+  Der eShop-Kompass zieht mit 1.7.79 auf dieselben Stufen (Entscheidung 23.12.2026).
+
 ## 0.11.80
 
 - **Symbole auf-/zuklappen zeigen, was geht:** „alle aufklappen“ ist grau, wenn schon alles offen ist, „alle zuklappen“, wenn nichts offen
