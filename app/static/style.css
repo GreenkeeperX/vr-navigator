@@ -184,7 +184,8 @@ dialog h2{margin:0 0 10px;font-size:18px}
 .thm-m .ic{display:inline-block;width:22px;vertical-align:-3px}
 /* Klappbare Gruppen und Karten: offen als Vorgabe, gemerkt wird das Zuklappen */
 details.grp{margin-bottom:10px}
-details.grp>summary{cursor:pointer;padding:4px 0;font-weight:600}
+/* 0.11.76: Abstand zur Tabelle wie bei der Textzeile über den anderen Tabellen (.hint, .gnote), sonst springt sie beim Wechsel */
+details.grp>summary{cursor:pointer;padding:0 0 4px;line-height:19px;font-weight:600}
 details.grp>summary .n{color:var(--muted);font-weight:400;margin-left:4px}
 details.grp>.list{margin-top:6px}
 .card h2 .n{color:var(--muted);font-size:13px;font-weight:400;margin-left:4px}
@@ -626,7 +627,7 @@ img.broken{visibility:hidden}
 .gdm>.fl+*{margin-top:-3px}
 .gdm>.fl+.gmk{margin-top:0}     /* 0.10.6: Knöpfe mit Rahmen wirken sonst näher an der Überschrift als Text */
 .gno{color:var(--stop)}
-.gnote{margin:4px 0 8px}
+.gnote{margin:4px 0}       /* 0.11.76: wie .hint, damit die Tabelle unter Jetzt und Wunschliste gleich hoch beginnt */
 .gnote>summary{cursor:pointer;display:list-item;list-style-position:inside;margin:0;font-size:13px;color:var(--muted)}
 .gnote>p{margin:4px 0 0}
 /* Switch-Spiele wie im eShopKompass (0.7.5): Marken, OpenCritic grau kursiv, USK 16/18, Kopf „Spieler“ */

@@ -2,6 +2,14 @@
 
 Neueste Version zuerst. Bis 0.10.28 standen diese Einträge oben in der README; sie sind hier unverändert gesammelt.
 
+## 0.11.76
+
+- **Tabelle springt nicht mehr:** Unter Jetzt und Wunschliste beginnt die Tabelle überall 4 px unter der Textzeile darüber. Die Hinweisklappe
+  `.gnote` (PC-Wünsche, Sammlung) hatte unten 8 px statt 4 px wie `.hint` (Jetzt); die Gruppen der VR-Wünsche (`details.grp`) hatten
+  eine höhere Überschrift (Zeilenhöhe 19 px, Abstand nur unten).
+- **Spaltenbreiten:** „Preis“ unter „Jetzt, Alle“ 96 statt 100 px, „Wo“ bei den VR-Wünschen 96 statt 80 px, wie gleich benannte Spalten
+  der anderen Tabellen.
+
 ## 0.11.75
 
 - **Einstellungen in allen drei Tools gleich:** Zustand als farbige Marke (`marke`, `.badge`) hinter Status, Zu erledigen, Abgleich und

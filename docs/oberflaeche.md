@@ -499,6 +499,8 @@ fragt nach, bevor er freischaltet, und verschwindet beim Öffnen aus der Adressz
   (`--best`) und „typisch“ grau gestrichelt quer; Legende als Knöpfe zum Ausblenden (`V.vl.hide`, ab sieben Läden die
   übrigen aus). Darunter eine Tabelle je Laden, am Handy seitlich scrollbar (`.scroll`). Esc schließt.
 - Hinweisklappe `.gnote`: Überschrift klein und grau (13 px, wie in der Sammlung), Text über die volle Breite (ab 0.8.12).
+- Zwischen der Zeile über einer Tabelle (`.hint`, `.gnote`, Gruppenüberschrift `details.grp`) und der Tabelle stehen überall 4 px,
+  damit die Tabelle beim Wechsel zwischen Jetzt und Wunschliste nicht springt (0.11.76).
 - Eine Sache, mehrere Orte: Zeilen der PC-Wünsche ändern sich in `pcRow` für Wunschliste und Jetzt zugleich.
 - VR-Wünsche ab 0.8.22 als Tabelle (`vrTable`, `vrRow`, Spalten `VR_COLS`): ab 0.9.4 Spiel, max. Spieler, Meta,
   Steam, überm Tief, Wo, Wertung (mit Trend), Rezensionen, Genre, Aktiv, Update. Genre und Spielerzahl aus den
