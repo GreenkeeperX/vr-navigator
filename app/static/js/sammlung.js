@@ -70,7 +70,7 @@ function findView(){
   const mpIn = Object.keys(C.mp_label || {}).filter(k => k === "lan" ? hasLanInTab : inTab.some(g => g.mp.includes(k)
     || lan && g.launcher_players?.some(v => hasLan(v) && v.mp?.includes(k))));
   // ein Klick auf die gewählte Mischung nimmt sie wieder zurück; nur Mischungen, die im Reiter etwas finden können
-  const mixOk = ([k, , , m, vrOk]) => (k !== "idle" || inTab.some(g => g.pt === 0)) && (k !== "mates" || inTab.some(g => g.mpp)) && (vr ? vrOk : k !== "wild" || (mpIn.length && genresIn.length));
+  const mixOk = ([k, , , m, vrOk]) => (k !== "idle" || inTab.some(g => g.pt === 0)) && (k !== "mates" || inTab.some(g => g.mpp?.mate)) && (vr ? vrOk : k !== "wild" || (mpIn.length && genresIn.length));
   const mixes = `<div class="chips mix">${MIXES.filter(mixOk).map(([k, l, tip]) => `<button data-act="${d.mix === k ? "dmixoff" : "dmix"}" data-v="${k}" title="${esc(d.mix === k ? "Zurücknehmen" : tip)}" class="${d.mix === k ? "on" : ""}">${esc(l)}</button>`).join("")}</div>`;
   // Filter als Menüs mit Häkchen. Die Zahl hinter einem Genre: Spiele mit diesem Genre unter den übrigen
   // Filtern; bei „alle“ zusätzlich mit allen schon gewählten Genres
@@ -128,7 +128,7 @@ function findView(){
       ${inTab.some(g => g.wheel) ? `<label title="In der ${WHEEL_LIST} (bestätigt) oder laut Steam-Schlagwörtern (gestrichelt, nur ein Hinweis)"><input type="checkbox" data-dset="wh"${d.wh ? " checked" : ""}> SimRacing</label>` : ""}
       ${inTab.some(g => g.vr && !g.vr_guess) && d.sys === "PC" ? `<label title="Spiele mit VR laut Steam, Store-Prüfung oder als dein VR-Titel"><input type="checkbox" data-dset="vr"${d.vr ? " checked" : ""}> VR</label>` : ""}
       ${inTab.some(g => g.xp?.on) ? `<label title="Gemeinsame Partien über Plattformen hinweg laut PCGamingWiki oder Steam (violett: nur eine Quelle)"><input type="checkbox" data-dset="xp"${d.xp ? " checked" : ""}> Crossplay</label>` : ""}
-      ${inTab.some(g => g.mpp) ? `<label title="Was du gerade zahlst, um mitzuspielen: Mehrspielerspiele mit Online, Koop, LAN oder MMO, Preise laut gg.deals und IsThereAnyDeal">Preis <select data-dset="pr">${opt(PR_FILTER.map(x => x.slice(0, 2)), d.pr)}</select></label>` : ""}
+      ${inTab.some(g => g.mpp) ? `<label title="Was die Spiele gerade kosten, etwa für Mitspieler; zeigt dazu die Spalten Preis und Wo. Nur PC-Spiele mit Steam-ID, Preise laut gg.deals und IsThereAnyDeal">Preis <select data-dset="pr">${opt(PR_FILTER.map(x => x.slice(0, 2)), d.pr)}</select></label>` : ""}
       ${inTab.some(g => g.pa?.m?.length) ? `<label title="Spielfläche laut PCGamingWiki oder Steam; Spiele ohne Angabe fallen heraus">Spielfläche <select data-dset="pa">${opt(PA_FILTER, d.pa)}</select></label>` : ""}
       ${inTab.some(vrMod) ? `<label title="VR per Mod laut PCGamingWiki oder Mods mit VR im Namen bei Nexus Mods (gestrichelt, nur ein Hinweis)"><input type="checkbox" data-dset="vm"${d.vm ? " checked" : ""}> VR per Mod</label>` : ""}
       ${inTab.some(g => g.added) && !vr ? `<label><input type="checkbox" data-dset="old"${d.old ? " checked" : ""}> über zwei Jahre in der Sammlung</label>` : ""}${swMenu}</div>`;

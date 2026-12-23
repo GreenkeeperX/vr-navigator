@@ -29,7 +29,7 @@ const MIXES = [
   ["couch", "Couch-Abend", "Lokal an einem Rechner: Couch-Koop oder Splitscreen", {mp: ["couch"]}],
   ["big", "Große Runde", "Mindestens vier Spieler", {min: 4}],
   // 0.11.83: Mehrspielerspiele mit Preis (Online, Koop, LAN, MMO); für Gäste und dich (Entscheidung 23.12.2026)
-  ["mates", "Günstig zum Mitspielen", "Mehrspielerspiele dieser Sammlung, die gerade nah am Tief zu haben sind (bis 10 % darüber), die günstigsten zuerst", {pr: "near", sort: "price"}],
+  ["mates", "Günstig zum Mitspielen", "Mehrspielerspiele dieser Sammlung, die gerade nah am Tief zu haben sind (bis 10 % darüber), die günstigsten zuerst", {pr: "near", mp: ["multi"], sort: "price"}],
   ["gems", "Geheimtipps", "Gut bewertet und wenig bekannt (wenige Steam-Rezensionen); nur Spiele, deren Rezensionen schon abgerufen sind", {sc: 80, sort: "gem"}],
   ["old", "Gut, lange her", "Wertung ab 80, seit über zwei Jahren in der Sammlung, in zufälliger Folge", {sc: 80, old: 1, sort: "random"}],
   ["idle", "Liegt brach", "Gekauft und laut Steam-Konto nie gespielt, die besten zuerst", {pl: "never"}, true],
@@ -197,11 +197,11 @@ function genreOrder(list){
   return list.slice().sort((a, b) => rank(a) - rank(b) || a.localeCompare(b, "de"));
 }
 // Sprache der Retro-Spiele: mit Deutsch, deutsche Fassung fehlt, ohne Deutsch (keine bekannt)
-/* Preis für Mitspieler (0.11.83): Mehrspielerspiele der Sammlung mit Preis; „nah am Tief“ bis PR_NEAR darüber. Etwas
+/* Preis für Mitspieler (0.11.83): PC-Spiele der Sammlung mit Preis (Mehrspielerspiele zuerst abgerufen); „nah am Tief“ bis 10 % darüber
+   (mitspieler.NEAR, der Server sagt es mit near). Etwas
    weiter als bei den Wünschen (5 %): hier geht es um „lohnt sich gerade“, nicht um den besten Moment für dich */
-const PR_NEAR = 0.1;
 const PR_FILTER = [["", "egal", ""], ["any", "mit Preis", "mit Preis"], ["near", "nah am Tief", "Preis nah am Tief"]];
-const prOk = (g, f) => !!g.mpp && (f !== "near" || (g.mpp.over != null && g.mpp.over <= PR_NEAR + 0.001));
+const prOk = (g, f) => !!g.mpp && (f !== "near" || !!g.mpp.near);
 const LANG_FILTER = [["", "alle"], ["de", "mit Deutsch"], ["miss", "DE fehlt"], ["nde", "ohne Deutsch"]];
 // „DE fehlt“, außer du hast es unter Zu erledigen ignoriert (0.10.12); dann zählt es als „ohne Deutsch“
 const deMiss = g => g.de?.st === "missing" && !g.de.ign;
@@ -248,7 +248,7 @@ function dFilter(d){
     && (!d.g.length || (d.gop === "and" ? d.g.every(x => g.genres.includes(x)) : d.g.some(x => g.genres.includes(x))))
     // ausgeschlossene Genres (0.10.27): eines davon genügt, und das Spiel fällt heraus
     && !d.gnot.some(x => g.genres.includes(x)) && (!(d.y0 || d.y1) || yearOk(g, d)) && (!d.sc || (g.score ?? -1) >= d.sc)
-    && (!d.old || (g.added && g.added < cut)) && (!d.lang || langOk(g, d.lang)) && (!d.me || meOk(mine(g), d.me)) && (!d.mix || d.me === "ign" || !mine(g).ign) && (!d.pl || plOk(g, d.pl)) && (!d.cb || g.lib?.crossbuy === true) && (!d.vm || vrMod(g)) && (!d.wh || !!g.wheel) && (!d.xp || !!g.xp?.on) && (!d.pa || paOk(g, d.pa)) && (!d.pr || prOk(g, d.pr)) && (!d.vr || (g.vr && !g.vr_guess))
+    && (!d.old || (g.added && g.added < cut)) && (!d.lang || langOk(g, d.lang)) && (!d.me || meOk(mine(g), d.me)) && (!d.mix || d.me === "ign" || !mine(g).ign) && (!d.pl || plOk(g, d.pl)) && (!d.cb || g.lib?.crossbuy === true) && (!d.vm || vrMod(g)) && (!d.wh || !!g.wheel) && (!d.xp || !!g.xp?.on) && (!d.pa || paOk(g, d.pa)) && (!d.pr || prOk(g, d.pr)) && (d.mix !== "mates" || g.mpp?.mate) && (!d.vr || (g.vr && !g.vr_guess))
     && (!q || g.name.toLowerCase().includes(q) || g.dev.toLowerCase().includes(q) || (g.pub || "").toLowerCase().includes(q) || g.genres.some(x => x.toLowerCase().includes(q))
       || !!g.lib?.note?.toLowerCase().includes(q) || (g.own && [g.own.series, g.own.coll, g.own.genre, g.own.sub, g.fname].some(x => (x || "").toLowerCase().includes(q)))));
 }

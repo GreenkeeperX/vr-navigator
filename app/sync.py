@@ -109,6 +109,8 @@ ITAD_PAUSE = 1.0            # IsThereAnyDeal erlaubt 1000 Abrufe je 5 Minuten; e
 ITAD_HIST = 40              # Spiele je Lauf, deren Verlauf je Laden einmal rückwirkend kommt (0.9.1)
 ITAD_TITLES = 40            # PC-Wünsche ohne Steam-ID je Lauf, die IsThereAnyDeal nach dem Namen sucht (0.10.1)
 MP_HOURS = 20               # Preise für Mitspieler (0.11.83) höchstens so oft; gebündelt, wenige Abrufe
+MP_REST = 300               # übrige PC-Spiele der Sammlung je Lauf (0.11.85), erst nach Wünschen und Mehrspielerspielen
+MP_REST_DAYS = 7            # und jedes davon höchstens so oft
 MP_HIST = 10                # Mehrspielerspiele je Lauf, deren Verlauf je Laden einmal rückwirkend kommt (nach den Wünschen)
 IGDB_PAUSE = 0.3            # IGDB erlaubt 4 Anfragen je Sekunde
 BILDER_MAX = 1000           # 0.11.19 (400), ab 0.11.20 1000: Bilder je Lauf, die lokal gespeichert werden (bildspeicher.py)
@@ -2434,28 +2436,37 @@ def _mitspieler(settings, log):
     """Preise für Mitspieler (0.11.83, mitspieler.py): Mehrspielerspiele der Sammlung mit Steam-ID, die du schon hast,
     deine Mitspieler aber vielleicht nicht. Läuft im Strang der PC-Wunschliste nach ihr (nachrangig) und höchstens alle
     MP_HOURS Stunden: gg.deals je 100 App-IDs ein Abruf, IsThereAnyDeal gebündelt wie bei den Wünschen, rückwirkender
-    Verlauf je Laden für höchstens MP_HIST Spiele je Lauf. Spiele der PC-Wunschliste fragt das Tool dort schon."""
+    Verlauf je Laden für höchstens MP_HIST Spiele je Lauf. Spiele der PC-Wunschliste fragt das Tool dort schon.
+    Ab 0.11.85 danach die übrigen PC-Spiele mit Steam-ID, höchstens MP_REST je Lauf und jedes alle MP_REST_DAYS Tage, die am
+    längsten nicht gefragten zuerst. Sie stehen hinten in der Liste: Hört die Quelle vorher auf, bleiben sie liegen."""
     start = time.monotonic()
     col = store.load_json(collection.FILE, collection.EMPTY)
-    want = mitspieler.wanted(col)
+    want, others = mitspieler.wanted(col)
     mp = store.load_json(mitspieler.FILE, mitspieler.EMPTY)
     items = mp.get("items") or {}
     src = _Source("Preise für Mitspieler", log)
-    if not want:
-        log("Preise für Mitspieler: keine Mehrspielerspiele mit Steam-ID in der Sammlung")
+    if not want and not others:
+        log("Preise für Mitspieler: keine PC-Spiele mit Steam-ID in der Sammlung")
         return src.result()
     if not settings["gg_key"] and not settings["itad_key"]:
         log("Preise für Mitspieler: ohne Schlüssel für gg.deals oder IsThereAnyDeal keine Preise")
         return src.result()
     fresh = _iso(now() - timedelta(hours=MP_HOURS))
-    due = {k: a for k, a in want.items() if ((items.get(k) or {}).get("at") or "") < fresh}
+    at = lambda k: (items.get(k) or {}).get("at") or ""
+    due = {k: a for k, a in want.items() if at(k) < fresh}
+    old_rest = _iso(now() - timedelta(days=MP_REST_DAYS))
+    open_rest = sorted((k for k in others if at(k) < old_rest), key=at)
+    rest = {k: others[k] for k in open_rest[:MP_REST]}
+    n_multi = len(due)
+    due.update(rest)
     if not due:
-        log(f"Preise für Mitspieler: {len(want)} Spiele, alle jünger als {MP_HOURS} Stunden")
+        log(f"Preise für Mitspieler: {len(want)} Spiele, alle jünger als {MP_HOURS} Stunden" + (f"; {len(others)} übrige PC-Spiele jünger als {MP_REST_DAYS} Tage" if others else ""))
         return src.result()
     apps = {}
     for k, a in due.items():
         apps.setdefault(a, []).append(k)
     got, al = {}, list(apps)
+    asked = set() if settings["gg_key"] else set(al)        # nur beantwortete gelten als abgefragt, der Rest ist gleich wieder dran
     if settings["gg_key"]:
         gg = _Source("gg.deals", log)
         for i in range(0, len(al), 100):
@@ -2472,6 +2483,7 @@ def _mitspieler(settings, log):
                 log(str(e))
                 break
             stamp = titles.now_iso()
+            asked.update(al[i:i + 100])
             for a, v in p.items():
                 for k in apps.get(a, []):
                     got[k] = dict(v, at=stamp)
@@ -2514,7 +2526,7 @@ def _mitspieler(settings, log):
                 log(str(e))
                 break
         since = (now() - timedelta(days=verlauf.MONTHS * 31)).date().isoformat()
-        for g in [g for g, ks in known.items() if not any((items.get(k) or {}).get("sh_at") for k in ks)][:MP_HIST]:
+        for g in [g for g, ks in known.items() if any(k in want for k in ks) and not any((items.get(k) or {}).get("sh_at") for k in ks)][:MP_HIST]:
             if it.stopped:
                 break
             text = it.get(itad.history_url(g, since), shown="Verlauf je Laden")
@@ -2533,11 +2545,13 @@ def _mitspieler(settings, log):
         mp = store.load_json(mitspieler.FILE, mitspieler.EMPTY)
         items = mp.setdefault("items", {})
         for k in list(items):
-            if k not in want:
-                items.pop(k)                    # nicht mehr in der Sammlung oder kein Mehrspielerspiel mehr
+            if k not in want and k not in others:
+                items.pop(k)                    # nicht mehr in der Sammlung
         for k, a in due.items():
             e = items.setdefault(k, {})
-            e.update(name=names[k], appid=a, at=stamp)
+            e.update(name=names[k], appid=a)
+            if a in asked:
+                e["at"] = stamp
             if a in tried and not e.get("itad_id"):
                 e["itad_tried"] = tried[a]
                 if ids.get(a):
@@ -2554,10 +2568,12 @@ def _mitspieler(settings, log):
                 e["itad"] = dict(shop_got[g], at=stamp)
                 verlauf.record_shops(e, shop_got[g], day)
         store.save_json(mitspieler.FILE, mp)
-    near = sum(1 for k in due if (mitspieler.cell(items.get(k) or {}) or {}).get("near"))
-    log(f"Preise für Mitspieler: {len(due)} von {len(want)} Mehrspielerspielen abgefragt, {len(got)} mit Preis von gg.deals"
+    near = sum(1 for k in due if k in want and (mitspieler.cell(items.get(k) or {}) or {}).get("near"))
+    log(f"Preise für Mitspieler: {n_multi} von {len(want)} Mehrspielerspielen abgefragt" + (f", danach {len(rest)} übrige PC-Spiele" if rest else "")
+        + f", {len(got)} mit Preis von gg.deals"
         + (f", {len(shop_got)} mit Preisen je Laden" if shop_got else "") + (f", {near} nah am Tief" if near else "")
-        + (f", Verlauf je Laden für {len(back)} nachgeholt" if back else "") + f", {_took(start)}")
+        + (f", Verlauf je Laden für {len(back)} nachgeholt" if back else "")
+        + (f"; {n} übrige PC-Spiele noch offen (je Lauf {MP_REST})" if (n := len(open_rest) - len(rest)) else "") + f", {_took(start)}")
     src.stats = {"games": len(want), "priced": len(got), "near": near}
     return src.result()
 

@@ -5600,7 +5600,9 @@ class TestSync(unittest.TestCase):
                  "steam:3200003": {"name": "Quiet Garden", "store": "Steam", "id": "3200003", "mp": [], "genres": []},
                  "gog:moon": {"name": "Moon Harbor", "store": "GOG", "id": "moon", "mp": ["coop"], "genres": []}}
         store.save_json(collection.FILE, {"games": games})
-        self.assertEqual(mitspieler.wanted(store.load_json(collection.FILE, collection.EMPTY)), {"steam:3200001": "3200001"})
+        # 0.11.85: erst die Mehrspielerspiele, dann der Rest mit Steam-ID
+        self.assertEqual(mitspieler.wanted(store.load_json(collection.FILE, collection.EMPTY)),
+                         ({"steam:3200001": "3200001"}, {"steam:3200002": "3200002", "steam:3200003": "3200003"}))
         eur = lambda v: {"amount": v, "amountInt": int(v * 100), "currency": "EUR"}
         gg = {"success": True, "data": {"3200001": {"title": "Comet Kart", "url": "https://gg.deals/game/comet-kart/", "prices": {
             "currentRetail": "12.49", "currentKeyshops": "8.10", "historicalRetail": "9.99", "historicalKeyshops": "7.50", "currency": "EUR"}}}}
@@ -5612,7 +5614,7 @@ class TestSync(unittest.TestCase):
         sources.fetch = net
         logs = []
         self.assertTrue(sync._mitspieler(sync.load_settings(), logs.append)["ok"])
-        self.assertIn("Preise für Mitspieler: 1 von 1 Mehrspielerspielen abgefragt, 1 mit Preis von gg.deals, 1 mit Preisen je Laden, 1 nah am Tief", "\n".join(logs))
+        self.assertIn("Preise für Mitspieler: 1 von 1 Mehrspielerspielen abgefragt, danach 2 übrige PC-Spiele, 1 mit Preis von gg.deals, 1 mit Preisen je Laden, 1 nah am Tief", "\n".join(logs))
         self.assertTrue(all("erfunden-gg" not in c for c in logs))
         e = store.load_json(mitspieler.FILE, mitspieler.EMPTY)["items"]["steam:3200001"]
         self.assertEqual((e["gg"]["keyshops"], e["itad_id"], e["ph"][-1][1]), (8.1, "uuid-comet", 8.1))
@@ -5628,12 +5630,68 @@ class TestSync(unittest.TestCase):
         self.assertEqual(rows["steam:3200001"]["mpp"]["best"], 8.1)
         self.assertNotIn("mpp", rows["steam:3200002"])
         self.assertEqual([m["name"] for m in server.state()["mates"]], ["Comet Kart"])
+        # 0.11.85: gebaut wie eine Zeile der PC-Wunschliste, damit der Reiter dieselbe Tabelle und Einzelheiten zeigt
+        m = server.state()["mates"][0]
+        self.assertEqual((m["best"], m["best_from"], m["low"], m["over"], m["near"], m["appid"], m["mpk"], m["shops"][0]["s"]),
+                         (8.1, "Keyshop", 7.5, 0.08, True, "3200001", "steam:3200001", "Steam"))
         self.assertIn("steam:3200001", server.collection.rows(store.load_json(collection.FILE, collection.EMPTY), store.load_data(), ["steam:3200001"]))
-        # Spiel nicht mehr Mehrspieler: fällt beim nächsten fälligen Lauf weg
+        # Nur noch lokal: behält seinen Preis, steht aber nicht mehr unter Mitspieler
         games["steam:3200001"]["mp"] = ["couch"]
         store.save_json(collection.FILE, {"games": games})
+        server._memo.clear()
+        self.assertEqual(server.state()["mates"], [])
+        self.assertFalse({r["key"]: r for r in server.collection_view()["games"]}["steam:3200001"]["mpp"]["mate"])
+        # Nicht mehr in der Sammlung: fällt beim nächsten fälligen Lauf weg
+        del games["steam:3200001"]
+        games["steam:3200004"] = {"name": "Signal Tower", "store": "Steam", "id": "3200004", "mp": ["lan"], "genres": []}
+        store.save_json(collection.FILE, {"games": games})
         sync._mitspieler(sync.load_settings(), logs.append)
+        self.assertNotIn("steam:3200001", store.load_json(mitspieler.FILE, mitspieler.EMPTY)["items"])
         sync.save_settings({"itad_key": "", "gg_key": ""})
+
+    def test_mitspieler_auswahl(self):
+        """0.11.85: Einzelspieler laut Steam steht nie unter Mitspieler, auch wenn der Import „Mehrspieler“ sagt; nur lokale
+        Spiele und zweifelhafte Steam-IDs auch nicht."""
+        from app import mitspieler, pcwish
+        for mp, need in ((["multi", "online", "couch"], True), (["coop"], True), (["multi"], True), (["mmo"], True), (["multi", "lan", "split"], True),
+                         (["multi", "coop", "couch"], False), (["split"], False), ([], False)):
+            self.assertEqual(mitspieler.needs_copy(mp), need, mp)
+        solo = {"mp": ["multi", "online"], "store": "Steam", "id": "1", "steam": {"ok": True, "solo": True, "mp": []}}
+        wiki = {"mp": [], "store": "Steam", "id": "2", "pcgw": {"page": "X", "mp": ["online"]}}
+        self.assertEqual(mitspieler.wanted({"games": {"a": solo, "b": wiki}}), ({"b": "2"}, {"a": "1"}))
+        mp = {"items": {k: {"name": k, "appid": "9", "gg": {"retail": 5.0, "retail_low": 5.0}} for k in "abcd"}}
+        rows = mitspieler.attach([{"key": "a", "name": "Einzel", "mp": []}, {"key": "b", "name": "Zusammen", "mp": ["multi", "online"]},
+                                  {"key": "c", "name": "Fremd", "mp": ["online"], "store_doubt": True}, {"key": "x", "aliases": ["d"], "name": "Zweitfassung", "mp": ["lan"]}], mp)
+        self.assertEqual([bool(r.get("mpp")) for r in rows], [True, True, False, True])
+        self.assertEqual([(m["name"], m["key"], m["mpk"]) for m in pcwish.mates(rows, mp)], [("Zusammen", "b", "b"), ("Zweitfassung", "x", "d")])
+
+    def test_mitspieler_reihenfolge(self):
+        """0.11.85: Mehrspielerspiele vor dem Rest, vom Rest höchstens MP_REST je Lauf und die am längsten nicht gefragten zuerst;
+        antwortet gg.deals nicht, gilt nichts als abgefragt."""
+        from app import collection, mitspieler
+        sync.save_settings({"itad_key": "", "gg_key": "erfunden-gg"})
+        games = {f"r{i}": {"name": f"Rest {i}", "store": "Steam", "id": str(3300000 + i), "mp": [], "genres": []} for i in range(5)}
+        games["m"] = {"name": "Runde", "store": "Steam", "id": "3300099", "mp": ["online"], "genres": []}
+        store.save_json(collection.FILE, {"games": games})
+        store.save_json(mitspieler.FILE, {"items": {"r0": {"at": "2026-01-02T00:00:00+00:00"}, "r1": {"at": "2026-01-01T00:00:00+00:00"}}})
+        old, sync.MP_REST = sync.MP_REST, 4
+        try:
+            net = FakeNet({"by-steam-app-id": json.dumps({"success": True, "data": {}})})
+            sources.fetch = net
+            logs = []
+            sync._mitspieler(sync.load_settings(), logs.append)
+            self.assertIn("ids=3300099%2C3300002%2C3300003%2C3300004%2C3300001&", net.calls[0])
+            self.assertIn("1 übrige PC-Spiele noch offen", logs[-1])
+            net.calls.clear()
+            sync._mitspieler(sync.load_settings(), logs.append)
+            self.assertIn("ids=3300000&", net.calls[0])
+            store.save_json(mitspieler.FILE, {"items": {}})
+            sources.fetch = FakeNet({"by-steam-app-id": "kaputt"})
+            sync._mitspieler(sync.load_settings(), logs.append)
+            self.assertFalse(any(e.get("at") for e in store.load_json(mitspieler.FILE, mitspieler.EMPTY)["items"].values()))
+        finally:
+            sync.MP_REST = old
+            sync.save_settings({"gg_key": ""})
 
     def test_itad_title(self):
         """0.10.1: PC-Wünsche ohne Steam-ID sucht IsThereAnyDeal nach dem Namen; nur ein passender Name zählt."""

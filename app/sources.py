@@ -13,10 +13,20 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.11.84"
+VERSION = "0.11.85"
 
 # Nur redaktionelle Hinweise zur Bedienung. Keine Laufzeitdaten übernehmen.
 NEUIGKEITEN = [
+    ("0.11.85", "23.12.2026", [
+        "Sammlung: Die Spalten Preis und Wo erscheinen nur noch, solange der Filter „Preis“ wirkt, auch für Gäste. Sonst sieht die Sammlung aus wie vorher.",
+        "„Günstig zum Mitspielen“ wählt jetzt auch den Filter „Mehrspieler“ mit an. Spiele, die laut Steam nur für Einzelspieler sind, stehen nicht mehr darin, ebenso wenig Spiele, die nur an einem Rechner zu mehreren gehen.",
+        "Jetzt, Reiter Mitspieler: dieselben Spalten und Funktionen wie der Reiter PC. Jeder Titel lässt sich aufklappen, dazu Sortieren über Auswahl und Spaltenköpfe, Auswahl nach Laden, „alle aufklappen“ und alle vier Ansichten.",
+        "Jetzt, Reiter PC: „Sortieren“ nach Rabatt oder Wertung wirkt jetzt auch dort.",
+        "VR-Titel: Hinter dem PC-Preis steht nicht mehr „Keyshop“ oder „Händler“, das sagt schon die Spalte „Wo“.",
+        "Preise für die Sammlung kommen in fester Reihenfolge: zuerst deine Wünsche, dann die Mehrspielerspiele, danach nach und nach alle übrigen PC-Spiele mit Steam-ID (jedes etwa einmal in der Woche).",
+        "Kopfzeile: Die Knöpfe stehen in Pokédex, eShopKompass und VR-Navigator jetzt gleich: Version, Auge oder „Gast“, dann die übrigen, überall mit demselben Abstand.",
+        "Einstellungen in der Gast-Ansicht: „Gast-Ansicht beenden“ steht als eigener Knopf unter dem Hinweis statt am Ende des Satzes.",
+    ]),
     ("0.11.84", "23.12.2026", [
         "Neu in der Kopfzeile, neben der Version: das Auge „Als Gast anzeigen“ (nur an freigeschalteten Geräten, solange der Gast-Modus an ist). Ein Klick zeigt das ganze Tool so, wie Gäste es sehen, ein Klick auf „Gast“ an derselben Stelle führt zurück.",
     ]),

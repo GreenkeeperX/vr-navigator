@@ -289,7 +289,10 @@ gemeinsame Gast-Kasten (`.zg`, wie in den Geschwistern). Neue Regeln nehmen eine
   am Tief grün „am Tief“ (`.g-buy`, ab 0.8.17 wie „am Bestpreis“ im eShopKompass). Spalten ab 0.8.17: Spiel, Preis,
   zum Tief, Wertung, Genre, Spielzeit, Spieler, Jahr (`PC_COLS`); ab 0.8.19 statt Spieler „Mehrspieler“ mit der Zahl
   dahinter („coop, online bis 4“). Ab 0.9.4: Spiel, max. Spieler, Preis, überm Tief, Wo (Keyshop, sonst der günstigste Händler laut
-  IsThereAnyDeal, sonst „Händler“), Wertung, Rezensionen, Genre, Spielzeit, Aktiv, Jahr.
+  IsThereAnyDeal, sonst „Händler“), Wertung, Rezensionen, Genre, Spielzeit, Aktiv, Jahr. Ab 0.11.85 zeigt „Jetzt, Mitspieler“ dieselbe Tabelle
+  mit denselben Einzelheiten und Ansichten (`pcTable(…, "mates")`); wer dort etwas ändert, ändert beide.
+- Neben einer Spalte „Wo“ steht der Laden nicht noch einmal am Preis (ab 0.11.85, `vrPrice`); in den Kacheln der VR-Wünsche ohne „Wo“ bleibt er.
+- Preis und Wo in der Sammlung (`mpp`, `mpw`) nur, solange der Filter „Preis“ wirkt, auch für Gäste (ab 0.11.85, `mppCols`).
 - Spaltenreihenfolge der Sammlung (ab 0.9.4 „max. Spieler“ zuerst, dann wie bisher; ab 0.8.19, `COL_ORDER`): Wertung, Genre, Spielzeit, Mehrspieler, Spieler, dann Jahr,
   Rezensionen, Launcher; Sprache (Retro) vor der Wertung. Reiter VR: Besitz, Meta, Steam, Spieler, Update, Crossbuy,
   Recherche. Die CSV folgt der gezeigten Reihenfolge.
@@ -478,6 +481,9 @@ Gast-Ansicht (ab 0.11.84, Baustein Stand 9): Am freigeschalteten Gerät steht hi
 ohne, damit die Kopfzeile so breit ist wie beim Gast); ein Klick beendet sie. `Zugang.gast()` ist dann wahr, und der Server
 antwortet wie einem Gast (`probe` im Stand). Nur zwei Zusätze sieht ein echter Gast nicht: die Meldung beim Einschalten und „Gast-
 Ansicht beenden“ unter „Gerät freischalten“.
+
+Knöpfe der Kopfzeile (ab 0.11.85, in allen drei Tools gleich): Version, Auge oder „Gast“, Suche, hell und dunkel, „Aktualisieren“. Zwischen
+allen 10 px (`gap` von `header.top`, keine eigenen Ränder an den Knöpfen), auch am Handy.
 
 Mit gemeinsamer Geräteliste (ab 0.11.71, Baustein Stand 4) führt der Kasten zur Seite `/anmelden`
 (`app/anmelden.html`, eigenes kleines Aussehen, in allen Tools gleich): Übersicht der Adressen, „Überall anmelden“, Rückfrage bei einer

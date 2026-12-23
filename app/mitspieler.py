@@ -1,42 +1,59 @@
 """Preise für Mitspieler (0.11.83), ohne Netz.
 
 Ein Mehrspielerspiel, das du schon hast, kostet deine Mitspieler weiter Geld. Für PC-Spiele der Sammlung mit Steam-ID,
-die online, im Koop, über LAN oder als MMO gespielt werden, holt der Abgleich nachrangig (nach der Wunschliste) dieselben
+die online, im Koop, über LAN oder als MMO gespielt werden, holt der Abgleich nach der Wunschliste dieselben
 Preise wie für die PC-Wunschliste: gg.deals (Händler, Keyshop, Tief) und IsThereAnyDeal (offizielle Läden). Nur
-„Lokal“ oder „Splitscreen“ zählt nicht: dafür braucht niemand eine eigene Fassung.
+„Lokal“ oder „Splitscreen“ zählt nicht: dafür braucht niemand eine eigene Fassung. Ab 0.11.85 kommen danach in kleinen
+Portionen auch die übrigen PC-Spiele mit Steam-ID dran (`sync.MP_REST`).
 
-- `wanted(col)`: welche Spiele, {Schlüssel der Sammlung: App-ID}
+- `wanted(col)`: welche Spiele, erst Mehrspieler, dann der Rest, je {Schlüssel der Sammlung: App-ID}
 - `cell(e)`: knappe Angabe für die Zeile der Sammlung (Feld `mpp`)
-- `attach(rows, mp)`: `mpp` an die Zeilen hängen
+- `attach(rows, mp)`: `mpp` an die Zeilen hängen; die Liste für „Jetzt“ baut `pcwish.mates`
 
 Abgelegt in `mitspieler.json` je Schlüssel der Sammlung im Aufbau eines PC-Wunschs (`gg`, `ph`, `itad`, `itad_id`, `sh`),
 damit Preisverlauf (`verlauf.pc`) und Verlauf (`pcwish.record`, `verlauf.record_shops`) unverändert passen.
 """
 
+from . import igdb
+
 FILE = "mitspieler.json"
 EMPTY = {"items": {}}
 NEAR = 0.1          # „gerade günstig“ für Mitspieler: bis 10 % über dem Tief (Wünsche: 5 %)
-NET = ("online", "coop", "lan", "mmo", "multi")      # Arten, für die jeder Mitspieler eine eigene Fassung braucht
+REMOTE = ("online", "lan", "mmo")       # jeder spielt am eigenen Gerät, braucht also eine eigene Fassung
+LOCAL = ("couch", "split")
 
 
-def needs_copy(g):
-    """Braucht ein Mitspieler das Spiel selbst? Ja bei Online, Koop, LAN, MMO oder allgemein Mehrspieler."""
-    mp = set(g.get("mp") or [])
-    st = (g.get("steam") or {}).get("mp") or []
-    return bool(mp.intersection(NET) or set(st).intersection(NET))
+def needs_copy(mp):
+    """Braucht ein Mitspieler das Spiel selbst? Ja bei Online, LAN oder MMO. Nennt keine Quelle eine davon, zählt auch
+    „Koop“ oder „Mehrspieler“ ohne nähere Angabe, nicht aber, was nur an einem Rechner geht (Lokal, Splitscreen)."""
+    s = set(mp or [])
+    if s.intersection(REMOTE):
+        return True
+    return not s.intersection(LOCAL) and bool(s.intersection(("coop", "multi")))
+
+
+def kinds(g):
+    """Mehrspieler-Arten eines gespeicherten Spiels aus allen Quellen wie in seiner Zeile (collection.row): Import, Steam,
+    PCGamingWiki, IGDB; Einzelspieler laut Steam hat Vorrang (collection.steam_solo)."""
+    st, pc, ig = g.get("steam") or {}, g.get("pcgw") or {}, g.get("igdb") or {}
+    if st.get("ok") and st.get("solo"):
+        return set()
+    return set(g.get("mp") or []).union((st.get("mp") or []) if st.get("ok") else [],
+                                        [*(pc.get("mp") or []), *(["coop"] if pc.get("coop") else [])] if pc.get("page") else [],
+                                        igdb.mp_kinds(ig) if ig.get("id") else [])
 
 
 def wanted(col):
-    """PC-Spiele der Sammlung mit Steam-ID, für die Mitspieler eine eigene Fassung brauchen: {Schlüssel: App-ID}."""
-    out = {}
+    """PC-Spiele der Sammlung mit Steam-ID, {Schlüssel: App-ID}, in zwei Stufen (ab 0.11.85): zuerst die Mehrspielerspiele, für
+    die Mitspieler eine eigene Fassung brauchen, dann alle übrigen. gg.deals und IsThereAnyDeal kennen nur PC-Spiele."""
+    multi, rest = {}, {}
     for k, g in (col.get("games") or {}).items():
         if (g.get("system") or "PC") != "PC" or g.get("retro") or g.get("src") == "retro":
             continue
         if g.get("store") != "Steam" or not str(g.get("id") or "").isdigit():
             continue
-        if needs_copy(g):
-            out[k] = str(g["id"])
-    return out
+        (multi if needs_copy(kinds(g)) else rest)[k] = str(g["id"])
+    return multi, rest
 
 
 def cell(e):
@@ -69,28 +86,18 @@ def cell(e):
 
 
 def attach(rows, mp):
-    """mpp an die Zeilen der Sammlung hängen (auch zusammengefasste Fassungen über ihre Schlüssel)."""
+    """mpp an die Zeilen der Sammlung hängen (auch zusammengefasste Fassungen über ihre Schlüssel). mate sagt, dass Mitspieler
+    das Spiel selbst brauchen, nach den Arten, die in der Zeile stehen. Gehört die Steam-ID vielleicht zu einem anderen
+    Spiel (store_doubt), gilt auch deren Preis nicht."""
     items = (mp or {}).get("items") or {}
     if not items:
         return rows
     for r in rows:
+        if r.get("store_doubt"):
+            continue
         for k in [r.get("key"), *(r.get("aliases") or [])]:
             c = cell(items[k]) if k in items else None
             if c:
-                r["mpp"] = dict(c, key=k)
+                r["mpp"] = dict(c, key=k, mate=needs_copy(r.get("mp")))
                 break
     return rows
-
-
-def near_list(rows):
-    """Für „Jetzt“, Reiter Mitspieler: Mehrspielerspiele der Sammlung, die gerade nah am Tief sind (bis NEAR darüber),
-    knapp, die nächsten am Tief zuerst."""
-    out = []
-    for r in rows:
-        p = r.get("mpp")
-        if not p or p.get("over") is None or p["over"] > NEAR + 0.001:
-            continue
-        out.append({"key": r["key"], "name": r["name"], "players": r.get("players"), "mp": r.get("mp") or [], "mpp": p,
-                    "pic": r.get("pic") or ""})
-    out.sort(key=lambda x: (x["mpp"]["over"], x["mpp"]["best"], x["name"].lower()))
-    return out
