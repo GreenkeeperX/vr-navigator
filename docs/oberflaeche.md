@@ -451,6 +451,9 @@ gemeinsame Gast-Kasten (`.zg`, wie in den Geschwistern). Neue Regeln nehmen eine
 - Leiste über Listen (ab 0.11.78): Suche, dann Sortieren, Filter, eigene Knöpfe, „alle auf-/zuklappen“ als Symbole, Herunterladen als
   Symbol, ganz rechts die Ansichten. Textlinks gehören nicht in diese Leiste. Ab 0.11.80 ist ein Symbol grau, wenn es nichts ändert:
   „alle aufklappen“, wenn alles offen ist, „alle zuklappen“, wenn nichts offen ist.
+- Ab 0.11.82 stehen die beiden Symbole auch in Jetzt und in beiden Wunschlisten: Sie öffnen alle angezeigten Titel (`wall`,
+  je Ansicht `V.wAll`, einzeln Zugeklapptes in `V.wShut`, nicht gemerkt), im Reiter VR auch die Gruppen. Sonst bleibt dort
+  höchstens ein Titel offen. Die Einstellungen behalten den Text „alle aufklappen · alle zuklappen“.
 - Gespielt (0.9.3): in den Einzelheiten unter Mein Stand „Gespielt“ mit Spielzeit und „zuletzt am …“ oder „nie“
   (`.gpt`, Tooltip „Laut Steam-Konto“); Filter „Gespielt“ (`G_PL`) hinter Mein Stand, nur wenn ein Spiel des Reiters
   eine Spielzeit hat; Sortierung „Zuletzt gespielt“.

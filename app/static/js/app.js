@@ -157,6 +157,9 @@ document.addEventListener("click", async ev => {
     render(); scrollTo(0, 0);
     requestAnimationFrame(() => document.querySelector(".gr.open")?.scrollIntoView({block: "start"}));
   }
+  else if((a === "pwopen" || a === "vwopen") && V.wAll[wCtx()]){ const k = el.dataset.s; V.wShut.has(k) ? V.wShut.delete(k) : V.wShut.add(k); keepRow(el, render); }
+  // 0.11.82: alle Titel der Ansicht auf oder zu, im Reiter VR auch die Gruppen
+  else if(a === "wall"){ V.wAll[wCtx()] = !!v; V.wShut.clear(); V.pwOpen = V.vwOpen = null; $("main").querySelectorAll("details.grp[data-kc]").forEach(d => { d.open = !!v; keepFold(d); }); saveView(); render(); }
   else if(a === "pwopen"){ V.pwOpen = V.pwOpen === el.dataset.s ? null : el.dataset.s; V.vwOpen = null; keepRow(el, render); showOpen(V.pwOpen); }
   else if(a === "vwopen"){ V.vwOpen = V.vwOpen === el.dataset.s ? null : el.dataset.s; V.pwOpen = null; keepRow(el, render); showOpen(V.vwOpen); }
   else if(a === "nowk"){ V.nowKind = v || ""; render(); }
