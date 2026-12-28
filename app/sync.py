@@ -441,6 +441,14 @@ def _contact_ok(r):
     return isinstance(r, dict) and r.get("ok") is True and not r.get("manual") and (r.get("requests") or 0) > 0
 
 
+def _geliefert(r):
+    """Kamen Daten an? Auch ein Lauf, den eine Sperre oder zu viele Fehler erst mittendrin beendet haben, brachte welche."""
+    if _contact_ok(r):
+        return True
+    halb = r.get("blocked") or str(r.get("msg") or "").endswith(" Fehler")
+    return bool(halb) and (r.get("requests") or 0) - (r.get("errors") or 0) - bool(r.get("blocked")) > 0
+
+
 def merge_sources(old, new):
     """Stand je Quelle nach einem Lauf (0.11.50): neue Ergebnisse ersetzen die alten, „ok_at“ (zuletzt erfolgreich)
     wandert aber mit. Nur ein Erfolg mit echtem Abruf erneuert ihn; Fehler, Ruhezeit, übersprungene Abrufe und
@@ -459,6 +467,18 @@ def merge_sources(old, new):
             r["ok_at"] = last
         else:
             r.pop("ok_at", None)
+        # 0.11.95: seit wann und bei wie vielen Läufen eine Quelle nichts liefert (betrieb.stille_quellen). ok_at allein genügt nicht: Eine
+        # Quelle, die nur wöchentlich fragt, hätte nach einem Fehlschlag schon eine Woche ohne Erfolg
+        since, n = prev.get("bad_at") or "", prev.get("bad_n") or 0
+        if r.get("manual") or _geliefert(r):
+            since, n = "", 0
+        elif r.get("ok") is False:
+            since = since or (prev.get("at") if prev.get("ok") is False and not prev.get("manual") else "") or r.get("at") or ""
+            n += r.get("msg") != "ruht" and r.get("at") != prev.get("at")
+        r.pop("bad_at", None)
+        r.pop("bad_n", None)
+        if since:
+            r.update(bad_at=since, bad_n=n)
         out[k] = r
     return out
 

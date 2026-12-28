@@ -7124,17 +7124,17 @@ class TestGast(unittest.TestCase):
 class TestMelden(unittest.TestCase):
     """0.11.94: Störungen über einen eigenen ntfy-Server. Der Server hier ist eine Attrappe auf 127.0.0.1."""
     TAG = datetime(2026, 12, 28, 12, 0, tzinfo=timezone.utc)
-    ART = {"nur": "speicher", "Datenordner": "speicher", "letzter": "abgleich"}
 
     def setUp(self):
         from http.server import BaseHTTPRequestHandler
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         for p in (mock.patch.object(store, "DATA_DIR", tmp.name), mock.patch.dict(melden._nur_hier, clear=True),
-                  mock.patch.object(betrieb, "view", lambda at=None: {"problems": list(self.probleme), "arten": [self.ART.get(p.split()[0], "sicherung") for p in self.probleme]})):
+                  mock.patch.object(betrieb, "view", lambda at=None: None),
+                  mock.patch.object(betrieb, "stoerungen", lambda v, bisher=(), at=None: dict(self.offen))):
             p.start()
             self.addCleanup(p.stop)
-        self.probleme, self.post, self.code = [], [], 200
+        self.offen, self.post, self.code = {}, [], 200
         test = self
 
         class Ntfy(BaseHTTPRequestHandler):
@@ -7182,68 +7182,57 @@ class TestMelden(unittest.TestCase):
         self.assertEqual(melden._lesen()["zone"], "")
 
     def test_jede_stoerung_einmal(self):
-        self.probleme = ["nur noch 480 MB frei"]
+        self.offen = {"speicher": "nur noch 480 MB frei"}
         self.assertEqual(self.runde(), [])                                       # aus
         self.an()
         self.assertEqual(self.runde(), ["nur noch 480 MB frei"])
-        self.probleme = ["nur noch 470 MB frei", "letzter Abgleich abgebrochen (Fehler A)"]
-        self.assertEqual(self.runde(), ["letzter Abgleich abgebrochen (Fehler A)"])
-        self.probleme = ["letzter Abgleich abgebrochen (Fehler B)"]
+        self.offen = {"speicher": "nur noch 470 MB frei", "abgleich": "steht"}
+        self.assertEqual(self.runde(), ["steht"])
+        self.offen = {"abgleich": "steht"}
         self.assertEqual(self.runde(), [])                                       # eine behoben, die andere bekannt
-        self.probleme = []
+        self.offen = {}
         with mock.patch.object(sync, "status_running", lambda: True):
             self.assertEqual(self.runde(), [])                                   # läuft gerade: noch nicht behoben
-        self.probleme = ["letzter Abgleich abgebrochen (Fehler C)"]
+        self.offen = {"abgleich": "steht"}
         self.assertEqual(self.runde(), [])
-        self.probleme = []
+        self.offen = {}
         self.runde()
-        self.probleme = ["letzter Abgleich abgebrochen (Fehler D)"]
-        self.assertEqual(self.runde(), self.probleme)                            # behoben und wieder da
+        self.offen = {"abgleich": "steht"}
+        self.assertEqual(self.runde(), ["steht"])                                # behoben und wieder da
         melden.einstellen({"an": False})
         self.an()
-        self.assertEqual(self.runde(), self.probleme)                            # neu eingeschaltet: Stand von vorn
+        self.assertEqual(self.runde(), ["steht"])                                # neu eingeschaltet: Stand von vorn
 
     def test_arten_waehlbar(self):
         """Je Art ein Haken; wer eine Art wieder einschaltet, erfährt, was dort gerade gestört ist."""
         self.an(speicher=False, quelle=False)
-        jetzt = self.TAG.isoformat(timespec="seconds")
-        store.save_json("sync.json", {"sources": {"steam": {"ok": False, "at": jetzt, "ok_at": "2026-12-01T00:00:00+00:00"}}})
-        self.probleme = ["nur noch 480 MB frei", "noch keine Sicherung"]
-        self.assertEqual(self.runde(), ["noch keine Sicherung"])
+        self.offen = {"speicher:ordner": "Ordner", "quelle:steam": "Steam", "sicherung:test": "Test"}
+        self.assertEqual(self.runde(), ["Test"])
         self.assertEqual((melden.zeigen()["speicher"], melden.zeigen()["abgleich"]), (False, True))
         melden.einstellen({"speicher": True})
-        self.assertEqual(self.runde(), ["nur noch 480 MB frei"])
+        self.assertEqual(self.runde(), ["Ordner"])
         with self.assertRaisesRegex(ValueError, "Nichts"):
             melden.einstellen(dict.fromkeys(melden.ARTEN, False))
         with self.assertRaises(ValueError):
             melden.einstellen({"quelle": 1})
 
-    def test_arten_der_statuskarte(self):
-        """Jedes Problem der Statuskarte hat eine Art, die sich einstellen lässt."""
-        v = {"data_ok": False, "disk": {"free_mb": 10}, "backup": {"check": {"ok": False}}, "has_data": True, "resting": []}
-        _, bad, _ = betrieb._overall(v, {"error": "Fehler"}, self.TAG)
-        self.assertEqual({art for art, _ in bad}, set(melden.ARTEN) - {"quelle"})
-        self.assertEqual(betrieb.overall(v, {"error": "Fehler"}, self.TAG)[1], [text for _, text in bad])
-        alt = {**v, "backup": {"last": {"at": "2026-12-01T00:00:00+00:00"}}}
-        self.assertIn(("sicherung", "letzte Sicherung älter als drei Tage"), betrieb._overall(alt, {}, self.TAG)[1])
-
     def test_nicht_angekommen(self):
         self.an()
-        self.probleme, self.code = ["noch keine Sicherung"], 403
+        self.offen, self.code = {"sicherung": "alt"}, 403
         self.runde()
         self.assertIn("Token", melden.zeigen()["letzte"]["fehler"])
         with self.assertRaisesRegex(ValueError, "Token"):
             melden.test()
         self.code = 200
-        self.assertEqual(self.runde(), self.probleme)
+        self.assertEqual(self.runde(), ["alt"])
         self.assertEqual(melden.zeigen()["letzte"]["fehler"], "")
 
     def test_volle_platte(self):
         """Lässt sich der Stand nicht speichern, kommt dieselbe Meldung trotzdem nur einmal."""
         self.an()
-        self.probleme = ["Datenordner nicht beschreibbar"]
+        self.offen = {"speicher:ordner": "Datenordner nicht beschreibbar"}
         with mock.patch.object(store, "save_json", side_effect=OSError("voll")):
-            self.assertEqual(self.runde(), self.probleme)
+            self.assertEqual(self.runde(), ["Datenordner nicht beschreibbar"])
             self.assertEqual(self.runde(), [])
             with self.assertRaises(OSError):
                 melden.einstellen({"nacht": False})
@@ -7251,30 +7240,81 @@ class TestMelden(unittest.TestCase):
 
     def test_nachts_still(self):
         self.an()
-        self.probleme = ["noch keine Sicherung"]
+        self.offen = {"sicherung": "alt"}
         nacht, morgen = self.TAG.replace(hour=21, minute=30), self.TAG.replace(day=29, hour=7, minute=5)
         self.assertEqual(self.runde(nacht), [])                                  # 22:30 in Berlin
-        self.assertEqual(self.runde(morgen), self.probleme)                      # 8:05
+        self.assertEqual(self.runde(morgen), ["alt"])                            # 8:05
         melden.einstellen({"nacht": False})
-        self.probleme = ["Wiederherstellungstest fehlgeschlagen"]
-        self.assertEqual(self.runde(nacht), self.probleme)
-
-    def test_stille_quellen(self):
-        tag = lambda n: (self.TAG - timedelta(days=n)).isoformat(timespec="seconds")  # noqa: E731
-        q = {"steam": {"ok": False, "at": tag(0), "ok_at": tag(4)}, "gg": {"ok": False, "at": tag(0), "ok_at": tag(1), "msg": "ruht"},
-             "ggwish": {"ok": False, "manual": True, "at": tag(0), "ok_at": tag(9)}, "nexus": {"ok": False, "at": tag(20), "ok_at": tag(30)},
-             "igdb": {"ok": False, "at": tag(0)}, "vrdb": {"ok": True, "at": tag(0), "ok_at": tag(0)}, "alt": None}
-        self.assertEqual(melden.stille_quellen(q, self.TAG), [sync.NAMES["steam"]])
-        store.save_json("sync.json", {"sources": q})
-        self.an()
-        self.assertEqual(self.runde(), [f"{sync.NAMES['steam']}: seit mindestens 3 Tagen keine neuen Daten"])
-        self.assertEqual(self.runde(), [])
+        self.offen = {"abgleich": "steht"}
+        self.assertEqual(self.runde(nacht), ["steht"])
 
     def test_umleitung_bekommt_kein_token(self):
         self.code = 302
         with self.assertRaisesRegex(ntfy.Fehler, "leitet weiter"):
             ntfy.senden(self.url, "k", "tk_erfunden", "T", "x")
         self.assertEqual(len(self.post), 1)
+
+
+class TestStoerungen(unittest.TestCase):
+    """0.11.95: Was eine Nachricht wert ist (betrieb.stoerungen) und ab wann."""
+    TAG = datetime(2026, 12, 28, 12, 0, tzinfo=timezone.utc)
+
+    def vor(self, **zeit):
+        return (self.TAG - timedelta(**zeit)).isoformat(timespec="seconds")
+
+    def test_schwellen(self):
+        gut = {"data_ok": True, "has_data": True, "disk": {"free_mb": 1500}, "backup": {"last": {"at": self.vor(hours=71)}, "check": {"ok": True}}}
+        self.assertEqual(betrieb.stoerungen(gut, (), self.TAG), {})
+        self.assertEqual(set(betrieb.stoerungen(gut, ("speicher",), self.TAG)), {"speicher"})        # gemeldet: erst ab 2 GB wieder frei
+        self.assertEqual(betrieb.stoerungen({**gut, "backup": {}}, (), self.TAG), {})                # die erste Sicherung kommt von selbst
+        alles = betrieb.stoerungen({"data_ok": False, "has_data": True, "disk": {"free_mb": 1000}, "steht": True, "stumm": [["steam", "Steam"]],
+                                    "backup": {"last": {"at": self.vor(hours=73)}, "check": {"ok": False}}}, (), self.TAG)
+        self.assertEqual(set(alles), {"speicher", "speicher:ordner", "sicherung", "sicherung:test", "abgleich", "quelle:steam"})
+        self.assertEqual({k.split(":")[0] for k in alles}, set(melden.ARTEN))                        # jede Art hat ihren Haken
+
+    def test_abgleich_steht(self):
+        steht = lambda sy, **se: betrieb.abgleich_steht(sy, {"auto": True, "hours": 6, **se}, self.TAG)  # noqa: E731
+        lauf = lambda h, **mehr: {"started": self.vor(hours=h), "finished": self.vor(hours=h), "ok": False, **mehr}  # noqa: E731
+        with mock.patch.dict(os.environ):
+            os.environ.pop("AUTO_SYNC", None)
+            self.assertFalse(steht({}))
+            self.assertFalse(steht({"runs": [lauf(40), lauf(3, error="KeyError")]}))                 # ein Abbruch: der nächste Lauf hilft
+            self.assertTrue(steht({"runs": [lauf(49), lauf(3, error="KeyError")]}))
+            self.assertTrue(steht({"runs": [lauf(49), {"started": self.vor(hours=1), "interrupted": True}]}))
+            self.assertTrue(steht({"runs": [lauf(h, error="KeyError") for h in (50, 3)]}))           # noch nie gelungen
+            self.assertFalse(steht({"runs": [lauf(49)]}, auto=False))
+            self.assertFalse(steht({"runs": [lauf(90)]}, hours=48))                                  # läuft planmäßig alle zwei Tage
+            self.assertFalse(steht({"runs": [lauf(200)], "running": True, "started": self.vor(minutes=5)}))      # Server war lange aus
+            self.assertTrue(steht({"runs": [], "running": True, "started": self.vor(hours=49)}))     # hängt
+            os.environ["AUTO_SYNC"] = "0"
+            self.assertFalse(steht({"runs": [lauf(49)]}))
+
+    def laeufe(self, *ergebnisse):
+        """Stand nach täglichen Läufen, der letzte gerade eben; je Lauf eine Änderung am Ergebnis oder None (Quelle nicht dabei)."""
+        st = {"q": {"ok": True, "requests": 5, "at": self.vor(days=30), "ok_at": self.vor(days=30)}}
+        for i, r in enumerate(ergebnisse):
+            if r is not None:
+                neu = {"q": {"at": self.vor(days=len(ergebnisse) - 1 - i), "ok": False, "requests": 1, "errors": 1, **r}}
+                st = sync.merge_sources(sync.merge_sources(st, neu), neu)            # Zwischenstand und Ende: zählt einmal
+        return st["q"], [k for k, _ in betrieb.stille_quellen(st, self.TAG)]
+
+    def test_quelle_verstummt(self):
+        aus, ruht = {}, {"msg": "ruht", "requests": 0}
+        self.assertEqual(self.laeufe(*[aus] * 7)[1], [])                             # sechs Tage
+        q, stumm = self.laeufe(*[aus] * 8)
+        self.assertEqual((stumm, q["bad_n"], q["bad_at"], q["ok_at"]), (["q"], 8, self.vor(days=7), self.vor(days=30)))
+        self.assertEqual(self.laeufe(aus)[1], [])                                    # fragt selten: ein Fehlschlag nach 30 Tagen
+        self.assertEqual(self.laeufe(aus, *[ruht] * 6, aus)[1], [])                  # erst zwei Versuche
+        self.assertEqual(self.laeufe(*[aus, ruht] * 4)[1], ["q"])
+        q, stumm = self.laeufe(*[aus] * 7, {"ok": True, "requests": 3, "errors": 0})
+        self.assertEqual((stumm, "bad_at" in q), ([], False))
+        halb = {"blocked": True, "requests": 40, "errors": 0, "msg": "gesperrt (HTTP 429)"}
+        self.assertEqual(self.laeufe(*[halb] * 9)[1], [])                            # liefert, bis die Sperre kommt
+        self.assertEqual(self.laeufe(*[{**halb, "requests": 1}] * 9)[1], ["q"])
+        self.assertEqual(self.laeufe(*[aus] * 9, *[None] * 8)[1], [])                # abgeschaltet
+        self.assertEqual(self.laeufe(*[aus] * 8, {"manual": True})[1], [])           # per Lesezeichen
+        nie = {"q": {"ok": False, "at": self.vor(days=0), "bad_at": self.vor(days=9), "bad_n": 9}}
+        self.assertEqual(betrieb.stille_quellen(nie, self.TAG), [])                  # lieferte noch nie etwas
 
 
 class TestBetrieb(unittest.TestCase):
@@ -7822,8 +7862,10 @@ class TestStatuskarte(unittest.TestCase):
                                   "steam": {"ok": True, "errors": 2}})
         self.assertEqual(r["bad"], [{"src": "gg.deals", "msg": "ruht", "errors": 0}, {"src": "Steam", "msg": "", "errors": 2}])
         store.save_json("sync.json", {"runs": [r] * 3, "sources": {}})
-        v = betrieb.view(0)
+        v = betrieb.view(0, at=datetime(2026, 11, 24, 12, 0, tzinfo=timezone.utc))
         self.assertEqual((len(v["runs"]), v["level"], v["has_data"]), (3, "ok", False))
+        with mock.patch.dict(os.environ, {"AUTO_SYNC": "1"}):       # 0.11.95: zwei Tage später steht der Abgleich
+            self.assertEqual(betrieb.view(0, at=datetime(2026, 11, 26, 2, 0, tzinfo=timezone.utc))["problems"], [betrieb.STEHT])
 
     def test_leistungstest(self):
         store.save_json("data.json", {"titles": {"t1": {"name": "Erfunden"}}})

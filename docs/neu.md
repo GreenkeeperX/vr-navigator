@@ -2,6 +2,18 @@
 
 Neueste Version zuerst. Bis 0.10.28 standen diese Einträge oben in der README; sie sind hier unverändert gesammelt.
 
+## 0.11.95
+
+- **Meldeschwellen** nach dem Grundsatz der Kaufzentrale (Entscheidung 28.12.2026): nur, was man sonst verpasst und was sich nicht von selbst
+  erledigt (`betrieb.stoerungen`).
+  - **Abgleich:** seit 48 Stunden kein vollständiger Lauf bei eingeschaltetem Zeitplan (`abgleich_steht`; bei großem Abstand das Doppelte davon) statt
+    nach jedem Abbruch. Dasselbe steht als Problem in der Statuskarte.
+  - **Quelle:** seit sieben Tagen und mindestens drei Läufen nichts geliefert, davor schon (`stille_quellen`). Der Stand je Quelle merkt sich dafür
+    `bad_at` und `bad_n`; vorher zählte die Zeit seit dem letzten Erfolg, und eine Quelle, die nur wöchentlich fragt, hätte sich nach einem einzigen
+    Fehlschlag gemeldet. Ein Lauf, den eine Sperre mittendrin beendet, zählt als geliefert. Nach dem Update beginnt die Zählung neu.
+  - **Speicher:** Problem ab 1 GB statt 500 MB, auch in der Statuskarte; für die Meldung erst ab 2 GB wieder in Ordnung.
+  - **Sicherung:** wie bisher drei Tage und der Wiederherstellungstest; „noch keine Sicherung“ meldet sich nicht, die erste kommt von selbst.
+
 ## 0.11.94
 
 - **Störungen aufs Handy** (Entscheidung 28.12.2026): Karte „Benachrichtigungen“ in den Einstellungen, über einen eigenen ntfy-Server, aus bis zum

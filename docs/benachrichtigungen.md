@@ -98,12 +98,12 @@ Was gemeldet wird, wählst du dort je Art:
 
 | Art | Wann |
 |---|---|
-| Sicherung | keine oder die letzte ist älter als drei Tage, oder der monatliche Wiederherstellungstest schlug fehl |
-| Speicher | weniger als 500 MB frei, oder der Datenordner ist nicht beschreibbar |
-| Abgleich | der letzte Lauf brach ab |
-| Quelle | eine Quelle liefert seit mindestens drei Tagen nichts mehr, obwohl der Abgleich sie fragt |
+| Sicherung | die letzte ist älter als drei Tage, oder der monatliche Wiederherstellungstest schlug fehl |
+| Speicher | weniger als 1 GB frei, wieder in Ordnung ab 2 GB; oder der Datenordner ist nicht beschreibbar. Teilen sich mehrere Tools die Platte, reicht der Haken in einem davon |
+| Abgleich | seit zwei Tagen lief keiner vollständig durch, obwohl der Zeitplan an ist. Bei einem Abstand über 24 Stunden gilt das Doppelte des Abstands |
+| Quelle | eine Quelle lieferte früher Daten, seit sieben Tagen aber keine mehr, bei mindestens drei vergeblichen Läufen |
 
-Einzelne Fehlschläge und ruhende Server melden sich nicht, sie stehen nur unter *Status*. Das Tool sieht jede halbe Stunde nach und meldet jede
+Einzelne Fehlschläge, ein abgebrochener Lauf und ruhende Server melden sich nicht, denn meist hilft schon der nächste Lauf; sie stehen nur unter *Status*. Das Tool sieht jede halbe Stunde nach und meldet jede
 Störung einmal, mehrere zusammen; ist sie behoben und kommt wieder, meldet sie sich erneut. Nachts von 22 bis 8 Uhr bleibt es still, abschaltbar. Es gilt
 die Zeitzone des Browsers, in dem du zuletzt gespeichert hast. Kommt eine Nachricht nicht an, steht der Grund in den Einstellungen, und die nächste
 Runde versucht es wieder.
