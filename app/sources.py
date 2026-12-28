@@ -13,10 +13,13 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.11.91"
+VERSION = "0.11.92"
 
 # Nur redaktionelle Hinweise zur Bedienung. Keine Laufzeitdaten übernehmen.
 NEUIGKEITEN = [
+    ("0.11.92", "28.12.2026", [
+        "Status, „Quellen im Vergleich“: Neue Tabelle, bei wie vielen Mehrspieler-Spielen die Spielerzahl fehlt, getrennt nach VR, PC und Konsolen. Darunter steht dasselbe für Genre, Erscheinungsjahr, Spielzeit, Wertung und Beschreibung.",
+    ]),
     ("0.11.91", "28.12.2026", [
         "Zu erledigen: „Recherche: Spielerzahl“ sammelt Spiele, bei denen sich die Quellen widersprechen oder nur eine Zahl für ein Gerät vorliegt. Auftrag kopieren, Antwort unter Einlesen mit Vorschau übernehmen. Von zwei Websites belegte Zahlen gelten als bestätigt, sonst bleiben sie violett.",
         "Status, „Quellen im Vergleich“: Dort steht danach auch, auf welchen Websites die Recherche fündig wurde und ob sie sich als neue Quelle eignen.",

@@ -156,7 +156,7 @@ Bestätigen und Einlesen von Hand. Als Nächstes:
 - Offen (0.11.83): Preise für Mitspieler auch für Quest-Spiele, die du bei Meta hast (QuestStoreDB, je Titel eine Seite,
   nach den Wünschen mit den übrigen Seiten eines Laufs). Bisher nur PC-Spiele mit Steam-ID, ab 0.11.85 alle.
 - Offen (0.11.90): Anhand von „Quellen im Vergleich“ entscheiden, welche Quelle bei welcher Angabe weniger zählt, und nach der Recherche zur Spielerzahl,
-  ob sich eine neue Quelle lohnt (Schnittstelle, erlaubte Abrufe).
+  ob sich eine neue Quelle lohnt (Schnittstelle, erlaubte Abrufe). Ab 0.11.92 auch: ob die Recherche alle Mehrspieler-Spiele ohne Zahl aufnimmt.
 - Nicht geplant (0.11.85): Preise für Retro- und Konsolenspiele der Sammlung. gg.deals und IsThereAnyDeal kennen nur PC-Spiele, für alte
   Konsolen gibt es nur Gebrauchtpreise. Switch-Preise gehören in den eShopKompass, er holt sie schon je Land.
 

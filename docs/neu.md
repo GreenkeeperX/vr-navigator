@@ -2,6 +2,14 @@
 
 Neueste Version zuerst. Bis 0.10.28 standen diese Einträge oben in der README; sie sind hier unverändert gesammelt.
 
+## 0.11.92
+
+- **Wie oft fehlt die Spielerzahl?** „Quellen im Vergleich“ (Einstellungen, Status) zählt die Mehrspieler-Spiele ohne Zahl, getrennt nach VR,
+  PC und Konsolen mit Retro (`quellen.ohne_zahl`). Dazu steht, wie viele davon schon im Auftrag „Spielerzahl“ sind und bei wie vielen
+  Spielen mit Online-Modus die Online-Zahl fehlt. Grundlage für die Entscheidung, ob die Recherche auch diese Spiele aufnimmt.
+- **Wo fehlt sonst etwas?** Darunter steht je Gruppe, bei wie vielen Spielen Genre, Erscheinungsjahr, Spielzeit, Wertung oder Beschreibung ganz
+  fehlen (`quellen.luecken`). So zeigt sich, wo eine neue Quelle am meisten bringt.
+
 ## 0.11.91
 
 - **Recherche „Spielerzahl“** (Zu erledigen; `aufgaben.py`, Liste `players`): Spiele mit Widerspruch (`pl_doubt`, violett, zuerst) und solche,
