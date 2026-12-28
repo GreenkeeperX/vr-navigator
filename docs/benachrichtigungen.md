@@ -90,11 +90,13 @@ Ohne Verbindung geht nichts verloren: Die Nachricht wartet bis zu 7 Tage auf dem
 
 ## 5. VR-Navigator
 
-Unter *Einstellungen → Benachrichtigungen* Adresse, Kanal und Token eintragen, *Störungen melden* anhaken und *Speichern und Testnachricht
+Unter *Einstellungen → Benachrichtigungen* Adresse, Kanal und Token eintragen, *Benachrichtigungen einschalten* anhaken und *Speichern und Testnachricht
 senden* drücken. Läuft ntfy im selben Docker-Netz, geht als Adresse auch `http://ntfy:8080`. Antippen einer Nachricht öffnet die Statuskarte unter der
 eingetragenen Adresse des VR-Navigators.
 
-| Störung | Wann |
+Was gemeldet wird, wählst du dort je Art:
+
+| Art | Wann |
 |---|---|
 | Sicherung | keine oder die letzte ist älter als drei Tage, oder der monatliche Wiederherstellungstest schlug fehl |
 | Speicher | weniger als 500 MB frei, oder der Datenordner ist nicht beschreibbar |

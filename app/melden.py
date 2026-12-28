@@ -1,7 +1,7 @@
 """Störungen aufs Handy melden, über einen eigenen ntfy-Server (0.11.94, Entscheidung 28.12.2026). Versand: app/ntfy.py.
 
 - Gemeldet werden die Probleme der Statuskarte (`betrieb.overall`) und Quellen, die seit QUELLE_TAGE Tagen nichts mehr liefern, obwohl
-  der Abgleich sie weiter fragt. Einzelne Fehlschläge und Ruhezeiten nicht: Die erledigen sich meist beim nächsten Lauf.
+  der Abgleich sie weiter fragt. Welche Art sich meldet, ist einstellbar (ARTEN). Einzelne Fehlschläge und Ruhezeiten nicht: Die erledigen sich meist beim nächsten Lauf.
 - Jede Störung einmal; ist sie behoben und kommt wieder, meldet sie sich erneut. Was nicht ankommt, geht in der nächsten Runde hinaus.
 - Einstellungen und Stand liegen in melden.json. Die Datei gehört nicht in die Sicherung; das Token verlässt den Server nur zu ntfy.
 - Der Container läuft meist in UTC. Für die Nachtruhe nennt der Browser beim Speichern seine Zeitzone.
@@ -21,7 +21,8 @@ START_S = 300                         # erste Runde erst nach der Wartung (serve
 RUNDE_S = 1800
 NACHT = (22, 8)                       # Uhrzeiten, dazwischen bleibt es still
 QUELLE_TAGE = 3
-VORGABE = {"an": False, "nacht": True, "server": "", "kanal": "", "token": "", "adresse": "", "zone": "", "gemeldet": [], "letzte": None}
+ARTEN = ("sicherung", "speicher", "abgleich", "quelle")
+VORGABE = {"an": False, **dict.fromkeys(ARTEN, True), "nacht": True, "server": "", "kanal": "", "token": "", "adresse": "", "zone": "", "gemeldet": [], "letzte": None}
 _lock = threading.Lock()              # eine Runde zur Zeit
 _nur_hier = {}                        # was sich nicht speichern ließ: Bei voller Platte käme dieselbe Meldung sonst jede Runde wieder
 
@@ -51,7 +52,7 @@ def _merken_stand(**werte):
 def zeigen():
     """Für die Einstellungen; das Token verlässt den Server nicht mehr."""
     s = _lesen()
-    return {**{k: s[k] for k in ("an", "nacht", "server", "kanal", "adresse", "letzte")}, "token": bool(s["token"])}
+    return {**{k: s[k] for k in ("an", *ARTEN, "nacht", "server", "kanal", "adresse", "letzte")}, "token": bool(s["token"])}
 
 
 def _zone(text):
@@ -63,9 +64,9 @@ def _zone(text):
 
 
 def einstellen(body):
-    """an, nacht (ja oder nein), server, kanal, adresse (des VR-Navigators, zum Antippen), token (leer: bleibt), token_weg, zone."""
+    """an, ARTEN, nacht (ja oder nein), server, kanal, adresse (des VR-Navigators, zum Antippen), token (leer: bleibt), token_weg, zone."""
     neu = {}
-    for k in ("an", "nacht"):
+    for k in ("an", *ARTEN, "nacht"):
         if k in body:
             if not isinstance(body[k], bool):
                 raise ValueError(f"{k}: ja oder nein")
@@ -84,6 +85,8 @@ def einstellen(body):
         s = {**alt, **neu}
         if s["an"] and not (s["server"] and s["kanal"]):
             raise ValueError("Zum Einschalten fehlen Server oder Kanal")
+        if s["an"] and not any(s[k] for k in ARTEN):
+            raise ValueError("Nichts zum Melden ausgewählt")
         if s["an"] and not alt["an"]:
             neu["gemeldet"] = []      # was inzwischen kam und ging, ist unbekannt: neu anfangen
         _merken(**neu)
@@ -137,11 +140,11 @@ def stille_quellen(quellen, at):
     return sorted(out)
 
 
-def stoerungen(at=None):
-    """{Kennung: Text}. In der Kennung fehlen Zahlen und Klammern: „nur noch 480 MB frei“ und „nur noch 470 MB frei“ sind dieselbe."""
-    at = at or datetime.now(timezone.utc)
-    out = {re.sub(r"\(.*\)|\d+", "#", p, flags=re.S): p for p in betrieb.view(at=at)["problems"]}
-    for name in stille_quellen(sync.status().get("sources"), at):
+def stoerungen(s, at):
+    """{Kennung: Text} der eingeschalteten Arten. In der Kennung fehlen Zahlen und Klammern: „nur noch 480 MB frei“ und „nur noch 470 MB frei“ sind dieselbe."""
+    v = betrieb.view(at=at)
+    out = {re.sub(r"\(.*\)|\d+", "#", p, flags=re.S): p for art, p in zip(v["arten"], v["problems"]) if s[art]}
+    for name in stille_quellen(sync.status().get("sources"), at) if s["quelle"] else ():
         out["Quelle " + name] = f"{name}: seit mindestens {QUELLE_TAGE} Tagen keine neuen Daten"
     return out
 
@@ -161,7 +164,7 @@ def runde(at=None):
         s = _lesen()
         if not s["an"] or still(s, at):
             return
-        jetzt, alt = stoerungen(at), s["gemeldet"]
+        jetzt, alt = stoerungen(s, at), s["gemeldet"]
         neu = [k for k in jetzt if k not in alt]
         if neu:
             try:

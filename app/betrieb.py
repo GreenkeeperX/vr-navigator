@@ -139,18 +139,24 @@ def test_running():
 
 def overall(v, sy, at=None):
     """Gesamtstatus aus der Ansicht: (Stufe, Probleme, Hinweise). Stufe „ok“, „hinweis“ oder „problem“."""
+    level, bad, hint = _overall(v, sy, at)
+    return level, [text for _, text in bad], hint
+
+
+def _overall(v, sy, at=None):
+    """Wie `overall`, jedes Problem mit seiner Art (speicher, sicherung, abgleich) für die Benachrichtigungen (app/melden.py)."""
     at = at or _now()
     bad, hint = [], []
     if not v["data_ok"]:
-        bad.append("Datenordner nicht beschreibbar")
+        bad.append(("speicher", "Datenordner nicht beschreibbar"))
     free = (v.get("disk") or {}).get("free_mb")
     if free is not None and free < DISK_BAD_MB:
-        bad.append(f"nur noch {free} MB frei")
+        bad.append(("speicher", f"nur noch {free} MB frei"))
     elif free is not None and free < DISK_LOW_MB:
         hint.append(f"nur noch {free} MB frei")
     chk = (v.get("backup") or {}).get("check") or {}
     if chk and chk.get("ok") is False:
-        bad.append("Wiederherstellungstest fehlgeschlagen")
+        bad.append(("sicherung", "Wiederherstellungstest fehlgeschlagen"))
     elif v["has_data"]:
         age = _age(chk.get("at"), at)
         if age is None:
@@ -161,11 +167,11 @@ def overall(v, sy, at=None):
     if v["has_data"]:
         age = _age(last.get("at"), at)
         if age is None:
-            bad.append("noch keine Sicherung")
+            bad.append(("sicherung", "noch keine Sicherung"))
         elif age > timedelta(hours=BACKUP_OLD_H):
-            bad.append("letzte Sicherung älter als drei Tage")
+            bad.append(("sicherung", "letzte Sicherung älter als drei Tage"))
     if sy.get("error") and not sy.get("running"):
-        bad.append(f"letzter Abgleich abgebrochen ({sy['error']})")
+        bad.append(("abgleich", f"letzter Abgleich abgebrochen ({sy['error']})"))
     if sy.get("interrupted"):
         hint.append("letzter Abgleich unterbrochen, wird nachgeholt")
     if v["resting"]:
@@ -210,7 +216,8 @@ def view(n_games=0, at=None, pl_doubt=None):
          "pl_doubt": {"n": len(pl_doubt or []), "names": sorted(pl_doubt or [], key=str.casefold)[:PL_DOUBT_SHOW]},
          "leistung": {"running": _test["running"], "started": _test["started"], "results": results()[::-1],
                       "n": test_size(n_games)}}
-    v["level"], v["problems"], v["hints"] = overall(v, sy, at)
+    v["level"], bad, v["hints"] = _overall(v, sy, at)
+    v["problems"], v["arten"] = [text for _, text in bad], [art for art, _ in bad]
     return v
 
 

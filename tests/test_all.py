@@ -7124,13 +7124,14 @@ class TestGast(unittest.TestCase):
 class TestMelden(unittest.TestCase):
     """0.11.94: Störungen über einen eigenen ntfy-Server. Der Server hier ist eine Attrappe auf 127.0.0.1."""
     TAG = datetime(2026, 12, 28, 12, 0, tzinfo=timezone.utc)
+    ART = {"nur": "speicher", "Datenordner": "speicher", "letzter": "abgleich"}
 
     def setUp(self):
         from http.server import BaseHTTPRequestHandler
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         for p in (mock.patch.object(store, "DATA_DIR", tmp.name), mock.patch.dict(melden._nur_hier, clear=True),
-                  mock.patch.object(betrieb, "view", lambda at=None: {"problems": list(self.probleme)})):
+                  mock.patch.object(betrieb, "view", lambda at=None: {"problems": list(self.probleme), "arten": [self.ART.get(p.split()[0], "sicherung") for p in self.probleme]})):
             p.start()
             self.addCleanup(p.stop)
         self.probleme, self.post, self.code = [], [], 200
@@ -7201,6 +7202,30 @@ class TestMelden(unittest.TestCase):
         melden.einstellen({"an": False})
         self.an()
         self.assertEqual(self.runde(), self.probleme)                            # neu eingeschaltet: Stand von vorn
+
+    def test_arten_waehlbar(self):
+        """Je Art ein Haken; wer eine Art wieder einschaltet, erfährt, was dort gerade gestört ist."""
+        self.an(speicher=False, quelle=False)
+        jetzt = self.TAG.isoformat(timespec="seconds")
+        store.save_json("sync.json", {"sources": {"steam": {"ok": False, "at": jetzt, "ok_at": "2026-12-01T00:00:00+00:00"}}})
+        self.probleme = ["nur noch 480 MB frei", "noch keine Sicherung"]
+        self.assertEqual(self.runde(), ["noch keine Sicherung"])
+        self.assertEqual((melden.zeigen()["speicher"], melden.zeigen()["abgleich"]), (False, True))
+        melden.einstellen({"speicher": True})
+        self.assertEqual(self.runde(), ["nur noch 480 MB frei"])
+        with self.assertRaisesRegex(ValueError, "Nichts"):
+            melden.einstellen(dict.fromkeys(melden.ARTEN, False))
+        with self.assertRaises(ValueError):
+            melden.einstellen({"quelle": 1})
+
+    def test_arten_der_statuskarte(self):
+        """Jedes Problem der Statuskarte hat eine Art, die sich einstellen lässt."""
+        v = {"data_ok": False, "disk": {"free_mb": 10}, "backup": {"check": {"ok": False}}, "has_data": True, "resting": []}
+        _, bad, _ = betrieb._overall(v, {"error": "Fehler"}, self.TAG)
+        self.assertEqual({art for art, _ in bad}, set(melden.ARTEN) - {"quelle"})
+        self.assertEqual(betrieb.overall(v, {"error": "Fehler"}, self.TAG)[1], [text for _, text in bad])
+        alt = {**v, "backup": {"last": {"at": "2026-12-01T00:00:00+00:00"}}}
+        self.assertIn(("sicherung", "letzte Sicherung älter als drei Tage"), betrieb._overall(alt, {}, self.TAG)[1])
 
     def test_nicht_angekommen(self):
         self.an()

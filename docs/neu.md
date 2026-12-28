@@ -7,6 +7,7 @@ Neueste Version zuerst. Bis 0.10.28 standen diese Einträge oben in der README; 
 - **Störungen aufs Handy** (Entscheidung 28.12.2026): Karte „Benachrichtigungen“ in den Einstellungen, über einen eigenen ntfy-Server, aus bis zum
   Einrichten ([docs/benachrichtigungen.md](benachrichtigungen.md)). Gemeldet werden die Probleme der Statuskarte und Quellen, die der Abgleich
   seit mindestens drei Tagen vergeblich fragt (`melden.stille_quellen`, über `ok_at`). Einzelne Fehlschläge und Ruhezeiten nicht.
+- Je Art ein Haken: Sicherung, Speicher, Abgleich, Quelle (`melden.ARTEN`; die Art eines Problems nennt `betrieb.view` in `arten`).
 - Jede Störung einmal, nach dem Beheben wieder scharf; was nicht ankommt, geht in der nächsten Runde (alle 30 Minuten) hinaus. Lässt sich der Stand
   bei voller Platte nicht speichern, gilt er im Arbeitsspeicher, damit dieselbe Meldung nicht jede Runde kommt.
 - Nachts von 22 bis 8 Uhr still, in der Zeitzone des Browsers (der Container läuft meist in UTC). `#status` in der Adresse öffnet die Statuskarte.
