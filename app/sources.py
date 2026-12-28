@@ -13,10 +13,14 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.11.90"
+VERSION = "0.11.91"
 
 # Nur redaktionelle Hinweise zur Bedienung. Keine Laufzeitdaten übernehmen.
 NEUIGKEITEN = [
+    ("0.11.91", "28.12.2026", [
+        "Zu erledigen: „Recherche: Spielerzahl“ sammelt Spiele, bei denen sich die Quellen widersprechen oder nur eine Zahl für ein Gerät vorliegt. Auftrag kopieren, Antwort unter Einlesen mit Vorschau übernehmen. Von zwei Websites belegte Zahlen gelten als bestätigt, sonst bleiben sie violett.",
+        "Status, „Quellen im Vergleich“: Dort steht danach auch, auf welchen Websites die Recherche fündig wurde und ob sie sich als neue Quelle eignen.",
+    ]),
     ("0.11.90", "28.12.2026", [
         "Spielerzahl: Eine 1 für ein Gerät (DekuDeals „Offline: 1“) zählt nicht mehr als Höchstzahl, wenn es einen Online-Modus gibt. „max. Spieler“ zeigt dann ein normales „2+“, der Tooltip nennt die Zahl an einem Gerät. Violett bleibt für echte Widersprüche.",
         "Einzelheiten: Zahlen von DekuDeals stehen bei ihrer Art, lokal oder online.",

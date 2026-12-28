@@ -8,7 +8,7 @@ nicht mehr offen ist oder keine erlaubte Antwort trägt, bleibt liegen und steht
 Listen: meta (Ohne Meta-ID), steam (Steam-ID prüfen), pcid (PC-Wunsch: Steam-ID), sug (Derselbe
 Titel?), near (Retro: ähnlicher Name), own (Retro: Genre weicht von deiner Liste ab); ab 0.10.26 wheel (Sim-Racing:
 Lenkrad) und vrmod (VR-Mods) für Spiele der Sammlung; ab 0.11.5 uevr (Qualität der UEVR-Profile laut UEVR Hub); ab 0.11.52
-steamcol (vermutete Steam-IDs der Sammlung) und f2vr (ähnliche Namen zu VR-Ports und Profilen). Fehlende Genres sind seit
+steamcol (vermutete Steam-IDs der Sammlung), ab 0.11.91 players (Spielerzahl je Art, dazu Websites als neue Quellen, `tipps`) und f2vr (ähnliche Namen zu VR-Ports und Profilen). Fehlende Genres sind seit
 0.11.56 kein Auftrag mehr (Entscheidung 22.12.2026): Sie kommen nur aus Quellen, die das Tool selbst abruft.
 
 Folge-Recherchen (0.11.52): Kommt ein Spiel wieder, steht unter „bisher“, was die letzte Recherche ergab. Der Auftrag prüft
@@ -25,7 +25,7 @@ from . import titles
 
 MARK = "vr-navigator-aufgaben"
 BATCH = 50          # so viele Einträge je Auftrag
-BATCHES = {"vrmod": 100}     # nur ein Wort oder wenige je Spiel, dafür viele Spiele (0.10.26)
+BATCHES = {"players": 30, "vrmod": 100}     # nur ein Wort oder wenige je Spiel, dafür viele Spiele (0.10.26)
 UEVR_V = ("gut", "spielbar", "schlecht")
 UEVR_CTL = ("6dof", "3dof", "gamepad")
 UEVR_LABEL = {"6dof": "6DOF", "3dof": "3DOF", "gamepad": "Gamepad"}
@@ -35,7 +35,7 @@ TITLES = {"meta": "Ohne Meta-ID", "steam": "Steam-ID prüfen", "pcid": "PC-Wunsc
           "sug": "Derselbe Titel?", "near": "Retro: ähnlicher Name", "own": "Retro: Genre weicht von deiner Liste ab",
           "wheel": "Sim-Racing: Lenkrad prüfen", "vrmod": "VR-Mods prüfen", "uevr": "UEVR: Qualität prüfen",
           "steamcol": "Steam-ID der Sammlung", "f2vr": "VR per Mod: ähnlicher Name",
-          "pcver": "Steam-Fassung finden"}
+          "pcver": "Steam-Fassung finden", "players": "Spielerzahl prüfen"}
 
 # Absätze je in einer Zeile, wie beim Meinungs-Auftrag (0.10.19)
 INTRO = ("Hilf mir, offene Punkte in meinem Spiele-Verzeichnis zu klären. Prüfe jeden Eintrag einzeln anhand von "
@@ -111,6 +111,20 @@ ASK["pcver"] = ("Für diese VR-Titel kenne ich die Fassung im Meta Store, bei St
                 "andere Ausgabe; store.steampowered.com/app/<ID>, steamdb.info, Seite des Studios). Steht unter „angeboten“ "
                 "etwas, prüfe das zuerst. Nicht gemeint sind Demos, Zusatzinhalte, Fassungen ohne VR, Vorgänger und Nachfolger.",
                 "die Steam-App-ID als Zahl, „keine“ (keine PC-VR-Fassung bei Steam) oder „unklar“")
+# 0.11.91: Widersprüche bei der Spielerzahl und Spiele, deren einzige Zahl nur für ein Gerät gilt
+ASK["players"] = ("Bei diesen Spielen widersprechen sich die Quellen zur Spielerzahl, oder die einzige Zahl gilt nur für ein Gerät. "
+                  "„bekannt“ sagt, was vorliegt. Finde für genau diese Ausgabe und dieses System die höchste Spielerzahl je Art und trenne "
+                  "streng: „online“ (eine Partie über das Netz), „geraet“ (an einem Gerät, Splitscreen), „koop_online“ und "
+                  "„koop_geraet“ (gemeinsam gegen das Spiel). Eine Zahl für ein Gerät ist keine für online, „2–4 Teams“ ist keine "
+                  "Spielerzahl, und Bots zählen nicht. Gut sind Angaben des Studios, Handbuch, Store-Seite, PCGamingWiki, Co-Optimus und "
+                  "Berichte aus Partien. Nenne zu jeder Zahl den Link; am besten zwei Websites, die nicht voneinander abschreiben. "
+                  "Seiten mit automatisch erzeugten Texten zählen nicht als Beleg. Arten ohne belegte Zahl lässt du weg. Nur Seiten, auf "
+                  "denen die Zahl wirklich steht, kommen unter „quellen“.\n\nPrüfe dabei auch, ob eine Website dabei ist, die mein "
+                  "Verzeichnis künftig selbst abfragen könnte: Sie nennt solche Zahlen für viele Spiele und trennt nach Art. Trage sie "
+                  "unter „quellen_tipps“ ein, mit „schnittstelle“ (dokumentierte API, Datenexport, nur Webseite oder unbekannt), "
+                  "„abruf“ (was Nutzungsbedingungen und robots.txt zu automatischen Abrufen sagen) und „grund“ (wie viele der Spiele sie "
+                  "abdeckt, wie verlässlich sie war). Ohne passende Website bleibt die Liste leer.",
+                  "„mehrspieler“ (mit mindestens einer Zahl), „einzelspieler“ oder „unklar“")
 REVIEW = ("Einträge mit „bisher“ wurden schon einmal recherchiert. Nimm dieses Ergebnis als Ausgangspunkt: Öffne zuerst die "
           "alten Quellen, prüfe, ob es noch stimmt, und suche gezielt nach dem, was sich seit „stand“ geändert hat (neue "
           "Profile, Updates, Berichte). Übernimm es nicht ungeprüft. Sag im Grund, ob es bestätigt ist oder was sich geändert "
@@ -205,6 +219,19 @@ def items(kind, data, near=None, own=None, pc_ids=None, games=None, f2near=None,
                 e["bisher"] = before(g["uevr_r"], ("v", "antwort"), ("ctl", "steuerung"), ("probleme", "probleme"), ("profil", "profil"))
             out.append(e)
         return out
+    if kind == "players":
+        rows = [g for g in games or [] if (g.get("pl_doubt") or g.get("pl_local")) and again(g, "players_r")]
+        rows.sort(key=lambda g: (not g.get("pl_doubt"), -(g.get("score") or 0), titles.norm(g["name"])))      # violette zuerst
+        out = []
+        for g in rows:
+            d = g.get("pl_doubt") or g["pl_local"]
+            arten = ", ".join(PL_ART[m] for m in g.get("mp") or [] if m in PL_ART) or "Mehrspieler ohne Art"
+            e = dict({"id": g["key"], "name": g["name"], "system": g.get("system") or "PC"}, **_ausgabe(g),
+                     bekannt=f"{arten}, ohne Zahl; {d['src']}: {d['n']}{'' if g.get('pl_doubt') else ' an einem Gerät'}")
+            if g.get("players_r"):
+                e["bisher"] = before(dict(g["players_r"], v="unklar"), ("v", "antwort"))
+            out.append(e)
+        return out
     if kind == "steamcol":
         return [{k: v for k, v in (("id", x["key"]), ("name", x["name"]), ("jahr", x["year"]), ("steam_appid", x["steam_appid"]),
                                    ("name_bei_steam", x["steam"]), ("bei_steam_seit", x["steam_date"])) if v} for x in steamcol or []]
@@ -214,6 +241,26 @@ def items(kind, data, near=None, own=None, pc_ids=None, games=None, f2near=None,
                                    ("art", "VR-Port" if x["kind"] == "ports" else "UEVR-Profil"), ("eintrag", x["src"]),
                                    ("link", x["url"]), ("hinweis", x["why"])) if v} for x in f2near or []]
     raise ValueError("unbekannte Liste")
+
+
+PL_ART = {"online": "Online", "coop": "Koop", "couch": "lokal", "split": "Splitscreen", "lan": "LAN", "mmo": "MMO"}
+PL_FELD = (("online", "on", "online"), ("geraet", "off", "an einem Gerät"), ("koop_online", "coop_on", "Koop online"),
+           ("koop_geraet", "coop_off", "Koop an einem Gerät"))
+
+
+def tipps(text):
+    """Websites, die sich laut Recherche als neue Quelle eignen (0.11.91): {Website: {schnittstelle, abruf, grund}}."""
+    try:
+        obj = json.loads(str(text or "").lstrip("\ufeff"))
+    except ValueError:
+        return {}
+    out = {}
+    for t in (obj.get("quellen_tipps") if isinstance(obj, dict) and isinstance(obj.get("quellen_tipps"), list) else [])[:20]:
+        if isinstance(t, dict):
+            u = str(t.get("seite") or "").strip()
+            for h in titles.hosts([u if u.lower().startswith("https://") else "https://" + re.sub(r"^http://", "", u, flags=re.I)]):
+                out[h] = {f: " ".join(str(t.get(f) or "").split())[:300] for f in ("schnittstelle", "abruf", "grund")}
+    return out
 
 
 def verdict(rec):
@@ -253,7 +300,9 @@ def task(kind, rows, today=None):
         ask += "\n\n" + REVIEW
     today = today or titles.now_iso()[:10]
     extra = {"meta": ', "enthalten": [{"name": "…", "meta_id": "…"}]', "sug": ', "behalten": "…"', "vrmod": ', "mod": "…"',
-             "uevr": ', "steuerung": "6dof", "probleme": "…", "profil": "…"'}.get(kind, "")
+             "uevr": ', "steuerung": "6dof", "probleme": "…", "profil": "…"',
+             "players": ', "online": 0, "geraet": 0, "koop_online": 0, "koop_geraet": 0'}.get(kind, "")
+    top = ', "quellen_tipps": [{"seite": "https://…", "schnittstelle": "…", "abruf": "…", "grund": "…"}]' if kind == "players" else ""
     return f"""{INTRO}
 
 {ask}
@@ -264,9 +313,9 @@ Einträge ({len(rows)}, Liste „{TITLES[kind]}“):
 ]
 
 Antworte nur mit einer JSON-Datei in diesem Aufbau; „id“ genau wie oben übernehmen:
-{{"app": "{MARK}", "liste": "{kind}", "stand": "{today}", "antworten": [{{"id": "…", "name": "…", "antwort": "…", "grund": "…", "quellen": ["https://…"]{extra}}}]}}
+{{"app": "{MARK}", "liste": "{kind}", "stand": "{today}", "antworten": [{{"id": "…", "name": "…", "antwort": "…", "grund": "…", "quellen": ["https://…"]{extra}}}]{top}}}
 
-antwort: {answer}. grund: ein Satz, woran du es festmachst. quellen: nur https-Links, die du gelesen hast.{" Jeder Eintrag bekommt eine Antwort, auch „nein“ (dann reichen id und antwort): so weiß das Tool, was geprüft ist." if kind == "vrmod" else ""}{" Auch „unklar“ ist eine Antwort; dann bleibt das Spiel offen." if kind == "uevr" else ""}
+antwort: {answer}. grund: ein Satz, woran du es festmachst. quellen: nur https-Links, die du gelesen hast.{" Jeder Eintrag bekommt eine Antwort, auch „nein“ (dann reichen id und antwort): so weiß das Tool, was geprüft ist." if kind == "vrmod" else ""}{" Auch „unklar“ ist eine Antwort; dann bleibt das Spiel offen." if kind == "uevr" else ""}{" Zahlen als ganze Zahl; 0 oder weglassen heißt: nicht belegt." if kind == "players" else ""}
 """
 
 
@@ -307,6 +356,8 @@ def parse(text):
                     "quellen": [u for u in (str(q).strip() for q in a.get("quellen") or [] if isinstance(q, str)) if _URL.match(u)][:5],
                     "enthalten": inc[:40], "behalten": str(a.get("behalten") or "").strip()[:200],
                     "mod": str(a.get("mod") or "").strip()[:120],
+                    # 0.11.91: Spielerzahl je Art
+                    "zahlen": {f: int(a[k]) for k, f, _ in PL_FELD if str(a.get(k) or "").strip().isdecimal() and 0 < int(a[k]) <= 9999},
                     # 0.11.5: UEVR
                     "steuerung": str(a.get("steuerung") or "").strip().casefold()[:10],
                     "probleme": str(a.get("probleme") or "").strip()[:300], "profil": str(a.get("profil") or "").strip()[:120]})
@@ -318,6 +369,18 @@ def _decide(kind, a, row):
     v = a["antwort"].casefold()
     if kind == "meta" and a["enthalten"] and row.get("bundle"):
         return ("bundle", a["enthalten"]), "Bundle mit " + ", ".join(x["name"] or x["meta_id"] for x in a["enthalten"])
+    if kind == "players":
+        z = a["zahlen"]
+        if v == "einzelspieler" and a["quellen"]:
+            return ("players", "einzel"), "doch nur Einzelspieler"
+        if v == "mehrspieler" and a["quellen"] and any(n > 1 for n in z.values()):
+            n = len(titles.hosts(a["quellen"]))
+            return ("players", "mehr"), ", ".join(f"{z[f]} {t}" for _, f, t in PL_FELD if f in z) + (
+                f" (belegt durch {n} Websites)" if n > 1 else " (nur eine Website, bleibt violett)")
+        if v == "unklar":
+            return ("players", "unklar"), "unklar, kommt später wieder"
+        if v in ("mehrspieler", "einzelspieler"):
+            return None, "ohne Quelle" if not a["quellen"] else "ohne Zahl"
     if v == "unklar" and kind == "vrmod":      # 0.11.52: merken, sonst stünden sie im nächsten Auftrag wieder vorn
         return (kind, None), "unklar, kommt später wieder"
     if v in ("", "unklar"):
@@ -467,6 +530,9 @@ def apply(text, data, near=None, own=None, pc_ids=None, dry=True, act=None, game
                 data.setdefault("not_same", [])
                 if pair not in data["not_same"]:
                     data["not_same"].append(pair)
+        elif kind == "players" and act:
+            act(kind, a["id"], dict(a["zahlen"] if val == "mehr" else {}, v=val, grund=a["grund"], quellen=a["quellen"], at=titles.now_iso(),
+                                    **({"unklar": True} if val == "unklar" else {})))
         elif kind in ("wheel", "vrmod", "uevr") and act:
             rec = {"grund": a["grund"], "quellen": a["quellen"], "at": titles.now_iso()}
             if kind == "uevr":
@@ -477,5 +543,6 @@ def apply(text, data, near=None, own=None, pc_ids=None, dry=True, act=None, game
             act(kind, a["id"], rec)
         elif act:
             act(kind, a["id"], val)
-    return {"dry": dry, "n": len(entries), "new": 0, "entries": entries, "todo": kind, "what": f"Antworten zu „{TITLES[kind]}“",
+    tp = tipps(text) if kind == "players" else {}
+    return {"tipps": tp, "dry": dry, "n": len(entries), "new": 0, "entries": entries, "todo": kind, "what": f"Antworten zu „{TITLES[kind]}“",
             "attach": False, "skipped": skipped}

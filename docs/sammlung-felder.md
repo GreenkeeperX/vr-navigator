@@ -53,6 +53,7 @@ beim Aufbau der Ansicht ohne Speichern: Flat2VR-Ports und UEVR-Profile, Geheimti
 | `clip` | eigener Gameplay-Clip (ab 0.11.13): `url` (https, Startzeit im Link), `src` (Anbieter), `start`, `len` in Sekunden | Medienbereich der Einzelheiten, `POST /api/clip` |
 | `r_uevr` | Recherche UEVR-Qualität (ab 0.11.5: `v` gut, spielbar oder schlecht, `ctl`, `probleme`, `profil`, `grund`, `quellen`, `at`) | Einlesen, Auftrag „UEVR: Qualität prüfen“ |
 | `r_genre` | Recherche Genre (ab 0.11.52: `g` ein bis drei Genres der Liste, leer bei „kein Spiel“, `unklar`, `grund`, `quellen`, `at`) | bis 0.11.55 Auftrag „Genre prüfen“; gilt weiter |
+| `r_players` | Recherche Spielerzahl (ab 0.11.91: `v` mehr, einzel oder unklar, Zahlen `on`, `off`, `coop_on`, `coop_off`, `grund`, `quellen`, `at`) | Einlesen, Auftrag „Spielerzahl prüfen“ |
 | `steam_ok` | vermutete Steam-ID (ab 0.11.52): `{"id": "<Nummer>", "ok": true „passt“ / false „falsch“}`, gilt nur für diese Nummer | Zu erledigen, `POST /api/steamcol` |
 
 „Stand übernehmen“ und „behalten“ bei Retro-Spielen, die in der Liste fehlen (`POST /api/retro/gone`), sind keine

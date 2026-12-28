@@ -74,7 +74,8 @@ function statusCard(next){
   // Quellen im Vergleich (0.11.90): wie oft eine Quelle von den anderen abweicht; auffällige violett, Beispiele im Tooltip
   const qv = b.quellen || [], qn = qv.reduce((n, a) => n + a.rows.filter(r => r.auf).length, 0);
   const qcmp = `<p class="hint">Zählt je Angabe, wie oft eine Quelle von den anderen abweicht. Eine Abweichung ist noch kein Fehler. Am meisten sagt „allein dagegen“: Mindestens zwei andere Quellen sind sich einig, nur diese nicht. Violett ab 15 % bei mindestens 30 Spielen. Nur zum Nachsehen, es ändert nichts. Playnite übernimmt Angaben oft selbst von anderen Quellen; beim Jahr zählt erst mehr als ein Jahr Unterschied.</p>
-    ${qv.map(a => `<div class="scroll"><table class="mini-t"><thead><tr><th>${esc(a.label)}</th><th title="Spiele, bei denen mindestens eine andere Quelle die Angabe auch nennt">verglichen</th><th title="Anders als mindestens eine andere Quelle">weicht ab</th><th title="Mindestens zwei andere Quellen sind sich einig, nur diese nicht">allein dagegen</th></tr></thead><tbody>${a.rows.map(r => `<tr><td>${esc(r.src)}</td><td>${num(r.n)}</td><td>${num(r.ab)}</td><td${r.names.length ? ` title="${esc(r.names.join("\n") + (r.allein > r.names.length ? `\n… und ${num(r.allein - r.names.length)} weitere` : ""))}"` : ""}>${r.basis ? `<span class="${r.auf ? "gxc" : ""}">${num(r.allein)} von ${num(r.basis)} (${r.pct} %)</span>` : `<span class="hint">zu wenige Quellen</span>`}</td></tr>`).join("")}</tbody></table></div>`).join("") || `<p class="hint">Noch nichts zu vergleichen.</p>`}`;
+    ${qv.map(a => `<div class="scroll"><table class="mini-t"><thead><tr><th>${esc(a.label)}</th><th title="Spiele, bei denen mindestens eine andere Quelle die Angabe auch nennt">verglichen</th><th title="Anders als mindestens eine andere Quelle">weicht ab</th><th title="Mindestens zwei andere Quellen sind sich einig, nur diese nicht">allein dagegen</th></tr></thead><tbody>${a.rows.map(r => `<tr><td>${esc(r.src)}</td><td>${num(r.n)}</td><td>${num(r.ab)}</td><td${r.names.length ? ` title="${esc(r.names.join("\n") + (r.allein > r.names.length ? `\n… und ${num(r.allein - r.names.length)} weitere` : ""))}"` : ""}>${r.basis ? `<span class="${r.auf ? "gxc" : ""}">${num(r.allein)} von ${num(r.basis)} (${r.pct} %)</span>` : `<span class="hint">zu wenige Quellen</span>`}</td></tr>`).join("")}</tbody></table></div>`).join("") || `<p class="hint">Noch nichts zu vergleichen.</p>`}${(b.funde || []).length ? `<p class="hint">Websites, auf denen die Recherche fehlende Spielerzahlen fand. Was oft vorkommt und noch nicht im Tool ist, lohnt vielleicht als neue Quelle.</p>
+    <div class="scroll"><table class="mini-t"><thead><tr><th>Website</th><th>Spiele</th><th>im Tool</th><th>Einschätzung der Recherche</th></tr></thead><tbody>${b.funde.map(f => `<tr><td>${esc(f.host)}</td><td>${num(f.n)}</td><td>${f.tool ? "ja" : "nein"}</td><td>${esc([f.schnittstelle && `Schnittstelle: ${f.schnittstelle}`, f.abruf && `Abruf: ${f.abruf}`, f.grund].filter(Boolean).join(" · "))}</td></tr>`).join("")}</tbody></table></div>` : ""}`;
   const room = `${mb(b.data_bytes || 0)} belegt${d.free_mb != null ? `, ${mb(d.free_mb * 1048576)} frei` : ""}`;
   return card("status", "Status", `${level} <span class="nb">${room}</span>`, `${facts}
     ${sub("bt-disk", "Speicherplatz", `${mb(b.data_bytes || 0)} belegt${d.free_mb != null ? `, ${mb(d.free_mb * 1048576)} frei von ${mb(d.total_mb * 1048576)}` : ""}${bilderVoll() ? ` · <b class="warnc">Bildspeicher voll</b>` : ""}`, disk, true, "bt-disk")}
@@ -144,7 +145,7 @@ function sub(k, title, info, body, shut, id){
 }
 /* „Zu erledigen“ herunterladen und als Auftrag (0.10.24): je Liste eine CSV-Datei mit dem, was dort steht; wo eine
    Recherche helfen kann, dazu ein Auftrag wie bei den Meinungen (Text aus aufgaben.py, Antwort unter Einlesen) */
-const TODO_TASK = {steamtodo: "steam", metatodo: "meta", pcids: "pcid", sug: "sug", retronear: "near", retroown: "own", wheel: "wheel", vrmod: "vrmod", uevr: "uevr", steamcol: "steamcol", f2vrnear: "f2vr", pcver: "pcver"};
+const TODO_TASK = {steamtodo: "steam", metatodo: "meta", pcids: "pcid", sug: "sug", retronear: "near", retroown: "own", wheel: "wheel", vrmod: "vrmod", uevr: "uevr", steamcol: "steamcol", f2vrnear: "f2vr", pcver: "pcver", plcheck: "players"};
 function todoReg(id, title, head, rows){ (V.todoCsv = V.todoCsv || {})[id] = {title, head, rows}; }
 function todoTools(id){
   const t = TODO_TASK[id], task = t && S.todo_tasks?.[t], reg = V.todoCsv?.[id];
@@ -210,7 +211,7 @@ function settingsView(){
   const todo = S.todo || [], lists = S.lists || [], near = S.retro_near || [], rown = S.retro_own || [], rde = S.retro_de || [], pcIds = S.pcwish_ids || [];
   // Besitz mit zweiter Quelle (0.10.2): Widersprüche nur gemeldet, der Besitz bleibt
   const oc = S.own_check || {doubt: []}, own = oc.doubt || [];
-  const rs = S.research || {}, rwh = rs.wheel || [], ruv = rs.uevr || [], f2n = S.f2vr_near || [], scol = S.steamcol || [], png = S.playnite?.gone || [];
+  const rs = S.research || {}, rwh = rs.wheel || [], ruv = rs.uevr || [], rpl = rs.players || [], f2n = S.f2vr_near || [], scol = S.steamcol || [], png = S.playnite?.gone || [];
   const open = sug + todo.length + lists.length + near.length + rown.length + rde.length + pcIds.length + own.length + rwh.length + f2n.length + scol.length + png.length;
   // 0.11.57: die Store-Seiten beider Seiten, damit klar ist, was mit was zu vergleichen ist
   const shopA = (ls, names = {}) => { const xs = (ls || []).filter(l => (l.label === "Meta" || l.label === "Steam") && safeUrl(l.url));
@@ -324,6 +325,7 @@ function settingsView(){
   todoReg("pngone", "Playnite: nicht mehr im Export", ["Name", "System", "Launcher", "Fehlt seit"], png.map(x => [x.name, x.sys, x.store, x.at]));
   todoReg("steamcol", "Steam-ID der Sammlung", ["Name", "Steam-ID", "Name bei Steam", "Steam-Seite"], scol.map(x => [x.name, x.steam_appid, x.steam, `https://store.steampowered.com/app/${x.steam_appid}/`]));
   todoReg("uevr", "UEVR Qualität prüfen", ["Name", "Profile im UEVR Hub", "Art"], ruv.map(x => [x.name, x.n, x.again ? "erneut prüfen" : "neu"]));
+  todoReg("plcheck", "Spielerzahl prüfen", ["Name", "System", "Bekannt", "Art"], rpl.map(x => [x.name, x.sys, x.was, x.again ? "erneut prüfen" : "neu"]));
   todoReg("retroown", "Retro Genre weicht ab", ["Name", "System", "Dein Genre", "Andere"], rown.map(x => [x.name, x.system, x.diff[0].own, x.diff.map(d => d.other).join("; ")]));
   // Zahlen, die etwas zu tun bedeuten, violett und fett (0.7.4, wie im eShopKompass „offen“)
   const tn = n => `<b class="warnc">${n}</b>`;
@@ -333,8 +335,11 @@ function settingsView(){
   // 0.11.5: UEVR-Profile ohne aktuelle Recherche zur Qualität
   const uevrList = `<p class="hint">Für diese Spiele gibt es im UEVR Hub Profile; ob das Spiel damit gut läuft, sagt der Hub nicht. Die Recherche prüft es (uevr-profiles.com, Reddit, PCGamingWiki): „gut“ und „spielbar“ zeigen die Marke „VR per Mod“ violett, „schlecht“ nimmt den Hinweis weg. Mit einem neueren Profil im Hub kommt ein Spiel gleich wieder, sonst je nach Alter des Spiels nach einem, zwei oder drei Jahren.</p>
     <div class="list">${ruv.map(x => `<div class="item"><span class="nm">${todoGo(x.name, x.key, "g", "PC")}</span><span class="row2"><span class="hint">${x.n === 1 ? "1 Profil" : `${x.n} Profile`}${x.again ? ", erneut prüfen" : ""}</span></span></div>`).join("")}</div>`;
+  // 0.11.91: Widersprüche bei der Spielerzahl und Zahlen, die nur für ein Gerät gelten
+  const plList = `<p class="hint">Die Quellen widersprechen sich bei der Spielerzahl, oder die einzige Zahl gilt nur für ein Gerät. Die Recherche sucht die Zahl je Art mit Link. Belegen sie zwei Websites, gilt sie als bestätigt, mit einer bleibt sie violett. Nebenbei prüft sie, welche Website das Tool künftig selbst abfragen könnte; das steht danach unter „Quellen im Vergleich“ im Status.</p>
+    <div class="list">${rpl.map(x => `<div class="item"><span class="nm">${todoGo(x.name, x.key, "g", x.sys)}</span><span class="row2"><span class="hint">${esc(x.was)}${x.again ? ", erneut prüfen" : ""}</span></span></div>`).join("")}</div>`;
   const vrmodList = `<p class="hint">${num(rs.vrmod_n || 0)} Spiele deiner Sammlung am PC haben keine VR-Fassung und laut PCGamingWiki keinen VR-Mod. Die Recherche prüft je Auftrag ${rs.vrmod_batch || 100} davon, die besser bewerteten zuerst, ob es einen Mod gibt (UEVR, Flat2VR, Luke Ross …). Geprüfte kommen nicht wieder; Treffer zeigt die Sammlung als „VR per Mod“ (violett), auch im Filter VR-Mod.</p>`;
-  const sugCard = open || rs.vrmod_n || ruv.length ? card("todo", "Zu erledigen", open ? marke("warn", `${num(open)} offen`) : "nur Recherchen", `
+  const sugCard = open || rs.vrmod_n || ruv.length || rpl.length ? card("todo", "Zu erledigen", open ? marke("warn", `${num(open)} offen`) : "nur Recherchen", `
     <p class="hint">Was das Tool nicht selbst klären konnte. Alles andere ordnet es bei jedem Abgleich von allein zu. Jede Liste lässt sich herunterladen; wo eine Recherche helfen kann, gibt es dazu einen Auftrag wie bei den Meinungen.</p>
     <div class="bar slim"><button data-act="tododl" data-v="all" title="Alle Listen in einer CSV-Datei">alles herunterladen</button></div>
     ${listsHtml()}
@@ -352,6 +357,7 @@ function settingsView(){
     ${rde.length ? sub("retrode", "Retro: DE fehlt", tn(rde.length), withTools("retrode", deList), true) : ""}
     ${rown.length ? sub("retroown", "Retro: Genre weicht von deiner Liste ab", tn(rown.length), withTools("retroown", ownList), true) : ""}
     ${rwh.length ? sub("wheel", "Sim-Racing: Lenkrad prüfen", tn(rwh.length), withTools("wheel", wheelList), true) : ""}
+    ${rpl.length ? sub("plcheck", "Recherche: Spielerzahl", `${num(rpl.length)} ungeprüft`, withTools("plcheck", plList), true) : ""}
     ${ruv.length ? sub("uevr", "Recherche: UEVR-Qualität", `${num(ruv.length)} ungeprüft`, withTools("uevr", uevrList), true) : ""}
     ${rs.vrmod_n ? sub("vrmod", "Recherche: VR-Mods", `${num(rs.vrmod_n)} ungeprüft`, withTools("vrmod", vrmodList), true) : ""}`) : "";
   const ll = lastLine(sy);

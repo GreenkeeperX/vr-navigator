@@ -3,11 +3,14 @@
 Gelesen werden die Angaben je Quelle, wie der Abgleich sie am Spiel ablegt, also vor dem Zusammenführen. Eine Abweichung
 ist noch kein Fehler. Aussagekräftig ist „allein dagegen“: Mindestens zwei andere Quellen sind sich einig, nur diese nicht.
 Der Vergleich misst nur; er ändert keine Angabe und keine Rangfolge."""
-from . import collection, igdb
+from . import collection, igdb, titles
 
 ANGABEN = (("mp", "Mehrspieler ja oder nein"), ("off", "Spieler an einem Gerät"), ("on", "Spieler online"), ("year", "Erscheinungsjahr"))
 JAHR_TOL = 1            # Fassungen je System erscheinen oft ein Jahr versetzt
 MIN_BASIS, MIN_ANTEIL = 30, 15      # auffällig erst ab so vielen Spielen mit zwei einigen anderen und ab so viel Prozent allein
+TIPPS = "quellen_tipps.json"    # 0.11.91: Einschätzung der Recherche je Website
+IM_TOOL = ("store.steampowered.com", "steamcommunity.com", "pcgamingwiki.com", "igdb.com", "dekudeals.com", "gametdb.com", "wikidata.org",
+           "de.wikipedia.org", "queststoredb.com", "vrdb.app", "gg.deals", "isthereanydeal.com", "nexusmods.com", "steamgriddb.com")
 SHOW = 20               # Beispiele je Zeile
 
 
@@ -54,6 +57,20 @@ def angaben(g, data=None):
         mp = True if (n or 0) > 1 or _int(on) else False if n and src == "Wikidata" else None
         add(src, mp=mp, off=None if src == "Wikidata" else n, on=on, year=year)
     return out
+
+
+def funde(rows, tipps=None):
+    """Websites, auf denen die Recherche fehlende Spielerzahlen fand (0.11.91): n Spiele, im Tool schon abgefragt, Einschätzung.
+    So zeigt sich, welche Website als neue Quelle lohnt."""
+    n = {}
+    for r in rows:
+        p = r.get("players_r") or {}
+        if p.get("v") in ("mehr", "einzel"):
+            for h in titles.hosts(p.get("quellen")):
+                n[h] = n.get(h, 0) + 1
+    out = [{"host": h, "n": n.get(h, 0), "tool": h in IM_TOOL, **{k: v for k, v in ((tipps or {}).get(h) or {}).items() if k != "at"}}
+           for h in {*n, *(tipps or {})}]
+    return sorted(out, key=lambda x: (x["tool"], -x["n"], x["host"]))[:30]
 
 
 def _gleich(k, a, b):

@@ -2884,6 +2884,54 @@ class TestAufgaben(unittest.TestCase):
         self.assertEqual(sync._pick(cards, d["titles"][s])["loose"], True)
         self.assertIsNone(sync._pick(cards * 2, d["titles"][s]))
 
+    def test_spielerzahl_recherche(self):
+        """0.11.91: Auftrag, Vorschau und Übernahme; zwei Websites bestätigen, eine bleibt violett; Tipps zu neuen Quellen."""
+        from app import quellen
+        store.DATA_DIR = tempfile.mkdtemp()
+        store.save_data(empty())
+        games = collection.parse("Name,Spiel-ID,Quelle,Plattformen,Features\n" + "".join(
+            f"{n},{i},Steam,PC,{f} Multiplayer\n" for n, i, f in (("Far Bell", 3700401, "Online"), ("Brass Wall", 3700402, "Local"),
+                                                                 ("Dim Harbor", 3700403, "Online"), ("Pale Coin", 3700404, "Online"))))
+        for g in games.values():
+            g["deku"] = {"slug": "x", "players": {"offline": [1, 1]}}
+        store.save_json(collection.FILE, {"games": games})
+        view = lambda: {r["key"]: r for r in collection.view(store.load_json(collection.FILE, collection.EMPTY))["games"]}
+        todo = aufgaben.items("players", empty(), games=list(view().values()))
+        self.assertEqual(todo[0]["name"], "Brass Wall")                 # violette zuerst
+        self.assertEqual(len(todo), 4)
+        self.assertEqual(next(x["bekannt"] for x in todo if x["name"] == "Far Bell"), "Online, ohne Zahl; DekuDeals: 1 an einem Gerät")
+        self.assertIn('"quellen_tipps"', aufgaben.task("players", todo))
+        self.assertNotIn('"quellen_tipps"', aufgaben.task("wheel", [{"id": "a", "name": "b"}]))
+        ans = json.dumps({"app": aufgaben.MARK, "liste": "players", "antworten": [
+            {"id": "steam:3700401", "antwort": "mehrspieler", "online": 4, "geraet": 1, "quellen": ["https://www.example.org/a", "https://example.com/b"]},
+            {"id": "steam:3700402", "antwort": "mehrspieler", "geraet": "2", "quellen": ["https://example.org/c", "https://www.example.org/d"]},
+            {"id": "steam:3700403", "antwort": "unklar"},
+            {"id": "steam:3700404", "antwort": "mehrspieler", "online": 8}],
+            "quellen_tipps": [{"seite": "example.org", "schnittstelle": "API", "grund": "nennt beide"}, "Unsinn"]})
+        prev = server.import_todo(ans, dry=True)
+        self.assertEqual((prev["n"], prev["skipped"]), (3, ["Pale Coin (ohne Quelle)"]))
+        self.assertEqual(list(prev["tipps"]), ["example.org"])
+        self.assertNotIn("r_players", json.dumps(store.load_json(eingaben.FILE, {})))
+        self.assertEqual(store.load_json(quellen.TIPPS, {}), {})
+        server.import_todo(ans, dry=False)
+        rows = view()
+        a, b, c = (rows[f"steam:370040{i}"] for i in (1, 2, 3))
+        self.assertEqual((a["players"], a["pl_src"], a["plm"]["online"]), (4, collection.RECH_OK, [4, collection.RECH_OK]))
+        self.assertEqual((b["players"], b["pl_src"]), (2, collection.RECH))       # zweimal dieselbe Website
+        for r in (a, b):
+            self.assertFalse(r.get("pl_doubt") or r.get("pl_local"))
+        self.assertEqual((c["players"], bool(c["pl_local"])), (0, True))
+        self.assertEqual([x["name"] for x in aufgaben.items("players", empty(), games=list(rows.values()))], ["Pale Coin"])
+        f = {x["host"]: x for x in quellen.funde(rows.values(), store.load_json(quellen.TIPPS, {}))}
+        self.assertEqual((f["example.org"]["n"], f["example.org"]["tool"], f["example.org"]["schnittstelle"]), (2, False, "API"))
+        r = {"mp": ["multi", "online"], "mpc": [], "players": 0, "plm": {}, "pl_src": ""}
+        collection.merge_players_r(r, {"v": "einzel", "quellen": ["https://example.org/a"]})
+        self.assertEqual((r["mp"], r["solo_src"]), ([], collection.RECH))
+        # nennt später eine Datenbank die Zahl, gilt sie
+        r = {"mp": ["multi", "online"], "mpc": [], "players": 6, "plm": {"online": [6, "IGDB"]}, "pl_src": "IGDB"}
+        collection.merge_players_r(r, {"v": "mehr", "on": 4, "quellen": ["https://example.org/a"]})
+        self.assertEqual(r["plm"]["online"], [6, "IGDB"])
+
     def test_uevr_ueber_den_server(self):
         """Antwort einlesen: erst Vorschau, dann in eingaben.json; die Sammlung zeigt sie, der Auftrag lässt das Spiel aus."""
         from app import flat2vr

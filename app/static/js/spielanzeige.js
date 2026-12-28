@@ -106,7 +106,7 @@ function gActive(g){
   return `<span title="${esc(p.peak != null ? `Gerade eben (${when(p.at)}); Spitze ${num(p.peak || p.now)} seit ${day(p.since)}` : `Steam-Spieler am ${day(p.at)}`)}">${num(p.now)}</span>`;
 }
 // max. Spieler: die Zahl, die Arten im Tooltip. „2+“ für Mehrspieler ohne Zahl, „1“ bei belegtem Einzelspieler.
-const PL_SRC = s => ({"IGDB": "Laut IGDB", "PCGamingWiki": "Laut PCGamingWiki", "IGDB, PCGamingWiki": "IGDB und PCGamingWiki einig", "libretro": "Laut libretro-database", "Playnite": "Laut Playnite", "Recherche": "Aus der Recherche (Meinungen), keine Datenbank nennt eine Zahl"})[s] || (s ? `Laut ${s}` : "");
+const PL_SRC = s => ({"IGDB": "Laut IGDB", "PCGamingWiki": "Laut PCGamingWiki", "IGDB, PCGamingWiki": "IGDB und PCGamingWiki einig", "libretro": "Laut libretro-database", "Playnite": "Laut Playnite", "Recherche": "Aus der Recherche, keine Datenbank nennt eine Zahl", "Recherche mit zwei Quellen": "Aus der Recherche, von zwei Websites belegt; keine Datenbank nennt eine Zahl"})[s] || (s ? `Laut ${s}` : "");
 const plSolo = g => !!g.solo_src && !g.players && !(g.mp || []).length && !Object.keys(g.plm || {}).length;
 const plSort = g => g.players || ((g.mp || []).length ? 2 : plSolo(g) ? 1 : null);
 // Crossplay (0.10.0): Partien über Plattformen hinweg, laut PCGamingWiki (mit Plattformen) und Steam-Kategorie
@@ -127,7 +127,7 @@ function gMaxPl0(g){
   if(!g.players && g.pl_doubt && (g.mp || []).length) return `<span class="gxc" title="${esc(plDoubtTip(g) + (kinds ? `\n${kinds}` : ""))}">2+</span>`;
   if(!g.players && g.pl_local && (g.mp || []).length) return `<span class="hint" title="${esc(plLocalTip(g) + (kinds ? `\n${kinds}` : ""))}">2+</span>`;
   if(!g.players) return (g.mp || []).length ? `<span class="hint" title="${esc(`Mehrspieler, keine Quelle nennt eine Zahl${kinds ? `\n${kinds}` : ""}`)}">2+</span>`
-    : plSolo(g) ? `<span class="${g.solo_src === "Playnite" ? "gxc" : "hint"}" title="Einzelspieler laut ${esc(g.solo_src)}">1</span>` : "";
+    : plSolo(g) ? `<span class="${["Playnite", "Recherche"].includes(g.solo_src) ? "gxc" : "hint"}" title="Einzelspieler laut ${esc(g.solo_src)}">1</span>` : "";
   // 0.10.13: pl_tdb heißt, GameTDB nennt dieselbe Zahl; pl_lr, dass libretro IGDB vorher schon bestätigt hatte
   const okBy = [g.pl_ok && (!g.pl_tdb || g.pl_lr) ? "libretro" : "", g.pl_tdb ? "GameTDB" : "", g.pl_deku ? "DekuDeals" : "", g.pl_wd ? "Wikidata" : ""].filter(Boolean).join(" und ");
   const from = g.pl_src === "IGDB" ? `Laut IGDB${okBy ? " und " + okBy : ""}` : g.pl_src === "libretro" ? `Laut libretro-database${g.pl_tdb ? " und GameTDB" : g.ig ? ", IGDB nennt keine Zahl" : ""}`
@@ -135,6 +135,7 @@ function gMaxPl0(g){
     : g.pl_src === "DekuDeals" || g.pl_src === "Wikidata" ? `Laut ${g.pl_src}${g.ig ? ", IGDB nennt keine Zahl" : ""}` : g.pl_src === "Playnite" || !g.pl_src ? (g.ig ? "Nur laut Playnite, IGDB nennt keine Zahl" : "Laut Playnite") : PL_SRC(g.pl_src);
   // 0.10.1: Zahl nur aus der Recherche: violett
   if(g.pl_src === "Recherche") return `<span class="gxc" title="${esc(from + (kinds ? `\n${kinds}` : ""))}">${g.players}</span>`;
+  if(g.pl_src === "Recherche mit zwei Quellen") return `<span title="${esc(PL_SRC(g.pl_src) + (kinds ? `\n${kinds}` : ""))}">${g.players}</span>`;
   return `<span class="${g.pl_src && !g.pl_src.includes("IGDB") && !g.pl_src.includes("PCGamingWiki") && g.ig && !g.pl_tdb && !g.pl_deku && !g.pl_wd ? "gxc" : ""}" title="${esc(from + (g.pl_deku && g.pl_src !== "IGDB" ? "; DekuDeals nennt dieselbe Zahl" : "") + (g.pl_wd && g.pl_src !== "IGDB" ? "; Wikidata nennt dieselbe Zahl" : "") + (kinds ? `\n${kinds}` : ""))}">${g.players}</span>`;
 }
 function gLan(g, d){
