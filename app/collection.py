@@ -488,7 +488,7 @@ def group_pc(rows):
         main["launcher_links"] = list({l["url"]: l for r in group for l in r.get("launcher_links", ())}.values())
         # 0.11.5: Recherchen hängen am Schlüssel des Spiels; stand eine an einer jetzt ausgeblendeten Fassung, gilt sie
         # für die Zeile (sonst verschwände sie, wenn eine neue Fassung die Gruppe anführt)
-        for f in ("uevr_r", "vrmod_r", "genre_r", "clip"):
+        for f in ("uevr_r", "vrmod_r", "genre_r", "players_r", "clip"):
             if not main.get(f):
                 got = next((r[f] for r in others if r.get(f)), None)
                 if got:
@@ -614,6 +614,32 @@ def pl_check(r):
         r["players"], r["pl_src"] = 0, ""
         for f in ("pl_ok", "pl_tdb", "pl_deku", "pl_wd"):
             r.pop(f, None)
+
+
+RECH, RECH_OK = "Recherche", "Recherche mit zwei Quellen"
+
+
+def merge_players_r(r, p):
+    """Recherche zur Spielerzahl (0.11.91, r_players): Zahlen je Art, wo keine Datenbank eine nennt. Nennen zwei Websites den
+    Beleg, gilt die Zahl als bestätigt (RECH_OK, nicht violett). „einzel“: doch kein Mehrspieler."""
+    r["players_r"] = p
+    src = RECH_OK if len(titles.hosts(p.get("quellen"))) > 1 else RECH
+    if p.get("v") == "einzel":
+        r.update(mp=[], mpc=[], players=0, plm={}, pl_src="", solo_src=src)
+        return
+    if p.get("v") != "mehr":
+        return
+    if p.get("off") == 1:               # an einem Gerät nur einer: lokale Arten der anderen Quellen gelten nicht
+        r["mp"] = [m for m in r["mp"] if m not in ("couch", "split")]
+        r["mpc"] = [m for m in r.get("mpc") or [] if m not in ("couch", "split")]
+        for m in ("couch", "split", "coop_off"):
+            (r.get("plm") or {}).pop(m, None)
+    plm = r.setdefault("plm", {})
+    for f, m in (("on", "online"), ("off", "couch"), ("coop_on", "coop_on"), ("coop_off", "coop_off")):
+        if (p.get(f) or 0) > 1 and m not in plm:
+            plm[m] = [p[f], src]
+            kinds = ["multi"] + (["online" if f.endswith("on") else "couch"]) + (["coop"] if f.startswith("coop") else [])
+            r["mp"] = r["mp"] + [k for k in kinds if k not in r["mp"]]
 
 
 def steam_solo(r):
@@ -1738,6 +1764,8 @@ def row(k, g, data, wmatch, f2vr):
         r["pa"] = pa
     if not pc.get("mp"):
         steam_solo(r)
+    if g.get("r_players"):
+        merge_players_r(r, g["r_players"])
     pl_check(r)
     if g.get("playnite_solo") and not (r["mp"] or r["players"] or r.get("plm")):
         r.setdefault("solo_src", "Playnite")

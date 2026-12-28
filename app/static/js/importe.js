@@ -275,9 +275,10 @@ function playniteChecks(){
 function todoPreview(p){
   const li = e => `<li><span>${esc(e.name)}</span> · ${esc(e.what)}${e.grund ? ` <span class="hint">(${esc(e.grund)})</span>` : ""}${(e.quellen || []).filter(safeUrl).map((u, i) => ` <a href="${esc(u)}" target="_blank" rel="noopener noreferrer">Quelle${e.quellen.length > 1 ? " " + (i + 1) : ""}</a>`).join("")}</li>`;
   const sk = p.skipped?.length ? `<p class="hint">Bleibt offen (${num(p.skipped.length)}): ${p.skipped.slice(0, 40).map(esc).join(", ")}${p.skipped.length > 40 ? " …" : ""}.</p>` : "";
-  if(p.done) return `<p class="ok">${esc(p.what)} übernommen: ${num(p.n)} ${p.n === 1 ? "Eintrag" : "Einträge"} erledigt.${p.note ? " " + esc(p.note) + "." : ""}</p>${sk}` +
+  const tp = Object.entries(p.tipps || {}), tips = tp.length ? `<p class="hint">Mögliche neue Quellen laut Recherche:</p><ul>${tp.map(([h, t]) => `<li>${esc(h)}${t.grund ? ` <span class="hint">(${esc(t.grund)})</span>` : ""}</li>`).join("")}</ul>` : "";
+  if(p.done) return `<p class="ok">${esc(p.what)} übernommen: ${num(p.n)} ${p.n === 1 ? "Eintrag" : "Einträge"} erledigt.${p.note ? " " + esc(p.note) + "." : ""}</p>${sk}${tips}` +
     (p.entries?.length ? `<details class="prev"><summary class="hint">Was übernommen wurde</summary><ul>${p.entries.map(li).join("")}</ul></details>` : "");
-  return `<div class="prev"><b>${esc(p.what)}:</b> ${p.n ? `${num(p.n)} ${p.n === 1 ? "Eintrag passt" : "Einträge passen"} zu offenen Punkten, beim Übernehmen geschieht das:` : "Keine Antwort passt zu einem offenen Punkt."} Noch nichts gespeichert.${sk}<ul>${p.entries.map(li).join("")}</ul></div>`;
+  return `<div class="prev"><b>${esc(p.what)}:</b> ${p.n ? `${num(p.n)} ${p.n === 1 ? "Eintrag passt" : "Einträge passen"} zu offenen Punkten, beim Übernehmen geschieht das:` : "Keine Antwort passt zu einem offenen Punkt."} Noch nichts gespeichert.${sk}<ul>${p.entries.map(li).join("")}</ul>${tips}</div>`;
 }
 /* ---------------------------------------------------------------- Bearbeiten */
 /* Herkunft eines Titels, etwa „Vergleichstabelle, Zeile 128 (21.10.2026)“; vermutet heißt: aus

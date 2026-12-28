@@ -294,7 +294,10 @@ def _state_core():
                           "vrmod_n": len(aufgaben.items("vrmod", data, games=games)), "vrmod_batch": aufgaben.BATCHES["vrmod"],
                           # 0.11.5: UEVR-Profile ohne (aktuelle) Recherche zur Qualität
                           "uevr": [{"key": x["id"], "name": x["name"], "n": x["profile"], "again": bool(x.get("bisher"))}
-                                   for x in aufgaben.items("uevr", data, games=games)]})
+                                   for x in aufgaben.items("uevr", data, games=games)],
+                          # 0.11.91: Widersprüche bei der Spielerzahl
+                          "players": [{"key": x["id"], "name": x["name"], "sys": x["system"], "was": x["bekannt"], "again": bool(x.get("bisher"))}
+                                      for x in aufgaben.items("players", data, games=games)]})
 
 
 def mates_body():
@@ -384,7 +387,8 @@ def betrieb_view():
     cv = collection_view()
     vgl = memo("quellen", (collection.FILE, "data.json"),
                lambda: quellen.vergleich(store.load_json(collection.FILE, collection.EMPTY).get("games") or {}, store.load_data()))
-    return dict(betrieb.view(cv.get("n") or 0, pl_doubt=pl_doubt(cv)), quellen=vgl)
+    return dict(betrieb.view(cv.get("n") or 0, pl_doubt=pl_doubt(cv)), quellen=vgl,
+                funde=quellen.funde(cv.get("games") or [], store.load_json(quellen.TIPPS, {})))
 
 
 def slim(r):
@@ -640,7 +644,7 @@ def import_todo(text, dry):
                 nid, first = key.split("|", 1)
                 keys = next((x["keys"] for x in f2near if x["id"] == nid and x["keys"][0] == first), [])
                 user.extend(collection.settle_f2vr(col, keys, nid, bool(val)))
-            elif kind in ("wheel", "vrmod", "uevr") and key in (col.get("games") or {}):
+            elif kind in ("wheel", "vrmod", "uevr", "players") and key in (col.get("games") or {}):
                 col["games"][key]["r_" + kind] = val
                 user.append(key)
         games = collection_view()["games"] if dry else collection.view(col, data)["games"]
@@ -652,6 +656,8 @@ def import_todo(text, dry):
             if flat:
                 res["note"] = f"Kein VR-Spiel, nur noch in der PC-Sammlung ({len(flat)}): " + ", ".join(flat[:20])
             store.save_data(data)
+            if res["tipps"]:
+                store.save_json(quellen.TIPPS, {**store.load_json(quellen.TIPPS, {}), **{h: dict(t, at=titles.now_iso()) for h, t in res["tipps"].items()}})
             if user:
                 eingaben.save(col, user)    # erst die kleine Datei: der Haken beim Speichern der Sammlung liest sie
             if "col" in changed:

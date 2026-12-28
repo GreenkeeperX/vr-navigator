@@ -758,6 +758,16 @@ def recheck_days(released, at):
     return next((d for years, d in RECHECK if age < years), RECHECK_OLD)
 
 
+def hosts(urls):
+    """Websites aus Links, ohne „www.“ und ohne Unterseiten derselben Seite (0.11.91), in fester Reihenfolge."""
+    out = set()
+    for u in urls or []:
+        m = re.match(r"https://(?:www\.)?([a-z0-9.-]+\.[a-z]{2,})(?::\d+)?(?:[/?#]|$)", str(u), re.I)
+        if m:
+            out.add(m.group(1).lower())
+    return sorted(out)
+
+
 def recheck_due(at, released, today=None):
     """Ist eine Recherche vom Tag at wieder fällig? Ohne at ja."""
     at = str(at or "")[:10]

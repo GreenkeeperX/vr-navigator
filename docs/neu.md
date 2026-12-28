@@ -2,6 +2,17 @@
 
 Neueste Version zuerst. Bis 0.10.28 standen diese Einträge oben in der README; sie sind hier unverändert gesammelt.
 
+## 0.11.91
+
+- **Recherche „Spielerzahl“** (Zu erledigen; `aufgaben.py`, Liste `players`): Spiele mit Widerspruch (`pl_doubt`, violett, zuerst) und solche,
+  deren einzige Zahl nur für ein Gerät gilt (`pl_local`). Der Auftrag fragt die Höchstzahl je Art ab (online, an einem Gerät, Koop online,
+  Koop an einem Gerät), jede mit Link. Die Antwort kommt über Einlesen, erst als Vorschau, und steht als `r_players` in `eingaben.json`.
+  - Zahlen der Recherche gelten nur, wo keine Datenbank eine nennt. Belegen sie zwei verschiedene Websites, gelten sie als bestätigt, mit
+    einer bleiben sie violett. Ohne Link wird nichts übernommen. „unklar“ kommt je nach Alter des Spiels wieder.
+- **Neue Quellen finden:** Der Auftrag prüft nebenbei, welche Website solche Zahlen für viele Spiele nennt, ob sie eine Schnittstelle hat und
+  was sie zu automatischen Abrufen sagt (`quellen_tipps`, abgelegt in `quellen_tipps.json`). „Quellen im Vergleich“ zählt dazu, auf welchen
+  Websites die Recherche fündig wurde (`quellen.funde`). Eingebaut wird nichts von selbst.
+
 ## 0.11.90
 
 - **Spielerzahlen behalten ihre Art:** DekuDeals nennt oft „Offline: 1“. Das gilt für ein Gerät, wurde aber als Höchstzahl des ganzen Spiels

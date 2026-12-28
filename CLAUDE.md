@@ -69,7 +69,7 @@ pflegen. In die Versionsnotiz kommen nur veröffentlichungsfähige Änderungen a
 - `app/ruhe.py`: ab 0.11.0 Ruhezeit je Server nach 403, 429 oder Prüfseite (`block`, `until`, `active`), in `ruhe.json`,
   gilt für Abgleich und Verbindungstest; Länge `RUHE_STUNDEN` (Vorgabe 24)
 - `app/eingaben.py`: ab 0.11.0 Nutzereingaben der Sammlung (`de_ign`, `own_ok`, `own_take`, `alias`, `near_no`, `r_wheel`,
-  `r_vrmod`, ab 0.11.5 `r_uevr`, ab 0.11.9 `f2vr_ok`, ab 0.11.25 `vr_no`) in `eingaben.json`; beim Lesen von `collection.json` eingesetzt (`store.LOAD_HOOKS`), Entscheidungen schreiben
+  `r_vrmod`, ab 0.11.5 `r_uevr`, ab 0.11.9 `f2vr_ok`, ab 0.11.25 `vr_no`, ab 0.11.91 `r_players`) in `eingaben.json`; beim Lesen von `collection.json` eingesetzt (`store.LOAD_HOOKS`), Entscheidungen schreiben
   nur sie (`save`), Umzug beim ersten Lesen (`migrate`); Felder und Gründe in `docs/sammlung-felder.md`
 - `app/betrieb.py`: ab 0.11.2 Statuskarte „Status“ der Einstellungen (bis 0.11.68 „Betrieb“; `view`, Gesamtstatus `overall`) und Leistungstest im eigenen
   Prozess mit temporärem Datenordner (`start_test`, Ergebnisse in `leistung.json`); `GET /api/betrieb`, `POST /api/leistung`
@@ -124,7 +124,7 @@ pflegen. In die Versionsnotiz kommen nur veröffentlichungsfähige Änderungen a
   aus den Steam-Details (`from_steam`: Zeile „VR Support“, Mindestfläche `area`), ab 0.11.8 aus dem Feld „komfort“ der Recherche
   (`from_text`, nur wenn Steam keine Arten nennt), zusammen in `merge`; am Spiel `pa`
 - `app/quellen.py`: ab 0.11.90 Quellen im Vergleich ohne Netz: Angaben je Quelle vor dem Zusammenführen (`angaben`), Abweichungen je
-  Angabe und Quelle (`vergleich`), gezeigt in der Statuskarte (`server.betrieb_view`); misst nur
+  Angabe und Quelle (`vergleich`), gezeigt in der Statuskarte (`server.betrieb_view`); misst nur; ab 0.11.91 Websites aus der Recherche zur Spielerzahl (`funde`, `quellen_tipps.json`)
 - `app/muster.py`: Preismuster aus dem eigenen Verlauf (üblicher Steam-Rabatt je Alter, Monate mit vielen Angeboten),
   Marke „üblich −x %“ (`stats`, `usual`, `annotate`), ab 0.10.2 Steam-Angebote je Spiel (`rhythm`), ohne Netz und ohne feste Zahlen
 - `app/gametdb.py`: ab 0.10.13 GameTDB (GameCube, Wii, DS, 3DS, PS3) ohne Netz: gepackte XML lesen (`parse`), Spiel über
