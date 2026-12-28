@@ -7,7 +7,7 @@ Vorbild und Unterbau ist der [eShopKompass](https://github.com/GreenkeeperX/esho
 Python ohne Zusatzpakete, Daten als JSON-Dateien, Oberfläche in reinem JavaScript, gehärteter
 Docker-Container.
 
-**Stand 0.11.93:** Wunschliste (VR mit Abgleich gegen die Wunschlisten der Läden, PC als Spiegel der
+**Stand 0.11.94:** Wunschliste (VR mit Abgleich gegen die Wunschlisten der Läden, PC als Spiegel der
 gg.deals-Wunschliste), Jetzt (was gerade nah am Tief ist), Sammlung über alle Systeme mit Retro-Liste aus dem
 ROM-Ordner, Mein Stand, Filter und Vorschläge, Konten (Steam, gg.deals, Sharenite), Live-Preise von QuestStoreDB
 (Meta), Steam und gg.deals, Messwerte (Spieler, Updates, Crossbuy, Wertungen) und daraus das Urteil „wo kaufen“; in der Sammlung Spielszenen
@@ -47,7 +47,8 @@ kann, steht unter „Zu erledigen“. Alles Weitere (Zusammenführen, Herkunft, 
 - **Jetzt**: Wunschtitel, die gerade nah am Tief sind, VR und PC; im Reiter Mitspieler deine Mehrspielerspiele, die gerade günstig sind.
 - **Wunschliste**: VR mit Urteil „wo kaufen“ (Meta oder Steam), PC mit Preisen je Laden.
 - **Sammlung**: alle Spiele je System mit Spalten, Filtern, Suche, Mein Stand und Vorschlägen.
-- **Einstellungen**: Status, Zu erledigen, Einlesen, Abgleich, Sicherung und der [Gast-Modus](#gast-modus).
+- **Einstellungen**: Status, Zu erledigen, Einlesen, Abgleich, Sicherung, Benachrichtigungen bei Störungen
+  ([docs/benachrichtigungen.md](docs/benachrichtigungen.md)) und der [Gast-Modus](#gast-modus).
 - **Schnellsuche** (ab 0.11.4): <kbd>Strg</kbd>+<kbd>K</kbd> oder <kbd>/</kbd> (oder die Lupe oben) sucht von überall
   über Sammlung und beide Wunschlisten und führt mit <kbd>Enter</kbd> zu den Einzelheiten.
 
@@ -147,7 +148,7 @@ Versehen und Neugier im eigenen Netz: Ohne HTTPS geht die Kennung eines Geräts 
   sind nur mit http und https klickbar.
 - Abrufe laufen über `sources.request`: ehrliche Kennung, nur öffentliche Ziele, Grenzen für
   Zeit und Größe, Pausen zwischen zwei Abrufen, nach 403, 429 oder Prüfseite 24 Stunden Ruhe für den ganzen Server
-  (ab 0.11.0, `RUHE_STUNDEN` ändert die Länge).
+  (ab 0.11.0, `RUHE_STUNDEN` ändert die Länge). Nur Benachrichtigungen (ab 0.11.94) gehen an deinen eigenen ntfy-Server, wenn du ihn einträgst.
 - **Status** (ab 0.11.69 oben in den Einstellungen, vorher „Betrieb“): zugeklappt der Gesamtstatus („alles in
   Ordnung“, Hinweise violett, Probleme rot mit Grund) und der Platz, aufgeklappt Version, Abgleich, letzte Sicherung,
   letzter Wiederherstellungstest, Speicher und Speicherplatz. Ruhende Server, Sperren und die letzten Läufe stehen beim Abgleich. Der
@@ -159,7 +160,7 @@ Versehen und Neugier im eigenen Netz: Ohne HTTPS geht die Kennung eines Geräts 
 - `AUTO_SYNC=0` schaltet den Zeitplan ab (etwa für einen zweiten Testcontainer).
 - **Switch-Sammlung aus dem eShopKompass** (ab 0.7.3, Entscheidung 27.10.2026): Mit `ESHOP_URL`
   (etwa `http://eshop-kompass:8787`) liest jeder Abgleich einmal `ESHOP_URL/api/sammlung` des
-  eShopKompass (ab 1.7.16). Das ist die einzige Ausnahme von „nur öffentliche Ziele“: genau diese eine
+  eShopKompass (ab 1.7.16). Das ist die Ausnahme beim Lesen von „nur öffentliche Ziele“: genau diese eine
   Adresse, nur lesend, nur über die Umgebungsvariable im Stack, nie aus der Oberfläche. Am
   einfachsten stehen beide Container in einem gemeinsamen Docker-Netz und der VR-Navigator
   erreicht den eShopKompass über den Containernamen; der eShopKompass nimmt Namen ohne Punkt an.
@@ -185,6 +186,7 @@ Die Tests nutzen erfundene Beispiele im Format der echten Exporte.
 
 - [docs/neu.md](docs/neu.md): was ist neu, je Version
 - [docs/einrichten.md](docs/einrichten.md): Einrichten, Zuordnung, Wunschliste abgleichen, Preise
+- [docs/benachrichtigungen.md](docs/benachrichtigungen.md): Störungen über ntfy aufs Handy
 - [docs/ansichten.md](docs/ansichten.md): die Ansichten im Einzelnen
 - [docs/abrufe.md](docs/abrufe.md): Quellen, Abrufe, Ruhezeiten, Dateien im Datenordner
 - [docs/sammlung-felder.md](docs/sammlung-felder.md): Felder der Sammlung und deine Eingaben

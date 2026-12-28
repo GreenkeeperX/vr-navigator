@@ -216,7 +216,8 @@ gemeinsame Gast-Kasten (`.zg`, wie in den Geschwistern). Neue Regeln nehmen eine
   im eShopKompass.
   Das Protokoll ist zu, außer der letzte Lauf hatte Fehler.
 - Karten der Einstellungen (0.11.69, `card`, `.card.fold`): ganz klappbar, die Kopfzeile nennt auch zugeklappt das Wichtigste
-  (Offenes, Stand, letzte Sicherung, Gast-Modus an oder aus). Zu von Haus aus: Status und Gast-Modus.
+  (Offenes, Stand, letzte Sicherung, Gast-Modus an oder aus). Zu von Haus aus: Status, Benachrichtigungen (0.11.94, zwischen Sicherung
+  und Gast-Modus; Marke „an“ oder „kommen nicht an“) und Gast-Modus.
 - Zustand als Marke `.badge` (ok grün, warn, bad rot, still grau) hinter der Überschrift, in allen drei Tools gleich:
   Status („alles in Ordnung“, „n Hinweise“, „n Probleme“), Zu erledigen („n offen“), Abgleich („alles ok“, „n Quellen
   mit Problem“, „mit Fehlern“ …, dahinter „Stand … · nächster …“), Gast-Modus („an“). Speicherplatz überall „… belegt,

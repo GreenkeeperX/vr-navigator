@@ -128,7 +128,7 @@ function speicherTree(){
 }
 /* ---------------------------------------------------------------- Einstellungen
    Aufbau in allen drei Tools gleich (0.11.69): Status, Zu erledigen (nur wenn etwas offen ist), Eigenes des Tools (hier
-   Einlesen), Abgleich, Sicherung, Gast-Modus. Karten und ihre Teile sind klappbar; jede Klappzeile nennt zugeklappt das
+   Einlesen), Abgleich, Sicherung, Benachrichtigungen (0.11.94), Gast-Modus. Karten und ihre Teile sind klappbar; jede Klappzeile nennt zugeklappt das
    Nötigste. Die Listen unter „Zu erledigen“ sind zu, bis man eine öffnet. */
 /* Karte der Einstellungen (0.11.69, in allen drei Tools gleich): ganz einklappbar, die Kopfzeile sagt auch zugeklappt das
    Wichtigste; ob sie offen ist, merkt sich der Browser */
@@ -390,9 +390,9 @@ function settingsView(){
   const b = V.betrieb && !V.betrieb.error ? V.betrieb : null, nb = b?.problems.length || 0, nh = b?.hints.length || 0;
   const mark = {status: nb ? `<b class="err" title="${nb === 1 ? "Problem" : "Probleme"}">${nb}</b>` : nh ? `<b class="warnc" title="${nh === 1 ? "Hinweis" : "Hinweise"}">${nh}</b>` : "",
     todo: open ? tn(num(open)) : "", abgleich: bad ? `<b class="err" title="Quellen mit Problem">${bad}</b>` : ""};
-  const jumps = [["status", "Status"], sugCard && ["todo", "Zu erledigen"], ["importe", "Einlesen"], ["abgleich", "Abgleich"], ["sicherung", "Sicherung"], ["gast", "Gast-Modus"]].filter(Boolean);
+  const jumps = [["status", "Status"], sugCard && ["todo", "Zu erledigen"], ["importe", "Einlesen"], ["abgleich", "Abgleich"], ["sicherung", "Sicherung"], ["melden", "Benachrichtigungen"], ["gast", "Gast-Modus"]].filter(Boolean);
   return banners() + `<div class="jump" role="navigation" aria-label="Abschnitte">${jumps.map(([id, l]) => `<a href="#${id}" data-act="jump" data-v="${id}">${l}${mark[id] ? ` ${mark[id]}` : ""}</a>`).join("")}${foldAll}</div>` +
-    statusCard(nextT) + sugCard + importe + abgleich + sicherung + card("gast", "Gast-Modus", GAST_AN ? marke("ok", "an") : "aus", `<div id="zugang"></div>`, true);
+    statusCard(nextT) + sugCard + importe + abgleich + sicherung + meldenCard() + card("gast", "Gast-Modus", GAST_AN ? marke("ok", "an") : "aus", `<div id="zugang"></div>`, true);
 }
 /* Wunschliste abgleichen: das Tool führt deine Wünsche, die Wunschlisten der Läden sind Spiegel.
    Je Gruppe eine Aktion für alle, je Titel dieselbe einzeln; Links führen zur Liste im Laden,

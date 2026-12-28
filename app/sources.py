@@ -13,10 +13,13 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.11.93"
+VERSION = "0.11.94"
 
 # Nur redaktionelle Hinweise zur Bedienung. Keine Laufzeitdaten übernehmen.
 NEUIGKEITEN = [
+    ("0.11.94", "28.12.2026", [
+        "Einstellungen: Neue Karte „Benachrichtigungen“. Der VR-Navigator meldet Störungen auf Wunsch über deinen eigenen ntfy-Server aufs Handy: Sicherung fehlt, Speicher fast voll, Abgleich abgebrochen oder eine Quelle liefert seit drei Tagen nichts mehr. Du wählst, was davon gemeldet wird. Jede Störung kommt einmal, nachts bleibt es still. Aus, bis du es einrichtest.",
+    ]),
     ("0.11.93", "28.12.2026", [
         "Retro-Spiele, bei denen eine Quelle zwei oder mehr Spieler nennt und IGDB nur Einzelspieler führt, zählen jetzt als Mehrspieler, auch im Filter. Der Tooltip nennt den Widerspruch.",
         "Nennt eine Quelle eine Online-Zahl und eine andere nur die Zahl an einem Gerät, zeigt die Sammlung jetzt beide.",

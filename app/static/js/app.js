@@ -52,7 +52,9 @@ async function load(){
    entfernen. Übernommen wird direkt (das Lesezeichen ist dein Klick); was neu war, steht in der
    Karte Meta-Bestellungen. */
 const META_IN = location.hash.startsWith("#meta=") ? (() => { try{ return decodeURIComponent(location.hash.slice(6)); }catch(e){ return ""; } })() : null;
-if(META_IN !== null) history.replaceState(null, "", location.pathname + location.search);
+// Aus einer Benachrichtigung (0.11.94, app/melden.py): #status öffnet die Statuskarte
+const STATUS_IN = location.hash === "#status";
+if(META_IN !== null || STATUS_IN) history.replaceState(null, "", location.pathname + location.search);
 async function metaHandOver(){
   V.tab = "settings"; V.folds["imp-meta"] = false;
   if(Zugang.gast()){ render(); Zugang.abgelehnt("Käufe und Wunschliste übernehmen geht nur in einem freigeschalteten Browser."); return; }
@@ -559,6 +561,7 @@ document.addEventListener("change", async ev => {
 document.addEventListener("submit", async ev => {
   const f = ev.target, kind = f.dataset.form;
   if(kind === "sched") ev.preventDefault();
+  if(kind === "melden"){ ev.preventDefault(); await meldenSubmit(f, !!ev.submitter?.dataset.test); return; }
   if(kind === "accounts"){
     ev.preventDefault();
     const body = {steam_id: f.steam_id.value.trim(), sharenite: f.sharenite.value.trim()};
@@ -627,6 +630,7 @@ renderTheme();
 readFindHash();
 load().then(() => {
   if(META_IN !== null && S) metaHandOver();
+  else if(STATUS_IN && S){ V.tab = "settings"; render(); openTo("status"); }
   // Sammlung im Hintergrund vorladen (0.8.14): der Wechsel in den Reiter wartet dann nicht auf den Server
   setTimeout(() => { if(!C) loadCollection(); }, 1500);
 });
