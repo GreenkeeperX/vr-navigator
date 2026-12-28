@@ -2,6 +2,21 @@
 
 Neueste Version zuerst. Bis 0.10.28 standen diese Einträge oben in der README; sie sind hier unverändert gesammelt.
 
+## 0.11.90
+
+- **Spielerzahlen behalten ihre Art:** DekuDeals nennt oft „Offline: 1“. Das gilt für ein Gerät, wurde aber als Höchstzahl des ganzen Spiels
+  gelesen. Jetzt legt `merge_deku` Offline und Online getrennt in `plm` ab. Eine 1 von DekuDeals, libretro oder GameTDB (`PL_GERAET`) ist
+  neben einem Online-Modus kein Widerspruch mehr: Sie steht in `pl_local`, die Oberfläche zeigt ein normales „2+“ mit der Zahl an einem Gerät
+  im Tooltip. `pl_doubt` (violett) bleibt für echte Widersprüche, etwa Splitscreen laut Steam und 1 an einem Gerät laut DekuDeals.
+- **Quellen im Vergleich** (Einstellungen, Status; `app/quellen.py`, ohne Netz): Je Angabe steht da, wie oft eine Quelle von den anderen
+  abweicht. Verglichen werden Mehrspieler ja oder nein, Spieler an einem Gerät, Spieler online und das Erscheinungsjahr, gelesen aus den
+  Angaben je Quelle vor dem Zusammenführen.
+  - **weicht ab:** anders als mindestens eine andere Quelle. **allein dagegen:** Mindestens zwei andere sind sich einig, nur diese nicht.
+  - Auffällig (violett) ab 15 % allein bei mindestens 30 solchen Spielen (`MIN_ANTEIL`, `MIN_BASIS`); beim Jahr zählt erst mehr als ein Jahr
+    Unterschied (`JAHR_TOL`). Bis zu 20 Beispiele im Tooltip.
+  - Nur eine Messung: Sie ändert keine Angabe und keine Rangfolge. Playnite ist keine unabhängige Quelle, es übernimmt Angaben oft selbst.
+    Switch-Spiele aus dem eShopKompass zählen nicht mit, dort vergleicht er selbst.
+
 ## 0.11.89
 
 - **Widersprüche bei der Spielerzahl:** Jede Quelle füllte bisher nur Lücken, am Ende prüfte niemand, ob alles zusammenpasst. So stand bei

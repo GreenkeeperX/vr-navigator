@@ -498,7 +498,7 @@ def group_pc(rows):
         for r in others:
             modes = player_modes(r)
             if any(modes):
-                fields = ("store", "stores", "mp", "mpc", "players", "plm", "pl_src", "pl_doubt", "solo_src", "src", "ig")
+                fields = ("store", "stores", "mp", "mpc", "players", "plm", "pl_src", "pl_doubt", "pl_local", "solo_src", "src", "ig")
                 launcher_players.append(dict({k: r[k] for k in fields if r.get(k)}, different=modes != main_modes))
         if launcher_players:
             main["launcher_players"] = launcher_players
@@ -583,17 +583,23 @@ def merge_pcgw(r, pc):
         if not isinstance(n, int) or n < 2:
             continue
         old = plm.get(m)
-        plm[m] = [n, "IGDB, PCGamingWiki"] if old and old[0] == n else [n, "PCGamingWiki"] + ([old[0]] if old else [])
+        # 0.11.90: vorher kann hier auch DekuDeals stehen; der dritte Wert ist nur für IGDB
+        plm[m] = [n, f"{old[1]}, PCGamingWiki"] if old and old[0] == n else [n, "PCGamingWiki"] + ([old[0]] if old and old[1] == "IGDB" else [])
     if plm:
         top = max(v[0] for v in plm.values())
         r["players"] = top
         r["pl_src"] = ", ".join(sorted({x for v in plm.values() if v[0] == top for x in v[1].split(", ")}))
 
 
+PL_GERAET = ("DekuDeals", "libretro", "GameTDB")     # ihre 1 gilt für ein Gerät, nicht für online (0.11.90)
+
+
 def pl_check(r):
     """Spielerzahl auf Widersprüche prüfen, nachdem alle Quellen zusammengeführt sind (0.11.89).
     - Nennt eine Quelle Mehrspieler, gilt eine Höchstzahl unter 2 nicht (etwa DekuDeals „1“ bei einem Online-Modus laut
       Steam). Die Zahl fällt weg, die Oberfläche zeigt „2+“ violett; was die Quelle sagte, steht in pl_doubt.
+      Ab 0.11.90 kein Widerspruch, wenn die 1 nur für ein Gerät gilt (DekuDeals „Offline: 1“) und niemand Mehrspieler an
+      einem Gerät nennt: Dann steht sie in pl_local, und nur die Zahl online ist unbekannt.
     - Die Höchstzahl ist nie kleiner als die Zahl einer einzelnen Art (Koop und Zahlen aus der Recherche eingeschlossen)."""
     plm = r.get("plm") or {}
     if plm:
@@ -602,7 +608,9 @@ def pl_check(r):
             r["players"] = top
             r["pl_src"] = ", ".join(sorted({x for v in plm.values() if v[0] == top for x in v[1].split(", ")}))
     if r.get("mp") and 0 < (r.get("players") or 0) < 2:
-        r["pl_doubt"] = {"n": r["players"], "src": r.get("pl_src") or "Playnite"}
+        src = r.get("pl_src") or "Playnite"
+        lokal = {"couch", "split"} & set(r["mp"])
+        r["pl_local" if src in PL_GERAET and not lokal else "pl_doubt"] = {"n": r["players"], "src": src}
         r["players"], r["pl_src"] = 0, ""
         for f in ("pl_ok", "pl_tdb", "pl_deku", "pl_wd"):
             r.pop(f, None)
@@ -1135,6 +1143,12 @@ def merge_deku(r, d):
             r["pl_deku"] = True
         elif not r.get("players"):
             r["players"], r["pl_src"] = p, "DekuDeals"
+            # 0.11.90: jede Zahl behält ihre Art (Offline an einem Gerät, Online)
+            plm = r.setdefault("plm", {})
+            for f, m in (("offline", "couch"), ("online", "online")):
+                v = pl.get(f)
+                if isinstance(v, list) and len(v) == 2 and v[1] > 1:
+                    plm.setdefault(m, [v[1], "DekuDeals"])
     dg = genres(d.get("genre") or [], [])
     if dg:
         r["gc"] = list(dict.fromkeys((r.get("gc") or []) + [x for x in r["genres"] if x in dg] + (dg if not r["genres"] else [])))

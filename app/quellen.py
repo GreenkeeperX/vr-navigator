@@ -1,0 +1,93 @@
+"""Quellen im Vergleich (0.11.90), ohne Netz: Wie oft weicht eine Quelle bei einer Angabe von den anderen ab?
+
+Gelesen werden die Angaben je Quelle, wie der Abgleich sie am Spiel ablegt, also vor dem Zusammenführen. Eine Abweichung
+ist noch kein Fehler. Aussagekräftig ist „allein dagegen“: Mindestens zwei andere Quellen sind sich einig, nur diese nicht.
+Der Vergleich misst nur; er ändert keine Angabe und keine Rangfolge."""
+from . import collection, igdb
+
+ANGABEN = (("mp", "Mehrspieler ja oder nein"), ("off", "Spieler an einem Gerät"), ("on", "Spieler online"), ("year", "Erscheinungsjahr"))
+JAHR_TOL = 1            # Fassungen je System erscheinen oft ein Jahr versetzt
+MIN_BASIS, MIN_ANTEIL = 30, 15      # auffällig erst ab so vielen Spielen mit zwei einigen anderen und ab so viel Prozent allein
+SHOW = 20               # Beispiele je Zeile
+
+
+def _int(v):
+    return v if isinstance(v, int) and not isinstance(v, bool) and v > 0 else None
+
+
+def _year(v):
+    v = str(v or "")[:4]
+    return int(v) if v.isdigit() and len(v) == 4 else None
+
+
+def angaben(g, data=None):
+    """{Angabe: {Quelle: Wert}} eines Spiels, nur was die Quelle wirklich nennt."""
+    out = {k: {} for k, _ in ANGABEN}
+
+    def add(src, mp=None, off=None, on=None, year=None):
+        for k, v in (("mp", mp), ("off", _int(off)), ("on", _int(on)), ("year", _year(year))):
+            if v is not None:
+                out[k][src] = v
+
+    if not g.get("src"):
+        add("Playnite", mp=True if g.get("mp") else False if g.get("playnite_solo") else None, year=g.get("released"))
+    fremd = collection.doubtful(g, data)        # die Steam-ID gehört vielleicht zu einem anderen Spiel
+    st, ig, pc = ({} if fremd else g.get(k) or {} for k in ("steam", "igdb", "pcgw"))
+    if st.get("ok"):
+        add("Steam", mp=True if st.get("mp") else False if st.get("solo") else None, year=st.get("year"))
+    if ig.get("id"):
+        solo = not ig.get("foreign_modes") and any(m.casefold() == "single player" for m in ig.get("modes") or [])
+        add("IGDB", mp=True if igdb.mp_kinds(ig) else False if solo else None, off=ig.get("off"), on=ig.get("on"), year=ig.get("year"))
+    if pc.get("page"):
+        pl = pc.get("pl") or {}
+        add("PCGamingWiki", mp=True if pc.get("mp") else None, off=pl.get("couch"), on=pl.get("online"))
+    d = g.get("deku") or {}
+    if d.get("slug"):
+        # „Offline: 1“ gilt für ein Gerät und sagt nichts über online: kein „nein“ zum Mehrspieler
+        pl = {k: v[1] for k, v in (d.get("players") or {}).items() if isinstance(v, list) and len(v) == 2 and _int(v[1])}
+        add("DekuDeals", mp=True if pl and max(pl.values()) > 1 else None, off=pl.get("offline"), on=pl.get("online"), year=d.get("released"))
+    lr, t, w = g.get("lr") or {}, g.get("tdb") or {}, g.get("wiki") or {}
+    for src, n, on, year in (("libretro", _int(lr.get("users")), None, lr.get("rel")),
+                             ("GameTDB", _int(t.get("players")), t.get("online"), t.get("date")),
+                             ("Wikidata", _int(w.get("players")), None, w.get("year"))):
+        # Wikidata nennt eine Höchstzahl ohne Art: Sie zählt nur für ja oder nein. libretro und GameTDB zählen je Gerät
+        mp = True if (n or 0) > 1 or _int(on) else False if n and src == "Wikidata" else None
+        add(src, mp=mp, off=None if src == "Wikidata" else n, on=on, year=year)
+    return out
+
+
+def _gleich(k, a, b):
+    return abs(a - b) <= JAHR_TOL if k == "year" else a == b
+
+
+def vergleich(games, data=None):
+    """Je Angabe und Quelle: n verglichen (mindestens eine andere Quelle nennt sie), ab weicht von mindestens einer ab,
+    basis mindestens zwei andere sind sich einig, allein steht dabei gegen sie, pct Anteil daran, auf (auffällig), names."""
+    z = {}
+    for g in games.values():
+        if g.get("src") == collection.ESHOP:
+            continue                    # der eShopKompass vergleicht DekuDeals und Nintendo selbst
+        for k, vals in angaben(g, data).items():
+            for src, v in vals.items():
+                rest = [x for s, x in vals.items() if s != src]
+                if not rest:
+                    continue
+                e = z.setdefault((k, src), {"n": 0, "ab": 0, "basis": 0, "allein": 0, "names": []})
+                e["n"] += 1
+                e["ab"] += not all(_gleich(k, v, x) for x in rest)
+                if len(rest) > 1 and all(_gleich(k, a, b) for a in rest for b in rest):
+                    e["basis"] += 1
+                    if not any(_gleich(k, v, x) for x in rest):
+                        e["allein"] += 1
+                        e["names"].append(g.get("name") or "")
+    out = []
+    for k, label in ANGABEN:
+        rows = []
+        for (f, src), e in z.items():
+            if f == k:
+                pct = round(100 * e["allein"] / e["basis"]) if e["basis"] else None
+                rows.append(dict(e, src=src, pct=pct, names=sorted(e["names"], key=str.casefold)[:SHOW],
+                                 auf=e["basis"] >= MIN_BASIS and 100 * e["allein"] >= MIN_ANTEIL * e["basis"]))
+        if rows:
+            out.append({"k": k, "label": label, "rows": sorted(rows, key=lambda r: (-(r["pct"] or 0), -r["n"], r["src"]))})
+    return out

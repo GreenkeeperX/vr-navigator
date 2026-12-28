@@ -119,10 +119,13 @@ const xpMark = x => !x?.on ? "" : `<span class="b${x.doubt || !x.src.includes(",
 const xpText = x => !x ? "" : x.on ? `ja${x.with?.length ? ` <span class="hint">(${esc(x.with.join(", "))})</span>` : ""}${x.doubt ? ` <span class="b warn">${esc(x.doubt)}</span>` : ""}` : "nein";
 const gMaxPl = g => gMaxPl0(g);
 const plDoubtTip = g => `Widerspruch: ${PL_SRC(g.pl_doubt.src).replace(/^Laut /, "laut ")} höchstens ${g.pl_doubt.n} Spieler, eine andere Quelle nennt Mehrspieler. Zahl unbekannt`;
+// 0.11.90: eine 1 nur für ein Gerät (DekuDeals „Offline: 1“) widerspricht einem Online-Modus nicht
+const plLocalTip = g => `An einem Gerät ${g.pl_local.n} Spieler (laut ${g.pl_local.src}); für den Mehrspieler nennt keine Quelle eine Zahl`;
 function gMaxPl0(g){
   const kinds = plKinds(g, false);
   // 0.11.89: nennt eine Quelle Mehrspieler und eine andere höchstens 1 Spieler, gilt die 1 nicht; „2+“ violett mit beiden Angaben
   if(!g.players && g.pl_doubt && (g.mp || []).length) return `<span class="gxc" title="${esc(plDoubtTip(g) + (kinds ? `\n${kinds}` : ""))}">2+</span>`;
+  if(!g.players && g.pl_local && (g.mp || []).length) return `<span class="hint" title="${esc(plLocalTip(g) + (kinds ? `\n${kinds}` : ""))}">2+</span>`;
   if(!g.players) return (g.mp || []).length ? `<span class="hint" title="${esc(`Mehrspieler, keine Quelle nennt eine Zahl${kinds ? `\n${kinds}` : ""}`)}">2+</span>`
     : plSolo(g) ? `<span class="${g.solo_src === "Playnite" ? "gxc" : "hint"}" title="Einzelspieler laut ${esc(g.solo_src)}">1</span>` : "";
   // 0.10.13: pl_tdb heißt, GameTDB nennt dieselbe Zahl; pl_lr, dass libretro IGDB vorher schon bestätigt hatte

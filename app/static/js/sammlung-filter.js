@@ -157,7 +157,7 @@ let GM = null;
    Einträge „vr:<Titel>“ aus den VR-Titeln und verband sie über pcKeyOf mit dem PC-Spiel */
 /* Ab 0.11.29 ein Rechenweg: Genre, Spieler, Jahr, Firmen und Spielfläche kommen aus der Zeile der Sammlung (der Server
    füllt ihre Lücken aus den Spielinfos des VR-Titels), damit Reiter VR und PC dasselbe zeigen */
-const VR_DESC = ["genres", "gc", "gx", "mp", "mpc", "players", "pl_src", "pl_doubt", "plm", "solo_src", "hours", "hours_all", "hours_src",
+const VR_DESC = ["genres", "gc", "gx", "mp", "mpc", "players", "pl_src", "pl_doubt", "pl_local", "plm", "solo_src", "hours", "hours_all", "hours_src",
   "year", "year_src", "dev", "pub", "pa", "srcs", "ig", "hd"];
 function vrGameRow(g, r){
   const own = {};
