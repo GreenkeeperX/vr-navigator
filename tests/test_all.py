@@ -736,16 +736,39 @@ class TestCollection(unittest.TestCase):
         self.assertFalse(any(r["auf"] for a in quellen.vergleich(few) for r in a["rows"]))
         self.assertEqual(quellen.vergleich({}), [])
 
+    def test_mehrspieler_aus_der_zahl(self):
+        """0.11.93: Eine Zahl ab 2 macht ein Spiel zum Mehrspieler, auch wenn IGDB nur Einzelspieler führt; Zahlen anderer Arten
+        gehen nicht verloren; der Auftrag nimmt alle ohne Zahl, erst Widersprüche, dann VR, PC, Konsolen."""
+        solo = {"id": 1, "modes": ["Single player"]}
+        row = lambda **g: collection.row("k", dict({"name": "Paper Kite", "system": "SNES", "src": "retro"}, **g), {}, lambda *a: [], {})
+        r = row(lr={"users": 2, "n": "Paper Kite"}, igdb=solo)
+        self.assertEqual((r["mp"], r["players"], r["solo_alt"], r.get("solo_src")), (["multi"], 2, "IGDB", None))
+        r = row(lr={"users": 1, "n": "Paper Kite"}, igdb=solo)
+        self.assertEqual((r["mp"], r["solo_src"], r.get("solo_alt")), ([], "IGDB", None))
+        r = row(system="PC", src="playnite", igdb={"id": 1, "off": 4, "modes": ["Multiplayer"]},
+                deku={"slug": "x", "players": {"offline": [1, 2], "online": [1, 8]}})
+        self.assertEqual((r["players"], r["pl_src"], r["plm"]), (8, "DekuDeals", {"couch": [4, "IGDB"], "online": [8, "DekuDeals"]}))
+        # Einzelspieler laut Steam geht vor
+        r = row(system="PC", src="playnite", store="Steam", id="3700501", steam={"ok": True, "solo": True, "mp": []},
+                deku={"slug": "x", "players": {"offline": [1, 2]}})
+        self.assertEqual((r["mp"], r["players"]), ([], 0))
+        g = lambda k, **x: dict({"key": k, "name": k, "system": "PC", "mp": ["multi", "online"], "players": 0, "score": 50}, **x)
+        rows = [g("a", system="SNES", score=99), g("b"), g("c", score=90), g("d", vr=True), g("e", pl_doubt={"n": 1, "src": "Playnite"}),
+                g("f", players=4), g("h", kv={"max": 1}), g("i", mp=[])]
+        todo = aufgaben.items("players", empty(), games=rows)
+        self.assertEqual([x["name"] for x in todo], ["e", "d", "c", "b", "a"])
+        self.assertEqual((todo[0]["bekannt"], todo[1]["bekannt"]), ("Online, ohne Zahl; Playnite: 1", "Online, ohne Zahl"))
+
     def test_ohne_spielerzahl(self):
         """0.11.92: Mehrspieler ohne Zahl je Gruppe; Switch-Spiele aus dem eShopKompass und Einzelspieler zählen nicht."""
         from app import quellen
         mp = ["multi", "online"]
-        rows = [{"system": "PC", "mp": mp, "players": 0}, {"system": "PC", "mp": mp, "players": 0, "pl_local": {"n": 1, "src": "DekuDeals"}},
+        rows = [{"system": "PC", "mp": mp, "players": 0}, {"system": "PC", "mp": mp, "players": 0, "players_r": {"v": "unklar"}},
                 {"system": "PC", "mp": mp, "players": 4, "plm": {"couch": [4, "IGDB"]}}, {"system": "PC", "mp": mp, "players": 8, "plm": {"online": [8, "IGDB"]}},
                 {"system": "PC", "mp": [], "players": 0}, {"system": "PC", "vr": True, "mp": mp, "players": 0},
                 {"system": "VR", "mp": ["multi"], "players": 2}, {"system": "Switch 2", "kv": {"max": 1}, "mp": mp, "players": 0}]
-        self.assertEqual(quellen.ohne_zahl(rows), [{"k": "VR", "mp": 2, "ohne": 1, "auftrag": 0, "online": 1},
-                                                   {"k": "PC ohne VR", "mp": 4, "ohne": 2, "auftrag": 1, "online": 3}])
+        self.assertEqual(quellen.ohne_zahl(rows), [{"k": "VR", "mp": 2, "ohne": 1, "unklar": 0, "online": 1},
+                                                   {"k": "PC ohne VR", "mp": 4, "ohne": 2, "unklar": 1, "online": 3}])
         rows = [{"system": "PC", "genres": ["Puzzle"], "year": "2020", "hours": 3, "mc": 80, "desc": "x"}, {"system": "PC", "genres": [], "score": 0},
                 {"system": "SNES", "genres": ["Puzzle"]}, {"system": "Switch 2", "kv": {"max": 1}}]
         self.assertEqual(quellen.luecken(rows), {"groups": [["PC ohne VR", 2], ["Konsolen und Retro", 1]], "rows": [
@@ -4017,7 +4040,7 @@ class TestSync(unittest.TestCase):
         h = rows["name:pc:harbor heist"]
         self.assertEqual((h["hours"], h["hours_src"], h["ihours"], h["hltb"]["complete"]), (12.5, "HowLongToBeat", 9.0, 31.0))
         self.assertEqual((h["mc"], h["mc_src"], h["oc"]), (82, "DekuDeals", 80))
-        self.assertEqual((h["players"], h.get("pl_deku")), (4, None))      # DekuDeals sagt 8 online, Playnite 4
+        self.assertEqual((h["players"], h.get("pl_deku")), (8, None))      # DekuDeals sagt 8 online, Playnite 4 ohne Art: Höchstzahl 8 (0.11.93)
         self.assertEqual((h["year"], h["dyear"], h["age"], h["age_src"], h["sde"], h["sde_src"], h["deku_slug"]),
                          ("2021", "2020", ["USK", "12"], "DekuDeals", True, "DekuDeals", "harbor-heist"))
         self.assertIn("DekuDeals", h["srcs"])

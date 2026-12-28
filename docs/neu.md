@@ -2,6 +2,15 @@
 
 Neueste Version zuerst. Bis 0.10.28 standen diese Einträge oben in der README; sie sind hier unverändert gesammelt.
 
+## 0.11.93
+
+- **Mehrspieler aus der Zahl:** Nennt libretro (oder GameTDB, Wikidata, DekuDeals) zwei oder mehr Spieler, zählt das Spiel als Mehrspieler, auch wenn
+  IGDB nur „Single player“ führt. Bis dahin stand die Zahl da, der Filter „Mehrspieler“ ließ das Spiel aber aus. Bei Retro-Spielen ist IGDBs Angabe
+  oft unvollständig. Wer nur Einzelspieler führt, nennt der Tooltip (`solo_alt`). „Nur Einzelspieler“ laut Steam oder Recherche geht weiter vor.
+- **Keine verlorenen Zahlen:** DekuDeals und GameTDB füllen die Online-Zahl auch dann, wenn schon eine Zahl für ein Gerät da ist.
+- **Auftrag „Spielerzahl prüfen“** nimmt alle Mehrspieler-Spiele ohne Zahl auf, 30 je Auftrag: erst Widersprüche, dann VR, PC, Konsolen, je
+  Gruppe die besser bewerteten zuerst. In „Quellen im Vergleich“ steht statt „davon im Auftrag“, wie viele schon ohne Ergebnis recherchiert sind.
+
 ## 0.11.92
 
 - **Wie oft fehlt die Spielerzahl?** „Quellen im Vergleich“ (Einstellungen, Status) zählt die Mehrspieler-Spiele ohne Zahl, getrennt nach VR,

@@ -21,7 +21,7 @@ Spiels (ab 0.11.50 titles.recheck_due: ein, zwei oder drei Jahre) oder sobald de
 import json
 import re
 
-from . import titles
+from . import quellen, titles
 
 MARK = "vr-navigator-aufgaben"
 BATCH = 50          # so viele Einträge je Auftrag
@@ -112,7 +112,7 @@ ASK["pcver"] = ("Für diese VR-Titel kenne ich die Fassung im Meta Store, bei St
                 "etwas, prüfe das zuerst. Nicht gemeint sind Demos, Zusatzinhalte, Fassungen ohne VR, Vorgänger und Nachfolger.",
                 "die Steam-App-ID als Zahl, „keine“ (keine PC-VR-Fassung bei Steam) oder „unklar“")
 # 0.11.91: Widersprüche bei der Spielerzahl und Spiele, deren einzige Zahl nur für ein Gerät gilt
-ASK["players"] = ("Bei diesen Spielen widersprechen sich die Quellen zur Spielerzahl, oder die einzige Zahl gilt nur für ein Gerät. "
+ASK["players"] = ("Bei diesen Mehrspieler-Spielen fehlt die Spielerzahl, die Quellen widersprechen sich, oder die einzige Zahl gilt nur für ein Gerät. "
                   "„bekannt“ sagt, was vorliegt. Finde für genau diese Ausgabe und dieses System die höchste Spielerzahl je Art und trenne "
                   "streng: „online“ (eine Partie über das Netz), „geraet“ (an einem Gerät, Splitscreen), „koop_online“ und "
                   "„koop_geraet“ (gemeinsam gegen das Spiel). Eine Zahl für ein Gerät ist keine für online, „2–4 Teams“ ist keine "
@@ -220,14 +220,16 @@ def items(kind, data, near=None, own=None, pc_ids=None, games=None, f2near=None,
             out.append(e)
         return out
     if kind == "players":
-        rows = [g for g in games or [] if (g.get("pl_doubt") or g.get("pl_local")) and again(g, "players_r")]
-        rows.sort(key=lambda g: (not g.get("pl_doubt"), -(g.get("score") or 0), titles.norm(g["name"])))      # violette zuerst
+        # ab 0.11.93 alle Mehrspieler-Spiele ohne Zahl: violette zuerst, dann VR, PC und zuletzt Konsolen, je Gruppe die
+        # besser bewerteten zuerst. So bringt schon der erste Auftrag am meisten, und der Rest kann liegen bleiben
+        rows = [g for g in games or [] if g.get("mp") and not g.get("players") and not g.get("kv") and again(g, "players_r")]
+        rows.sort(key=lambda g: (not g.get("pl_doubt"), quellen.GRUPPEN.index(quellen.gruppe(g)), -(g.get("score") or 0), titles.norm(g["name"])))
         out = []
         for g in rows:
-            d = g.get("pl_doubt") or g["pl_local"]
+            d = g.get("pl_doubt") or g.get("pl_local")
             arten = ", ".join(PL_ART[m] for m in g.get("mp") or [] if m in PL_ART) or "Mehrspieler ohne Art"
             e = dict({"id": g["key"], "name": g["name"], "system": g.get("system") or "PC"}, **_ausgabe(g),
-                     bekannt=f"{arten}, ohne Zahl; {d['src']}: {d['n']}{'' if g.get('pl_doubt') else ' an einem Gerät'}")
+                     bekannt=f"{arten}, ohne Zahl" + (f"; {d['src']}: {d['n']}{'' if g.get('pl_doubt') else ' an einem Gerät'}" if d else ""))
             if g.get("players_r"):
                 e["bisher"] = before(dict(g["players_r"], v="unklar"), ("v", "antwort"))
             out.append(e)

@@ -136,7 +136,7 @@ function gMaxPl0(g){
   // 0.10.1: Zahl nur aus der Recherche: violett
   if(g.pl_src === "Recherche") return `<span class="gxc" title="${esc(from + (kinds ? `\n${kinds}` : ""))}">${g.players}</span>`;
   if(g.pl_src === "Recherche mit zwei Quellen") return `<span title="${esc(PL_SRC(g.pl_src) + (kinds ? `\n${kinds}` : ""))}">${g.players}</span>`;
-  return `<span class="${g.pl_src && !g.pl_src.includes("IGDB") && !g.pl_src.includes("PCGamingWiki") && g.ig && !g.pl_tdb && !g.pl_deku && !g.pl_wd ? "gxc" : ""}" title="${esc(from + (g.pl_deku && g.pl_src !== "IGDB" ? "; DekuDeals nennt dieselbe Zahl" : "") + (g.pl_wd && g.pl_src !== "IGDB" ? "; Wikidata nennt dieselbe Zahl" : "") + (kinds ? `\n${kinds}` : ""))}">${g.players}</span>`;
+  return `<span class="${g.pl_src && !g.pl_src.includes("IGDB") && !g.pl_src.includes("PCGamingWiki") && g.ig && !g.pl_tdb && !g.pl_deku && !g.pl_wd ? "gxc" : ""}" title="${esc(from + (g.pl_deku && g.pl_src !== "IGDB" ? "; DekuDeals nennt dieselbe Zahl" : "") + (g.pl_wd && g.pl_src !== "IGDB" ? "; Wikidata nennt dieselbe Zahl" : "") + (g.solo_alt ? `; ${g.solo_alt} führt nur Einzelspieler` : "") + (kinds ? `\n${kinds}` : ""))}">${g.players}</span>`;
 }
 function gLan(g, d){
   return lanVersions(g, d).sort((a, b) => lanSize(b) - lanSize(a)).map(v => {

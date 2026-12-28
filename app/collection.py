@@ -498,7 +498,7 @@ def group_pc(rows):
         for r in others:
             modes = player_modes(r)
             if any(modes):
-                fields = ("store", "stores", "mp", "mpc", "players", "plm", "pl_src", "pl_doubt", "pl_local", "solo_src", "src", "ig")
+                fields = ("store", "stores", "mp", "mpc", "players", "plm", "pl_src", "pl_doubt", "pl_local", "solo_src", "solo_alt", "src", "ig")
                 launcher_players.append(dict({k: r[k] for k in fields if r.get(k)}, different=modes != main_modes))
         if launcher_players:
             main["launcher_players"] = launcher_players
@@ -600,7 +600,10 @@ def pl_check(r):
       Steam). Die Zahl fällt weg, die Oberfläche zeigt „2+“ violett; was die Quelle sagte, steht in pl_doubt.
       Ab 0.11.90 kein Widerspruch, wenn die 1 nur für ein Gerät gilt (DekuDeals „Offline: 1“) und niemand Mehrspieler an
       einem Gerät nennt: Dann steht sie in pl_local, und nur die Zahl online ist unbekannt.
-    - Die Höchstzahl ist nie kleiner als die Zahl einer einzelnen Art (Koop und Zahlen aus der Recherche eingeschlossen)."""
+    - Die Höchstzahl ist nie kleiner als die Zahl einer einzelnen Art (Koop und Zahlen aus der Recherche eingeschlossen).
+    - Ab 0.11.93: Nennt eine Quelle zwei oder mehr Spieler, ist es ein Mehrspieler-Spiel, auch wenn eine andere (meist IGDB
+      bei Retro-Spielen) nur Einzelspieler führt. Wer das sagt, steht in solo_alt. „Nur Einzelspieler“ laut Steam oder
+      Recherche hat die Zahl vorher schon entfernt."""
     plm = r.get("plm") or {}
     if plm:
         top = max(v[0] for v in plm.values())
@@ -614,6 +617,11 @@ def pl_check(r):
         r["players"], r["pl_src"] = 0, ""
         for f in ("pl_ok", "pl_tdb", "pl_deku", "pl_wd"):
             r.pop(f, None)
+    if (r.get("players") or 0) > 1 and "multi" not in (r.get("mp") or []):
+        r["mp"] = ["multi"] + [m for m in ("online", "couch") if m in plm and m not in (r.get("mp") or [])] + (r.get("mp") or [])
+        solo = r.pop("solo_src", "")
+        if solo:
+            r["solo_alt"] = solo
 
 
 RECH, RECH_OK = "Recherche", "Recherche mit zwei Quellen"
@@ -1091,6 +1099,8 @@ def merge_tdb(r, t):
             r["players"], r["pl_src"] = p, "GameTDB"
     if t.get("online"):
         r["tdb_online"] = t["online"]
+        if t["online"] > 1:
+            r.setdefault("plm", {}).setdefault("online", [t["online"], "GameTDB"])      # 0.11.93
     d = t.get("date") or ""
     if d:
         if not r.get("year"):
@@ -1169,12 +1179,13 @@ def merge_deku(r, d):
             r["pl_deku"] = True
         elif not r.get("players"):
             r["players"], r["pl_src"] = p, "DekuDeals"
-            # 0.11.90: jede Zahl behält ihre Art (Offline an einem Gerät, Online)
-            plm = r.setdefault("plm", {})
-            for f, m in (("offline", "couch"), ("online", "online")):
-                v = pl.get(f)
-                if isinstance(v, list) and len(v) == 2 and v[1] > 1:
-                    plm.setdefault(m, [v[1], "DekuDeals"])
+        # 0.11.90: jede Zahl behält ihre Art (Offline an einem Gerät, Online). Ab 0.11.93 füllt sie die Art auch, wenn schon
+        # eine Zahl für eine andere Art da ist (IGDB: 4 an einem Gerät, DekuDeals: 8 online)
+        plm = r.setdefault("plm", {})
+        for f, m in (("offline", "couch"), ("online", "online")):
+            v = pl.get(f)
+            if isinstance(v, list) and len(v) == 2 and v[1] > 1:
+                plm.setdefault(m, [v[1], "DekuDeals"])
     dg = genres(d.get("genre") or [], [])
     if dg:
         r["gc"] = list(dict.fromkeys((r.get("gc") or []) + [x for x in r["genres"] if x in dg] + (dg if not r["genres"] else [])))
