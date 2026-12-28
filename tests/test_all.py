@@ -736,6 +736,21 @@ class TestCollection(unittest.TestCase):
         self.assertFalse(any(r["auf"] for a in quellen.vergleich(few) for r in a["rows"]))
         self.assertEqual(quellen.vergleich({}), [])
 
+    def test_ohne_spielerzahl(self):
+        """0.11.92: Mehrspieler ohne Zahl je Gruppe; Switch-Spiele aus dem eShopKompass und Einzelspieler zählen nicht."""
+        from app import quellen
+        mp = ["multi", "online"]
+        rows = [{"system": "PC", "mp": mp, "players": 0}, {"system": "PC", "mp": mp, "players": 0, "pl_local": {"n": 1, "src": "DekuDeals"}},
+                {"system": "PC", "mp": mp, "players": 4, "plm": {"couch": [4, "IGDB"]}}, {"system": "PC", "mp": mp, "players": 8, "plm": {"online": [8, "IGDB"]}},
+                {"system": "PC", "mp": [], "players": 0}, {"system": "PC", "vr": True, "mp": mp, "players": 0},
+                {"system": "VR", "mp": ["multi"], "players": 2}, {"system": "Switch 2", "kv": {"max": 1}, "mp": mp, "players": 0}]
+        self.assertEqual(quellen.ohne_zahl(rows), [{"k": "VR", "mp": 2, "ohne": 1, "auftrag": 0, "online": 1},
+                                                   {"k": "PC ohne VR", "mp": 4, "ohne": 2, "auftrag": 1, "online": 3}])
+        rows = [{"system": "PC", "genres": ["Puzzle"], "year": "2020", "hours": 3, "mc": 80, "desc": "x"}, {"system": "PC", "genres": [], "score": 0},
+                {"system": "SNES", "genres": ["Puzzle"]}, {"system": "Switch 2", "kv": {"max": 1}}]
+        self.assertEqual(quellen.luecken(rows), {"groups": [["PC ohne VR", 2], ["Konsolen und Retro", 1]], "rows": [
+            ["Genre", [1, 0]], ["Erscheinungsjahr", [1, 1]], ["Spielzeit", [1, 1]], ["Wertung", [0, 1]], ["Beschreibung", [1, 1]]]})
+
     def test_wish_dlc_parent_and_meta_pics(self):
         """0.11.49: DLC der PC-Wunschliste mit Hauptspiel über den Namen (auch „Spiel: … Edition“ in der Sammlung) und
         dessen Steam-Titelbild; VR-Wünsche ohne Steam-Bild bekommen die Bilder von IGDB."""

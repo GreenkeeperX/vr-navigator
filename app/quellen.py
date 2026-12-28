@@ -73,6 +73,48 @@ def funde(rows, tipps=None):
     return sorted(out, key=lambda x: (x["tool"], -x["n"], x["host"]))[:30]
 
 
+GRUPPEN = ("VR", "PC ohne VR", "Konsolen und Retro")
+LUECKEN = (("Genre", ("genres",)), ("Erscheinungsjahr", ("year",)), ("Spielzeit", ("hours",)), ("Wertung", ("score", "mc", "oc")),
+           ("Beschreibung", ("desc",)))
+
+
+def _gruppe(r):
+    return GRUPPEN[0] if r.get("vr") or r.get("system") == "VR" else GRUPPEN[1] if r.get("system") == "PC" else GRUPPEN[2]
+
+
+def luecken(rows):
+    """Wie oft fehlt eine Angabe ganz (0.11.92)? groups: {Gruppe: Spiele}, rows: je Angabe die Zahl je Gruppe. Ohne die
+    Switch-Spiele, die der eShopKompass führt."""
+    n, fehlt = {}, {label: {} for label, _ in LUECKEN}
+    for r in rows:
+        if r.get("kv"):
+            continue
+        k = _gruppe(r)
+        n[k] = n.get(k, 0) + 1
+        for label, fields in LUECKEN:
+            if all(r.get(f) in (None, "", []) for f in fields):
+                fehlt[label][k] = fehlt[label].get(k, 0) + 1
+    groups = [[k, n[k]] for k in GRUPPEN if k in n]
+    return {"groups": groups, "rows": [[label, [fehlt[label].get(k, 0) for k, _ in groups]] for label, _ in LUECKEN]}
+
+
+def ohne_zahl(rows):
+    """Wie viele Mehrspieler-Spiele der Sammlung haben keine Spielerzahl (0.11.92)? Je Gruppe: mp Mehrspieler, ohne gar keine
+    Zahl, auftrag davon schon in der Recherche (Widerspruch oder Zahl nur für ein Gerät), online mit Online-Modus, dessen
+    Zahl fehlt (auch wenn es eine für ein Gerät gibt). Ohne die Switch-Spiele, die der eShopKompass führt."""
+    z = {k: {"k": k, "mp": 0, "ohne": 0, "auftrag": 0, "online": 0} for k in GRUPPEN}
+    for r in rows:
+        if r.get("kv") or not r.get("mp"):
+            continue
+        e = z[_gruppe(r)]
+        e["mp"] += 1
+        e["online"] += "online" in r["mp"] and "online" not in (r.get("plm") or {})
+        if not r.get("players"):
+            e["ohne"] += 1
+            e["auftrag"] += bool(r.get("pl_doubt") or r.get("pl_local"))
+    return [e for e in z.values() if e["mp"]]
+
+
 def _gleich(k, a, b):
     return abs(a - b) <= JAHR_TOL if k == "year" else a == b
 

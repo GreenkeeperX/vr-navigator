@@ -388,6 +388,7 @@ def betrieb_view():
     vgl = memo("quellen", (collection.FILE, "data.json"),
                lambda: quellen.vergleich(store.load_json(collection.FILE, collection.EMPTY).get("games") or {}, store.load_data()))
     return dict(betrieb.view(cv.get("n") or 0, pl_doubt=pl_doubt(cv)), quellen=vgl,
+                ohne_zahl=quellen.ohne_zahl(cv.get("games") or []), luecken=quellen.luecken(cv.get("games") or []),
                 funde=quellen.funde(cv.get("games") or [], store.load_json(quellen.TIPPS, {})))
 
 
