@@ -1,18 +1,17 @@
 """Störungen aufs Handy melden, über einen eigenen ntfy-Server (0.11.94, Entscheidung 28.12.2026). Versand: app/ntfy.py.
 
-- Gemeldet werden die Probleme der Statuskarte (`betrieb.overall`) und Quellen, die seit QUELLE_TAGE Tagen nichts mehr liefern, obwohl
-  der Abgleich sie weiter fragt. Welche Art sich meldet, ist einstellbar (ARTEN). Einzelne Fehlschläge und Ruhezeiten nicht: Die erledigen sich meist beim nächsten Lauf.
+- Gemeldet wird nur, was man sonst verpasst und was sich nicht von selbst erledigt (`betrieb.stoerungen`, dort stehen die Schwellen).
+  Einzelne Fehlschläge, ein abgebrochener Lauf und Ruhezeiten stehen nur in der Statuskarte. Welche Art sich meldet, ist einstellbar (ARTEN).
 - Jede Störung einmal; ist sie behoben und kommt wieder, meldet sie sich erneut. Was nicht ankommt, geht in der nächsten Runde hinaus.
 - Einstellungen und Stand liegen in melden.json. Die Datei gehört nicht in die Sicherung; das Token verlässt den Server nur zu ntfy.
 - Der Container läuft meist in UTC. Für die Nachtruhe nennt der Browser beim Speichern seine Zeitzone.
 """
-import re
 import sys
 import threading
 import time
 import traceback
 import zoneinfo
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 
 from . import betrieb, ntfy, sources, store, sync
 
@@ -20,7 +19,6 @@ DATEI = "melden.json"
 START_S = 300                         # erste Runde erst nach der Wartung (server.WARTUNG_START_S), sie holt eine überfällige Sicherung nach
 RUNDE_S = 1800
 NACHT = (22, 8)                       # Uhrzeiten, dazwischen bleibt es still
-QUELLE_TAGE = 3
 ARTEN = ("sicherung", "speicher", "abgleich", "quelle")
 VORGABE = {"an": False, **dict.fromkeys(ARTEN, True), "nacht": True, "server": "", "kanal": "", "token": "", "adresse": "", "zone": "", "gemeldet": [], "letzte": None}
 _lock = threading.Lock()              # eine Runde zur Zeit
@@ -117,38 +115,6 @@ def test():
     return zeigen()
 
 
-# ------------------------------------------------------------------ Was gemeldet wird
-
-def _zeit(iso):
-    try:
-        at = datetime.fromisoformat(iso)
-        return at if at.tzinfo else at.replace(tzinfo=timezone.utc)
-    except (TypeError, ValueError):
-        return None
-
-
-def stille_quellen(quellen, at):
-    """Namen der Quellen ohne Erfolg seit QUELLE_TAGE Tagen. Nur, was der Abgleich noch fragt: Der Eintrag einer abgeschalteten
-    Quelle bleibt stehen, sein letzter Versuch ist dann aber alt."""
-    grenze, out = timedelta(days=QUELLE_TAGE), []
-    for k, r in (quellen or {}).items():
-        if not isinstance(r, dict) or r.get("ok") is not False or r.get("manual"):
-            continue
-        versuch, erfolg = _zeit(r.get("at")), _zeit(r.get("ok_at"))
-        if versuch and erfolg and versuch - erfolg >= grenze and at - versuch < grenze:
-            out.append(sync.NAMES.get(k, k))
-    return sorted(out)
-
-
-def stoerungen(s, at):
-    """{Kennung: Text} der eingeschalteten Arten. In der Kennung fehlen Zahlen und Klammern: „nur noch 480 MB frei“ und „nur noch 470 MB frei“ sind dieselbe."""
-    v = betrieb.view(at=at)
-    out = {re.sub(r"\(.*\)|\d+", "#", p, flags=re.S): p for art, p in zip(v["arten"], v["problems"]) if s[art]}
-    for name in stille_quellen(sync.status().get("sources"), at) if s["quelle"] else ():
-        out["Quelle " + name] = f"{name}: seit mindestens {QUELLE_TAGE} Tagen keine neuen Daten"
-    return out
-
-
 def still(s, at):
     try:
         stunde = at.astimezone(zoneinfo.ZoneInfo(s["zone"]) if s["zone"] else None).hour
@@ -164,7 +130,8 @@ def runde(at=None):
         s = _lesen()
         if not s["an"] or still(s, at):
             return
-        jetzt, alt = stoerungen(s, at), s["gemeldet"]
+        alt = s["gemeldet"]
+        jetzt = {k: t for k, t in betrieb.stoerungen(betrieb.view(at=at), alt, at).items() if s[k.split(":")[0]]}
         neu = [k for k in jetzt if k not in alt]
         if neu:
             try:

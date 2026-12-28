@@ -1,9 +1,9 @@
 "use strict";
 /* Einstellungen: Störungen aufs Handy, über einen eigenen ntfy-Server (0.11.94). Was gemeldet wird, steht in app/melden.py */
 const MELDEN_HILFE = "https://github.com/GreenkeeperX/vr-navigator/blob/main/docs/benachrichtigungen.md";
-const MELDEN_ARTEN = [["sicherung", "Sicherung: keine seit drei Tagen oder Wiederherstellungstest fehlgeschlagen"],
-  ["speicher", "Speicher: weniger als 500 MB frei oder Datenordner nicht beschreibbar"], ["abgleich", "Abgleich: letzter Lauf abgebrochen"],
-  ["quelle", "Quelle: seit drei Tagen keine neuen Daten"]];
+const MELDEN_ARTEN = [["sicherung", "Sicherung: seit drei Tagen keine neue, oder der Wiederherstellungstest schlug fehl"],
+  ["speicher", "Speicher: weniger als 1 GB frei, oder der Datenordner ist nicht beschreibbar"], ["abgleich", "Abgleich: seit zwei Tagen keiner vollständig, obwohl der Zeitplan an ist"],
+  ["quelle", "Quelle: liefert seit einer Woche nichts mehr, davor schon"]];
 function meldenCard(){
   const m = V.betrieb?.melden;
   if(!m) return card("melden", "Benachrichtigungen", V.betrieb ? "nicht geladen" : "lädt …", "", true);

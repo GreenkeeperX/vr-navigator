@@ -23,9 +23,11 @@ from . import bildspeicher, ruhe, sicherung, sources, store, sync
 FILE = "leistung.json"
 KEEP = 10                   # so viele Ergebnisse des Leistungstests bleiben
 TEST_TIMEOUT_S = 1200
-DISK_LOW_MB = 2000          # darunter ein Hinweis
-DISK_BAD_MB = 500           # darunter ein Problem
+DISK_LOW_MB = 2048          # darunter ein Hinweis
+DISK_BAD_MB = 1024          # darunter ein Problem; ab 0.11.95 1 GB statt 500 MB, damit Zeit bleibt, bevor etwas ausfällt
 BACKUP_OLD_H = 72           # tägliche Sicherung älter: Problem
+STEHT_H = 48                # 0.11.95: so lange kein vollständiger Abgleich: Problem (bei seltenem Zeitplan das Doppelte des Abstands)
+STUMM_D, STUMM_N = 7, 3     # 0.11.95: so lange und so oft vergeblich gefragt, bis eine Quelle als verstummt gilt
 CHECK_OLD_D = 45            # Wiederherstellungstest älter (monatlich fällig): Hinweis
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _test = {"running": False, "started": ""}
@@ -137,26 +139,75 @@ def test_running():
     return _test["running"]
 
 
+STEHT = "seit über zwei Tagen kein vollständiger Abgleich"
+
+
+def abgleich_steht(sy, settings, at):
+    """Kein vollständiger Lauf seit STEHT_H Stunden, obwohl der Zeitplan an ist (0.11.95). Ein einzelner Abbruch zählt nicht, der nächste
+    Lauf holt ihn nach. Läuft gerade einer, zählt nur, ob er selbst schon so lange hängt (etwa nach einer Pause des Servers)."""
+    if not settings.get("auto") or os.environ.get("AUTO_SYNC", "1") == "0":
+        return False
+    grenze = timedelta(hours=max(STEHT_H, 2 * (settings.get("hours") or 0)))
+    if sy.get("running"):
+        seit = _age(sy.get("started"), at)
+        return seit is not None and seit >= grenze
+    runs = [r for r in sy.get("runs") or [] if isinstance(r, dict)]
+    alter = [a for r in runs if not r.get("error") and not r.get("interrupted") and (a := _age(r.get("finished"), at)) is not None]
+    if alter:
+        return min(alter) >= grenze
+    alter = [a for r in runs if (a := _age(r.get("started"), at)) is not None]      # noch keiner gelang: ab dem ersten Versuch
+    return bool(alter) and max(alter) >= grenze
+
+
+def stille_quellen(quellen, at):
+    """[[Kennung, Name]] der Quellen, die früher Daten lieferten, seit STUMM_D Tagen aber bei mindestens STUMM_N Läufen nichts mehr
+    (`bad_at`, `bad_n` aus sync.merge_sources). Eine abgeschaltete Quelle zählt nicht: Ihr letzter Versuch ist alt."""
+    out = []
+    for k, r in (quellen or {}).items():
+        if not isinstance(r, dict) or r.get("ok") is not False or r.get("manual") or not r.get("ok_at") or (r.get("bad_n") or 0) < STUMM_N:
+            continue
+        versuch, seit = _age(r.get("at"), at), _age(r.get("bad_at"), at)
+        if versuch is not None and seit is not None and seit - versuch >= timedelta(days=STUMM_D) and versuch < timedelta(days=STUMM_D):
+            out.append([k, sync.NAMES.get(k, k)])
+    return sorted(out, key=lambda x: x[1].casefold())
+
+
+def stoerungen(v, bisher=(), at=None):
+    """{Kennung: Text} dessen, was eine Nachricht wert ist (0.11.95, app/melden.py): was man sonst verpasst und was sich nicht von selbst
+    erledigt. Die Art steht vor dem Doppelpunkt. bisher: schon gemeldete Kennungen; der Speicher gilt dann erst ab DISK_LOW_MB wieder als
+    frei, damit er an der Grenze nicht hin und her meldet."""
+    out, backup = {}, v.get("backup") or {}
+    if not v["data_ok"]:
+        out["speicher:ordner"] = "Datenordner nicht beschreibbar"
+    free = (v.get("disk") or {}).get("free_mb")
+    if free is not None and free < (DISK_LOW_MB if "speicher" in bisher else DISK_BAD_MB):
+        out["speicher"] = f"nur noch {free} MB frei"
+    age = _age((backup.get("last") or {}).get("at"), at or _now())
+    if v["has_data"] and age is not None and age > timedelta(hours=BACKUP_OLD_H):       # noch gar keine: kommt nach dem Start von selbst
+        out["sicherung"] = "letzte Sicherung älter als drei Tage"
+    if (backup.get("check") or {}).get("ok") is False:
+        out["sicherung:test"] = "Wiederherstellungstest fehlgeschlagen"
+    if v.get("steht"):
+        out["abgleich"] = STEHT
+    for k, name in v.get("stumm") or ():
+        out["quelle:" + k] = f"{name} liefert seit einer Woche nichts mehr"
+    return out
+
+
 def overall(v, sy, at=None):
     """Gesamtstatus aus der Ansicht: (Stufe, Probleme, Hinweise). Stufe „ok“, „hinweis“ oder „problem“."""
-    level, bad, hint = _overall(v, sy, at)
-    return level, [text for _, text in bad], hint
-
-
-def _overall(v, sy, at=None):
-    """Wie `overall`, jedes Problem mit seiner Art (speicher, sicherung, abgleich) für die Benachrichtigungen (app/melden.py)."""
     at = at or _now()
     bad, hint = [], []
     if not v["data_ok"]:
-        bad.append(("speicher", "Datenordner nicht beschreibbar"))
+        bad.append("Datenordner nicht beschreibbar")
     free = (v.get("disk") or {}).get("free_mb")
     if free is not None and free < DISK_BAD_MB:
-        bad.append(("speicher", f"nur noch {free} MB frei"))
+        bad.append(f"nur noch {free} MB frei")
     elif free is not None and free < DISK_LOW_MB:
         hint.append(f"nur noch {free} MB frei")
     chk = (v.get("backup") or {}).get("check") or {}
     if chk and chk.get("ok") is False:
-        bad.append(("sicherung", "Wiederherstellungstest fehlgeschlagen"))
+        bad.append("Wiederherstellungstest fehlgeschlagen")
     elif v["has_data"]:
         age = _age(chk.get("at"), at)
         if age is None:
@@ -167,11 +218,13 @@ def _overall(v, sy, at=None):
     if v["has_data"]:
         age = _age(last.get("at"), at)
         if age is None:
-            bad.append(("sicherung", "noch keine Sicherung"))
+            bad.append("noch keine Sicherung")
         elif age > timedelta(hours=BACKUP_OLD_H):
-            bad.append(("sicherung", "letzte Sicherung älter als drei Tage"))
+            bad.append("letzte Sicherung älter als drei Tage")
     if sy.get("error") and not sy.get("running"):
-        bad.append(("abgleich", f"letzter Abgleich abgebrochen ({sy['error']})"))
+        bad.append(f"letzter Abgleich abgebrochen ({sy['error']})")
+    elif v.get("steht"):
+        bad.append(STEHT)
     if sy.get("interrupted"):
         hint.append("letzter Abgleich unterbrochen, wird nachgeholt")
     if v["resting"]:
@@ -194,7 +247,7 @@ PL_DOUBT_SHOW = 40
 def view(n_games=0, at=None, pl_doubt=None):
     """pl_doubt (0.11.89): Namen der Spiele, bei denen eine Quelle Mehrspieler und eine andere höchstens 1 Spieler nennt."""
     at = at or _now()
-    sy = sync.status()
+    sy, settings = sync.status(), sync.load_settings()
     try:
         du = shutil.disk_usage(store.DATA_DIR)
         disk = {"free_mb": du.free // (1 << 20), "total_mb": du.total // (1 << 20)}
@@ -205,7 +258,7 @@ def view(n_games=0, at=None, pl_doubt=None):
     v = {"version": sources.VERSION, "at": _iso(at),
          "data_ok": os.path.isdir(store.DATA_DIR) and os.access(store.DATA_DIR, os.W_OK),
          "has_data": any(f["name"] in ("data.json", "collection.json") for f in files),
-         "disk": disk, "files": files, "bilder": bildspeicher.stand(sync.load_settings().get("bilder_gb")), "data_bytes": sum(f["bytes"] for f in files),
+         "disk": disk, "files": files, "bilder": bildspeicher.stand(settings.get("bilder_gb")), "data_bytes": sum(f["bytes"] for f in files),
          "memory": {"rss_mb": _rss_mb(), "peak_mb": round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024, 1)},
          "backup": {"last": bst.get("last") or {}, "n": len(sicherung.files()), "check": bst.get("check") or {},
                     "restored": bst.get("restored") or {}},
@@ -216,8 +269,8 @@ def view(n_games=0, at=None, pl_doubt=None):
          "pl_doubt": {"n": len(pl_doubt or []), "names": sorted(pl_doubt or [], key=str.casefold)[:PL_DOUBT_SHOW]},
          "leistung": {"running": _test["running"], "started": _test["started"], "results": results()[::-1],
                       "n": test_size(n_games)}}
-    v["level"], bad, v["hints"] = _overall(v, sy, at)
-    v["problems"], v["arten"] = [text for _, text in bad], [art for art, _ in bad]
+    v["steht"], v["stumm"] = abgleich_steht(sy, settings, at), stille_quellen(sy.get("sources"), at)
+    v["level"], v["problems"], v["hints"] = overall(v, sy, at)
     return v
 
 

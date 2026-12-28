@@ -13,10 +13,14 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.11.94"
+VERSION = "0.11.95"
 
 # Nur redaktionelle Hinweise zur Bedienung. Keine Laufzeitdaten übernehmen.
 NEUIGKEITEN = [
+    ("0.11.95", "28.12.2026", [
+        "Benachrichtigungen: Gemeldet wird nur noch, was sich nicht von selbst erledigt. Der Abgleich meldet sich, wenn zwei Tage lang keiner vollständig durchlief, nicht mehr nach jedem Abbruch, eine Quelle erst nach einer Woche ohne Daten statt nach drei Tagen.",
+        "Zu wenig Speicherplatz gilt jetzt ab 1 GB statt 500 MB als Problem, auch in der Statuskarte.",
+    ]),
     ("0.11.94", "28.12.2026", [
         "Einstellungen: Neue Karte „Benachrichtigungen“. Der VR-Navigator meldet Störungen auf Wunsch über deinen eigenen ntfy-Server aufs Handy: Sicherung fehlt, Speicher fast voll, Abgleich abgebrochen oder eine Quelle liefert seit drei Tagen nichts mehr. Du wählst, was davon gemeldet wird. Jede Störung kommt einmal, nachts bleibt es still. Aus, bis du es einrichtest.",
     ]),
