@@ -14,7 +14,7 @@ import traceback
 import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from . import aufgaben, besitz, betrieb, bildspeicher, collection, eingaben, flat2vr, imports, library, lists, mitspieler, muster, pcwish, playnite, retro, sicherung, sources, store, sync, titles, verlauf, wheel, zugang
+from . import aufgaben, besitz, betrieb, bildspeicher, collection, eingaben, flat2vr, imports, library, lists, mitspieler, muster, pcwish, playnite, quellen, retro, sicherung, sources, store, sync, titles, verlauf, wheel, zugang
 
 STATIC = os.path.join(os.path.dirname(__file__), "static")
 _scheduler = None
@@ -377,6 +377,14 @@ DETAIL_FIELDS = ("desc", "shots", "pics")       # shots ab 0.11.14: weitere Spie
 def pl_doubt(v):
     """Spiele mit Widerspruch bei der Spielerzahl (0.11.89) für die Statuskarte."""
     return [r["name"] for r in v.get("games") or [] if r.get("pl_doubt")]
+
+
+def betrieb_view():
+    """Statuskarte mit dem, was sie aus der Sammlung zeigt: Widersprüche und ab 0.11.90 die Quellen im Vergleich."""
+    cv = collection_view()
+    vgl = memo("quellen", (collection.FILE, "data.json"),
+               lambda: quellen.vergleich(store.load_json(collection.FILE, collection.EMPTY).get("games") or {}, store.load_data()))
+    return dict(betrieb.view(cv.get("n") or 0, pl_doubt=pl_doubt(cv)), quellen=vgl)
 
 
 def slim(r):
@@ -855,8 +863,8 @@ class Handler(BaseHTTPRequestHandler):
             elif path == "/api/betrieb":
                 # Statuskarte (0.11.2): Zustand des Betriebs, liest nur kleine Dateien und den Zwischenspeicher
                 with reading():
-                    cv = collection_view()
-                self._send(200, betrieb.view(cv.get("n") or 0, pl_doubt=pl_doubt(cv)))
+                    v = betrieb_view()
+                self._send(200, v)
             elif path == "/api/speicher":
                 # 0.11.47: Speicherplatz des Datenordners wie im Pokédex, erst beim Aufklappen geladen
                 def rows():
@@ -1066,8 +1074,7 @@ class Handler(BaseHTTPRequestHandler):
                 # Leistungstest der Statuskarte (0.11.2): nur auf Klick, nicht während eines Abgleichs; eigener Prozess,
                 # temporärer Datenordner, erfundene Daten, ohne Netz
                 betrieb.start_test(collection_view().get("n") or 0)
-                cv = collection_view()
-                self._send(200, betrieb.view(cv.get("n") or 0, pl_doubt=pl_doubt(cv)))
+                self._send(200, betrieb_view())
             elif path == "/api/clip":
                 # Eigener Gameplay-Clip eines Spiels (0.11.13): {"key", "url", "len"}; ohne url entfernt
                 with store.lock:

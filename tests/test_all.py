@@ -680,13 +680,24 @@ class TestCollection(unittest.TestCase):
         """0.11.89: Mehrspieler laut einer Quelle und höchstens 1 Spieler laut einer anderen (DekuDeals, bei Retro Wikidata) ergibt keine 1,
         sondern „2+“ mit Widerspruch; die Höchstzahl ist nie kleiner als eine Art; der Filter „ab 2“ greift."""
         games = collection.parse("Name,Spiel-ID,Quelle,Plattformen,Features\n"
-                                 "Brass Wall,3700201,Steam,PC,Online Multiplayer\n"
+                                 "Brass Wall,3700201,Steam,PC,Local Multiplayer\n"
+                                 "Far Bell,3700203,Steam,PC,Online Multiplayer\n"
+                                 "Tall Reed,3700204,Steam,PC,Online Multiplayer\n"
                                  "Quiet Lamp,3700202,Steam,PC,\n")
         games["steam:3700201"]["deku"] = {"slug": "brass-wall", "players": {"offline": [1, 1]}}
         games["steam:3700202"]["deku"] = {"slug": "quiet-lamp", "players": {"offline": [1, 1]}}
+        games["steam:3700203"]["deku"] = {"slug": "far-bell", "players": {"offline": [1, 1]}}
+        games["steam:3700204"]["deku"] = {"slug": "tall-reed", "players": {"offline": [1, 2], "online": [2, 6]}}
         rows = {r["name"]: r for r in collection.view({"games": games})["games"]}
+        # 0.11.90: „Offline: 1“ gilt für ein Gerät und widerspricht dem Online-Modus nicht; Zahlen behalten ihre Art
+        f, t = rows["Far Bell"], rows["Tall Reed"]
+        self.assertEqual((f["players"], f["pl_local"]), (0, {"n": 1, "src": "DekuDeals"}))
+        self.assertNotIn("pl_doubt", f)
+        self.assertEqual((t["players"], t["plm"]), (6, {"couch": [2, "DekuDeals"], "online": [6, "DekuDeals"]}))
+        collection.merge_pcgw(t, {"page": True, "mp": ["online"], "pl": {"online": 6, "couch": 4}})
+        self.assertEqual(t["plm"], {"couch": [4, "PCGamingWiki"], "online": [6, "DekuDeals, PCGamingWiki"]})
         b, q = rows["Brass Wall"], rows["Quiet Lamp"]
-        self.assertIn("online", b["mp"])
+        self.assertIn("couch", b["mp"])
         self.assertEqual((b["players"], b["pl_src"], b["pl_doubt"]), (0, "", {"n": 1, "src": "DekuDeals"}))
         self.assertEqual((q["players"], q["pl_src"]), (1, "DekuDeals"))     # ohne Mehrspieler bleibt die 1
         self.assertNotIn("pl_doubt", q)
@@ -698,6 +709,32 @@ class TestCollection(unittest.TestCase):
         v = betrieb.view(2, pl_doubt=["Brass Wall"])
         self.assertEqual(v["pl_doubt"], {"n": 1, "names": ["Brass Wall"]})
         self.assertEqual(v["level"], betrieb.view(2)["level"])           # nur zum Nachsehen, kein Hinweis
+
+    def test_quellen_vergleich(self):
+        """0.11.90: zählt je Angabe und Quelle Abweichungen und „allein dagegen“; auffällig erst ab genug Spielen."""
+        from app import quellen
+
+        def game(i, deku):
+            return {"name": f"Moss Relay {i}", "system": "PC", "store": "Steam", "id": str(3700300 + i), "mp": ["multi", "online"],
+                    "released": "2020-05-01", "steam": {"ok": True, "mp": ["multi", "online"], "year": "2021"},
+                    "igdb": {"id": 900 + i, "modes": ["Multiplayer"], "on": 8, "year": "2020"},
+                    "pcgw": {"page": True, "mp": ["online"], "pl": {"online": 8}},
+                    "deku": {"slug": f"moss-{i}", "players": {"offline": [1, 1], "online": [2, deku]}, "released": "2015-01-01"}}
+        games = {f"steam:{i}": game(i, 6 if i < 10 else 8) for i in range(30)}
+        games["eshop:x"] = dict(game(99, 6), src="eshop")
+        v = {a["k"]: {r["src"]: r for r in a["rows"]} for a in quellen.vergleich(games)}
+        d = v["on"]["DekuDeals"]
+        self.assertEqual((d["n"], d["ab"], d["basis"], d["allein"], d["pct"], d["auf"]), (30, 10, 30, 10, 33, True))
+        self.assertEqual(len(d["names"]), 10)
+        s = v["on"]["IGDB"]                        # weicht von DekuDeals ab, steht aber nicht allein
+        self.assertEqual((s["ab"], s["allein"], s["auf"]), (10, 0, False))
+        self.assertEqual((v["year"]["Steam"]["allein"], v["year"]["DekuDeals"]["allein"]), (0, 30))     # ein Jahr Abstand zählt nicht
+        self.assertNotIn("off", v)                 # nur eine Quelle nennt sie: nichts zu vergleichen
+        # „Offline: 1“ allein ist kein „nein“ zum Mehrspieler
+        self.assertNotIn("DekuDeals", quellen.angaben({"deku": {"slug": "x", "players": {"offline": [1, 1]}}})["mp"])
+        few = {k: games[k] for k in list(games)[:5]}
+        self.assertFalse(any(r["auf"] for a in quellen.vergleich(few) for r in a["rows"]))
+        self.assertEqual(quellen.vergleich({}), [])
 
     def test_wish_dlc_parent_and_meta_pics(self):
         """0.11.49: DLC der PC-Wunschliste mit Hauptspiel über den Namen (auch „Spiel: … Edition“ in der Sammlung) und

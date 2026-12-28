@@ -13,10 +13,15 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.11.89"
+VERSION = "0.11.90"
 
 # Nur redaktionelle Hinweise zur Bedienung. Keine Laufzeitdaten übernehmen.
 NEUIGKEITEN = [
+    ("0.11.90", "28.12.2026", [
+        "Spielerzahl: Eine 1 für ein Gerät (DekuDeals „Offline: 1“) zählt nicht mehr als Höchstzahl, wenn es einen Online-Modus gibt. „max. Spieler“ zeigt dann ein normales „2+“, der Tooltip nennt die Zahl an einem Gerät. Violett bleibt für echte Widersprüche.",
+        "Einzelheiten: Zahlen von DekuDeals stehen bei ihrer Art, lokal oder online.",
+        "Einstellungen, Status: „Quellen im Vergleich“ zählt je Angabe (Mehrspieler, Spielerzahl, Jahr), wie oft eine Quelle von den anderen abweicht und wie oft sie allein gegen mehrere steht. Auffällige Quellen sind violett, Beispiele stehen im Tooltip.",
+    ]),
     ("0.11.89", "28.12.2026", [
         "Spielerzahl ohne Widerspruch: Nennt eine Quelle Mehrspieler und eine andere höchstens 1 Spieler, zeigt „max. Spieler“ jetzt „2+“ in Violett statt „1“. Der Tooltip nennt beide Angaben, der Filter „ab 2 Spieler“ findet das Spiel wieder.",
         "Die Höchstzahl ist nie mehr kleiner als die Zahl einer einzelnen Art, etwa beim Koop.",

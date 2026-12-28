@@ -123,6 +123,8 @@ pflegen. In die Versionsnotiz kommen nur veröffentlichungsfähige Änderungen a
 - `app/platz.py`: ab 0.11.7 VR-Platzbedarf ohne Netz: Spielfläche aus PCGamingWiki (`from_pcgw`, Felder „play area …“) und
   aus den Steam-Details (`from_steam`: Zeile „VR Support“, Mindestfläche `area`), ab 0.11.8 aus dem Feld „komfort“ der Recherche
   (`from_text`, nur wenn Steam keine Arten nennt), zusammen in `merge`; am Spiel `pa`
+- `app/quellen.py`: ab 0.11.90 Quellen im Vergleich ohne Netz: Angaben je Quelle vor dem Zusammenführen (`angaben`), Abweichungen je
+  Angabe und Quelle (`vergleich`), gezeigt in der Statuskarte (`server.betrieb_view`); misst nur
 - `app/muster.py`: Preismuster aus dem eigenen Verlauf (üblicher Steam-Rabatt je Alter, Monate mit vielen Angeboten),
   Marke „üblich −x %“ (`stats`, `usual`, `annotate`), ab 0.10.2 Steam-Angebote je Spiel (`rhythm`), ohne Netz und ohne feste Zahlen
 - `app/gametdb.py`: ab 0.10.13 GameTDB (GameCube, Wii, DS, 3DS, PS3) ohne Netz: gepackte XML lesen (`parse`), Spiel über
