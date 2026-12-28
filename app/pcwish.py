@@ -267,6 +267,7 @@ def info(e):
     if ig.get("id"):
         collection.merge_igdb(r, ig)
     collection.steam_solo(r)
+    collection.pl_check(r)               # 0.11.89: Höchstzahl nie kleiner als eine einzelne Art
     out = {f: r[f] for f in INFO if r.get(f) not in (None, "", [])}
     out["svr"] = bool(st.get("vr"))
     return out

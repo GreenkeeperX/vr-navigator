@@ -182,7 +182,11 @@ def overall(v, sy, at=None):
     return level, bad, hint
 
 
-def view(n_games=0, at=None):
+PL_DOUBT_SHOW = 40
+
+
+def view(n_games=0, at=None, pl_doubt=None):
+    """pl_doubt (0.11.89): Namen der Spiele, bei denen eine Quelle Mehrspieler und eine andere höchstens 1 Spieler nennt."""
     at = at or _now()
     sy = sync.status()
     try:
@@ -203,6 +207,7 @@ def view(n_games=0, at=None):
          "blocks": ruhe.history()[-10:][::-1],
          "runs": [r for r in (sy.get("runs") or []) if isinstance(r, dict)][-10:][::-1],
          "sync_running": bool(sy.get("running")), "games": n_games,
+         "pl_doubt": {"n": len(pl_doubt or []), "names": sorted(pl_doubt or [], key=str.casefold)[:PL_DOUBT_SHOW]},
          "leistung": {"running": _test["running"], "started": _test["started"], "results": results()[::-1],
                       "n": test_size(n_games)}}
     v["level"], v["problems"], v["hints"] = overall(v, sy, at)

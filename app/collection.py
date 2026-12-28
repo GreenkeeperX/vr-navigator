@@ -498,7 +498,7 @@ def group_pc(rows):
         for r in others:
             modes = player_modes(r)
             if any(modes):
-                fields = ("store", "stores", "mp", "mpc", "players", "plm", "pl_src", "solo_src", "src", "ig")
+                fields = ("store", "stores", "mp", "mpc", "players", "plm", "pl_src", "pl_doubt", "solo_src", "src", "ig")
                 launcher_players.append(dict({k: r[k] for k in fields if r.get(k)}, different=modes != main_modes))
         if launcher_players:
             main["launcher_players"] = launcher_players
@@ -588,6 +588,24 @@ def merge_pcgw(r, pc):
         top = max(v[0] for v in plm.values())
         r["players"] = top
         r["pl_src"] = ", ".join(sorted({x for v in plm.values() if v[0] == top for x in v[1].split(", ")}))
+
+
+def pl_check(r):
+    """Spielerzahl auf Widersprüche prüfen, nachdem alle Quellen zusammengeführt sind (0.11.89).
+    - Nennt eine Quelle Mehrspieler, gilt eine Höchstzahl unter 2 nicht (etwa DekuDeals „1“ bei einem Online-Modus laut
+      Steam). Die Zahl fällt weg, die Oberfläche zeigt „2+“ violett; was die Quelle sagte, steht in pl_doubt.
+    - Die Höchstzahl ist nie kleiner als die Zahl einer einzelnen Art (Koop und Zahlen aus der Recherche eingeschlossen)."""
+    plm = r.get("plm") or {}
+    if plm:
+        top = max(v[0] for v in plm.values())
+        if top > (r.get("players") or 0):
+            r["players"] = top
+            r["pl_src"] = ", ".join(sorted({x for v in plm.values() if v[0] == top for x in v[1].split(", ")}))
+    if r.get("mp") and 0 < (r.get("players") or 0) < 2:
+        r["pl_doubt"] = {"n": r["players"], "src": r.get("pl_src") or "Playnite"}
+        r["players"], r["pl_src"] = 0, ""
+        for f in ("pl_ok", "pl_tdb", "pl_deku", "pl_wd"):
+            r.pop(f, None)
 
 
 def steam_solo(r):
@@ -930,6 +948,7 @@ def _vr_fill(r, t):
         r["mp"] = list(dict.fromkeys((r.get("mp") or []) + [m for m in (inf.get("mp") or []) if m in plm or m == "multi"]))
         if not r.get("players") and inf.get("players"):
             r["players"] = inf["players"]
+        pl_check(r)
         used = True
     if not r.get("pa") and inf.get("pa"):
         r["pa"] = inf["pa"]
@@ -1705,6 +1724,7 @@ def row(k, g, data, wmatch, f2vr):
         r["pa"] = pa
     if not pc.get("mp"):
         steam_solo(r)
+    pl_check(r)
     if g.get("playnite_solo") and not (r["mp"] or r["players"] or r.get("plm")):
         r.setdefault("solo_src", "Playnite")
     if pc.get("mod"):

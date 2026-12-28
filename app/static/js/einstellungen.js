@@ -53,13 +53,14 @@ function statusCard(next){
   const level = b.level === "problem" ? `${marke("bad", pl(b.problems.length, "1 Problem", "Probleme"))}${b.hints.length ? marke("warn", pl(b.hints.length, "1 Hinweis", "Hinweise")) : ""} ${esc(b.problems.concat(b.hints).join(", "))} · `
     : b.level === "hinweis" ? `${marke("warn", pl(b.hints.length, "1 Hinweis", "Hinweise"))} ${esc(b.hints.join(", "))} · ` : marke("ok", "alles in Ordnung");
   const tr = (l, v, tip) => `<tr><td>${l}</td><td${tip ? ` title="${esc(tip)}"` : ""}>${v}</td></tr>`;
-  const bk = b.backup || {}, last = bk.last || {}, chk = bk.check || {}, m = b.memory || {}, d = b.disk || {};
+  const pd = b.pl_doubt || {n: 0, names: []}, bk = b.backup || {}, last = bk.last || {}, chk = bk.check || {}, m = b.memory || {}, d = b.disk || {};
   const facts = `<table class="mini-t kv"><tbody>
     ${tr("Version", esc(b.version))}
     ${tr("Letzter Abgleich", S.sync?.started ? `${when(S.sync.started)}${S.sync.running ? ", läuft gerade" : S.sync.ok === false ? ` <span class="err">mit Fehlern</span>` : ""}` : `<span class="hint">noch keiner</span>`)}
     ${tr("Nächster Abgleich", next || `<span class="hint">Zeitplan aus</span>`)}
     ${tr("Letzte Sicherung", last.at ? `${when(last.at)} <span class="hint">(${esc(last.why || "")}, ${mb(last.bytes || 0)}; ${num(bk.n)} im Datenordner)</span>` : `<span class="hint">noch keine</span>`, "Täglich eine im Ordner sicherungen/ des Datenordners, dazu vor jedem Einspielen; die letzten 14 bleiben")}
     ${tr("Wiederherstellungstest", chk.at ? `${chk.ok ? `<span class="ok">ok</span>` : `<span class="err">fehlgeschlagen</span>`} ${when(chk.at)}${chk.ok ? "" : ` <span class="hint">${esc(chk.error || "")}</span>`}` : `<span class="hint">noch keiner</span>`, "Einmal im Monat: die jüngste Sicherung in einem temporären Ordner auspacken, lesen und durchrechnen; deine Dateien bleiben unberührt")}
+    ${pd.n ? tr("Widerspruch Spielerzahl", `<span class="gxc">${num(pd.n)} ${pd.n === 1 ? "Spiel" : "Spiele"}</span> <span class="hint">(als „2+“ angezeigt)</span>`, `Eine Quelle nennt Mehrspieler, eine andere höchstens 1 Spieler. Das Tool zeigt dann „2+“ in Violett, der Tooltip nennt beide Angaben.\n${pd.names.join("\n")}${pd.n > pd.names.length ? `\n… und ${num(pd.n - pd.names.length)} weitere` : ""}`) : ""}
     ${tr("Arbeitsspeicher", m.rss_mb != null ? `${num(Math.round(m.rss_mb))} MB <span class="hint">(höchstens ${num(Math.round(m.peak_mb))} MB seit dem Start)</span>` : "", "Arbeitsspeicher des Servers")}
   </tbody></table>`;
   const bl = b.bilder, disk = `${speicherTree()}${bl ? `<p class="bgr-p">Bilder höchstens <span class="bgr"><input type="number" min="1" max="100000" step="1" value="${bl.grenze_gb || ""}" placeholder="—" data-bgr="1" aria-label="Eigene Obergrenze für Bilder in GB, leer für keine"> GB</span>

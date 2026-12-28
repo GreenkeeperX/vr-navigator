@@ -374,6 +374,11 @@ MPP_OHNE = ("retail_low", "keyshops_low")
 DETAIL_FIELDS = ("desc", "shots", "pics")       # shots ab 0.11.14: weitere Spielszenen; pics ab 0.11.17: Bilder ohne Steam
 
 
+def pl_doubt(v):
+    """Spiele mit Widerspruch bei der Spielerzahl (0.11.89) für die Statuskarte."""
+    return [r["name"] for r in v.get("games") or [] if r.get("pl_doubt")]
+
+
 def slim(r):
     """Zeile der Sammlung ohne die Felder der Einzelheiten."""
     out = {k: v for k, v in r.items() if k not in DETAIL_FIELDS}
@@ -850,8 +855,8 @@ class Handler(BaseHTTPRequestHandler):
             elif path == "/api/betrieb":
                 # Statuskarte (0.11.2): Zustand des Betriebs, liest nur kleine Dateien und den Zwischenspeicher
                 with reading():
-                    n = collection_view().get("n") or 0
-                self._send(200, betrieb.view(n))
+                    cv = collection_view()
+                self._send(200, betrieb.view(cv.get("n") or 0, pl_doubt=pl_doubt(cv)))
             elif path == "/api/speicher":
                 # 0.11.47: Speicherplatz des Datenordners wie im Pokédex, erst beim Aufklappen geladen
                 def rows():
@@ -1061,7 +1066,8 @@ class Handler(BaseHTTPRequestHandler):
                 # Leistungstest der Statuskarte (0.11.2): nur auf Klick, nicht während eines Abgleichs; eigener Prozess,
                 # temporärer Datenordner, erfundene Daten, ohne Netz
                 betrieb.start_test(collection_view().get("n") or 0)
-                self._send(200, betrieb.view(collection_view().get("n") or 0))
+                cv = collection_view()
+                self._send(200, betrieb.view(cv.get("n") or 0, pl_doubt=pl_doubt(cv)))
             elif path == "/api/clip":
                 # Eigener Gameplay-Clip eines Spiels (0.11.13): {"key", "url", "len"}; ohne url entfernt
                 with store.lock:

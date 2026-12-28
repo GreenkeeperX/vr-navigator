@@ -676,6 +676,29 @@ class TestCollection(unittest.TestCase):
         games["gog:880001"]["igdb"]["id"] = 176
         self.assertEqual(len(collection.view({"games": games})["games"]), 3)
 
+    def test_players_contradiction(self):
+        """0.11.89: Mehrspieler laut einer Quelle und höchstens 1 Spieler laut einer anderen (DekuDeals, bei Retro Wikidata) ergibt keine 1,
+        sondern „2+“ mit Widerspruch; die Höchstzahl ist nie kleiner als eine Art; der Filter „ab 2“ greift."""
+        games = collection.parse("Name,Spiel-ID,Quelle,Plattformen,Features\n"
+                                 "Brass Wall,3700201,Steam,PC,Online Multiplayer\n"
+                                 "Quiet Lamp,3700202,Steam,PC,\n")
+        games["steam:3700201"]["deku"] = {"slug": "brass-wall", "players": {"offline": [1, 1]}}
+        games["steam:3700202"]["deku"] = {"slug": "quiet-lamp", "players": {"offline": [1, 1]}}
+        rows = {r["name"]: r for r in collection.view({"games": games})["games"]}
+        b, q = rows["Brass Wall"], rows["Quiet Lamp"]
+        self.assertIn("online", b["mp"])
+        self.assertEqual((b["players"], b["pl_src"], b["pl_doubt"]), (0, "", {"n": 1, "src": "DekuDeals"}))
+        self.assertEqual((q["players"], q["pl_src"]), (1, "DekuDeals"))     # ohne Mehrspieler bleibt die 1
+        self.assertNotIn("pl_doubt", q)
+        self.assertEqual(server.pl_doubt({"games": list(rows.values())}), ["Brass Wall"])
+        r = {"mp": ["multi", "coop"], "players": 2, "pl_src": "IGDB", "plm": {"online": [2, "IGDB"], "coop_on": [4, "IGDB"]}}
+        collection.pl_check(r)
+        self.assertEqual((r["players"], r["pl_src"]), (4, "IGDB"))
+        self.assertNotIn("pl_doubt", r)
+        v = betrieb.view(2, pl_doubt=["Brass Wall"])
+        self.assertEqual(v["pl_doubt"], {"n": 1, "names": ["Brass Wall"]})
+        self.assertEqual(v["level"], betrieb.view(2)["level"])           # nur zum Nachsehen, kein Hinweis
+
     def test_wish_dlc_parent_and_meta_pics(self):
         """0.11.49: DLC der PC-Wunschliste mit Hauptspiel über den Namen (auch „Spiel: … Edition“ in der Sammlung) und
         dessen Steam-Titelbild; VR-Wünsche ohne Steam-Bild bekommen die Bilder von IGDB."""
