@@ -13,10 +13,15 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.11.88"
+VERSION = "0.11.89"
 
 # Nur redaktionelle Hinweise zur Bedienung. Keine Laufzeitdaten übernehmen.
 NEUIGKEITEN = [
+    ("0.11.89", "28.12.2026", [
+        "Spielerzahl ohne Widerspruch: Nennt eine Quelle Mehrspieler und eine andere höchstens 1 Spieler, zeigt „max. Spieler“ jetzt „2+“ in Violett statt „1“. Der Tooltip nennt beide Angaben, der Filter „ab 2 Spieler“ findet das Spiel wieder.",
+        "Die Höchstzahl ist nie mehr kleiner als die Zahl einer einzelnen Art, etwa beim Koop.",
+        "Einstellungen, Status: Zeile „Widerspruch Spielerzahl“ mit der Zahl der betroffenen Spiele, die Namen im Tooltip.",
+    ]),
     ("0.11.88", "23.12.2026", [
         "Einstellungen in der Gast-Ansicht: Der Hinweis heißt jetzt „Du befindest dich in der Gast-Ansicht.“ und steht nicht mehr fett.",
     ]),

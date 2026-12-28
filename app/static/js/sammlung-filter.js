@@ -157,7 +157,7 @@ let GM = null;
    Einträge „vr:<Titel>“ aus den VR-Titeln und verband sie über pcKeyOf mit dem PC-Spiel */
 /* Ab 0.11.29 ein Rechenweg: Genre, Spieler, Jahr, Firmen und Spielfläche kommen aus der Zeile der Sammlung (der Server
    füllt ihre Lücken aus den Spielinfos des VR-Titels), damit Reiter VR und PC dasselbe zeigen */
-const VR_DESC = ["genres", "gc", "gx", "mp", "mpc", "players", "pl_src", "plm", "solo_src", "hours", "hours_all", "hours_src",
+const VR_DESC = ["genres", "gc", "gx", "mp", "mpc", "players", "pl_src", "pl_doubt", "plm", "solo_src", "hours", "hours_all", "hours_src",
   "year", "year_src", "dev", "pub", "pa", "srcs", "ig", "hd"];
 function vrGameRow(g, r){
   const own = {};
@@ -242,7 +242,7 @@ function dFilter(d){
   return allGames().filter(g => inSys(g, d.sys) && (d.sys || !d.pf.length || d.pf.includes(platformOf(g)))
     && (!d.sw || (d.sw === "s1") === !!g.sw1) && kFilter(g, d)
     && (lan ? lanVersions(g, d).length > 0 : d.mp.every(m => g.mp.includes(m))
-      && (!d.min || (g.players || (g.mp.includes("multi") ? 2 : 0)) >= d.min)
+      && (!d.min || (g.players || (g.mp.length ? 2 : 0)) >= d.min)
       && (!d.st || gameStores(g).includes(d.st)))
     // mehrere Genres: eines davon genügt, mit gop „and“ alle
     && (!d.g.length || (d.gop === "and" ? d.g.every(x => g.genres.includes(x)) : d.g.some(x => g.genres.includes(x))))

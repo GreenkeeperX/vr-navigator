@@ -2,6 +2,20 @@
 
 Neueste Version zuerst. Bis 0.10.28 standen diese Einträge oben in der README; sie sind hier unverändert gesammelt.
 
+## 0.11.89
+
+- **Widersprüche bei der Spielerzahl:** Jede Quelle füllte bisher nur Lücken, am Ende prüfte niemand, ob alles zusammenpasst. So stand bei
+  einem Spiel „2+ online“ (Online-Modus laut Steam oder IGDB, ohne Zahl) und zugleich „max. Spieler 1“, weil eine andere Quelle 1 nennt
+  (am PC DekuDeals, das oft nur „Offline: 1“ kennt, bei Retro-Spielen auch libretro, GameTDB oder Wikidata). Jetzt prüft
+  `collection.pl_check` jede Zeile, nachdem alle Quellen zusammengeführt sind, und noch einmal nach den Angaben des VR-Titels (`_vr_fill`):
+  - Nennt eine Quelle Mehrspieler, gilt eine Höchstzahl unter 2 nicht, gleich aus welcher Quelle (DekuDeals, libretro, GameTDB, Wikidata,
+    Playnite). Die Zahl fällt weg, die Angabe der Quelle steht in `pl_doubt` (`n`, `src`). Die Oberfläche zeigt „2+“ violett, der Tooltip nennt den Widerspruch.
+  - Die Höchstzahl ist nie kleiner als die Zahl einer einzelnen Art in `plm`, etwa Koop online laut IGDB oder eine Zahl aus der Recherche.
+  - Ohne Mehrspieler bleibt eine 1 stehen (Einzelspieler).
+- **Filter „ab 2 Spieler“** zählt jedes Spiel mit einer Mehrspieler-Art als 2, nicht nur solche mit der Marke „multi“.
+- **Status:** Zeile „Widerspruch Spielerzahl“ mit der Zahl der Spiele (`betrieb.view(pl_doubt=…)`, aus `server.pl_doubt`), die ersten 40 Namen
+  im Tooltip. Nur zum Nachsehen: Der Status bleibt „alles in Ordnung“, denn die Regel löst den Fall schon, und es gibt nichts von Hand zu bestätigen.
+
 ## 0.11.88
 
 - **Gast-Ansicht:** Der Hinweis unter „Gerät freischalten“ heißt „Du befindest dich in der Gast-Ansicht.“ statt „Das ist die Gast-Ansicht.“
