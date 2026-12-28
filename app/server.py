@@ -14,7 +14,7 @@ import traceback
 import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from . import aufgaben, besitz, betrieb, bildspeicher, collection, eingaben, flat2vr, imports, library, lists, mitspieler, muster, pcwish, playnite, quellen, retro, sicherung, sources, store, sync, titles, verlauf, wheel, zugang
+from . import aufgaben, besitz, betrieb, bildspeicher, collection, eingaben, flat2vr, imports, library, lists, melden, mitspieler, muster, pcwish, playnite, quellen, retro, sicherung, sources, store, sync, titles, verlauf, wheel, zugang
 
 STATIC = os.path.join(os.path.dirname(__file__), "static")
 _scheduler = None
@@ -71,7 +71,7 @@ ADMIN_LESEN = frozenset("/api/" + w for w in "diag betrieb speicher export abgle
 GAST_FREI_POST = frozenset("/api/" + w for w in "zugang details".split())
 ADMIN_POST = frozenset("/api/" + w for w in (
     "import playnite/gone retro/gone retro/own retro/de retro/near steamcol f2vr/near vrlink pcwish/id leistung clip title "
-    "mark wishes besitz title/new title/delete title/restore merge not_same settings sync diag restore").split())
+    "mark wishes besitz title/new title/delete title/restore merge not_same settings sync diag restore melden melden/test").split())
 
 
 def gast_darf(schreiben, path):
@@ -387,7 +387,7 @@ def betrieb_view():
     cv = collection_view()
     vgl = memo("quellen", (collection.FILE, "data.json"),
                lambda: quellen.vergleich(store.load_json(collection.FILE, collection.EMPTY).get("games") or {}, store.load_data()))
-    return dict(betrieb.view(cv.get("n") or 0, pl_doubt=pl_doubt(cv)), quellen=vgl,
+    return dict(betrieb.view(cv.get("n") or 0, pl_doubt=pl_doubt(cv)), quellen=vgl, melden=melden.zeigen(),
                 ohne_zahl=quellen.ohne_zahl(cv.get("games") or []), luecken=quellen.luecken(cv.get("games") or []),
                 funde=quellen.funde(cv.get("games") or [], store.load_json(quellen.TIPPS, {})))
 
@@ -925,7 +925,7 @@ class Handler(BaseHTTPRequestHandler):
             w = self._wer(path)
             if w is None:
                 return
-            if path not in ("/api/details", "/api/leistung", "/api/diag", "/api/import", "/api/zugang"):
+            if path not in ("/api/details", "/api/leistung", "/api/diag", "/api/import", "/api/zugang", "/api/melden", "/api/melden/test"):
                 _wrote()                # 0.11.31: nach einer eigenen Änderung rechnet der nächste Abruf frisch
             # Importe und Sicherungen dürfen größer sein (Playnite-Export: einige MB)
             big = path in ("/api/import", "/api/restore")
@@ -1165,6 +1165,10 @@ class Handler(BaseHTTPRequestHandler):
                 only = {str(x) for x in only} if isinstance(only, list) else None
                 started = sync.start(only, fast=body.get("fast") is True)
                 self._send(200, dict(state(), started=started))
+            elif path == "/api/melden":
+                self._send(200, melden.einstellen(body))
+            elif path == "/api/melden/test":
+                self._send(200, melden.test())
             elif path == "/api/diag":
                 start_diag()
                 self._send(200, diag_view())
@@ -1291,6 +1295,7 @@ def main():
         _scheduler.start()
     threading.Thread(target=_warm, daemon=True).start()
     threading.Thread(target=wartung, daemon=True).start()
+    threading.Thread(target=melden.schleife, daemon=True).start()
     print(zugang.start_text(), flush=True)
     print(f"VR-Navigator läuft auf Port {port}", flush=True)
     srv.serve_forever()

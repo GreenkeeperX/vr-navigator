@@ -23,7 +23,7 @@ from unittest import mock
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 os.environ["DATA_DIR"] = tempfile.mkdtemp()
 
-from app import accounts, aufgaben, betrieb, bildspeicher, collection, eingaben, imports, leistung, library, lists, playnite, prices, retro, ruhe, server, sicherung, sources, store, sync, titles, wheel, zugang  # noqa: E402
+from app import accounts, aufgaben, betrieb, bildspeicher, collection, eingaben, imports, leistung, library, lists, melden, ntfy, playnite, prices, retro, ruhe, server, sicherung, sources, store, sync, titles, wheel, zugang  # noqa: E402
 
 STATIC = Path(__file__).resolve().parents[1] / "app" / "static"
 
@@ -6902,7 +6902,7 @@ class TestUi(unittest.TestCase):
         if gast:
             return
         self.assertTrue(views["settings"]["open"] and not any(views["settings:zu"]["open"]))
-        self.assertEqual(res["karten"], ["status", "todo", "importe", "abgleich", "sicherung", "gast"])       # 0.11.69
+        self.assertEqual(res["karten"], ["status", "todo", "importe", "abgleich", "sicherung", "melden", "gast"])       # 0.11.69, melden ab 0.11.94
         self.assertTrue(views["now"]["nav"], "Reiterleiste am Handy ohne weichen Rand")
         # 0.10.27: „ohne Puzzle“ nimmt genau die Puzzle-Spiele heraus; „ab 2019, vor 2021“ lässt 2019 und 2020, ohne Jahr nichts
         f = res["filter"]
@@ -7119,6 +7119,137 @@ class TestGast(unittest.TestCase):
         """Der Rumpf eines abgelehnten Speicherns ist gelesen: der Browser bekommt die Antwort, keinen Abbruch."""
         self.einschalten()
         self.assertEqual(self.ruf("/api/import", {"text": "x" * 600_000})[0], 403)
+
+
+class TestMelden(unittest.TestCase):
+    """0.11.94: Störungen über einen eigenen ntfy-Server. Der Server hier ist eine Attrappe auf 127.0.0.1."""
+    TAG = datetime(2026, 12, 28, 12, 0, tzinfo=timezone.utc)
+
+    def setUp(self):
+        from http.server import BaseHTTPRequestHandler
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        for p in (mock.patch.object(store, "DATA_DIR", tmp.name), mock.patch.dict(melden._nur_hier, clear=True),
+                  mock.patch.object(betrieb, "view", lambda at=None: {"problems": list(self.probleme)})):
+            p.start()
+            self.addCleanup(p.stop)
+        self.probleme, self.post, self.code = [], [], 200
+        test = self
+
+        class Ntfy(BaseHTTPRequestHandler):
+            def do_POST(self):
+                body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+                test.post.append((self.headers.get("Authorization"), body))
+                self.send_response(test.code)
+                self.end_headers()
+                self.wfile.write(b'{"event": "message"}')
+
+            def log_message(self, *a):
+                pass
+        srv = ThreadingHTTPServer(("127.0.0.1", 0), Ntfy)
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        self.addCleanup(srv.server_close)
+        self.addCleanup(srv.shutdown)
+        self.url = f"http://127.0.0.1:{srv.server_port}"
+
+    def an(self, **mehr):
+        return melden.einstellen({"an": True, "server": self.url + "/", "kanal": "vr-navigator", "token": "tk_erfunden", "zone": "Europe/Berlin", **mehr})
+
+    def runde(self, at=None):
+        """Texte der Nachrichten dieser Runde."""
+        n = len(self.post)
+        with contextlib.redirect_stderr(io.StringIO()):
+            melden.runde(at or self.TAG)
+        return [b["message"] for _, b in self.post[n:]]
+
+    def test_einstellen(self):
+        with self.assertRaisesRegex(ValueError, "fehlen"):
+            melden.einstellen({"an": True})
+        for falsch in ({"an": "ja"}, {"server": "ftp://x"}, {"server": "http://name:wort@x"}, {"kanal": "zwei Wörter"}, {"token": "falsch"}):
+            with self.assertRaises(ValueError, msg=falsch):
+                melden.einstellen(falsch)
+        self.assertEqual(store.load_json(melden.DATEI, {}), {})
+        v = self.an(adresse="http://vr.example/")
+        self.assertEqual((v["an"], v["server"], v["adresse"], v["token"]), (True, self.url, "http://vr.example", True))
+        self.assertNotIn("tk_erfunden", json.dumps([v, sicherung.snapshot()]))
+        self.assertTrue(melden.einstellen({"token": ""})["token"])               # leer: bleibt
+        melden.test()
+        kopf, body = self.post[0]
+        self.assertEqual((kopf, body["topic"], body["click"]), ("Bearer tk_erfunden", "vr-navigator", "http://vr.example/#status"))
+        self.assertFalse(melden.einstellen({"token_weg": True})["token"])
+        self.assertEqual(melden.einstellen({"zone": "Nirgends/Ort"})["an"], True)
+        self.assertEqual(melden._lesen()["zone"], "")
+
+    def test_jede_stoerung_einmal(self):
+        self.probleme = ["nur noch 480 MB frei"]
+        self.assertEqual(self.runde(), [])                                       # aus
+        self.an()
+        self.assertEqual(self.runde(), ["nur noch 480 MB frei"])
+        self.probleme = ["nur noch 470 MB frei", "letzter Abgleich abgebrochen (Fehler A)"]
+        self.assertEqual(self.runde(), ["letzter Abgleich abgebrochen (Fehler A)"])
+        self.probleme = ["letzter Abgleich abgebrochen (Fehler B)"]
+        self.assertEqual(self.runde(), [])                                       # eine behoben, die andere bekannt
+        self.probleme = []
+        with mock.patch.object(sync, "status_running", lambda: True):
+            self.assertEqual(self.runde(), [])                                   # läuft gerade: noch nicht behoben
+        self.probleme = ["letzter Abgleich abgebrochen (Fehler C)"]
+        self.assertEqual(self.runde(), [])
+        self.probleme = []
+        self.runde()
+        self.probleme = ["letzter Abgleich abgebrochen (Fehler D)"]
+        self.assertEqual(self.runde(), self.probleme)                            # behoben und wieder da
+        melden.einstellen({"an": False})
+        self.an()
+        self.assertEqual(self.runde(), self.probleme)                            # neu eingeschaltet: Stand von vorn
+
+    def test_nicht_angekommen(self):
+        self.an()
+        self.probleme, self.code = ["noch keine Sicherung"], 403
+        self.runde()
+        self.assertIn("Token", melden.zeigen()["letzte"]["fehler"])
+        with self.assertRaisesRegex(ValueError, "Token"):
+            melden.test()
+        self.code = 200
+        self.assertEqual(self.runde(), self.probleme)
+        self.assertEqual(melden.zeigen()["letzte"]["fehler"], "")
+
+    def test_volle_platte(self):
+        """Lässt sich der Stand nicht speichern, kommt dieselbe Meldung trotzdem nur einmal."""
+        self.an()
+        self.probleme = ["Datenordner nicht beschreibbar"]
+        with mock.patch.object(store, "save_json", side_effect=OSError("voll")):
+            self.assertEqual(self.runde(), self.probleme)
+            self.assertEqual(self.runde(), [])
+            with self.assertRaises(OSError):
+                melden.einstellen({"nacht": False})
+        self.assertEqual(self.runde(), [])
+
+    def test_nachts_still(self):
+        self.an()
+        self.probleme = ["noch keine Sicherung"]
+        nacht, morgen = self.TAG.replace(hour=21, minute=30), self.TAG.replace(day=29, hour=7, minute=5)
+        self.assertEqual(self.runde(nacht), [])                                  # 22:30 in Berlin
+        self.assertEqual(self.runde(morgen), self.probleme)                      # 8:05
+        melden.einstellen({"nacht": False})
+        self.probleme = ["Wiederherstellungstest fehlgeschlagen"]
+        self.assertEqual(self.runde(nacht), self.probleme)
+
+    def test_stille_quellen(self):
+        tag = lambda n: (self.TAG - timedelta(days=n)).isoformat(timespec="seconds")  # noqa: E731
+        q = {"steam": {"ok": False, "at": tag(0), "ok_at": tag(4)}, "gg": {"ok": False, "at": tag(0), "ok_at": tag(1), "msg": "ruht"},
+             "ggwish": {"ok": False, "manual": True, "at": tag(0), "ok_at": tag(9)}, "nexus": {"ok": False, "at": tag(20), "ok_at": tag(30)},
+             "igdb": {"ok": False, "at": tag(0)}, "vrdb": {"ok": True, "at": tag(0), "ok_at": tag(0)}, "alt": None}
+        self.assertEqual(melden.stille_quellen(q, self.TAG), [sync.NAMES["steam"]])
+        store.save_json("sync.json", {"sources": q})
+        self.an()
+        self.assertEqual(self.runde(), [f"{sync.NAMES['steam']}: seit mindestens 3 Tagen keine neuen Daten"])
+        self.assertEqual(self.runde(), [])
+
+    def test_umleitung_bekommt_kein_token(self):
+        self.code = 302
+        with self.assertRaisesRegex(ntfy.Fehler, "leitet weiter"):
+            ntfy.senden(self.url, "k", "tk_erfunden", "T", "x")
+        self.assertEqual(len(self.post), 1)
 
 
 class TestBetrieb(unittest.TestCase):

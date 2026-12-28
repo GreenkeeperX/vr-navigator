@@ -49,6 +49,7 @@ Bei Änderungen mit dem passenden Einstieg beginnen. Symbole wie `vrBestOffer`, 
 | Sammlung, Plattformen, Genres, LAN und Zufall | `sammlung.js` für die Ansicht, `sammlung-filter.js` für Auswahl und Filter | `TestCollection`, `TestUi` |
 | Spielzeilen, Details, Wertungen und VR-Mods | `spielanzeige.js` | `TestCollection`, `TestFlat2vr`, `TestUi` |
 | Einstellungen, Abgleichstatus und Aufgaben | `einstellungen.js` | `TestSync`, `TestAufgaben` |
+| Benachrichtigungen (ntfy) | `melden.js`; `app/melden.py` | `TestMelden` |
 | Import, Lesezeichen und Titel bearbeiten | `importe.js`; Benutzeraktionen in `app.js` | `TestImports`, `TestServer` |
 | Schnellsuche (Strg+K, „/“) | `schnellsuche.js`; Ziele wie `todoGo` in `einstellungen.js` | `TestUi.test_mobile_selftest` |
 | Gast-Modus und Freischaltung | `zugang.js`; `app/zugang.py`, Klassen der Wege in `app/server.py` | `TestGast`, `TestUi.test_als_gast` |
@@ -77,6 +78,8 @@ pflegen. In die Versionsnotiz kommen nur veröffentlichungsfähige Änderungen a
   Datenordner (`measure`); Ergebnisse und Verfahren in `docs/leistung.md`
 - `app/sicherung.py`: ab 0.11.0 Sicherungen im Datenordner (`make`, `daily`), feldweises Einspielen mit Vorschau
   (`plan`, `restore`), monatlicher Wiederherstellungstest im temporären Ordner (`check`), Stand in `sicherung.json`
+- `app/melden.py`, `app/ntfy.py`: ab 0.11.94 Störungen über einen eigenen ntfy-Server melden (`stoerungen`, `runde`, Stand und Einstellungen in
+  `melden.json`, nicht in der Sicherung); `ntfy.py` ist nur der Versand, gleich mit dem Bestpreis-Validator, hier nichts Eigenes hinein; Karte in `js/melden.js`
 - `app/store.py`: `data.json` im Datenordner (Titel, Importe, Live-Preise), dazu
   `settings.json`, `history.json`, `sync.json` über `load_json`/`save_json`
 - `app/prices.py`: Preise aus QuestStoreDB-Seiten, Steam- und gg.deals-Antworten lesen (ohne Netz)

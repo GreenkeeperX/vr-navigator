@@ -2,6 +2,17 @@
 
 Neueste Version zuerst. Bis 0.10.28 standen diese Einträge oben in der README; sie sind hier unverändert gesammelt.
 
+## 0.11.94
+
+- **Störungen aufs Handy** (Entscheidung 28.12.2026): Karte „Benachrichtigungen“ in den Einstellungen, über einen eigenen ntfy-Server, aus bis zum
+  Einrichten ([docs/benachrichtigungen.md](benachrichtigungen.md)). Gemeldet werden die Probleme der Statuskarte und Quellen, die der Abgleich
+  seit mindestens drei Tagen vergeblich fragt (`melden.stille_quellen`, über `ok_at`). Einzelne Fehlschläge und Ruhezeiten nicht.
+- Jede Störung einmal, nach dem Beheben wieder scharf; was nicht ankommt, geht in der nächsten Runde (alle 30 Minuten) hinaus. Lässt sich der Stand
+  bei voller Platte nicht speichern, gilt er im Arbeitsspeicher, damit dieselbe Meldung nicht jede Runde kommt.
+- Nachts von 22 bis 8 Uhr still, in der Zeitzone des Browsers (der Container läuft meist in UTC). `#status` in der Adresse öffnet die Statuskarte.
+- Der Versand (`app/ntfy.py`) ist unverändert aus dem Bestpreis-Validator übernommen: Das Token geht nur an die eingetragene Adresse, Weiterleitungen
+  und Proxys gelten nicht. Einstellungen und Token stehen in `melden.json`, nicht in der Sicherung und nicht im Browser.
+
 ## 0.11.93
 
 - **Mehrspieler aus der Zahl:** Nennt libretro (oder GameTDB, Wikidata, DekuDeals) zwei oder mehr Spieler, zählt das Spiel als Mehrspieler, auch wenn
