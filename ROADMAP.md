@@ -299,7 +299,8 @@ sich lohnen könnte, hinüber oder herüber zu nehmen; übernommen wird nur nach
 - Einstellungen in derselben Ordnung in allen drei Tools (Entscheidung 22.12.2026): Status, Zu erledigen, Eigenes, Abgleich, Sicherung,
   Gast-Modus, klappbare Karten; hier umgesetzt in 0.11.69, ab 0.11.94 mit Benachrichtigungen vor dem Gast-Modus.
 - Benachrichtigungen über ntfy (0.11.94): Versand `app/ntfy.py` unverändert aus dem Bestpreis-Validator, was gemeldet wird, ist je Tool
-  eigen (`app/melden.py`, hier nur Störungen). Ein ntfy-Server für alle, je Tool ein Kanal.
+  eigen (`app/melden.py`, hier nur Störungen). Ein ntfy-Server für alle, je Tool ein Kanal; Adresse und
+  Token ab 0.11.97 gemeinsam im Ordner der Geräteliste.
 - Ruhezeit je Server statt je Quelle, sofort gespeichert (`app/ruhe.py`, 0.11.0): lohnt im eShopKompass, wenn dort
   mehrere Quellen denselben Server fragen; mit nur einer Quelle je Server bringt es wenig.
 - Zwischenstand des Abgleichs nach jeder Quelle und Erkennung eines unterbrochenen Laufs (0.11.0): passt zu jedem

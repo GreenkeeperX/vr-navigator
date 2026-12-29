@@ -372,12 +372,12 @@ def pl_doubt(v):
     return [r["name"] for r in v.get("games") or [] if r.get("pl_doubt")]
 
 
-def betrieb_view():
+def betrieb_view(geraet=""):
     """Statuskarte mit dem, was sie aus der Sammlung zeigt: Widersprüche und ab 0.11.90 die Quellen im Vergleich."""
     cv = collection_view()
     vgl = memo("quellen", (collection.FILE, "data.json"),
                lambda: quellen.vergleich(store.load_json(collection.FILE, collection.EMPTY).get("games") or {}, store.load_data()))
-    return dict(betrieb.view(cv.get("n") or 0, pl_doubt=pl_doubt(cv)), quellen=vgl, melden=melden.zeigen(),
+    return dict(betrieb.view(cv.get("n") or 0, pl_doubt=pl_doubt(cv)), quellen=vgl, melden=melden.zeigen(geraet),
                 ohne_zahl=quellen.ohne_zahl(cv.get("games") or []), luecken=quellen.luecken(cv.get("games") or []),
                 funde=quellen.funde(cv.get("games") or [], store.load_json(quellen.TIPPS, {})))
 
@@ -860,7 +860,7 @@ class Handler(BaseHTTPRequestHandler):
             elif path == "/api/betrieb":
                 # Statuskarte (0.11.2): Zustand des Betriebs, liest nur kleine Dateien und den Zwischenspeicher
                 with reading():
-                    v = betrieb_view()
+                    v = betrieb_view(w.geraet)
                 self._send(200, v)
             elif path == "/api/speicher":
                 # 0.11.47: Speicherplatz des Datenordners wie im Pokédex, erst beim Aufklappen geladen
@@ -1071,7 +1071,7 @@ class Handler(BaseHTTPRequestHandler):
                 # Leistungstest der Statuskarte (0.11.2): nur auf Klick, nicht während eines Abgleichs; eigener Prozess,
                 # temporärer Datenordner, erfundene Daten, ohne Netz
                 betrieb.start_test(collection_view().get("n") or 0)
-                self._send(200, betrieb_view())
+                self._send(200, betrieb_view(w.geraet))
             elif path == "/api/clip":
                 # Eigener Gameplay-Clip eines Spiels (0.11.13): {"key", "url", "len"}; ohne url entfernt
                 with store.lock:
@@ -1156,9 +1156,9 @@ class Handler(BaseHTTPRequestHandler):
                 started = sync.start(only, fast=body.get("fast") is True)
                 self._send(200, dict(state(), started=started))
             elif path == "/api/melden":
-                self._send(200, melden.einstellen(body))
+                self._send(200, melden.einstellen(body, w.geraet))
             elif path == "/api/melden/test":
-                self._send(200, melden.test())
+                self._send(200, melden.test(w.geraet))
             elif path == "/api/diag":
                 start_diag()
                 self._send(200, diag_view())

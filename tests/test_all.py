@@ -4368,10 +4368,11 @@ class TestSync(unittest.TestCase):
         sync.run(only={"qsdb"})
         first = sync.status()["sources"]["qsdb"]
         self.assertTrue(first["ok"] and first["ok_at"])
-        sources.fetch = FakeNet({})
+        sources.fetch = FakeNet({"": 403})
+        time.sleep(1.1)                                                          # sonst fällt eine falsche Zeit nicht auf
         sync.run(only={"qsdb"})
         now_ = sync.status()["sources"]["qsdb"]
-        self.assertEqual(now_["ok_at"], first["ok_at"])
+        self.assertEqual((now_["ok"], now_["ok_at"]), (False, first["ok_at"]))
 
     def test_assign(self):
         """Zuordnung für gekaufte Titel: Meta-ID über die Suche (mit Zusammenführen), Steam-IDs
@@ -7248,6 +7249,77 @@ class TestMelden(unittest.TestCase):
             melden.einstellen(dict.fromkeys(melden.ARTEN, False))
         with self.assertRaises(ValueError):
             melden.einstellen({"quelle": 1})
+
+    def gemeinsam(self):
+        """Hängt den Ordner der gemeinsamen Geräteliste ein."""
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        p = mock.patch.dict(zugang._gem, ordner=tmp.name)
+        p.start()
+        self.addCleanup(p.stop)
+        return tmp.name
+
+    def test_neue_adresse_neues_token(self):
+        self.an()
+        with self.assertRaisesRegex(ValueError, "Token neu"):
+            melden.einstellen({"server": "http://fremd.example"})
+        melden.einstellen({"an": False, "server": ""})
+        with self.assertRaisesRegex(ValueError, "Token neu"):                    # auch nicht über den Umweg einer leeren Adresse
+            melden.einstellen({"server": "http://fremd.example"})
+        self.assertFalse(melden.einstellen({"server": "http://neu.example", "token_weg": True})["token"])
+
+    def test_gemeinsamer_zugang(self):
+        ordner = self.gemeinsam()
+        with self.assertRaisesRegex(ValueError, "freigeschaltetes"):
+            self.an()
+        self.assertIsNone(ntfy.zugang_lesen(ordner))
+        v = melden.einstellen({"an": True, "server": self.url, "kanal": "vr-navigator", "token": "tk_erfunden", "eigen": False}, "geraet1")
+        self.assertEqual((v["eigen"], v["gemeinsam"], v["darf"], v["token"]), (False, True, True, True))
+        self.assertEqual(ntfy.zugang_lesen(ordner), {"server": self.url, "token": "tk_erfunden"})
+        self.assertEqual(os.stat(os.path.join(ordner, ntfy.DATEI)).st_mode & 0o77, 0)
+        # ohne freigeschaltetes Gerät: Kanal und Auswahl ja, der Zugang nicht
+        self.assertFalse(melden.einstellen({"kanal": "anders", "server": self.url, "token": "", "eigen": False, "nacht": False})["darf"])
+        for body in ({"server": "http://fremd.example", "token": "tk_fremd"}, {"token": "tk_fremd"}, {"token_weg": True}):
+            with self.assertRaisesRegex(ValueError, "freigeschaltetes", msg=body):
+                melden.einstellen(body)
+        for body in ({"server": ""}, {"server": "", "an": False}):
+            with self.assertRaisesRegex(ValueError, "alle Tools"):
+                melden.einstellen(body, "geraet1")
+        # ein anderes Tool ändert das Token: Es gilt gleich, und die Kopie zieht nach
+        ntfy.zugang_schreiben(ordner, self.url, "tk_neu")
+        self.offen = {"speicher": "voll"}
+        self.assertEqual(self.runde(), ["voll"])
+        self.assertEqual(self.post[-1][0], "Bearer tk_neu")
+        with mock.patch.dict(zugang._gem, ordner=""):                            # Ordner weg
+            melden.test()
+            self.assertEqual(self.post[-1][0], "Bearer tk_neu")
+
+    def test_eigener_zugang(self):
+        """Ein schon eingetragener, anderer Zugang bleibt; mit dem Haken und zurück."""
+        self.an()
+        ordner = self.gemeinsam()
+        self.assertFalse(melden.einstellen({"kanal": "vr", "eigen": False})["eigen"])      # noch nichts da, kein freigeschaltetes Gerät
+        self.assertIsNone(ntfy.zugang_lesen(ordner))
+        ntfy.zugang_schreiben(ordner, "http://alle.example", "tk_alle")
+        v = melden.zeigen()
+        self.assertEqual((v["eigen"], v["server"]), (True, self.url))
+        self.assertTrue(melden.einstellen({"nacht": False})["eigen"])
+        v = melden.einstellen({"eigen": False, "server": self.url, "token": ""})           # das Formular trägt noch die eigene Adresse
+        self.assertEqual((v["eigen"], v["server"]), (False, "http://alle.example"))
+        self.assertEqual(ntfy.zugang_lesen(ordner), {"server": "http://alle.example", "token": "tk_alle"})
+        with self.assertRaisesRegex(ValueError, "Token neu"):                    # der Haken gibt das gemeinsame Token nicht her
+            melden.einstellen({"eigen": True, "server": "http://fremd.example"})
+        v = melden.einstellen({"eigen": True, "server": self.url, "token": "tk_nurhier"})
+        self.assertEqual((v["eigen"], v["server"]), (True, self.url))
+        self.assertEqual(ntfy.zugang_lesen(ordner)["server"], "http://alle.example")
+
+    def test_gemeinsam_ohne_eigenen(self):
+        """In einem anderen Tool eingetragen, hier noch nie: Es fehlt nur noch der Kanal."""
+        ntfy.zugang_schreiben(self.gemeinsam(), self.url, "tk_alle")
+        v = melden.einstellen({"an": True, "server": self.url, "kanal": "vr-navigator", "token": "", "eigen": False})
+        self.assertEqual((v["an"], v["eigen"], v["token"]), (True, False, True))
+        melden.test()
+        self.assertEqual(self.post[-1][0], "Bearer tk_alle")
 
     def test_nicht_angekommen(self):
         self.an()

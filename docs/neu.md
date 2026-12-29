@@ -2,6 +2,21 @@
 
 Neueste Version zuerst. Bis 0.10.28 standen diese Einträge oben in der README; sie sind hier unverändert gesammelt.
 
+## 0.11.97
+
+- **Ein Zugang zu ntfy für alle Tools** (Entscheidung 29.12.2026), nach den
+  [gemeinsamen Regeln](https://github.com/GreenkeeperX/Bestpreis-Validator/blob/main/docs/benachrichtigungen.md#ein-zugang-für-alle-tools):
+  Ist der Ordner der gemeinsamen Geräteliste eingehängt, liegen Adresse und Token dort in `ntfy.json` (`app/ntfy.py`, wieder gleich mit der
+  Kaufzentrale). Kanal, Auswahl, an und aus bleiben je Tool. Am Stack ändert sich nichts, wenn `geraete` schon eingehängt ist.
+  - Ein schon eingetragener, abweichender Zugang bleibt, der Haken „Eigene Adresse und eigenes Token“ ist dann gesetzt. Fehlt der Ordner,
+    gilt die letzte Kopie in `melden.json`.
+  - Schreiben darf den gemeinsamen Zugang nur ein freigeschaltetes Gerät, auch bei ausgeschaltetem Gast-Modus. Strenger als in der
+    Kaufzentrale: Ein hier eingetragener Zugang kommt nicht beim Start in den Ordner, sondern erst beim Speichern an einem solchen Gerät.
+    Ohne Gast-Modus könnte ihn jeder im Heimnetz eingetragen haben.
+  - Eine neue Adresse verlangt auch das Token neu, sonst ließe sich das gespeicherte damit abgreifen.
+- **Klickfläche der Haken** unter „Was gemeldet wird“ endet am Text. Bisher reichte sie über die ganze Zeile.
+- Der Test `test_source_last_success` hing von der Sekunde ab, in der er lief: Sein „Fehler“ war keiner. Jetzt antwortet die Quelle mit 403.
+
 ## 0.11.96
 
 - **Healthcheck wie in der Kaufzentrale** (Entscheidung 29.12.2026), nach den

@@ -13,10 +13,15 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.11.96"
+VERSION = "0.11.97"
 
 # Nur redaktionelle Hinweise zur Bedienung. Keine Laufzeitdaten übernehmen.
 NEUIGKEITEN = [
+    ("0.11.97", "29.12.2026", [
+        "Benachrichtigungen: Adresse und Token von ntfy trägst du nur noch einmal ein. Mit der gemeinsamen Geräteliste gelten sie für alle Tools, die das schon können. Kanal und Auswahl bleiben je Tool, und ein Haken lässt dem VR-Navigator seinen eigenen Zugang. Ändern kann den gemeinsamen Zugang nur ein freigeschaltetes Gerät.",
+        "Eine neue Adresse von ntfy verlangt jetzt auch das Token neu.",
+        "Die Haken unter „Was gemeldet wird“ reagieren nur noch auf Klicks auf Haken und Text, nicht mehr auf die leere Fläche daneben.",
+    ]),
     ("0.11.96", "29.12.2026", [
         "Die Anzeige „healthy“ oder „unhealthy“ in Portainer prüft jetzt alles, was im Hintergrund läuft: Abgleich, Sicherung, Benachrichtigungen und das Vorrechnen der Ansichten. Bisher war es nur der Zeitplan des Abgleichs. Fällt etwas davon aus, nennt /healthz den Namen.",
     ]),
