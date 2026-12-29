@@ -128,7 +128,10 @@ pflegen. In die Versionsnotiz kommen nur veröffentlichungsfähige Änderungen a
   aus den Steam-Details (`from_steam`: Zeile „VR Support“, Mindestfläche `area`), ab 0.11.8 aus dem Feld „komfort“ der Recherche
   (`from_text`, nur wenn Steam keine Arten nennt), zusammen in `merge`; am Spiel `pa`
 - `app/quellen.py`: ab 0.11.90 Quellen im Vergleich ohne Netz: Angaben je Quelle vor dem Zusammenführen (`angaben`), Abweichungen je
-  Angabe und Quelle (`vergleich`), gezeigt in der Statuskarte (`server.betrieb_view`); misst nur; ab 0.11.91 Websites aus der Recherche zur Spielerzahl (`funde`, `quellen_tipps.json`), ab 0.11.92 Mehrspieler ohne Zahl (`ohne_zahl`) und fehlende Angaben (`luecken`)
+  Angabe und Quelle (`vergleich`), gezeigt beim Abgleich (`quellenSub`, Daten aus `server.betrieb_view`); misst nur; ab 0.11.91 Websites aus der Recherche zur Spielerzahl (`funde`, `quellen_tipps.json`), ab 0.11.92 Mehrspieler ohne Zahl (`ohne_zahl`) und fehlende Angaben (`luecken`)
+- `app/launchbox.py`: ab 0.11.99 LaunchBox-Datenbank ohne Netz: hochgeladene `Metadata.zip` im Hintergrund lesen (`annehmen`, `parse`), Verzeichnis
+  `launchbox.json`, Spiel über System, Name und Jahr finden (`find`); füllt in der Sammlung nur fehlende Höchstzahlen (`collection.merge_lb`);
+  Karte in `js/importe.js` (`lboxCard`), Stand in `/api/betrieb`
 - `app/muster.py`: Preismuster aus dem eigenen Verlauf (üblicher Steam-Rabatt je Alter, Monate mit vielen Angeboten),
   Marke „üblich −x %“ (`stats`, `usual`, `annotate`), ab 0.10.2 Steam-Angebote je Spiel (`rhythm`), ohne Netz und ohne feste Zahlen
 - `app/gametdb.py`: ab 0.10.13 GameTDB (GameCube, Wii, DS, 3DS, PS3) ohne Netz: gepackte XML lesen (`parse`), Spiel über

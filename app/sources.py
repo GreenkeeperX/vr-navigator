@@ -13,10 +13,15 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.11.98"
+VERSION = "0.11.99"
 
 # Nur redaktionelle Hinweise zur Bedienung. Keine Laufzeitdaten übernehmen.
 NEUIGKEITEN = [
+    ("0.11.99", "29.12.2026", [
+        "Fehlende Spielerzahlen kommen jetzt auch aus der Datenbank von LaunchBox: unter „Einlesen“ die Datei herunterladen und auswählen. Diese Zahlen stehen violett da, weil LaunchBox nicht sagt, ob sie online oder an einem Gerät gelten.",
+        "„Quellen im Vergleich“ steht jetzt in der Karte „Abgleich“ direkt unter „Quellen“ statt im Status.",
+        "Zu erledigen, „Recherche: Spielerzahl“: Echte Widersprüche zählen getrennt. Spiele, zu denen nur die Zahl fehlt, sind als freiwillig gekennzeichnet.",
+    ]),
     ("0.11.98", "29.12.2026", [
         "Die Karte „Benachrichtigungen“ ist jetzt in allen Tools gleich aufgebaut: Adresse, Kanal und Token stehen am PC in einer Reihe, Überschriften und Haken sind überall gleich groß.",
     ]),

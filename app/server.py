@@ -14,7 +14,7 @@ import traceback
 import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from . import aufgaben, besitz, betrieb, bildspeicher, collection, eingaben, flat2vr, imports, library, lists, melden, mitspieler, muster, pcwish, playnite, quellen, retro, sicherung, sources, store, sync, titles, verlauf, wheel, zugang
+from . import aufgaben, besitz, betrieb, bildspeicher, collection, eingaben, flat2vr, imports, launchbox, library, lists, melden, mitspieler, muster, pcwish, playnite, quellen, retro, sicherung, sources, store, sync, titles, verlauf, wheel, zugang
 
 STATIC = os.path.join(os.path.dirname(__file__), "static")
 
@@ -61,7 +61,7 @@ ADMIN_LESEN = frozenset("/api/" + w for w in "diag betrieb speicher export abgle
 GAST_FREI_POST = frozenset("/api/" + w for w in "zugang details".split())
 ADMIN_POST = frozenset("/api/" + w for w in (
     "import playnite/gone retro/gone retro/own retro/de retro/near steamcol f2vr/near vrlink pcwish/id leistung clip title "
-    "mark wishes besitz title/new title/delete title/restore merge not_same settings sync diag restore melden/einstellen melden/test").split())
+    "mark wishes besitz title/new title/delete title/restore merge not_same settings sync diag restore launchbox melden/einstellen melden/test").split())
 
 
 def gast_darf(schreiben, path):
@@ -251,7 +251,7 @@ def price_stats(data=None, pw=None, hist=None):
 
 # Was der Zustand liest (0.10.15): ändert sich keine dieser Dateien, kommt er aus dem Zwischenspeicher
 STATE_FILES = ("data.json", collection.FILE, eingaben.FILE, pcwish.FILE, "history.json", "settings.json", wheel.LIST_FILE, flat2vr.PORTS_FILE, flat2vr.UEVR_FILE,
-               flat2vr.VRML_FILE, mitspieler.FILE)
+               flat2vr.VRML_FILE, mitspieler.FILE, launchbox.FILE)
 
 
 def _playnite(col, data):
@@ -269,6 +269,7 @@ def _state_core():
     # 0.11.53: was im letzten Playnite-Export fehlte, und der Prüfbericht je Launcher
     pn = memo("playnite", (collection.FILE, "data.json"), lambda: _playnite(store.load_json(collection.FILE, collection.EMPTY), data))
     games = collection_view().get("games") or []
+    wid = {g["key"] for g in games if g.get("pl_doubt")}          # 0.11.99: Widersprüche bei der Spielerzahl zählen getrennt
     hist, pw = store.load_json("history.json", {}), store.load_json(pcwish.FILE, pcwish.EMPTY)
     view, pcv = library.view(data, hist=hist, settings=sync.load_settings()), pcwish.view(data)
     st = price_stats(data, pw, hist)
@@ -286,7 +287,7 @@ def _state_core():
                           "uevr": [{"key": x["id"], "name": x["name"], "n": x["profile"], "again": bool(x.get("bisher"))}
                                    for x in aufgaben.items("uevr", data, games=games)],
                           # 0.11.91: Widersprüche bei der Spielerzahl
-                          "players": [{"key": x["id"], "name": x["name"], "sys": x["system"], "was": x["bekannt"], "again": bool(x.get("bisher"))}
+                          "players": [{"key": x["id"], "name": x["name"], "sys": x["system"], "was": x["bekannt"], "again": bool(x.get("bisher")), "doubt": x["id"] in wid}
                                       for x in aufgaben.items("players", data, games=games)]})
 
 
@@ -351,7 +352,7 @@ def state_for(w):
 
 # Was die Sammlung liest; ab 0.11.0 mit den Nutzereingaben (eine Entscheidung ändert nur eingaben.json)
 COL_FILES = (collection.FILE, eingaben.FILE, "data.json", wheel.LIST_FILE, flat2vr.PORTS_FILE, flat2vr.UEVR_FILE, flat2vr.VRML_FILE,
-             mitspieler.FILE)       # 0.11.83: Preise für Mitspieler
+             mitspieler.FILE, launchbox.FILE)       # 0.11.83: Preise für Mitspieler; 0.11.99: Höchstzahl der Spieler laut LaunchBox
 
 
 def collection_view():
@@ -375,9 +376,9 @@ def pl_doubt(v):
 def betrieb_view(geraet=""):
     """Statuskarte mit dem, was sie aus der Sammlung zeigt: Widersprüche und ab 0.11.90 die Quellen im Vergleich."""
     cv = collection_view()
-    vgl = memo("quellen", (collection.FILE, "data.json"),
-               lambda: quellen.vergleich(store.load_json(collection.FILE, collection.EMPTY).get("games") or {}, store.load_data()))
-    return dict(betrieb.view(cv.get("n") or 0, pl_doubt=pl_doubt(cv)), quellen=vgl, melden=melden.zeigen(geraet),
+    vgl = memo("quellen", (collection.FILE, "data.json", launchbox.FILE),
+               lambda: quellen.vergleich(store.load_json(collection.FILE, collection.EMPTY).get("games") or {}, store.load_data(), launchbox.laden()))
+    return dict(betrieb.view(cv.get("n") or 0, pl_doubt=pl_doubt(cv)), quellen=vgl, melden=melden.zeigen(geraet), launchbox=launchbox.stand(),
                 ohne_zahl=quellen.ohne_zahl(cv.get("games") or []), luecken=quellen.luecken(cv.get("games") or []),
                 funde=quellen.funde(cv.get("games") or [], store.load_json(quellen.TIPPS, {})))
 
@@ -917,6 +918,14 @@ class Handler(BaseHTTPRequestHandler):
                 return
             if path not in ("/api/details", "/api/leistung", "/api/diag", "/api/import", "/api/zugang", "/api/melden/einstellen", "/api/melden/test"):
                 _wrote()                # 0.11.31: nach einer eigenen Änderung rechnet der nächste Abruf frisch
+            if path == "/api/launchbox":
+                # 0.11.99: die ZIP-Datei roh und stückweise auf die Platte; gelesen wird im Hintergrund (Stand in /api/betrieb)
+                if (self.headers.get("Content-Type") or "").split(";")[0].strip().lower() != "application/zip":
+                    raise ValueError("nur application/zip")      # wie _body: kein einfaches Formular einer fremden Seite
+                launchbox.annehmen(self.rfile, int(self.headers.get("Content-Length") or 0))
+                self._consumed = True
+                self._send(200, launchbox.stand())
+                return
             # Importe und Sicherungen dürfen größer sein (Playnite-Export: einige MB)
             big = path in ("/api/import", "/api/restore")
             body = self._body(50_000_000 if big else 1_000_000)
@@ -1287,6 +1296,7 @@ def main():
         os.makedirs(store.DATA_DIR, exist_ok=True)
     except OSError:
         print("Datenordner konnte nicht bereitgestellt werden", file=sys.stderr, flush=True)
+    launchbox.aufraeumen()
     betrieb.dienste[:] = dienste()
     for t in betrieb.dienste:
         t.start()

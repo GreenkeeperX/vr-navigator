@@ -469,7 +469,8 @@ def group_pc(rows):
     """Eine Zeile je PC-Spiel mit mehreren eindeutig verschiedenen Launchern."""
     def player_modes(r):
         counts = {mode: value[0] for mode, value in (r.get("plm") or {}).items()}
-        modes = (set(r.get("mp") or []), r.get("players") or 0, counts)
+        # 0.11.99: die Zahl von LaunchBox hängt am Namen, nicht am Launcher; sie macht keinen Unterschied zwischen ihnen
+        modes = (set(r.get("mp") or []), 0 if r.get("pl_src") == LBOX else r.get("players") or 0, counts)
         return (*modes, not any(modes) and bool(r.get("solo_src")))
 
     buckets = {}
@@ -622,6 +623,25 @@ def pl_check(r):
         solo = r.pop("solo_src", "")
         if solo:
             r["solo_alt"] = solo
+
+
+LBOX = "LaunchBox"
+
+
+def _lbox():
+    from . import launchbox             # lädt selbst collection
+    return launchbox.laden()
+
+
+def merge_lb(r, lb):
+    """LaunchBox (0.11.99), nach allen anderen Quellen und nach pl_check: füllt nur die Lücke, wenn eine Quelle Mehrspieler
+    nennt, aber keine eine Zahl. Ihre Höchstzahl sagt nicht, ob sie online oder an einem Gerät gilt; sie steht deshalb nie
+    in plm, und die Oberfläche zeigt sie violett. Eine 1 zählt nicht: Sie kann das eine Gerät meinen."""
+    if not lb or lb["n"] < 2:
+        return
+    r["players"], r["pl_src"] = lb["n"], LBOX
+    r.pop("pl_doubt", None)
+    r.pop("pl_local", None)
 
 
 RECH, RECH_OK = "Recherche", "Recherche mit zwei Quellen"
@@ -1482,12 +1502,13 @@ def view(col, data=None):
     nicht mehr (ab 0.11.27 über row wie jedes Spiel, vorher eigene Zeilen in _pc_vr)."""
     wmatch = wheel.matcher(datastore.load_json(wheel.LIST_FILE, {}))
     f2vr, _ = f2vr_match(col)
+    lbox = _lbox()
     games = col.get("games") or {}
     items = list(games.items())
     if data is not None:
         want = _pcvr_wanted(col, data)
         items = [(k, g) for k, g in items if g.get("src") not in FROM_VR or k in want] + [(k, g) for k, g in want.items() if k not in games]
-    rows = [row(k, g, data, wmatch, f2vr) for k, g in items]
+    rows = [row(k, g, data, wmatch, f2vr, lbox) for k, g in items]
     rows = _finish(rows, col, data, wmatch)
     mitspieler.attach(rows["games"], datastore.load_json(mitspieler.FILE, mitspieler.EMPTY))      # 0.11.83: Preise für Mitspieler
     return rows
@@ -1504,6 +1525,7 @@ def rows(col, data, keys, links=None):
         return {}
     wmatch = wheel.matcher(datastore.load_json(wheel.LIST_FILE, {}))
     f2vr, _ = f2vr_match(col)
+    lbox = _lbox()
     if links is None and data is not None and any((games[k].get("system") or "PC") == "PC"
                                                   and games[k].get("src") not in ("retro", ESHOP) for k in keys):
         links = vr_links(_light_rows(games), data, col)
@@ -1511,7 +1533,7 @@ def rows(col, data, keys, links=None):
     for t, k in (links or {}).items():
         vr_of.setdefault(k, t)
     for k in keys:
-        r = row(k, games[k], data, wmatch, f2vr)
+        r = row(k, games[k], data, wmatch, f2vr, lbox)
         if links is not None:
             _vr_mark([r], data, links)
             if k in vr_of:
@@ -1654,8 +1676,9 @@ def itch_guess(g):
     return bool(g.get("store_guess")) and isinstance(st, dict) and bool(st.get("at")) and not st.get("ok") and sid.isdigit() and sid[-1] != "0"
 
 
-def row(k, g, data, wmatch, f2vr):
-    """Eine Zeile der Sammlung aus einem Spiel (ab 0.11.1 eigene Funktion, vorher Teil von view)."""
+def row(k, g, data, wmatch, f2vr, lbox=None):
+    """Eine Zeile der Sammlung aus einem Spiel (ab 0.11.1 eigene Funktion, vorher Teil von view). lbox (0.11.99): das
+    Verzeichnis der LaunchBox-Datenbank (launchbox.laden)."""
     itch = itch_guess(g)
     if itch:
         g = dict(g, store="itch")
@@ -1778,6 +1801,9 @@ def row(k, g, data, wmatch, f2vr):
     if g.get("r_players"):
         merge_players_r(r, g["r_players"])
     pl_check(r)
+    if lbox and r["mp"] and not r["players"]:
+        from . import launchbox
+        merge_lb(r, launchbox.find(g, lbox, bool(r.get("store_doubt"))))
     if g.get("playnite_solo") and not (r["mp"] or r["players"] or r.get("plm")):
         r.setdefault("solo_src", "Playnite")
     if pc.get("mod"):

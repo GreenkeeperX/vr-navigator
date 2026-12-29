@@ -39,7 +39,8 @@ async function loadBetrieb(force){
   await BT;
   BT = null;
   if(V.tab === "settings" && !document.querySelector("dialog[open]")) render();
-  if(V.betrieb?.leistung?.running) setTimeout(() => loadBetrieb(true), 3000);
+  if(V.betrieb?.leistung?.running || V.betrieb?.launchbox?.running) setTimeout(() => loadBetrieb(true), 3000);
+  lboxFertig();
 }
 // Zustand als farbige Marke hinter einer Überschrift, in allen drei Tools gleich (0.11.75): ok, warn, bad, still
 const marke = (art, text) => `<span class="badge ${art}">${text}</span>`;
@@ -71,18 +72,23 @@ function statusCard(next){
       : `<tr><td>${when(r.at)}</td><td>${esc(r.version)}</td><td>${num(r.n)}</td><td colspan="6"><span class="err">fehlgeschlagen</span> <span class="hint">${esc(r.error || "")}</span></td></tr>`).join("")}</tbody></table></div>` : "";
   const ltest = `<p class="hint">Misst mit einer erfundenen Sammlung so groß wie deine (${num(L.n)} Spiele), wie schnell der Server rechnet: eine Entscheidung, die Sammlung und der Zustand. Er läuft in einem eigenen Prozess mit einem temporären Ordner, fragt kein Netz an und lässt deine Daten unberührt; nie während eines Abgleichs. Dauert je nach Rechner eine halbe bis einige Minuten.</p>
     <div class="bar slim"><button data-act="leistung" ${busy ? "disabled" : ""} title="${L.running ? "Der Test läuft" : b.sync_running || S.sync?.running ? "Während eines Abgleichs nicht" : "Test jetzt starten"}">${L.running ? "Misst …" : "Leistung messen"}</button></div>${lres}`;
-  // Quellen im Vergleich (0.11.90): wie oft eine Quelle von den anderen abweicht; auffällige violett, Beispiele im Tooltip
+  const room = `${mb(b.data_bytes || 0)} belegt${d.free_mb != null ? `, ${mb(d.free_mb * 1048576)} frei` : ""}`;
+  return card("status", "Status", `${level} <span class="nb">${room}</span>`, `${facts}
+    ${sub("bt-disk", "Speicherplatz", `${mb(b.data_bytes || 0)} belegt${d.free_mb != null ? `, ${mb(d.free_mb * 1048576)} frei von ${mb(d.total_mb * 1048576)}` : ""}${bilderVoll() ? ` · <b class="warnc">Bildspeicher voll</b>` : ""}`, disk, true, "bt-disk")}
+    ${sub("bt-test", "Leistungstest", L.running ? "läuft" : (L.results || []).length ? `zuletzt ${when(L.results[0].at)}` : "noch keiner", ltest, !L.running)}`, true);
+}
+/* Quellen im Vergleich (0.11.90, bis 0.11.98 im Status): beim Abgleich direkt unter dem Zustand der Quellen */
+function quellenSub(){
+  const b = V.betrieb;
+  if(!b || b.error) return "";
+  // wie oft eine Quelle von den anderen abweicht; auffällige violett, Beispiele im Tooltip
   const qv = b.quellen || [], qn = qv.reduce((n, a) => n + a.rows.filter(r => r.auf).length, 0);
   const qcmp = `<p class="hint">Zählt je Angabe, wie oft eine Quelle von den anderen abweicht. Eine Abweichung ist noch kein Fehler. Am meisten sagt „allein dagegen“: Mindestens zwei andere Quellen sind sich einig, nur diese nicht. Violett ab 15 % bei mindestens 30 Spielen. Nur zum Nachsehen, es ändert nichts. Playnite übernimmt Angaben oft selbst von anderen Quellen; beim Jahr zählt erst mehr als ein Jahr Unterschied.</p>
     ${qv.map(a => `<div class="scroll"><table class="mini-t"><thead><tr><th>${esc(a.label)}</th><th title="Spiele, bei denen mindestens eine andere Quelle die Angabe auch nennt">verglichen</th><th title="Anders als mindestens eine andere Quelle">weicht ab</th><th title="Mindestens zwei andere Quellen sind sich einig, nur diese nicht">allein dagegen</th></tr></thead><tbody>${a.rows.map(r => `<tr><td>${esc(r.src)}</td><td>${num(r.n)}</td><td>${num(r.ab)}</td><td${r.names.length ? ` title="${esc(r.names.join("\n") + (r.allein > r.names.length ? `\n… und ${num(r.allein - r.names.length)} weitere` : ""))}"` : ""}>${r.basis ? `<span class="${r.auf ? "gxc" : ""}">${num(r.allein)} von ${num(r.basis)} (${r.pct} %)</span>` : `<span class="hint">zu wenige Quellen</span>`}</td></tr>`).join("")}</tbody></table></div>`).join("") || `<p class="hint">Noch nichts zu vergleichen.</p>`}${(b.ohne_zahl || []).length ? `<p class="hint">Mehrspieler-Spiele, zu denen eine Spielerzahl fehlt (ohne die Switch-Spiele aus dem eShopKompass).</p>
     <div class="scroll"><table class="mini-t"><thead><tr><th>Spielerzahl fehlt</th><th title="Spiele, bei denen mindestens eine Quelle Mehrspieler nennt">Mehrspieler</th><th title="Keine Quelle nennt eine Zahl, die für den Mehrspieler gilt">ohne Zahl</th><th title="Die Recherche fand keine belegte Zahl; das Spiel kommt später wieder">davon recherchiert, unklar</th><th title="Mit Online-Modus, dessen Höchstzahl keine Quelle nennt; auch wenn es eine Zahl für ein Gerät gibt">online ohne Zahl</th></tr></thead><tbody>${b.ohne_zahl.map(o => `<tr><td>${esc(o.k)}</td><td>${num(o.mp)}</td><td><b>${num(o.ohne)}</b> <span class="hint">(${Math.round(100 * o.ohne / o.mp)} %)</span></td><td>${num(o.unklar)}</td><td>${num(o.online)}</td></tr>`).join("")}</tbody></table></div>` : ""}${b.luecken?.groups.length ? `<p class="hint">Spiele, bei denen eine Angabe ganz fehlt, weil keine Quelle sie nennt (ebenso ohne diese Switch-Spiele).</p>
     <div class="scroll"><table class="mini-t"><thead><tr><th>Angabe fehlt</th>${b.luecken.groups.map(([k, n]) => `<th title="${num(n)} Spiele">${esc(k)}</th>`).join("")}</tr></thead><tbody>${b.luecken.rows.map(([l, v]) => `<tr><td>${esc(l)}</td>${v.map((x, i) => `<td>${num(x)} <span class="hint">(${Math.round(100 * x / b.luecken.groups[i][1])} %)</span></td>`).join("")}</tr>`).join("")}</tbody></table></div>` : ""}${(b.funde || []).length ? `<p class="hint">Websites, auf denen die Recherche fehlende Spielerzahlen fand. Was oft vorkommt und noch nicht im Tool ist, lohnt vielleicht als neue Quelle.</p>
     <div class="scroll"><table class="mini-t"><thead><tr><th>Website</th><th>Spiele</th><th>im Tool</th><th>Einschätzung der Recherche</th></tr></thead><tbody>${b.funde.map(f => `<tr><td>${esc(f.host)}</td><td>${num(f.n)}</td><td>${f.tool ? "ja" : "nein"}</td><td>${esc([f.schnittstelle && `Schnittstelle: ${f.schnittstelle}`, f.abruf && `Abruf: ${f.abruf}`, f.grund].filter(Boolean).join(" · "))}</td></tr>`).join("")}</tbody></table></div>` : ""}`;
-  const room = `${mb(b.data_bytes || 0)} belegt${d.free_mb != null ? `, ${mb(d.free_mb * 1048576)} frei` : ""}`;
-  return card("status", "Status", `${level} <span class="nb">${room}</span>`, `${facts}
-    ${sub("bt-disk", "Speicherplatz", `${mb(b.data_bytes || 0)} belegt${d.free_mb != null ? `, ${mb(d.free_mb * 1048576)} frei von ${mb(d.total_mb * 1048576)}` : ""}${bilderVoll() ? ` · <b class="warnc">Bildspeicher voll</b>` : ""}`, disk, true, "bt-disk")}
-    ${sub("bt-quellen", "Quellen im Vergleich", qn ? `<span class="gxc">${num(qn)} auffällig</span>` : qv.length ? "nichts auffällig" : "", qcmp, true)}
-    ${sub("bt-test", "Leistungstest", L.running ? "läuft" : (L.results || []).length ? `zuletzt ${when(L.results[0].at)}` : "noch keiner", ltest, !L.running)}`, true);
+  return sub("bt-quellen", "Quellen im Vergleich", qn ? `<span class="gxc">${num(qn)} auffällig</span>` : qv.length ? "nichts auffällig" : "", qcmp, true);
 }
 const bilderVoll = () => !!S.sync?.sources?.bilder?.full;
 /* Was die Statuskarte über Läufe und Sperren weiß, steht seit 0.11.69 beim Abgleich, neben den Quellen */
@@ -337,8 +343,10 @@ function settingsView(){
   // 0.11.5: UEVR-Profile ohne aktuelle Recherche zur Qualität
   const uevrList = `<p class="hint">Für diese Spiele gibt es im UEVR Hub Profile; ob das Spiel damit gut läuft, sagt der Hub nicht. Die Recherche prüft es (uevr-profiles.com, Reddit, PCGamingWiki): „gut“ und „spielbar“ zeigen die Marke „VR per Mod“ violett, „schlecht“ nimmt den Hinweis weg. Mit einem neueren Profil im Hub kommt ein Spiel gleich wieder, sonst je nach Alter des Spiels nach einem, zwei oder drei Jahren.</p>
     <div class="list">${ruv.map(x => `<div class="item"><span class="nm">${todoGo(x.name, x.key, "g", "PC")}</span><span class="row2"><span class="hint">${x.n === 1 ? "1 Profil" : `${x.n} Profile`}${x.again ? ", erneut prüfen" : ""}</span></span></div>`).join("")}</div>`;
-  // 0.11.91: Widersprüche bei der Spielerzahl und Zahlen, die nur für ein Gerät gelten
-  const plList = `<p class="hint">Die Quellen widersprechen sich bei der Spielerzahl, oder die einzige Zahl gilt nur für ein Gerät. Die Recherche sucht die Zahl je Art mit Link. Belegen sie zwei Websites, gilt sie als bestätigt, mit einer bleibt sie violett. Nebenbei prüft sie, welche Website das Tool künftig selbst abfragen könnte; das steht danach unter „Quellen im Vergleich“ im Status.</p>
+  // 0.11.91: Spielerzahl; ab 0.11.99 zählen Widersprüche getrennt, der Rest ist freiwillig
+  const plWid = rpl.filter(x => x.doubt).length, plRest = rpl.length - plWid;
+  const plList = `<p class="hint">${plWid ? `Bei ${plWid === 1 ? "einem Spiel" : `${num(plWid)} Spielen`} widersprechen sich die Quellen; ${plWid === 1 ? "es steht" : "sie stehen"} zuerst. ` : ""}${plRest ? `Bei ${plRest === 1 ? "einem Spiel" : `${num(plRest)} Spielen`} nennt keine Quelle eine Höchstzahl, erst VR, dann PC und Konsolen. Das ist freiwillig: Sie zählen als Mehrspieler und zeigen „2+“. ` : ""}Die Recherche sucht die Zahl je Art mit Link. Belegen sie zwei Websites, gilt sie als bestätigt, mit einer bleibt sie violett. Nebenbei prüft sie, welche Website das Tool künftig selbst abfragen könnte; das steht danach unter „Abgleich“, „Quellen im Vergleich“.</p>
+    ${V.betrieb?.launchbox?.at ? "" : `<p class="hint">Fehlende Zahlen füllt auch die Datenbank von LaunchBox: <a href="#imp-lbox" data-act="jump" data-v="imp-lbox">Datei einlesen</a>.</p>`}
     <div class="list">${rpl.map(x => `<div class="item"><span class="nm">${todoGo(x.name, x.key, "g", x.sys)}</span><span class="row2"><span class="hint">${esc(x.was)}${x.again ? ", erneut prüfen" : ""}</span></span></div>`).join("")}</div>`;
   const vrmodList = `<p class="hint">${num(rs.vrmod_n || 0)} Spiele deiner Sammlung am PC haben keine VR-Fassung und laut PCGamingWiki keinen VR-Mod. Die Recherche prüft je Auftrag ${rs.vrmod_batch || 100} davon, die besser bewerteten zuerst, ob es einen Mod gibt (UEVR, Flat2VR, Luke Ross …). Geprüfte kommen nicht wieder; Treffer zeigt die Sammlung als „VR per Mod“ (violett), auch im Filter VR-Mod.</p>`;
   const sugCard = open || rs.vrmod_n || ruv.length || rpl.length ? card("todo", "Zu erledigen", open ? marke("warn", `${num(open)} offen`) : "nur Recherchen", `
@@ -359,7 +367,7 @@ function settingsView(){
     ${rde.length ? sub("retrode", "Retro: DE fehlt", tn(rde.length), withTools("retrode", deList), true) : ""}
     ${rown.length ? sub("retroown", "Retro: Genre weicht von deiner Liste ab", tn(rown.length), withTools("retroown", ownList), true) : ""}
     ${rwh.length ? sub("wheel", "Sim-Racing: Lenkrad prüfen", tn(rwh.length), withTools("wheel", wheelList), true) : ""}
-    ${rpl.length ? sub("plcheck", "Recherche: Spielerzahl", `${num(rpl.length)} ungeprüft`, withTools("plcheck", plList), true) : ""}
+    ${rpl.length ? sub("plcheck", "Recherche: Spielerzahl", [plWid && `${tn(num(plWid))} ${plWid === 1 ? "Widerspruch" : "Widersprüche"}`, plRest && `${num(plRest)} ohne Zahl, freiwillig`].filter(Boolean).join(", "), withTools("plcheck", plList), true) : ""}
     ${ruv.length ? sub("uevr", "Recherche: UEVR-Qualität", `${num(ruv.length)} ungeprüft`, withTools("uevr", uevrList), true) : ""}
     ${rs.vrmod_n ? sub("vrmod", "Recherche: VR-Mods", `${num(rs.vrmod_n)} ungeprüft`, withTools("vrmod", vrmodList), true) : ""}`) : "";
   const ll = lastLine(sy);
@@ -373,13 +381,14 @@ function settingsView(){
       <button data-act="diag" ${V.diagRunning ? "disabled" : ""} title="Fragt jede Quelle einmal an und zeigt, was zurückkommt; dauert bis zu einer Minute und speichert nichts">${V.diagRunning ? "Test läuft …" : "Verbindung testen"}</button></div>
     <p class="hint">Liest deine Konten, ordnet alle Titel zu und holt Preise und Messwerte. Die Quellen laufen gleichzeitig; an jeden Server geht nur ein Abruf zur Zeit, mit Pausen dazwischen, darum dauert ein Lauf einige Minuten. Nach einer Sperre ruht eine Quelle 24 Stunden.</p>
     ${sub("quellen", "Quellen", srcInfo, `<div class="scroll"><table class="mini-t"><tbody>${rows}</tbody></table></div>`, !bad, "quellen")}
+    ${quellenSub()}
     ${runsSubs()}
     ${V.diag ? sub("diagbox", "Verbindungstest", `${esc(V.diagAt || "")} · <button class="link" data-act="copy" data-v="diag">Ergebnis kopieren</button>`, `<pre class="log" id="diag">${esc(V.diag.join("\n"))}</pre>`) : ""}
     ${sub("logbox", "Protokoll", logInfo + (sy.started ? ` · <button class="link" data-act="copy" data-v="log">kopieren</button>` : ""), `<pre class="log" id="log"></pre>`, sy.ok !== false && !sy.running, "logfold")}
 `);
   const im = S.imports || {}, lastIm = Object.values(im).map(x => x?.at).filter(Boolean).sort().pop();
   const importe = card("importe", "Einlesen", lastIm ? `zuletzt ${day(lastIm)}` : "noch nichts eingelesen", `<p class="hint">Bringt Käufe und Wünsche ins Tool: Konten automatisch, Meta per Lesezeichen, alles andere als Datei. Gelöscht wird nichts.</p>
-    ${accountsCard()}${metaCard()}${fileCard()}${retroCard()}`);
+    ${accountsCard()}${metaCard()}${fileCard()}${retroCard()}${lboxCard()}`);
   // Wie im eShopKompass: drei Knöpfe; der dritte öffnet die Dateiwahl
   const bk = V.betrieb?.backup, bkAt = bk?.last?.at;
   const sicherung = card("sicherung", "Sicherung", bkAt ? `automatisch zuletzt ${when(bkAt)}` : "", `<p class="hint">Enthält alle Titel mit Notizen, Zuordnungen und zuletzt gelesenen Preisen, dazu Mein Stand, die ganze Sammlung und die PC-Wunschliste, keine Schlüssel und keine Konten. Einlesen ersetzt alles. Außerdem sichert das Tool täglich selbst im Datenordner, die letzten 14 Sicherungen bleiben.</p>
