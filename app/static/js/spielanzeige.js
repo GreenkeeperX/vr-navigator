@@ -106,7 +106,7 @@ function gActive(g){
   return `<span title="${esc(p.peak != null ? `Gerade eben (${when(p.at)}); Spitze ${num(p.peak || p.now)} seit ${day(p.since)}` : `Steam-Spieler am ${day(p.at)}`)}">${num(p.now)}</span>`;
 }
 // max. Spieler: die Zahl, die Arten im Tooltip. „2+“ für Mehrspieler ohne Zahl, „1“ bei belegtem Einzelspieler.
-const PL_SRC = s => ({"IGDB": "Laut IGDB", "PCGamingWiki": "Laut PCGamingWiki", "IGDB, PCGamingWiki": "IGDB und PCGamingWiki einig", "libretro": "Laut libretro-database", "Playnite": "Laut Playnite", "Recherche": "Aus der Recherche, keine Datenbank nennt eine Zahl", "Recherche mit zwei Quellen": "Aus der Recherche, von zwei Websites belegt; keine Datenbank nennt eine Zahl"})[s] || (s ? `Laut ${s}` : "");
+const PL_SRC = s => ({"IGDB": "Laut IGDB", "PCGamingWiki": "Laut PCGamingWiki", "IGDB, PCGamingWiki": "IGDB und PCGamingWiki einig", "libretro": "Laut libretro-database", "Playnite": "Laut Playnite", "LaunchBox": "Laut LaunchBox-Datenbank, ohne Angabe ob online oder an einem Gerät; keine andere Quelle nennt eine Zahl", "Recherche": "Aus der Recherche, keine Datenbank nennt eine Zahl", "Recherche mit zwei Quellen": "Aus der Recherche, von zwei Websites belegt; keine Datenbank nennt eine Zahl"})[s] || (s ? `Laut ${s}` : "");
 const plSolo = g => !!g.solo_src && !g.players && !(g.mp || []).length && !Object.keys(g.plm || {}).length;
 const plSort = g => g.players || ((g.mp || []).length ? 2 : plSolo(g) ? 1 : null);
 // Crossplay (0.10.0): Partien über Plattformen hinweg, laut PCGamingWiki (mit Plattformen) und Steam-Kategorie
@@ -134,7 +134,7 @@ function gMaxPl0(g){
     : g.pl_src === "GameTDB" ? `Laut GameTDB (Spieler an einer Konsole)${g.ig ? ", IGDB nennt keine Zahl" : ""}`
     : g.pl_src === "DekuDeals" || g.pl_src === "Wikidata" ? `Laut ${g.pl_src}${g.ig ? ", IGDB nennt keine Zahl" : ""}` : g.pl_src === "Playnite" || !g.pl_src ? (g.ig ? "Nur laut Playnite, IGDB nennt keine Zahl" : "Laut Playnite") : PL_SRC(g.pl_src);
   // 0.10.1: Zahl nur aus der Recherche: violett
-  if(g.pl_src === "Recherche") return `<span class="gxc" title="${esc(from + (kinds ? `\n${kinds}` : ""))}">${g.players}</span>`;
+  if(g.pl_src === "Recherche" || g.pl_src === "LaunchBox") return `<span class="gxc" title="${esc(from + (kinds ? `\n${kinds}` : ""))}">${g.players}</span>`;
   if(g.pl_src === "Recherche mit zwei Quellen") return `<span title="${esc(PL_SRC(g.pl_src) + (kinds ? `\n${kinds}` : ""))}">${g.players}</span>`;
   return `<span class="${g.pl_src && !g.pl_src.includes("IGDB") && !g.pl_src.includes("PCGamingWiki") && g.ig && !g.pl_tdb && !g.pl_deku && !g.pl_wd ? "gxc" : ""}" title="${esc(from + (g.pl_deku && g.pl_src !== "IGDB" ? "; DekuDeals nennt dieselbe Zahl" : "") + (g.pl_wd && g.pl_src !== "IGDB" ? "; Wikidata nennt dieselbe Zahl" : "") + (g.solo_alt ? `; ${g.solo_alt} führt nur Einzelspieler` : "") + (kinds ? `\n${kinds}` : ""))}">${g.players}</span>`;
 }
@@ -165,7 +165,9 @@ function plKinds(g, html){
   // Koop ohne Art: ob online oder lokal, sagt keine Quelle
   if(mp.includes("coop") && !plm.coop_on && !plm.coop_off)
     coop.push(html ? `<span class="${one(g, g.mpc || [], "coop") ? "gxc" : ""}" title="Online oder lokal, Zahl unbekannt"><b>2+</b></span>` : "2+");
-  if(!main.length && !coop.length && mp.length) main.push(html ? `<span class="hint" title="Mehrspieler, Art unbekannt"><b>${g.players || "2+"}</b></span>` : "Art unbekannt");
+  if(!main.length && !coop.length && mp.length) main.push(html ? `<span class="${g.pl_src === "LaunchBox" ? "gxc" : "hint"}" title="Mehrspieler, Art unbekannt${g.pl_src === "LaunchBox" ? "; Zahl laut LaunchBox" : ""}"><b>${g.players || "2+"}</b></span>` : "Art unbekannt");
+  // 0.11.99: Höchstzahl ohne Art, neben den Arten ohne Zahl
+  if(html && g.pl_src === "LaunchBox" && main.length && !main[0].includes("Art unbekannt")) main.push(`<span class="gxc" title="${esc(PL_SRC("LaunchBox"))}">höchstens <b>${g.players}</b></span>`);
   if(html) return {main: main.join(" · ") || (coop.length ? `<b>${g.players || "2+"}</b>` : ""), coop: coop.join(" · ")};
   return [main.length && main.join(", "), coop.length && `Koop: ${coop.join(", ")}`].filter(Boolean).join("\n");
 }

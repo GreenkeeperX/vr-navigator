@@ -2,6 +2,21 @@
 
 Neueste Version zuerst. Bis 0.10.28 standen diese Einträge oben in der README; sie sind hier unverändert gesammelt.
 
+## 0.11.99
+
+- **LaunchBox-Datenbank als Quelle für fehlende Spielerzahlen** (Entscheidung 29.12.2026; `app/launchbox.py`). Unter „Einlesen“,
+  „Spielerzahlen: LaunchBox-Datenbank“, wählst du die heruntergeladene `Metadata.zip` (rund 110 MB). Der Server schreibt sie stückweise auf
+  die Platte, liest sie im Hintergrund schrittweise und löscht sie danach. Übrig bleibt `launchbox.json` mit Name, Jahr und Höchstzahl.
+  - Von Hand, weil die robots.txt der Website ZIP-Dateien von automatischen Abrufen ausnimmt.
+  - Die Zahl füllt nur Lücken: Eine Quelle nennt Mehrspieler, keine eine Zahl. LaunchBox sagt nicht, ob sie online oder an einem Gerät gilt.
+    Deshalb bleibt sie violett, steht in den Einzelheiten als „höchstens n“ und nie bei einer Art. Eine 1 zählt nicht.
+  - Zugeordnet wird bei gleichem System und gleichem Namen, wenn das Jahr passt (PC ein Jahr Abstand, Konsolen drei). Nennen mehrere passende
+    Einträge verschiedene Zahlen, bleibt die Lücke.
+  - „Quellen im Vergleich“ misst sie mit, neu als „Höchstzahl, gleich welcher Art“.
+- **„Quellen im Vergleich“ steht beim Abgleich** direkt unter „Quellen“. Bisher lag der Zustand der Quellen dort und ihr Vergleich im Status.
+- **„Recherche: Spielerzahl“** zählt Widersprüche getrennt vom Rest. Seit 0.11.93 stehen dort alle Mehrspieler-Spiele ohne Zahl; der Text
+  sprach noch von Widersprüchen. Der Rest heißt jetzt freiwillig.
+
 ## 0.11.98
 
 - **Karte „Benachrichtigungen“ in allen Tools gleich** (Entscheidung 29.12.2026). Bisher hatte jedes Tool ein eigenes Formular, mit anderer

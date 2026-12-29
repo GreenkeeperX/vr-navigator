@@ -537,6 +537,17 @@ passt (`n` Name der Fassung, `genre` als Liste, `users`, `rel` als `JJJJ`, `JJJJ
 Dateinamen und deinem Titel aus der Ordner-Liste, Fassungen der eigenen Region zuerst. Fehlt ein Feld in der
 besten Fassung, gilt das der nächsten. Beta, Proto und Ähnliches zählen nicht.
 
+## LaunchBox (Spielerzahlen, ab 0.11.99): kein Abruf, Datei von Hand
+
+Die [Datenbank](https://gamesdb.launchbox-app.com/Metadata.zip) liegt als eine ZIP-Datei bereit, täglich neu, im Dezember 2026 rund 110 MB, entpackt
+gut 500 MB. Der Betreiber verlinkt sie öffentlich, die `robots.txt` nimmt aber `/*.zip` von automatischen Abrufen aus (gelesen am 29.12.2026).
+Der Server ruft sie deshalb nicht ab: Der Nutzer lädt sie im Browser herunter und liest sie unter „Einlesen“ ein (`POST /api/launchbox`, roh als
+`application/zip`, höchstens 400 MB, Metadata.xml höchstens 2 GB). `launchbox.py` schreibt sie nach `launchbox.zip.teil`, liest sie schrittweise und
+löscht sie. In `launchbox.json` bleiben je System und Name Höchstzahl, Jahr und Kennung, nur Namen mit einer Zahl ab 2; nicht in der
+Sicherung, eine neue Datei ersetzt sie ganz.
+
+`MaxPlayers` hat keine Art: Mal ist es ein Gerät, mal Kabel, mal online. Die Zahl füllt deshalb nur Lücken und bleibt violett.
+
 ## GameTDB (Sammlung, ab 0.10.13)
 
 Für GameCube, Wii, DS, 3DS und PS3, mit Spielen aus jeder Quelle (Retro-Liste oder Playnite). Ohne Schlüssel, nach den

@@ -759,6 +759,74 @@ class TestCollection(unittest.TestCase):
         self.assertEqual([x["name"] for x in todo], ["e", "d", "c", "b", "a"])
         self.assertEqual((todo[0]["bekannt"], todo[1]["bekannt"]), ("Online, ohne Zahl; Playnite: 1", "Online, ohne Zahl"))
 
+    def test_launchbox(self):
+        """0.11.99: LaunchBox-Datei hochladen, im Hintergrund lesen, Lücken füllen. Erfundene Datei im Aufbau von Metadata.xml."""
+        from app import launchbox, quellen
+        game = lambda i, n, p, y, m: (f"<Game><Name>{n}</Name><ReleaseDate>{y}-05-01T00:00:00+00:00</ReleaseDate><MaxPlayers>{m}</MaxPlayers>"
+                                      f"<Cooperative>false</Cooperative><DatabaseID>{i}</DatabaseID><Platform>{p}</Platform></Game>")
+        xml = ("<?xml version=\"1.0\" standalone=\"yes\"?><LaunchBox>" + "".join(game(*x) for x in (
+            (1, "The Night Tram", "Super Nintendo Entertainment System", 1993, 4), (2, "Night Tram", "Windows", 1993, 2), (3, "Orbit Golf", "Windows", 2019, 8),
+            (4, "Orbit Golf", "Windows", 2004, 2), (5, "Solo Kite", "Windows", 2020, 1), (6, "Iron Bell", "Windows", 2020, 16), (7, "Iron Bell", "MS-DOS", 2020, 4),
+            (8, "Paper River", "Sega Genesis 32X", 1995, 2), (9, "Far Wall", "Windows", 2021, 6)))
+            + "<GameAlternateName><AlternateName>Ferne Wand</AlternateName><DatabaseID>9</DatabaseID></GameAlternateName>"
+              "<GameImage><DatabaseID>9</DatabaseID><FileName>x.jpg</FileName></GameImage></LaunchBox>").encode()
+        blob = io.BytesIO()
+        with zipfile.ZipFile(blob, "w", zipfile.ZIP_DEFLATED) as z:
+            z.writestr("Files.xml", "<LaunchBox/>")
+            z.writestr("Metadata.xml", xml)
+        blob = blob.getvalue()
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(store, "DATA_DIR", tmp):
+            self.assertEqual(launchbox.laden(), {})
+            launchbox.annehmen(io.BytesIO(blob), len(blob)).join(30)
+            st = launchbox.stand()
+            self.assertEqual((st["n"], st["running"], st["error"]), (9, False, ""))
+            self.assertFalse(os.path.exists(os.path.join(tmp, launchbox.TEIL)))
+            d = launchbox.laden()
+            self.assertEqual(sorted(d["idx"]), ["PC", "SNES"])
+            self.assertNotIn("solo kite", d["idx"]["PC"])                   # nur 1 Spieler: nichts zu füllen
+            f = lambda name, year="", system="PC", **x: (launchbox.find(dict({"name": name, "system": system, "released": year}, **x), d) or {}).get("n")
+            self.assertEqual((f("Orbit Golf", "2019"), f("Orbit Golf", "2003-11-02"), f("Orbit Golf", "2012"), f("Orbit Golf")), (8, 2, None, None))
+            self.assertEqual((f("Iron Bell", "2020"), f("Ferne Wand"), f("Night Tram, The", "1994", "SNES")), (None, 6, 4))
+            self.assertIsNone(f("Far Wall", system="PS5"))
+            self.assertIsNone(launchbox.find({"name": "Wand", "system": "PC", "igdb": {"name": "Far Wall", "year": "2021"}}, d, fremd=True))
+            # in der Zeile: füllt nur die Lücke, räumt den Widerspruch weg, bleibt ohne Art
+            row = lambda **x: collection.row("k", dict({"name": "Far Wall", "system": "PC", "src": "playnite", "mp": ["multi", "online"], "released": "2021"}, **x),
+                                             None, lambda *a: [], {}, d)
+            r = row(players=1)
+            self.assertEqual((r["players"], r["pl_src"], r.get("plm") or {}, r.get("pl_doubt")), (6, "LaunchBox", {}, None))
+            r = row(igdb={"id": 1, "on": 4, "modes": ["Multiplayer"]})
+            self.assertEqual((r["players"], r["pl_src"]), (4, "IGDB"))
+            self.assertEqual(row(mp=[])["players"], 0)
+            self.assertEqual(row(r_players={"v": "unklar"})["players"], 6)
+            self.assertEqual(aufgaben.items("players", empty(), games=[dict(row(), key="k")]), [])
+            a = quellen.angaben({"name": "Far Wall", "system": "PC", "src": "playnite", "igdb": {"id": 1, "off": 2, "on": 4}}, lbox=d)
+            self.assertEqual((a["max"], a["mp"]["LaunchBox"], a["on"]), ({"IGDB": 4, "LaunchBox": 6}, True, {"IGDB": 4}))
+            # falsche Dateien: Meldung, das alte Verzeichnis bleibt
+            for falsch, teil in ((b"kein Archiv", "keine lesbare ZIP-Datei"), (blob[:-40], "keine lesbare ZIP-Datei")):
+                launchbox.annehmen(io.BytesIO(falsch), len(falsch)).join(30)
+                self.assertIn(teil, launchbox.stand()["error"])
+                self.assertEqual(launchbox.stand()["n"], 9)
+            with self.assertRaises(ValueError):
+                launchbox.annehmen(io.BytesIO(blob[:50]), len(blob))        # Übertragung abgebrochen
+            self.assertFalse(launchbox.stand()["running"])
+            with self.assertRaises(ValueError):
+                launchbox.annehmen(io.BytesIO(b""), launchbox.MAX_ZIP + 1)
+            # über den Server: nur als application/zip
+            srv = ThreadingHTTPServer(("127.0.0.1", 0), server.Handler)
+            threading.Thread(target=srv.serve_forever, daemon=True).start()
+            try:
+                import http.client
+                for typ, code in (("text/plain", 400), ("application/zip", 200)):
+                    c = http.client.HTTPConnection("127.0.0.1", srv.server_port, timeout=20)
+                    c.request("POST", "/api/launchbox", body=blob, headers={"Content-Type": typ})
+                    self.assertEqual(c.getresponse().status, code)
+                    c.close()
+                for t in [t for t in threading.enumerate() if t.name == "launchbox"]:
+                    t.join(30)
+            finally:
+                srv.shutdown()
+                srv.server_close()
+
     def test_ohne_spielerzahl(self):
         """0.11.92: Mehrspieler ohne Zahl je Gruppe; Switch-Spiele aus dem eShopKompass und Einzelspieler zählen nicht."""
         from app import quellen

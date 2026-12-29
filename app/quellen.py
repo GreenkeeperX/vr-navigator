@@ -3,14 +3,14 @@
 Gelesen werden die Angaben je Quelle, wie der Abgleich sie am Spiel ablegt, also vor dem Zusammenführen. Eine Abweichung
 ist noch kein Fehler. Aussagekräftig ist „allein dagegen“: Mindestens zwei andere Quellen sind sich einig, nur diese nicht.
 Der Vergleich misst nur; er ändert keine Angabe und keine Rangfolge."""
-from . import collection, igdb, titles
+from . import collection, igdb, launchbox, titles
 
-ANGABEN = (("mp", "Mehrspieler ja oder nein"), ("off", "Spieler an einem Gerät"), ("on", "Spieler online"), ("year", "Erscheinungsjahr"))
+ANGABEN = (("mp", "Mehrspieler ja oder nein"), ("off", "Spieler an einem Gerät"), ("on", "Spieler online"), ("max", "Höchstzahl, gleich welcher Art"), ("year", "Erscheinungsjahr"))
 JAHR_TOL = 1            # Fassungen je System erscheinen oft ein Jahr versetzt
 MIN_BASIS, MIN_ANTEIL = 30, 15      # auffällig erst ab so vielen Spielen mit zwei einigen anderen und ab so viel Prozent allein
 TIPPS = "quellen_tipps.json"    # 0.11.91: Einschätzung der Recherche je Website
 IM_TOOL = ("store.steampowered.com", "steamcommunity.com", "pcgamingwiki.com", "igdb.com", "dekudeals.com", "gametdb.com", "wikidata.org",
-           "de.wikipedia.org", "queststoredb.com", "vrdb.app", "gg.deals", "isthereanydeal.com", "nexusmods.com", "steamgriddb.com")
+           "de.wikipedia.org", "queststoredb.com", "vrdb.app", "gg.deals", "isthereanydeal.com", "nexusmods.com", "steamgriddb.com", "gamesdb.launchbox-app.com")
 SHOW = 20               # Beispiele je Zeile
 
 
@@ -23,8 +23,9 @@ def _year(v):
     return int(v) if v.isdigit() and len(v) == 4 else None
 
 
-def angaben(g, data=None):
-    """{Angabe: {Quelle: Wert}} eines Spiels, nur was die Quelle wirklich nennt."""
+def angaben(g, data=None, lbox=None):
+    """{Angabe: {Quelle: Wert}} eines Spiels, nur was die Quelle wirklich nennt. Mit lbox (0.11.99, launchbox.laden) auch
+    LaunchBox. Dessen Höchstzahl hat keine Art; verglichen wird sie mit der höchsten Zahl jeder anderen Quelle."""
     out = {k: {} for k, _ in ANGABEN}
 
     def add(src, mp=None, off=None, on=None, year=None):
@@ -56,6 +57,11 @@ def angaben(g, data=None):
         # Wikidata nennt eine Höchstzahl ohne Art: Sie zählt nur für ja oder nein. libretro und GameTDB zählen je Gerät
         mp = True if (n or 0) > 1 or _int(on) else False if n and src == "Wikidata" else None
         add(src, mp=mp, off=None if src == "Wikidata" else n, on=on, year=year)
+    lb = launchbox.find(g, lbox, fremd) if lbox else None
+    if lb:
+        add(collection.LBOX, mp=True if lb["n"] > 1 else None)
+        out["max"] = {src: max(out["off"].get(src, 0), out["on"].get(src, 0)) for src in {**out["off"], **out["on"]}}
+        out["max"].update({collection.LBOX: lb["n"]}, **({"Wikidata": _int(w["players"])} if _int(w.get("players")) else {}))
     return out
 
 
@@ -119,14 +125,14 @@ def _gleich(k, a, b):
     return abs(a - b) <= JAHR_TOL if k == "year" else a == b
 
 
-def vergleich(games, data=None):
+def vergleich(games, data=None, lbox=None):
     """Je Angabe und Quelle: n verglichen (mindestens eine andere Quelle nennt sie), ab weicht von mindestens einer ab,
     basis mindestens zwei andere sind sich einig, allein steht dabei gegen sie, pct Anteil daran, auf (auffällig), names."""
     z = {}
     for g in games.values():
         if g.get("src") == collection.ESHOP:
             continue                    # der eShopKompass vergleicht DekuDeals und Nintendo selbst
-        for k, vals in angaben(g, data).items():
+        for k, vals in angaben(g, data, lbox).items():
             for src, v in vals.items():
                 rest = [x for s, x in vals.items() if s != src]
                 if not rest:

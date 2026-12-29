@@ -5,7 +5,8 @@ Aus der README ausgelagert (0.11.2), unverändert. Kurzfassung in der [README](.
 ## Einrichten
 
 Unter **Einstellungen**, Karte Einlesen, stehen drei Wege: Konten liest jeder Abgleich
-selbst, Meta kommt per Lesezeichen, alles andere als Datei. Gelöscht wird beim Einlesen nichts.
+selbst, Meta kommt per Lesezeichen, alles andere als Datei. Gelöscht wird beim Einlesen nichts. Dazu gibt es ab 0.11.99
+„Spielerzahlen: LaunchBox-Datenbank“: `Metadata.zip` herunterladen und unentpackt auswählen; sie füllt fehlende Spielerzahlen.
 
 ### Konten (automatisch)
 

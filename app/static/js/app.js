@@ -527,6 +527,7 @@ document.addEventListener("change", async ev => {
     return;
   }
   const f = ev.target.files[0];
+  if(kind === "lbox"){ await lboxUpload(f); return; }
   if(f.size > 45e6){ alert("Datei zu groß"); return; }
   const text = await f.text();
   if(kind === "restore"){

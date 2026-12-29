@@ -227,7 +227,7 @@ gemeinsame Gast-Kasten (`.zg`, wie in den Geschwistern). Neue Regeln nehmen eine
 - „Status“ (0.11.2 bis 0.11.68 „Betrieb“, unten): Kopfzeile mit Gesamtstatus („alles in Ordnung“ grün, „n Hinweise“ violett,
   „n Probleme“ rot, dahinter die Gründe) und belegtem und freiem Platz. Darin eine kurze Tabelle (Version, letzter und nächster
   Abgleich, Sicherung, Wiederherstellungstest, Arbeitsspeicher), Speicherplatz (`bt-disk`) und Leistungstest. Ruhende Server,
-  Sperren und Läufe stehen beim Abgleich (`runsSubs`). Kein Datenalter als Spalte oder Marke (Entscheidung 24.11.2026).
+  Sperren und Läufe stehen beim Abgleich (`runsSubs`), ab 0.11.99 auch „Quellen im Vergleich“ (`quellenSub`), direkt unter „Quellen“. Kein Datenalter als Spalte oder Marke (Entscheidung 24.11.2026).
 - Werkzeugzeile: Suche mit eigenem ×, Esc leert sie ebenso; dahinter „Sortieren“ als Auswahl,
   Menüs (`details.menu` mit `data-menu`, nicht `data-kc`) mit Häkchen. „?“ steht seit 0.11.87 nicht mehr hier, sondern in der Kopfzeile.
   Ein Menü zur Zeit; ein Klick daneben oder Esc schließt es; am Handy klappt es über die volle
@@ -317,6 +317,7 @@ gemeinsame Gast-Kasten (`.zg`, wie in den Geschwistern). Neue Regeln nehmen eine
   wieder, 0.9.5 und 0.9.6 „–“; Entscheidung 01.11.2026), grau „1“ bei ausdrücklich von Steam oder
   IGDB belegtem Einzelspieler (`solo_src`, `plSolo`), violett bei einer Ersatzangabe aus Playnite.
   Ohne bekannte Zahl oder Spielmodus bleibt die Zelle leer.
+  Ab 0.11.99 violett die Höchstzahl laut LaunchBox, wo sonst „2+“ stünde (`pl_src` „LaunchBox“); in den Einzelheiten „höchstens **8**“ hinter den Arten.
   Sortiert zählt „2+“ als 2 (`plSort`). Die Arten und Quellen stehen im Tooltip.
 - Spieler in den Einzelheiten (ab 0.9.7, `plKinds`, `plRows`): die Zeile „Spieler“ an dritter Stelle, die Zahl fett vorn,
   „**8** online · **2+** lokal · **8** LAN“ (ohne Zahl „2+“, MMO ohne Zahl), darunter die Zeile „Koop“ nach demselben

@@ -148,6 +148,42 @@ function retroCard(){
       ${p && !p.error && !p.done ? `<button class="primary" data-act="apply" data-v="retro"${V.busy?.retro ? " disabled" : ""}>${V.busy?.retro ? "wird übernommen …" : p.n + " übernehmen"}</button>` : ""}</div>
     ${p ? retroPreview(p) : ""}`, !p && !V.txt?.retro, "imp-retro");
 }
+/* LaunchBox-Datenbank (0.11.99): die ZIP-Datei von Hand, weil die Website automatische Abrufe von ZIP-Dateien ausschließt.
+   Der Server liest sie im Hintergrund; der Stand steht in /api/betrieb und lädt solange alle drei Sekunden nach */
+function lboxCard(){
+  const l = V.betrieb?.launchbox || {}, busy = V.lboxUp || l.running;
+  const info = V.lboxUp ? "wird hochgeladen …" : l.running ? "wird gelesen …" : l.at ? `${num(l.n)} Einträge, ${day(l.at)}` : "noch nie";
+  return sub("imp-lbox", "Spielerzahlen: LaunchBox-Datenbank", info, `
+    <p class="hint">Füllt die Höchstzahl der Spieler, wo keine andere Quelle eine nennt. LaunchBox sagt nicht, ob sie online oder an einem Gerät gilt; darum steht sie violett da. Einmal genügt, neuere Spiele kommen mit einer neueren Datei dazu.</p>
+    <ol class="hint"><li><a href="${esc(safeUrl(l.url) || "#")}" target="_blank" rel="noopener noreferrer">Metadata.zip herunterladen</a> (rund 110 MB). Die Website erlaubt keine automatischen Abrufe dieser Datei, darum holst du sie im Browser.</li>
+      <li>Die Datei hier wählen, ohne sie zu entpacken. Das Tool liest sie sofort und behält nur Namen, Jahr und Spielerzahl.</li></ol>
+    <div class="bar">${busy ? `<span class="hint" role="status">${V.lboxUp ? "Wird hochgeladen …" : "Wird gelesen, das kann eine Minute dauern …"}</span>`
+      : `<label class="btn quiet">Metadata.zip wählen <input type="file" accept=".zip,application/zip" data-file="lbox" class="vh"></label>`}</div>
+    ${V.lboxErr || l.error ? `<p class="err">${esc(V.lboxErr || l.error)}</p>` : ""}`, !busy && !V.lboxErr && !l.error, "imp-lbox");
+}
+async function lboxUpload(f){
+  V.lboxUp = true; V.lboxErr = ""; render();
+  try{
+    const [r, text] = await apiText("/api/launchbox", {method: "POST", headers: {"Content-Type": "application/zip"}, body: f});
+    let j = {};
+    try{ j = JSON.parse(text); }catch(e){ /* keine JSON-Antwort, etwa vom Proxy */ }
+    if(j.gast) Zugang.abgelehnt(j.error);
+    if(!r.ok) throw new Error(j.error || (r.status === 413 ? "Der Proxy vor dem Tool lässt so große Dateien nicht durch. Öffne das Tool dafür über seine IP-Adresse" : `Fehler ${r.status}`));
+    V.lboxLief = true;
+  }catch(e){ V.lboxErr = e.message; }
+  V.lboxUp = false;
+  render();
+  await loadBetrieb(true);
+}
+// Nach dem Lesen Zustand und Sammlung neu holen, damit die Zahlen gleich dastehen
+async function lboxFertig(){
+  const l = V.betrieb?.launchbox;
+  if(!V.lboxLief || !l || l.running) return;
+  V.lboxLief = false;
+  if(l.error) return;
+  try{ S = await api("/api/state"); }catch(e){ return; }
+  C = null; render(); toast("LaunchBox-Datei gelesen");
+}
 function retroPreview(p){
   if(p.error) return `<p class="err">${esc(p.error)}</p>`;
   const sy = Object.entries(p.systems || {}).map(([n, c]) => `${esc(n)} ${c}`).join(", ");
