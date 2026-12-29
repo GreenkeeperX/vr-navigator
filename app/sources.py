@@ -13,10 +13,13 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.11.95"
+VERSION = "0.11.96"
 
 # Nur redaktionelle Hinweise zur Bedienung. Keine Laufzeitdaten übernehmen.
 NEUIGKEITEN = [
+    ("0.11.96", "29.12.2026", [
+        "Die Anzeige „healthy“ oder „unhealthy“ in Portainer prüft jetzt alles, was im Hintergrund läuft: Abgleich, Sicherung, Benachrichtigungen und das Vorrechnen der Ansichten. Bisher war es nur der Zeitplan des Abgleichs. Fällt etwas davon aus, nennt /healthz den Namen.",
+    ]),
     ("0.11.95", "28.12.2026", [
         "Benachrichtigungen: Gemeldet wird nur noch, was sich nicht von selbst erledigt. Der Abgleich meldet sich, wenn zwei Tage lang keiner vollständig durchlief, nicht mehr nach jedem Abbruch, eine Quelle erst nach einer Woche ohne Daten statt nach drei Tagen.",
         "Zu wenig Speicherplatz gilt jetzt ab 1 GB statt 500 MB als Problem, auch in der Statuskarte.",
