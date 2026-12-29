@@ -2,6 +2,16 @@
 
 Neueste Version zuerst. Bis 0.10.28 standen diese Einträge oben in der README; sie sind hier unverändert gesammelt.
 
+## 0.11.96
+
+- **Healthcheck wie in der Kaufzentrale** (Entscheidung 29.12.2026), nach den
+  [gemeinsamen Regeln](https://github.com/GreenkeeperX/Bestpreis-Validator/blob/main/docs/betrieb.md): `/healthz` prüft jeden Dienst im
+  Hintergrund, nicht nur den Zeitplan (`betrieb.gesund`). Das sind Abgleich, Sicherung, Benachrichtigungen und das Vorrechnen der Ansichten,
+  alle an einer Stelle gestartet (`server.dienste`). Ist einer beendet, kommt 503 mit „Dienst läuft nicht mehr: Sicherung“.
+- Mit `AUTO_SYNC=0` fehlt nur der Abgleich, die übrigen Dienste zählen weiter.
+- Unverändert: Zeiten im Image, Weg, Aufbau der Antwort. Eine gesperrte Quelle, wenig Speicher oder eine alte Sicherung machen den Container
+  nicht „unhealthy“, das zeigen die Statuskarte und die Benachrichtigungen. Am Stack ändert sich nichts.
+
 ## 0.11.95
 
 - **Meldeschwellen** nach dem Grundsatz der Kaufzentrale (Entscheidung 28.12.2026): nur, was man sonst verpasst und was sich nicht von selbst

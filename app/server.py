@@ -17,16 +17,6 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from . import aufgaben, besitz, betrieb, bildspeicher, collection, eingaben, flat2vr, imports, library, lists, melden, mitspieler, muster, pcwish, playnite, quellen, retro, sicherung, sources, store, sync, titles, verlauf, wheel, zugang
 
 STATIC = os.path.join(os.path.dirname(__file__), "static")
-_scheduler = None
-
-
-def health():
-    """Prüft den Datenordner und den Thread des Zeitplans für den Container."""
-    if not os.path.isdir(store.DATA_DIR) or not os.access(store.DATA_DIR, os.W_OK | os.X_OK):
-        return False, "Datenordner nicht beschreibbar"
-    if _scheduler is not None and not _scheduler.is_alive():
-        return False, "Zeitplan läuft nicht mehr"
-    return True, ""
 
 # Namen, die nur im eigenen Netz aufgelöst werden (RFC 8375 und üblich): Eine fremde Domain kann
 # nicht auf sie zeigen, deshalb gelten sie ohne Eintrag
@@ -863,7 +853,7 @@ class Handler(BaseHTTPRequestHandler):
             elif path == "/anmelden":
                 self._send(200, zugang.SEITE, "text/html; charset=utf-8")
             elif path == "/healthz":
-                ok, why = health()
+                ok, why = betrieb.gesund()
                 self._send(200 if ok else 503, {"ok": ok, "why": why, "version": sources.VERSION})
             elif path == "/api/diag":
                 self._send(200, diag_view())
@@ -1282,20 +1272,24 @@ WARM_S = 3
 WARM_FAIL_S = 60
 
 
+def dienste():
+    """Threads, die laufen, solange der Server läuft (0.11.96); /healthz prüft jeden davon (betrieb.gesund). Ein neuer
+    Dienst gehört hierher. Ohne Zeitplan (AUTO_SYNC=0) fehlt der Abgleich."""
+    out = [("Abgleich", sync.scheduler)] if os.environ.get("AUTO_SYNC", "1") != "0" else []
+    out += [("Vorrechnen", _warm), ("Sicherung", wartung), ("Benachrichtigungen", melden.schleife)]
+    return [threading.Thread(target=fn, name=name, daemon=True) for name, fn in out]
+
+
 def main():
-    global _scheduler
     port = int(os.environ.get("PORT", "8788"))
     srv = ThreadingHTTPServer(("0.0.0.0", port), Handler)
     try:
         os.makedirs(store.DATA_DIR, exist_ok=True)
     except OSError:
         print("Datenordner konnte nicht bereitgestellt werden", file=sys.stderr, flush=True)
-    if os.environ.get("AUTO_SYNC", "1") != "0":
-        _scheduler = threading.Thread(target=sync.scheduler, daemon=True)
-        _scheduler.start()
-    threading.Thread(target=_warm, daemon=True).start()
-    threading.Thread(target=wartung, daemon=True).start()
-    threading.Thread(target=melden.schleife, daemon=True).start()
+    betrieb.dienste[:] = dienste()
+    for t in betrieb.dienste:
+        t.start()
     print(zugang.start_text(), flush=True)
     print(f"VR-Navigator läuft auf Port {port}", flush=True)
     srv.serve_forever()

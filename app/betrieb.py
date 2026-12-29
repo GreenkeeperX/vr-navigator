@@ -30,12 +30,22 @@ STEHT_H = 48                # 0.11.95: so lange kein vollständiger Abgleich: Pr
 STUMM_D, STUMM_N = 7, 3     # 0.11.95: so lange und so oft vergeblich gefragt, bis eine Quelle als verstummt gilt
 CHECK_OLD_D = 45            # Wiederherstellungstest älter (monatlich fällig): Hinweis
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+dienste = []                # 0.11.96: Threads im Hintergrund, beim Start eingetragen (server.dienste)
 _test = {"running": False, "started": ""}
 _test_lock = threading.Lock()
 
 
 def _now():
     return datetime.now(timezone.utc)
+
+
+def gesund():
+    """Für /healthz und den HEALTHCHECK des Containers: (gesund?, Grund), ab 0.11.96 wie in der Kaufzentrale. Billig, ohne
+    Datendateien und Netz, und nur, was ein Neustart beheben kann; alles andere steht auf der Statuskarte."""
+    if not os.path.isdir(store.DATA_DIR) or not os.access(store.DATA_DIR, os.W_OK | os.X_OK):
+        return False, "Datenordner nicht beschreibbar"
+    tot = [t.name for t in dienste if not t.is_alive()]
+    return not tot, f"Dienst läuft nicht mehr: {', '.join(tot)}" if tot else ""
 
 
 def _iso(at):

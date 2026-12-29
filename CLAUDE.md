@@ -73,7 +73,8 @@ pflegen. In die Versionsnotiz kommen nur veröffentlichungsfähige Änderungen a
   `r_vrmod`, ab 0.11.5 `r_uevr`, ab 0.11.9 `f2vr_ok`, ab 0.11.25 `vr_no`, ab 0.11.91 `r_players`) in `eingaben.json`; beim Lesen von `collection.json` eingesetzt (`store.LOAD_HOOKS`), Entscheidungen schreiben
   nur sie (`save`), Umzug beim ersten Lesen (`migrate`); Felder und Gründe in `docs/sammlung-felder.md`
 - `app/betrieb.py`: ab 0.11.2 Statuskarte „Status“ der Einstellungen (bis 0.11.68 „Betrieb“; `view`, Gesamtstatus `overall`) und Leistungstest im eigenen
-  Prozess mit temporärem Datenordner (`start_test`, Ergebnisse in `leistung.json`); `GET /api/betrieb`, `POST /api/leistung`
+  Prozess mit temporärem Datenordner (`start_test`, Ergebnisse in `leistung.json`); `GET /api/betrieb`, `POST /api/leistung`;
+  ab 0.11.96 `gesund` für `/healthz`: Datenordner und jeder Dienst aus `server.dienste` (neue Hintergrund-Threads dort eintragen)
 - `app/leistung.py`: ab 0.11.1 erfundene Sammlung im echten Aufbau (`synthetic`) und Messung im temporären
   Datenordner (`measure`); Ergebnisse und Verfahren in `docs/leistung.md`
 - `app/sicherung.py`: ab 0.11.0 Sicherungen im Datenordner (`make`, `daily`), feldweises Einspielen mit Vorschau

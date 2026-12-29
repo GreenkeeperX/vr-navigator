@@ -7,7 +7,7 @@ Vorbild und Unterbau ist der [eShopKompass](https://github.com/GreenkeeperX/esho
 Python ohne Zusatzpakete, Daten als JSON-Dateien, Oberfläche in reinem JavaScript, gehärteter
 Docker-Container.
 
-**Stand 0.11.95:** Wunschliste (VR mit Abgleich gegen die Wunschlisten der Läden, PC als Spiegel der
+**Stand 0.11.96:** Wunschliste (VR mit Abgleich gegen die Wunschlisten der Läden, PC als Spiegel der
 gg.deals-Wunschliste), Jetzt (was gerade nah am Tief ist), Sammlung über alle Systeme mit Retro-Liste aus dem
 ROM-Ordner, Mein Stand, Filter und Vorschläge, Konten (Steam, gg.deals, Sharenite), Live-Preise von QuestStoreDB
 (Meta), Steam und gg.deals, Messwerte (Spieler, Updates, Crossbuy, Wertungen) und daraus das Urteil „wo kaufen“; in der Sammlung Spielszenen
@@ -137,10 +137,12 @@ Versehen und Neugier im eigenen Netz: Ohne HTTPS geht die Kennung eines Geräts 
 
 ## Betrieb und Sicherheit
 
-- Der Container prüft den Betrieb über `/healthz`. Der Endpunkt meldet 200 bei beschreibbarem
-  Datenordner und laufendem Zeitplan-Thread, sonst 503 mit einem kurzen Grund. Bei `AUTO_SYNC=0`
-  genügt der beschreibbare Datenordner. Die Prüfung liest keine Datendateien und fragt keine
-  externen Quellen ab.
+- Der Container prüft den Betrieb über `/healthz`, nach denselben
+  [Regeln](https://github.com/GreenkeeperX/Bestpreis-Validator/blob/main/docs/betrieb.md) wie die Kaufzentrale. Der Endpunkt
+  meldet 200, wenn der Datenordner beschreibbar ist und alle Dienste im Hintergrund laufen (Abgleich, Sicherung,
+  Benachrichtigungen, Vorrechnen der Ansichten; der Abgleich entfällt bei `AUTO_SYNC=0`), sonst 503 mit einem kurzen Grund.
+  Die Prüfung liest keine Datendateien und fragt keine externen Quellen ab. Docker startet einen Container nicht neu, nur
+  weil er „unhealthy“ ist: Grund unter `/healthz` ansehen, dann neu starten.
 - Der Server nimmt nur JSON-Anfragen bis 1 MB an (Importe und Sicherungen bis 50 MB) und
   antwortet nur unter IP-Adressen, Namen ohne Punkt, Namen im eigenen Netz und Namen aus
   `ALLOWED_HOSTS` (Schutz gegen DNS-Rebinding). Wer im eigenen Netz ändern darf, regelt der [Gast-Modus](#gast-modus).

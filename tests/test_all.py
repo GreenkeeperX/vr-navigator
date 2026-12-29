@@ -3106,14 +3106,47 @@ class TestServer(unittest.TestCase):
                 status, raw = self.call("/healthz")
             self.assertEqual((status, json.loads(raw)), (200, {"ok": True, "why": "", "version": sources.VERSION}))
             self.assertFalse(os.listdir(data_dir))
-            with mock.patch.object(server, "_scheduler", threading.Thread()):
-                status, raw = self.call("/healthz")
-            self.assertEqual((status, json.loads(raw)["why"]), (503, "Zeitplan läuft nicht mehr"))
-            with mock.patch.object(server.os, "access", return_value=False):
+            with mock.patch.object(betrieb.os, "access", return_value=False):
                 status, raw = self.call("/healthz")
             self.assertEqual((status, json.loads(raw)["why"]), (503, "Datenordner nicht beschreibbar"))
         with mock.patch.dict(os.environ, {"ALLOWED_HOSTS": ""}):
             self.assertEqual(self.call("/healthz", host="unbekannt.example")[0], 421)
+
+    def test_healthz_dienste(self):
+        """0.11.96: /healthz prüft jeden Dienst im Hintergrund, nicht nur den Zeitplan, und nennt den beendeten."""
+        namen = ["Abgleich", "Vorrechnen", "Sicherung", "Benachrichtigungen"]
+        ende = threading.Event()
+        try:
+            with tempfile.TemporaryDirectory() as data_dir, mock.patch.object(store, "DATA_DIR", data_dir):
+                for tot in [None] + namen:
+                    laufend = [threading.Thread(target=ende.wait, name=n, daemon=True) for n in namen if n != tot]
+                    for t in laufend:
+                        t.start()
+                    beendet = threading.Thread(target=int, name=tot, daemon=True)
+                    beendet.start()
+                    beendet.join()
+                    with mock.patch.object(betrieb, "dienste", laufend + ([beendet] if tot else [])):
+                        status, raw = self.call("/healthz")
+                    self.assertEqual((status, json.loads(raw)), (503 if tot else 200, {
+                        "ok": not tot, "why": f"Dienst läuft nicht mehr: {tot}" if tot else "", "version": sources.VERSION}))
+        finally:
+            ende.set()
+
+    def test_dienste_beim_start(self):
+        """main() trägt genau die gestarteten Dienste ein; ohne Zeitplan fehlt nur der Abgleich."""
+        ende = threading.Event()
+        halt = lambda *a, **k: ende.wait()
+        with tempfile.TemporaryDirectory() as data_dir, mock.patch.object(store, "DATA_DIR", data_dir), \
+                mock.patch.object(server, "ThreadingHTTPServer"), mock.patch.object(sync, "scheduler", halt), \
+                mock.patch.object(server, "_warm", halt), mock.patch.object(server, "wartung", halt), \
+                mock.patch.object(server.melden, "schleife", halt), mock.patch("builtins.print"):
+            for auto, erwartet in (("1", ["Abgleich", "Vorrechnen", "Sicherung", "Benachrichtigungen"]),
+                                   ("0", ["Vorrechnen", "Sicherung", "Benachrichtigungen"])):
+                with mock.patch.object(betrieb, "dienste", []), mock.patch.dict(os.environ, {"AUTO_SYNC": auto}):
+                    server.main()
+                    self.assertEqual([t.name for t in betrieb.dienste], erwartet)
+                    self.assertEqual(betrieb.gesund(), (True, ""))
+            ende.set()
 
     def test_bilder_playstation(self):
         """0.11.43: PS4 und PS5 aus dem ROM-Ordner bekommen Bilder von IGDB (Plattform 48 und 167), Zeichen in Sony-Blau."""
@@ -7521,7 +7554,7 @@ class TestBetrieb(unittest.TestCase):
             sicherung.restore({"data": {"titles": {"a": {"name": "x", "p": float("nan")}}}}, dry=True)
 
     def test_healthz_und_wartung(self):
-        self.assertEqual(server.health(), (True, ""))
+        self.assertEqual(betrieb.gesund(), (True, ""))
         self.seed()
         server.wartung(once=True)
         self.assertEqual(len(sicherung.files()), 1)

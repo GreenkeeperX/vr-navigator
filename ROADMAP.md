@@ -307,7 +307,8 @@ sich lohnen könnte, hinüber oder herüber zu nehmen; übernommen wird nur nach
 - Tägliche Sicherung im Datenordner mit monatlichem Wiederherstellungstest im temporären Ordner (`app/sicherung.py`):
   übertragbar, die Teile der Sicherung sind je Projekt andere.
 - Feldweises Einspielen mit Vorschau und Sicherung vorher, NaN und Unendlich abgelehnt: übertragbar.
-- `/healthz` und `HEALTHCHECK` im Image (0.10.32): übertragbar ohne Anpassung.
+- `/healthz` und `HEALTHCHECK` im Image (0.10.32), ab 0.11.96 nach den gemeinsamen Regeln der Kaufzentrale (`docs/betrieb.md` im
+  Repository Bestpreis-Validator): Datenordner und jeder Dienst im Hintergrund. Zeiten und Aufbau der Antwort wie dort.
 - „Was ist neu?“ aus einer gepflegten Liste im Code, quittierbar je Browser (0.10.31): übertragbar ohne Anpassung.
   Ab 0.11.6 Anzeige wie im Pokédex (Marke rechts, Punkte im Hinweis, ganze Geschichte); für den eShopKompass gewünscht.
 - Nutzereingaben getrennt von abgerufenen Daten, eingesetzt beim Lesen (0.11.0): der eShopKompass hat dasselbe Muster
