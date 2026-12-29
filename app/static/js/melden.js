@@ -15,7 +15,9 @@ function meldenCard(){
       <label for="m-srv">Adresse von ntfy</label><input type="text" id="m-srv" name="server" value="${esc(m.server)}" placeholder="https://ntfy.beispiel.de" inputmode="url" autocapitalize="none" spellcheck="false">
       <label for="m-kan">Kanal</label><input type="text" id="m-kan" name="kanal" value="${esc(m.kanal || "vr-navigator")}" maxlength="64" autocapitalize="none" spellcheck="false">
       <label for="m-tok">Token</label><input type="password" id="m-tok" name="token" autocomplete="off" placeholder="${m.token ? "gespeichert, leer lassen zum Behalten" : "tk_…"}">
-      ${m.token ? `<span class="clr"><label><input type="checkbox" name="token_weg"> Token löschen</label></span>` : ""}
+      ${m.token ? `<span class="clr"><label><input type="checkbox" name="token_weg"> Token löschen${m.gemeinsam && !m.eigen ? ", für alle Tools" : ""}</label></span>` : ""}
+      ${m.gemeinsam ? `<span class="full"><label><input type="checkbox" name="eigen"${m.eigen ? " checked" : ""}> Eigene Adresse und eigenes Token nur für den VR-Navigator</label></span>
+      <p class="hint full">Ohne diesen Haken gelten Adresse und Token für alle Tools mit der gemeinsamen Geräteliste.${m.darf ? "" : " Ändern kann sie dann nur ein freigeschaltetes Gerät, dieser Browser ist keins."}</p>` : ""}
       <label for="m-adr">Adresse des VR-Navigators</label><input type="text" id="m-adr" name="adresse" value="${esc(m.adresse || location.origin)}" inputmode="url" autocapitalize="none" spellcheck="false" title="Öffnet sich, wenn du eine Nachricht antippst">
       <div class="full mld" role="group" aria-label="Was gemeldet wird"><b>Was gemeldet wird</b>${MELDEN_ARTEN.map(([k, t]) => `<label><input type="checkbox" name="${k}"${m[k] === false ? "" : " checked"}> ${t}</label>`).join("")}</div>
       <span class="full"><label><input type="checkbox" name="nacht"${m.nacht ? " checked" : ""}> Nachts still, 22 bis 8 Uhr; was dann noch besteht, kommt am Morgen</label></span>
@@ -26,6 +28,7 @@ async function meldenSubmit(f, test){
   const body = {an: f.an.checked, nacht: f.nacht.checked, zone: Intl.DateTimeFormat().resolvedOptions().timeZone || ""};
   for(const [k] of MELDEN_ARTEN) body[k] = f[k].checked;
   for(const k of ["server", "kanal", "token", "adresse"]) body[k] = f[k].value.trim();
+  if(f.eigen) body.eigen = f.eigen.checked;
   if(f.token_weg?.checked && !body.token) body.token_weg = true;
   const knoepfe = [...f.querySelectorAll("button")];
   knoepfe.forEach(b => { b.disabled = true; });

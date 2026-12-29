@@ -88,6 +88,19 @@ aufrufst, dafür sorgen, dass das Handy diesen Namen auflösen kann.
 
 Ohne Verbindung geht nichts verloren: Die Nachricht wartet bis zu 7 Tage auf dem Server.
 
+## Ein Zugang für alle Tools
+
+Ist die [gemeinsame Geräteliste](../README.md#ein-gerät-alle-tools) eingehängt, liegen Adresse und Token ab 0.11.97 dort in `ntfy.json`. Du trägst
+sie einmal ein, und jedes Tool, das diese Ablage kennt, benutzt sie.
+
+- **Je Tool bleiben:** ein und aus, Kanal, Auswahl der Meldungen und die Adresse zum Antippen.
+- **Ausnahme:** Mit dem Haken *Eigene Adresse und eigenes Token nur für den VR-Navigator* bleibt der Zugang hier. Er ist von selbst gesetzt, wenn
+  hier schon ein anderer eingetragen war.
+- **Ändern kann den gemeinsamen Zugang nur ein freigeschaltetes Gerät,** auch wenn der Gast-Modus aus ist. Sonst könnte jeder im Heimnetz die
+  Nachrichten aller Tools umleiten. Hast du ihn zuerst im VR-Navigator eingetragen, speichere dort einmal an einem solchen Gerät, dann gilt er für alle.
+- **Eine neue Adresse** verlangt auch das Token neu.
+- **Fehlt der Ordner,** gilt die letzte Kopie im VR-Navigator weiter.
+
 ## 5. VR-Navigator
 
 Unter *Einstellungen → Benachrichtigungen* Adresse, Kanal und Token eintragen, *Benachrichtigungen einschalten* anhaken und *Speichern und Testnachricht
@@ -110,4 +123,5 @@ Runde versucht es wieder.
 
 Steht der Container still, kommt auch keine Nachricht: Das Tool kann sich nicht selbst als ausgefallen melden.
 
-Einstellungen und Token liegen in `melden.json` im Datenordner, nicht in der Sicherung. Nach einem Umzug trägst du sie neu ein.
+Einstellungen und Token liegen in `melden.json` im Datenordner, nicht in der Sicherung. Nach einem Umzug trägst du sie neu ein;
+der gemeinsame Zugang bleibt im Volume `geraete`.

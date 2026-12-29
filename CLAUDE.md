@@ -80,7 +80,7 @@ pflegen. In die Versionsnotiz kommen nur veröffentlichungsfähige Änderungen a
 - `app/sicherung.py`: ab 0.11.0 Sicherungen im Datenordner (`make`, `daily`), feldweises Einspielen mit Vorschau
   (`plan`, `restore`), monatlicher Wiederherstellungstest im temporären Ordner (`check`), Stand in `sicherung.json`
 - `app/melden.py`, `app/ntfy.py`: ab 0.11.94 Störungen über einen eigenen ntfy-Server melden (`runde`, Schwellen ab 0.11.95 in `betrieb.stoerungen`, Stand und Einstellungen in
-  `melden.json`, nicht in der Sicherung); `ntfy.py` ist nur der Versand, gleich mit dem Bestpreis-Validator, hier nichts Eigenes hinein; Karte in `js/melden.js`
+  `melden.json`, nicht in der Sicherung); `ntfy.py` (Versand, ab 0.11.97 gemeinsamer Zugang `ntfy.json` im Ordner `geraete`) ist gleich mit dem Bestpreis-Validator, hier nichts Eigenes hinein; Karte in `js/melden.js`
 - `app/store.py`: `data.json` im Datenordner (Titel, Importe, Live-Preise), dazu
   `settings.json`, `history.json`, `sync.json` über `load_json`/`save_json`
 - `app/prices.py`: Preise aus QuestStoreDB-Seiten, Steam- und gg.deals-Antworten lesen (ohne Netz)
