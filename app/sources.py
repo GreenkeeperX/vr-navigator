@@ -13,10 +13,13 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.11.97"
+VERSION = "0.11.98"
 
 # Nur redaktionelle Hinweise zur Bedienung. Keine Laufzeitdaten übernehmen.
 NEUIGKEITEN = [
+    ("0.11.98", "29.12.2026", [
+        "Die Karte „Benachrichtigungen“ ist jetzt in allen Tools gleich aufgebaut: Adresse, Kanal und Token stehen am PC in einer Reihe, Überschriften und Haken sind überall gleich groß.",
+    ]),
     ("0.11.97", "29.12.2026", [
         "Benachrichtigungen: Adresse und Token von ntfy trägst du nur noch einmal ein. Mit der gemeinsamen Geräteliste gelten sie für alle Tools, die das schon können. Kanal und Auswahl bleiben je Tool, und ein Haken lässt dem VR-Navigator seinen eigenen Zugang. Ändern kann den gemeinsamen Zugang nur ein freigeschaltetes Gerät.",
         "Eine neue Adresse von ntfy verlangt jetzt auch das Token neu.",

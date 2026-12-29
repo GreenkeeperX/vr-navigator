@@ -2,6 +2,15 @@
 
 Neueste Version zuerst. Bis 0.10.28 standen diese Einträge oben in der README; sie sind hier unverändert gesammelt.
 
+## 0.11.98
+
+- **Karte „Benachrichtigungen“ in allen Tools gleich** (Entscheidung 29.12.2026). Bisher hatte jedes Tool ein eigenes Formular, mit anderer
+  Anordnung und anderen Schriftgrößen. Jetzt kommt es aus einem gemeinsamen Baustein (`js/meldeform.js`, Stand 1), der HTML, Maße und
+  Absenden enthält; je Tool bleibt nur, was gemeldet wird.
+  - Adresse von ntfy, Kanal, Token und Adresse des Tools stehen in einer Reihe, bei wenig Platz zwei und zwei, am Handy untereinander.
+  - „Was gemeldet wird“ 15 px, Haken 14 px, Feldnamen und Hinweise 13 px.
+  - Lehnt der Server eine Eingabe ab, steht der Grund neben den Knöpfen, und das Getippte bleibt stehen.
+
 ## 0.11.97
 
 - **Ein Zugang zu ntfy für alle Tools** (Entscheidung 29.12.2026), nach den
