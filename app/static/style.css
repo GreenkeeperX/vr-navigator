@@ -176,8 +176,6 @@ dialog h2{margin:0 0 10px;font-size:18px}
 .form .full{grid-column:1/-1}
 /* Konten: Feldnamen fett, „löschen“ klein unter dem Feld, damit die Eingaben vorn stehen */
 .form.acc>label{font-weight:600;color:var(--ink)}
-.form .mld{display:grid;gap:6px}
-.form .mld label{justify-self:start}
 .form.acc .clr{grid-column:2;margin-top:-6px;font-size:12px;color:var(--muted)}
 .form.acc .clr label{font-size:12px;font-weight:400}
 .actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:12px}

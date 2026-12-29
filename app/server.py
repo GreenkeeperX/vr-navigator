@@ -61,7 +61,7 @@ ADMIN_LESEN = frozenset("/api/" + w for w in "diag betrieb speicher export abgle
 GAST_FREI_POST = frozenset("/api/" + w for w in "zugang details".split())
 ADMIN_POST = frozenset("/api/" + w for w in (
     "import playnite/gone retro/gone retro/own retro/de retro/near steamcol f2vr/near vrlink pcwish/id leistung clip title "
-    "mark wishes besitz title/new title/delete title/restore merge not_same settings sync diag restore melden melden/test").split())
+    "mark wishes besitz title/new title/delete title/restore merge not_same settings sync diag restore melden/einstellen melden/test").split())
 
 
 def gast_darf(schreiben, path):
@@ -915,7 +915,7 @@ class Handler(BaseHTTPRequestHandler):
             w = self._wer(path)
             if w is None:
                 return
-            if path not in ("/api/details", "/api/leistung", "/api/diag", "/api/import", "/api/zugang", "/api/melden", "/api/melden/test"):
+            if path not in ("/api/details", "/api/leistung", "/api/diag", "/api/import", "/api/zugang", "/api/melden/einstellen", "/api/melden/test"):
                 _wrote()                # 0.11.31: nach einer eigenen Änderung rechnet der nächste Abruf frisch
             # Importe und Sicherungen dürfen größer sein (Playnite-Export: einige MB)
             big = path in ("/api/import", "/api/restore")
@@ -1155,7 +1155,7 @@ class Handler(BaseHTTPRequestHandler):
                 only = {str(x) for x in only} if isinstance(only, list) else None
                 started = sync.start(only, fast=body.get("fast") is True)
                 self._send(200, dict(state(), started=started))
-            elif path == "/api/melden":
+            elif path == "/api/melden/einstellen":
                 self._send(200, melden.einstellen(body, w.geraet))
             elif path == "/api/melden/test":
                 self._send(200, melden.test(w.geraet))
